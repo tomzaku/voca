@@ -29,5 +29,13 @@ export const KEEPER_DRESS: Record<string, KeeperDress> = {
   collections: { look: { hair: 'bowlhair', hairColor: 'dark', outfit: 'aoThe', outfitColor: 'navy', hat: 'none' }, prop: 'scroll' },
 };
 
+/** Keepers drawn by hand as sprites of their own, in their row order on the
+ *  keeper sheet (KEEPERS in scripts/keepers/build.py — keep in step). Where a
+ *  keeper has one it's drawn instead of their wardrobe look. */
+export const KEEPER_SPRITES = ['vocabulary', 'speaking', 'listening', 'writing', 'you', 'collections'];
+
+/** A keeper's row on the keeper sheet, or -1 when they're drawn from the wardrobe. */
+export const keeperSpriteRow = (id: string): number => KEEPER_SPRITES.indexOf(id);
+
 /** The wardrobe layers a prop adds on top of a look. */
 export const propLayers = (d?: KeeperDress): string[] => (d?.prop ? [`prop.${d.prop}`] : []);

@@ -55,6 +55,40 @@ export function villagerAnim(scene: Phaser.Scene, look: VillagerLook, clip: Vill
   return key;
 }
 
+// The keepers at the feature buildings are drawn by hand (scripts/keepers/,
+// built into one sheet by build.py), the villagers' size and facing us like
+// them, so a keeper reads as one of the town: a row each, a standing and a
+// breathing frame.
+export const KEEPERS_KEY = 'keepers';
+export const KEEPER_CELL = { w: VILLAGER_FRAME, h: VILLAGER_FRAME } as const;
+/** Bump `v` whenever the cell size changes: public/ isn't content-hashed, and a
+ *  cached sheet cut at the old size comes out as slices of the wrong keepers. */
+export const KEEPERS_URL = `${import.meta.env.BASE_URL}game/characters/keepers.png?v=2`;
+
+/** Queue the keeper sheet (call from a scene's preload). */
+export function loadKeepers(scene: Phaser.Scene): void {
+  if (scene.textures.exists(KEEPERS_KEY)) return;
+  scene.load.spritesheet(KEEPERS_KEY, KEEPERS_URL, {
+    frameWidth: KEEPER_CELL.w, frameHeight: KEEPER_CELL.h,
+  });
+}
+
+/** Ensure a keeper's breathing idle exists (row = KEEPER_SPRITES index) and return its key. */
+export function keeperAnim(scene: Phaser.Scene, row: number): string {
+  const key = `keeper-${row}-idle`;
+  if (!scene.anims.exists(key)) {
+    scene.anims.create({
+      key,
+      frames: [
+        { key: KEEPERS_KEY, frame: row * 2, duration: 620 },
+        { key: KEEPERS_KEY, frame: row * 2 + 1, duration: 520 },
+      ],
+      repeat: -1,
+    });
+  }
+  return key;
+}
+
 /** A keeper's look, picked by index so each keeps the same face — never
  *  `base`, which is you (buddySpec). */
 export function keeperLookFor(index: number): VillagerLook {

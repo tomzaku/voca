@@ -5,7 +5,7 @@ import {
 } from '../types';
 import { featureNodeId, type WorldFeature } from '../features';
 import { Dressed, loadWardrobe } from '../dressed';
-import { KEEPER_DRESS, propLayers } from '../keeperLooks';
+import { KEEPER_DRESS, keeperSpriteRow, propLayers } from '../keeperLooks';
 import { VENDOR_DRESS } from '../vendors';
 import { RIDE_SCALE, RIDE_SPEED, RIDE_VIEWS, SEAT, SEAT_FACING, drawBus, drawRide, drawRideFront, type Ride, type RideView } from '../vehicles';
 import type { Look } from '../wardrobe';
@@ -16,6 +16,7 @@ import { worldPalette, FONT, type WorldPalette } from '../palette';
 import {
   buddySpec, type BuddyLook, type BuddySpec,
   VILLAGERS_KEY, loadVillagers, villagerAnim, keeperLookFor,
+  KEEPERS_KEY, loadKeepers, keeperAnim,
   type BuddyDir, type VillagerLook,
 } from '../textures';
 import { tourOrder, TOUR_STOP_MS } from '../busTour';
@@ -373,6 +374,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.spec.load(this);
     loadVillagers(this);
+    loadKeepers(this);
     loadWardrobe(this);
   }
 
@@ -1192,7 +1194,12 @@ export class WorldScene extends Phaser.Scene {
     // you can tell who's who by looking; a keeper with no dress is a villager.
     root.add(this.add.ellipse(0, 2, 26, 7, 0x000000, 0.25));
     const dress = KEEPER_DRESS[f.id];
-    if (dress) {
+    const row = keeperSpriteRow(f.id);
+    if (row >= 0) {
+      const sprite = this.add.sprite(0, 2, KEEPERS_KEY, row * 2).setOrigin(0.5, 1).setScale(SCALE);
+      sprite.play({ key: keeperAnim(this, row), delay: (x * 7 + y) % 700 });
+      root.add(sprite);
+    } else if (dress) {
       root.add(new Dressed(this, 0, 2, dress.look, propLayers(dress)).setScale(SCALE));
     } else {
       const sprite = this.add

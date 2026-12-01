@@ -4,10 +4,11 @@ import { FONT } from '../palette';
 import { onAnswerEvent, type AnswerEvent } from '../../lib/answerEvents';
 import { Dressed, loadWardrobe } from '../dressed';
 import type { Look } from '../wardrobe';
-import { propLayers, type KeeperDress } from '../keeperLooks';
+import { keeperSpriteRow, propLayers, type KeeperDress } from '../keeperLooks';
 import {
   buddySpec, type BuddyLook,
   VILLAGERS_KEY, loadVillagers, villagerAnim, type VillagerLook,
+  KEEPERS_KEY, loadKeepers, keeperAnim,
 } from '../textures';
 
 // Inside a skill: its room, with the keeper and your buddy standing in it,
@@ -85,6 +86,7 @@ export class RoomScene extends Phaser.Scene {
       this.load.image(this.textureKey, `${import.meta.env.BASE_URL}${this.args.room.url}`);
     }
     loadVillagers(this);
+    loadKeepers(this);
     loadWardrobe(this);
   }
 
@@ -100,7 +102,12 @@ export class RoomScene extends Phaser.Scene {
     this.add.image(0, 0, this.textureKey).setOrigin(0).setDepth(-1);
 
     let keeper: Mover;
-    if (keeperDress) {
+    const row = keeperSpriteRow(room.id);
+    if (row >= 0) {
+      const sprite = this.add.sprite(room.keeper.x, room.keeper.y, KEEPERS_KEY, row * 2).setOrigin(0.5, 1);
+      sprite.play(keeperAnim(this, row));
+      keeper = sprite;
+    } else if (keeperDress) {
       keeper = new Dressed(this, room.keeper.x, room.keeper.y, keeperDress.look, propLayers(keeperDress));
     } else {
       const sprite = this.add.sprite(room.keeper.x, room.keeper.y, VILLAGERS_KEY, `${keeperLook}-idle-0`).setOrigin(0.5, 1);

@@ -1,0 +1,31 @@
+O #1c1416
+H #9a9aa4
+h #cfcfd6
+X #3a3a48
+Z #b03a30
+z #e06a4a
+S #f4c9a0
+s #d99c78
+E #1c1416
+R #ee9a8c
+W #f2f0ec
+T #6a4428
+t #8e6038
+P #ece6d8
+p #c2bba8
+F #1c1416
+
+....XXXXXXX....
+...XHHhhHHHX...
+..XHHhhHHHHHX..
+..XHHHHHHHHHX..
+..XHSSSSSSSHX..
+.ZZSSSSSSSSSZZ.
+.ZzSSESSSESSzZ.
+.ZZSSESSSESSZZ.
+...SRSHHHSRS...
+....SSSSSSS....
+....TTTTTTT....
+...STtTTTTTS...
+....TTTTTTT....
+....PPP.PPP....

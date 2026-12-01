@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { VILLAGER_FRAME, VILLAGER_LOOKS, type VillagerLook } from '../../game/textures';
+import { KEEPER_CELL, KEEPERS_URL, VILLAGER_FRAME, VILLAGER_LOOKS, type VillagerLook } from '../../game/textures';
 import { propLayers, type KeeperDress } from '../../game/keeperLooks';
 import { LookSprite } from './LookSprite';
 import { playSelect } from '../../lib/sfx';
@@ -16,9 +16,27 @@ const ATLAS_STRIDE = VILLAGER_FRAME + 1;
 const ATLAS_WIDTH = 357;
 const PORTRAIT_SCALE = 3;
 
-function Portrait({ look, dress }: { look: VillagerLook; dress?: KeeperDress }) {
+function Portrait({ look, dress, sprite = -1 }: { look: VillagerLook; dress?: KeeperDress; sprite?: number }) {
   const row = VILLAGER_LOOKS.indexOf(look);
   const size = VILLAGER_FRAME * PORTRAIT_SCALE;
+  if (sprite >= 0) {
+    const s = PORTRAIT_SCALE;
+    return (
+      <span className="px-inset px-notch shrink-0 w-[4.5rem] h-[4.5rem] flex items-end justify-center overflow-hidden">
+        <span
+          aria-hidden
+          className="px-sprite block"
+          style={{
+            width: KEEPER_CELL.w * s,
+            height: KEEPER_CELL.h * s,
+            backgroundImage: `url(${KEEPERS_URL})`,
+            backgroundPosition: `0 ${-sprite * KEEPER_CELL.h * s}px`,
+            backgroundSize: `${KEEPER_CELL.w * 2 * s}px auto`,
+          }}
+        />
+      </span>
+    );
+  }
   if (dress) {
     return (
       <span className="px-inset px-notch shrink-0 w-[4.5rem] h-[4.5rem] flex items-end justify-center overflow-hidden">
@@ -46,10 +64,12 @@ function Portrait({ look, dress }: { look: VillagerLook; dress?: KeeperDress }) 
 /** Characters revealed per tick (~16ms): quick enough not to wait on. */
 const TYPE_STEP = 2;
 
-export function KeeperDialog({ look, dress, name, line, primary, onPrimary, secondary, onSecondary }: {
+export function KeeperDialog({ look, dress, sprite, name, line, primary, onPrimary, secondary, onSecondary }: {
   look: VillagerLook;
   /** The keeper as dressed, for their portrait. */
   dress?: KeeperDress;
+  /** Their row on the keeper sheet, when they're drawn by hand (keeperSpriteRow). */
+  sprite?: number;
   name: ReactNode;
   line: string;
   primary: ReactNode;
@@ -83,7 +103,7 @@ export function KeeperDialog({ look, dress, name, line, primary, onPrimary, seco
     <div className="px absolute bottom-2 left-1/2 -translate-x-1/2 w-[min(720px,calc(100%-1rem))] pointer-events-auto px-in-up">
       <div className="px-notch px-frame p-3.5" onClick={() => typing && setShown(line.length)}>
         <div className="flex gap-3.5">
-          <Portrait look={look} dress={dress} />
+          <Portrait look={look} dress={dress} sprite={sprite} />
           <div className="flex-1 min-h-[4.5rem]">
             <p className="px-title !text-[13px] text-[var(--px-gold)] mb-1">{name}</p>
             <p className="text-[17px] leading-snug">
