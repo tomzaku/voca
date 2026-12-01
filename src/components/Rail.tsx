@@ -5,6 +5,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useGameMode } from '../hooks/useGameMode';
 import { useRailState, type RailMode } from '../hooks/useRailState';
+import { NAV_SECTIONS, activeSection, sectionHref } from '../lib/navSections';
 
 // Matches THEMES' cycle order in useTheme.ts — kept alongside it since
 // toggleTheme's own cycling logic lives there and this only needs to preview
@@ -16,89 +17,6 @@ function nextTheme(t: Theme): Theme {
   return THEME_CYCLE[(THEME_CYCLE.indexOf(t) + 1) % THEME_CYCLE.length];
 }
 
-// `tab` targets a `?tab=` sub-page rather than a distinct route (Speak only —
-// Writing's sub-pages are real paths, `/writing/improve` etc.) — the page
-// itself canonicalizes the param, so this exact pair is always what's in the
-// URL once it has mounted (see useSpeakingTab), which is what makes the
-// `active` check below exact too.
-// `labelId` is a message id, formatted at render time.
-type NavItem = { to: string; labelId: string; icon: string; tab?: string };
-
-interface NavGroup {
-  id: string;
-  labelId: string;
-  icon: string;
-  /** Background for the group's panel in the collapsed strip — the only thing
-   *  there that says which icons belong together (full class names, so
-   *  Tailwind sees them). */
-  tint: string;
-  items: NavItem[];
-}
-
-// Every collapsible group in the drawer, in display order. Each is a peer of
-// Speak/Writing/World, not a category above them — see RailGroupToggle.
-const NAV_GROUPS: NavGroup[] = [
-  {
-    id: 'vocabulary',
-    tint: 'bg-accent-cyan/10',
-    labelId: 'app.navVocabulary',
-    icon: 'lucide:book-open',
-    items: [
-      { to: '/', labelId: 'app.navFlashcards', icon: 'lucide:sparkles' },
-      { to: '/plan', labelId: 'app.navPlan', icon: 'lucide:route' },
-      { to: '/review', labelId: 'app.navReview', icon: 'lucide:swords' },
-      { to: '/history', labelId: 'app.navHistory', icon: 'lucide:history' },
-      { to: '/collections', labelId: 'app.navCollections', icon: 'lucide:library' },
-      { to: '/hunts', labelId: 'app.navHunts', icon: 'lucide:map' },
-    ],
-  },
-  {
-    id: 'speak',
-    tint: 'bg-accent-purple/10',
-    labelId: 'app.navSpeak',
-    icon: 'lucide:mic',
-    items: [
-      { to: '/speaking', tab: 'conversation', labelId: 'app.navConversation', icon: 'lucide:message-square' },
-      { to: '/speaking', tab: 'dialogue', labelId: 'app.navDialogue', icon: 'lucide:message-circle' },
-      { to: '/speaking', tab: 'ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:users' },
-      { to: '/speaking', tab: 'read', labelId: 'app.navReadAloud', icon: 'lucide:align-left' },
-      { to: '/speaking', tab: 'video', labelId: 'app.navVideoShadow', icon: 'lucide:clapperboard' },
-      { to: '/ipa', labelId: 'app.navIpaSounds', icon: 'lucide:audio-lines' },
-    ],
-  },
-  {
-    id: 'listen',
-    tint: 'bg-accent-orange/10',
-    labelId: 'app.navListen',
-    icon: 'lucide:headphones',
-    items: [
-      { to: '/listening', tab: 'podcast', labelId: 'app.navPodcast', icon: 'lucide:radio' },
-      { to: '/listening', tab: 'comprehension', labelId: 'app.navComprehension', icon: 'lucide:ear' },
-      { to: '/listening', tab: 'dictation', labelId: 'app.navDictation', icon: 'lucide:text-cursor-input' },
-      { to: '/listening', tab: 'ielts', labelId: 'app.navIeltsListening', icon: 'lucide:users' },
-    ],
-  },
-  {
-    id: 'writing',
-    tint: 'bg-accent-green/10',
-    labelId: 'app.navWriting',
-    icon: 'lucide:pen-line',
-    items: [
-      { to: '/writing/improve', labelId: 'app.navImproveWriting', icon: 'lucide:wand-2' },
-      { to: '/writing/ielts', labelId: 'app.navIeltsWriting', icon: 'lucide:users' },
-    ],
-  },
-  {
-    id: 'grammar',
-    tint: 'bg-accent-yellow/10',
-    labelId: 'app.navGrammar',
-    icon: 'lucide:spell-check',
-    items: [
-      { to: '/grammar', labelId: 'app.navGrammarLessons', icon: 'lucide:list-ordered' },
-    ],
-  },
-];
-
 // Desktop rail behaviours, in the order the picker shows them.
 const RAIL_MODES: { id: RailMode; labelId: string; icon: string }[] = [
   { id: 'expanded', labelId: 'app.railExpanded', icon: 'lucide:panel-left' },
@@ -107,16 +25,14 @@ const RAIL_MODES: { id: RailMode; labelId: string; icon: string }[] = [
 ];
 
 // The World game tab appears only when it's turned on in Settings.
-const WORLD_ITEM: NavItem = { to: '/world', labelId: 'app.navWorld', icon: 'lucide:gamepad-2' };
+const WORLD_ITEM = { to: '/world', labelId: 'app.navWorld', icon: 'lucide:gamepad-2' };
 
 // Matches useRailState's own breakpoint — desktop keeps the rail open after a
 // nav click (it's pushing content, not overlaying it); mobile dismisses it.
 const DESKTOP_QUERY = '(min-width: 640px)';
 
-// `indent` nests a group's children under its toggle — only meaningful when
-// the rail is expanded; collapsed, every icon lines up the same regardless.
-const itemClasses = (active: boolean, indent = false) =>
-  `group relative flex items-center gap-3 py-2.5 rounded-xl text-sm font-bold transition-all ${indent ? 'pl-8 pr-2.5' : 'px-2.5'} ${
+const itemClasses = (active: boolean) =>
+  `group relative flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
     active
       ? 'bg-accent-cyan/15 text-accent-cyan before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-1 before:rounded-full before:bg-accent-cyan'
       : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
@@ -130,44 +46,6 @@ function RailTooltip({ label, show }: { label: string; show: boolean }) {
     <span className="pointer-events-none absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-bg-primary px-2.5 py-1.5 text-xs font-bold text-text-primary opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-40">
       {label}
     </span>
-  );
-}
-
-// Styled as a peer of every other nav item — same icon-plus-text row, one
-// click target for the whole thing (a real button, not a link split from a
-// chevron — a slim separate hit target for the chevron turned out too easy
-// to miss). A click only folds or unfolds the group — it never navigates.
-// It used to jump to the group's first page when you weren't already there,
-// so opening a group to reach one of its other pages took you somewhere
-// first; the pages are the items underneath.
-//
-// `active` only paints the header itself while collapsed — once expanded,
-// the current item's own highlight below already says so, and painting both
-// would just be the same fact twice.
-function RailGroupToggle({ icon, label, expanded, open, active, onClick }: {
-  icon: string;
-  label: string;
-  expanded: boolean;
-  open: boolean;
-  active: boolean;
-  onClick: () => void;
-}) {
-  if (!expanded) return null;
-  const highlight = active && !open;
-  return (
-    <button
-      onClick={onClick}
-      aria-expanded={open}
-      className={`group relative w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-        highlight
-          ? 'bg-accent-cyan/15 text-accent-cyan before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-1 before:rounded-full before:bg-accent-cyan'
-          : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
-      }`}
-    >
-      <Icon icon={icon} className="text-lg shrink-0" />
-      <span className="flex-1 text-left truncate">{label}</span>
-      <Icon icon="lucide:chevron-down" className={`text-sm shrink-0 transition-transform ${open ? '' : '-rotate-90'}`} />
-    </button>
   );
 }
 
@@ -206,25 +84,9 @@ export function Rail() {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const gameEnabled = useGameMode((s) => s.enabled);
-  const tabParam = new URLSearchParams(location.search).get('tab');
-
-  // Items without a `tab` ignore search entirely (Flashcards keeps its own
-  // `?w=`/`?word=` state there, unrelated to nav) — only a `tab` item needs
-  // its query checked too.
-  const isItemActive = (item: NavItem) =>
-    location.pathname === item.to && (item.tab === undefined || item.tab === tabParam);
-
-  // Each group starts open if the current route is already inside it (so
-  // landing on /speaking or /writing shows its sub-pages right away);
-  // Vocabulary always starts open since "/" is the app's own landing page.
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    const state: Record<string, boolean> = {};
-    for (const g of NAV_GROUPS) {
-      state[g.id] = g.id === 'vocabulary' || g.items.some((item) => item.to === location.pathname);
-    }
-    return state;
-  });
-  const toggleGroup = (id: string) => setOpenGroups((s) => ({ ...s, [id]: !s[id] }));
+  // Lit for any page in the section, detail pages included (`/collections/:id`
+  // still says Vocabulary).
+  const currentSection = activeSection(location.pathname)?.id;
 
   // Escape dismisses whatever is covering the page — the mobile drawer or a
   // hover-opened rail — but never folds away a desktop rail the learner chose
@@ -244,32 +106,28 @@ export function Rail() {
     if (!window.matchMedia(DESKTOP_QUERY).matches) setExpanded(false);
   };
 
-  const renderItem = (item: NavItem, opts?: { indent?: boolean; group?: string }) => {
-    const href = item.tab ? `${item.to}?tab=${item.tab}` : item.to;
-    const active = isItemActive(item);
-    // Only nests visually when there's a label to nest under — collapsed
-    // rail lines every icon up flush, indent or not.
-    const indent = !!opts?.indent && wide;
-    const label = intl.formatMessage({ id: item.labelId });
+  // One row per section; its pages are tabs on the page itself (SectionTabs).
+  // A section's link returns to the tab last opened there.
+  const renderLink = (key: string, href: string, icon: string, labelId: string, active: boolean) => {
+    const label = intl.formatMessage({ id: labelId });
     return (
       <Link
-        key={href}
+        key={key}
         to={href}
         aria-label={label}
+        aria-current={active ? 'page' : undefined}
         // The nav scrolls, so a custom tooltip beside the strip would be
-        // clipped by it — the browser's own tooltip isn't. It names the group
-        // too, since the strip has no headers to say which one this is.
-        title={wide ? undefined : opts?.group ? `${opts.group} › ${label}` : label}
+        // clipped by it; the browser's own tooltip isn't.
+        title={wide ? undefined : label}
         onClick={collapseOnMobile}
-        className={itemClasses(active, indent)}
+        className={itemClasses(active)}
       >
-        <Icon icon={item.icon} className="text-lg shrink-0" />
+        <Icon icon={icon} className="text-lg shrink-0" />
         {wide && <span className="truncate">{label}</span>}
       </Link>
     );
   };
 
-  const flatItems = gameEnabled ? [WORLD_ITEM] : [];
   const themeLabel = intl.formatMessage({ id: THEME_LABEL_ID[theme] });
   const nextThemeLabel = intl.formatMessage({ id: THEME_LABEL_ID[nextTheme(theme)] });
 
@@ -327,35 +185,11 @@ export function Rail() {
               so the collapsed strip's labels used to spill into a sideways
               scrollbar. */}
           <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col p-2.5 gap-1">
-            {NAV_GROUPS.map((group) => {
-              // Collapsed rail has no room for the toggle, so it always shows every icon.
-              const showItems = !wide || openGroups[group.id];
-              const groupLabel = intl.formatMessage({ id: group.labelId });
-              return (
-                // Collapsed, the group headers are gone and every icon would
-                // run together in one column — so each group sits on its own
-                // tinted panel, named on hover. -mx-1 gives the panel its
-                // padding without narrowing the icons inside it.
-                <div
-                  key={group.id}
-                  title={wide ? undefined : groupLabel}
-                  className={wide ? '' : `-mx-1 p-1 mb-1.5 rounded-2xl flex flex-col gap-0.5 ${group.tint}`}
-                >
-                  <RailGroupToggle
-                    icon={group.icon}
-                    label={groupLabel}
-                    expanded={wide}
-                    open={openGroups[group.id]}
-                    active={group.items.some(isItemActive)}
-                    // No collapseOnMobile here: folding a group isn't leaving
-                    // the menu, so the mobile drawer stays open to pick a page.
-                    onClick={() => toggleGroup(group.id)}
-                  />
-                  {showItems && group.items.map((item) => renderItem(item, { indent: true, group: groupLabel }))}
-                </div>
-              );
-            })}
-            {flatItems.map((item) => renderItem(item))}
+            {NAV_SECTIONS.map((section) =>
+              renderLink(section.id, sectionHref(section), section.icon, section.labelId, currentSection === section.id),
+            )}
+            {gameEnabled &&
+              renderLink('world', WORLD_ITEM.to, WORLD_ITEM.icon, WORLD_ITEM.labelId, location.pathname === WORLD_ITEM.to)}
           </nav>
 
           <div className="p-2.5 border-t-2 border-border/50 space-y-1 shrink-0">

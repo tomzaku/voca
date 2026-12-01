@@ -7,8 +7,8 @@ import { IeltsWritingPage } from './IeltsWritingPage';
 type Tab = 'improve' | 'ielts';
 
 // Sub-page metadata — just enough to resolve the `:tab` path segment and
-// label the breadcrumb. The Rail drawer owns each one's icon/color for
-// navigation.
+// label the breadcrumb. Navigation between them is src/lib/navSections.ts,
+// shown as tabs by SectionTabs.
 const TABS: { key: Tab; labelId: string }[] = [
   { key: 'improve', labelId: 'writing.tabImprove' },
   { key: 'ielts', labelId: 'writing.tabIelts' },
@@ -31,9 +31,9 @@ export function WritingLegacyRedirect() {
   return <Navigate to={`/writing/${tab}${query ? `?${query}` : ''}`} replace />;
 }
 
-// Which sub-page this is — picked from the Vocabulary-style group in the Rail
-// drawer now, not an in-page tab bar. An unknown/missing `:tab` is
-// canonicalized on load so the Rail's own active-link check (an exact path
+// Which sub-page this is — picked from the section's tab strip (SectionTabs).
+// An unknown/missing `:tab` is
+// canonicalized on load so the tab strip's own active-link check (an exact path
 // match) always agrees with what's actually showing.
 function useWritingTab(): Tab {
   const { tab: raw } = useParams<{ tab: string }>();

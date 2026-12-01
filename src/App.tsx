@@ -5,6 +5,7 @@ import { AuthProvider } from './hooks/useAuth';
 import { useRailState } from './hooks/useRailState';
 import { Navbar } from './components/Navbar';
 import { Rail } from './components/Rail';
+import { SectionTabs } from './components/SectionTabs';
 import { FlashCard } from './components/FlashCard';
 import { EnglishPractice } from './components/EnglishPractice';
 import { LoginGate } from './components/LoginGate';
@@ -71,6 +72,7 @@ function Shell({ children }: { children: ReactNode }) {
         <Rail />
       </div>
       <main className={fullscreen ? '' : `transition-[padding] duration-200 ${expanded ? 'sm:pl-60' : 'sm:pl-16'}`}>
+        {!fullscreen && <SectionTabs />}
         {children}
       </main>
       <DailyLoop />

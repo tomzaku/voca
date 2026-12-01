@@ -627,7 +627,8 @@ function ReadAloudTab() {
 
 /* ─── Main Page ──────────────────────────────────────────────── */
 // Sub-page metadata — just enough to resolve `?tab=` and label the
-// breadcrumb. The Rail drawer owns each one's icon/color for navigation.
+// breadcrumb. Navigation between them is src/lib/navSections.ts, shown as
+// tabs by SectionTabs.
 const tabs: { key: Tab; labelId: string }[] = [
   { key: 'conversation', labelId: 'speaking.tabShortConversation' },
   { key: 'dialogue', labelId: 'speaking.tabDailyDialogue' },
@@ -636,9 +637,8 @@ const tabs: { key: Tab; labelId: string }[] = [
   { key: 'video', labelId: 'speaking.tabVideo' },
 ];
 
-// Which sub-page this is — picked from the Vocabulary-style group in the Rail
-// drawer now, not an in-page tab bar. `?tab=` is canonicalized on load so the
-// Rail's own active-link check (an exact `to` + `tab` match) always agrees
+// Which sub-page this is — picked from the section's tab strip (SectionTabs).
+// `?tab=` is canonicalized on load so the tab strip's own active-link check (an exact `to` + `tab` match) always agrees
 // with what's actually showing.
 function useSpeakingTab(): Tab {
   const [searchParams, setSearchParams] = useSearchParams();

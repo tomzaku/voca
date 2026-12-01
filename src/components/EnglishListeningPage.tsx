@@ -591,8 +591,8 @@ function IeltsListeningTab() {
 
 /* ─── Main Page ──────────────────────────────────────────────── */
 // Sub-page metadata — just enough to resolve `?tab=` and label the
-// breadcrumb. The Rail drawer owns each one's icon/color for navigation —
-// same split as EnglishSpeakingPage.
+// breadcrumb. Navigation between them is src/lib/navSections.ts, shown as
+// tabs by SectionTabs — same split as EnglishSpeakingPage.
 const tabs: { key: Tab; labelId: string }[] = [
   { key: 'podcast', labelId: 'listening.tabPodcast' },
   { key: 'comprehension', labelId: 'listening.tabComprehension' },
