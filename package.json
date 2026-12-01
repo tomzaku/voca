@@ -56,8 +56,7 @@
     "infra:audio:init": "terraform -chdir=infra/aws/audio-bucket init",
     "infra:audio:plan": "eval \"$(aws configure export-credentials --profile voca --format env)\" && terraform -chdir=infra/aws/audio-bucket plan",
     "infra:audio:apply": "eval \"$(aws configure export-credentials --profile voca --format env)\" && terraform -chdir=infra/aws/audio-bucket apply",
-    "podcasts:translate": "node --env-file=.env scripts/translate-podcasts.mjs",
-    "voices:samples": "AWS_PROFILE=voca node scripts/voice-samples.mjs"
+    "podcasts:translate": "node --env-file=.env scripts/translate-podcasts.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",
