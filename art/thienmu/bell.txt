@@ -1,0 +1,5 @@
+Repaint the reference image as polished, detailed pixel art of the bell pavilion at Thiên Mụ pagoda in Huế, Vietnam (it houses Đại Hồng Chung, the great bronze bell cast in 1710), for a cozy top-down farming-RPG town map.
+
+Keep the reference's exact silhouette, proportions, size and position on the canvas, seen from the front: a small open pavilion on a grey stone platform with front steps; red lacquered columns; a wooden beam from which hangs a large plain bronze temple bell (green-brown bronze with cast horizontal bands only — no writing, no letters, no symbols, no star — lit on the left, shaded on the right) in the shadowed interior; a two-tier dark grey tiled roof with upturned corners and small ridge ornaments, a red and gold lattice band between the two roofs.
+
+Style: crisp pixel art with a limited palette, clean dark 1-pixel outline, soft light from the upper left, readable small details, no blur, no anti-aliased gradients, no noise. Background: one flat solid magenta (#FF00FF) everywhere outside the building — no ground, no sky, no shadow on the ground, no text, no border.

@@ -7,13 +7,11 @@
 //   the Citadel's gate towers, Phu Văn Lâu, Nghênh Lương Đình, the chè stall
 //   Kim Long's wooden garden houses
 
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { Canvas, hash, mix } from '../core/canvas.mjs';
 import { disc, door, outline, plaster, pot, text, tiledRoof } from './art.mjs';
+import { drawnArt } from './drawn.mjs';
 import { GOLD, GOLD_DARK, GREEN, LACQUER, LACQUER_DARK, STONE, STONE_DARK, STONE_LIGHT, WOOD_DARK, YELLOW, bays, column, latticeDoor, platform, ridgeDecor } from './imperial.mjs';
 
-const sharp = createRequire(import.meta.url)('sharp');
 const T2 = 32;
 const TERRA = { base: [184, 108, 74], line: [156, 88, 60], light: [214, 140, 100], eave: [110, 62, 44], ridge: [128, 72, 50] };
 const SLATE = { base: [96, 98, 110], line: [80, 82, 94], light: [126, 128, 142], eave: [56, 58, 68], ridge: [68, 70, 80] };
@@ -152,29 +150,14 @@ export function hienLam() {
 
 // ── Kim Long ──
 
-/** Art drawn outside this code — by an image model, to a prompt and a
- *  reference rendered from the code art it replaced (art/thienmu/ keeps the
- *  takes; fit.py there keys and sizes them) — loaded as a canvas the size
- *  of the map's own for it, doubled. */
-async function drawnArt(name) {
-  const file = fileURLToPath(new URL(`./drawn/${name}.png`, import.meta.url));
-  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const cv = new Canvas(info.width, info.height);
-  cv.d.set(data);
-  return cv;
-}
-const copy = (src) => { const cv = new Canvas(src.w, src.h); cv.d.set(src.d); return cv; };
-const TOWER = await drawnArt('thienMuTower');
-const BELL = await drawnArt('thienMuBell');
-
 /** Thiên Mụ's Phước Duyên tower: 4 × 10 tiles — seven octagonal storeys of
  *  rose stucco, a gilt Buddha in each one's niche, the bronze finial, the
  *  railed stone terrace round its foot. */
-export const thienMuTower = () => copy(TOWER);
+export const thienMuTower = () => drawnArt('thienMuTower');
 
 /** The bell pavilion beside it: 3 × 3 tiles — Đại Hồng Chung, the great
  *  bronze bell cast in 1710, under a two-tier roof. */
-export const thienMuBell = () => copy(BELL);
+export const thienMuBell = () => drawnArt('thienMuBell');
 
 /** Thiên Mụ's temple hall (Đại Hùng Bảo Điện): 5 × 5 tiles — a long
  *  low hall under a dark tiled roof, its ridge dragons, lattice doors,

@@ -1,0 +1,5 @@
+Repaint the reference image as polished, detailed pixel art of the Phước Duyên tower at Thiên Mụ pagoda in Huế, Vietnam, for a cozy top-down farming-RPG town map.
+
+Keep the reference's exact silhouette, proportions, size and position on the canvas, seen from the front: seven octagonal storeys, each narrower than the one below; rose-salmon stucco walls with three faces showing (left face lit, right face in shade); a dark grey tiled eave over every storey with gently upturned corners; an arched niche on each storey's front with a small gilt Buddha inside, small arched windows on the side faces; a wooden door on the ground storey; a bronze finial (drum, gourd and rings, a spike) on top; a grey stone terrace with a balustrade and front steps at the base.
+
+Style: crisp pixel art with a limited palette, clean dark 1-pixel outline, soft light from the upper left, readable small details, no blur, no anti-aliased gradients, no noise. Background: one flat solid magenta (#FF00FF) everywhere outside the building — no ground, no sky, no shadow on the ground, no text, no border.

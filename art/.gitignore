@@ -1,0 +1,9 @@
+# Raw image-model takes are large and regenerable; keep only the tools and
+# prompts that made the art in scripts/hue/hd/drawn/.
+*
+!*/
+!.gitignore
+!landmarks/run.py
+!landmarks/*/prompt.txt
+!thienmu/fit.py
+!thienmu/*.txt

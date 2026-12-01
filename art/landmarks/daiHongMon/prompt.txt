@@ -1,0 +1,5 @@
+Repaint the reference image as polished, detailed pixel art of this building in Huế, Vietnam, for a cozy top-down farming-RPG town map: Đại Hồng Môn: 6 × 3 tiles — Minh Mạng's red gate of three arches, the  middle one the emperor's, two tiers of yellow roof.
+
+Keep the reference's exact silhouette, proportions, size and position on the canvas, seen from the front at the same slight top-down angle, with the same colours, roofs, doors, windows and parts in the same places — refine and detail them, do not redesign. Real Huế architecture: Nguyễn-dynasty curved tiled roofs with upturned corners and ridge ornaments where the reference has them; French colonial stucco where it has that.
+
+Style: crisp pixel art with a limited palette, clean dark 1-pixel outline, soft light from the upper left, readable small details, no blur, no anti-aliased gradients, no noise. No writing, letters, signs with text, numbers or symbols anywhere. Background: one flat solid magenta (#FF00FF) everywhere outside the building — no ground, no grass, no sky, no shadow on the ground, no people, no border.
