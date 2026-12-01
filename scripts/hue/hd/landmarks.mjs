@@ -710,20 +710,28 @@ export function sideGateTower() {
   return cv;
 }
 
-/** Phu Văn Lâu: 4 × 3 tiles — the pavilion of edicts: two storeys of red
- *  columns on a stone base, yellow roofs, the board where edicts were posted. */
+/** Phu Văn Lâu: 6 × 4 tiles — the pavilion of edicts (1819), where the
+ *  court posted royal decrees and the names of those who passed the
+ *  examinations: a raised stone terrace railed in stone with steps at the
+ *  front, an open ground floor of red lacquered columns, a lacquered upper
+ *  storey of gilded lattice, two tiers of yellow glazed roof with upturned
+ *  corners and dragons on the ridge, a gilt plaque under the upper eave. */
 export function phuVanLau() {
-  const cv = new Canvas(4 * T2, 3 * T2);
+  const cv = new Canvas(6 * T2, 4 * T2);
   const W = cv.w, H = cv.h, cx = W / 2;
-  platform(cv, 2, H - 16, W - 4, 16, 18);
-  for (let x = 10; x < W - 10; x += 14) column(cv, x, H - 44, 28);
-  cv.rect(cx - 16, H - 40, 32, 18, [240, 230, 200]);                // the edict board
-  for (let y = H - 37; y < H - 25; y += 3) cv.rect(cx - 12, y, 24, 1, [120, 100, 80]);
-  tiledRoof(cv, 2, H - 62, W - 4, 18, YELLOW, 6);
-  cv.rect(32, H - 78, W - 64, 16, LACQUER);
-  for (let x = 34; x < W - 34; x += 8) cv.rect(x, H - 78, 3, 16, GOLD);
-  tiledRoof(cv, 20, H - 94, W - 40, 18, YELLOW, 6);
-  ridgeDecor(cv, 30, W - 32, H - 96);
+  platform(cv, 0, H - 18, W, 18, 26);
+  cv.rect(4, H - 26, W - 8, 3, STONE_LIGHT);                           // the balustrade
+  for (let x = 4; x < W - 4; x += 8) if (Math.abs(x + 1 - cx) > 16) cv.rect(x, H - 26, 3, 8, x < cx ? STONE_LIGHT : STONE);
+  cv.rect(14, H - 58, W - 28, 40, [96, 66, 54]);                     // through to the back row of columns
+  for (let x = 26; x < W - 26; x += 28) column(cv, x, H - 54, 30, LACQUER_DARK);
+  for (let x = 16; x < W - 16; x += 26) column(cv, x, H - 56, 38);
+  cv.rect(12, H - 60, W - 24, 4, LACQUER_DARK);
+  tiledRoof(cv, 4, H - 78, W - 8, 18, YELLOW, 8);
+  cv.rect(36, H - 94, W - 72, 16, LACQUER);
+  for (let x = 40; x < W - 40; x += 8) latticeDoor(cv, x, H - 92, 6, 13);
+  cv.rect(cx - 14, H - 96, 28, 5, GOLD_DARK);                          // the plaque
+  tiledRoof(cv, 26, H - 110, W - 52, 16, YELLOW, 7);
+  ridgeDecor(cv, 34, W - 36, H - 112);
   outline(cv);
   return cv;
 }

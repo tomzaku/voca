@@ -41,6 +41,9 @@ export function drawnTree(kind, w, h, seed) {
   return copy(all[(((seed * 2654435761) >>> 0) >>> 7) % all.length]);
 }
 
+/** Whether this kind has a picture. */
+export const hasDrawn = (kind) => ART.has(kind);
+
 /** A copy of the picture drawn for this kind of building, or null — also
  *  when the map's canvas for it is another size (`w, h` at detail scale),
  *  since a kind drawn at several sizes has its picture at one. */

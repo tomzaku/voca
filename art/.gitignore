@@ -10,3 +10,5 @@
 !trees/run.py
 !trees/code.mjs
 !trees/*/prompt.txt
+!bridges/run.py
+!bridges/*/prompt.txt

@@ -222,18 +222,23 @@ export function drawCitadel() {
   // through Ngọ Môn and Kỳ Đài down to the water.
   stoneSpan(52, 50, 6, 2, { paved: true });                // shallow: the moat's V comes down behind it
   {
-    const cv = new Canvas(4 * T, 3 * T);
+    // As wide as its landing: a railed stone terrace, the open ground floor
+    // of red columns, the upper storey's lattice under two yellow roofs.
+    const cv = new Canvas(6 * T, 4 * T);
+    const W = 6 * T, H = 4 * T;
     const red = [150, 46, 38], col = [196, 70, 52];
-    cv.rect(2, 40, 60, 8, [184, 176, 164]);
-    cv.rect(2, 40, 60, 2, [206, 198, 186]);
-    for (let x = 6; x < 58; x += 8) cv.rect(x, 27, 3, 13, col);
-    cv.rect(4, 26, 56, 2, red);
-    roof(cv, 2, 19, 60, 8, ROOF.imperial, 3);
-    cv.rect(16, 12, 32, 8, red);
-    for (let x = 18; x < 46; x += 5) cv.rect(x, 12, 2, 8, col);
-    roof(cv, 10, 4, 44, 9, ROOF.imperial, 4);
+    cv.rect(0, H - 10, W, 10, [184, 176, 164]);
+    cv.rect(0, H - 10, W, 2, [206, 198, 186]);
+    for (let x = 2; x < W - 2; x += 4) cv.rect(x, H - 14, 2, 4, [206, 198, 186]);
+    cv.rect(2, H - 15, W - 4, 1, [206, 198, 186]);
+    for (let x = 12; x < W - 10; x += 12) cv.rect(x, H - 30, 3, 20, col);
+    cv.rect(10, H - 31, W - 20, 2, red);
+    roof(cv, 4, H - 40, W - 8, 10, ROOF.imperial, 4);
+    cv.rect(22, H - 50, W - 44, 10, red);
+    for (let x = 24; x < W - 24; x += 5) cv.rect(x, H - 49, 2, 8, [226, 178, 64]);
+    roof(cv, 16, H - 60, W - 32, 10, ROOF.imperial, 5);
     // Open on all sides, as the real one is: the park's path runs through under it.
-    place(named(cv, 'phuVanLau'), 53, 48, 1, { gaps: [53, 54, 55, 56] });
+    place(named(cv, 'phuVanLau'), 52, 47, 1, { gaps: [52, 53, 54, 55, 56, 57] });
   }
   stoneSpan(52, 54, 6, 3);
   {

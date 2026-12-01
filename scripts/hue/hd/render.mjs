@@ -20,7 +20,7 @@ import { ROADS, roadHit } from '../roads.mjs';
 import { K, pathLantern, bench, bicycle, boardwalk, cyclo, flowerBed, fountain, dragonBoat, forestCanopy, halfMoon, house, kyDai, ladder, lamp, market, paddy, parkLamp, sampan, tree, truongTienDeck, wallTile } from './art.mjs';
 import { anDinh, cheStall, foodStall, gaHue, planterTree, gardenHouse, gateTower, haiBaTrung, hienLam, ngoMon, nghenhLuong, phuVanLau, quocHoc, quocHocGate, saigonMorin, sideGateTower, stele, tangThuLau, thaiHoa, thienMuBell, thienMuHall, thienMuTower, vanMieu } from './landmarks.mjs';
 import { biDinh, biDinhKhaiDinh, biDinhMinhMang, daiHongMon, grave, minhLau, obelisk, thienDinh, tombGate, tombHall, xungKhiem } from './tombs.mjs';
-import { drawnArt, drawnTree } from './drawn.mjs';
+import { drawnArt, drawnTree, hasDrawn } from './drawn.mjs';
 import { canChanh, causeway, daiCungMon, dienTho, duyetThiDuong, lotus, sideHall, thaiMieu, theMieu, tinhTamPavilion, truongSanh } from './imperial.mjs';
 
 /** The buildings with detailed art of their own, by the name their canvas
@@ -211,12 +211,12 @@ export function renderDetail(write) {
       } else if (e.type === 'forest') {
         if (inside(e, 16, 16) || inside({ x: e.x - 16, y: e.y - 16 }, 48, 48)) forest.push(e);
       } else if (e.type === 'ttDeck') {
-        if (!inside(e, e.w, e.h)) continue;
+        if (!inside(e, e.w, e.h) || hasDrawn('bridge-truongTien')) continue;   // painted whole instead
         redraw.push({ e, art: truongTienDeck(e.w * K, e.h * K), bottom: e.y - 1000, overTo: 0 });
       } else if (e.type === 'ttSteel') {
         // Trường Tiền's arches and piers, enlarged, laid back over the
         // boardwalk that passes under them.
-        if (!inside(e, e.art.w, e.art.h)) continue;
+        if (!inside(e, e.art.w, e.art.h) || hasDrawn('bridge-truongTien')) continue;
         redraw.push({ e, art: enlarge(e.art), bottom: e.y + e.art.h, overTo: 0 });
       } else if (e.type === 'boardwalk') {
         if (!inside(e, e.w, e.h)) continue;
@@ -225,6 +225,9 @@ export function renderDetail(write) {
         if (!inside(e, e.w, e.h)) continue;
         // A wide landing is paved like the walking street; a narrow one is a causeway.
         redraw.push({ e, art: e.paved ? paving(e.w * K, e.h * K, e.x * K, e.y * K) : causeway(e.w * K, e.h * K), bottom: e.y - 1500, overTo: 0 });
+      } else if (e.type === 'bridgeArt') {
+        const art = drawnArt(`bridge-${e.name}`, e.w * K, e.h * K);
+        if (art && inside(e, e.w, e.h)) redraw.push({ e, art, bottom: e.y + e.h, overTo: 0 });
       } else if (inside(e, 1, 1)) {
         redraw.push({ e, bottom: e.y });
       }
@@ -240,6 +243,13 @@ export function renderDetail(write) {
     const clear = new Uint8Array(W * H);
     for (const { e, art } of redraw) {
       if (art && e.cv) liftOut(clear, o.d, W, H, ox, oy, e);
+      else if (e.type === 'bridgeArt') {
+        // Under a painted bridge the code's deck, arches and steel come out:
+        // the water, banks and roads are shaded afresh, the picture laid on top.
+        for (let Y = Math.max(0, (e.y - oy) * K); Y < Math.min(H, (e.y + e.h - oy) * K); Y++) {
+          for (let X = Math.max(0, (e.x - ox) * K); X < Math.min(W, (e.x + e.w - ox) * K); X++) clear[Y * W + X] = 1;
+        }
+      }
       else if (!art) {
         // Its box about (x, y): width, height, how far up and left it reaches.
         const [w, h, top, left] = {

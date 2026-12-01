@@ -186,6 +186,10 @@ function lantern(x, y) {
   glow(x + 4, y - 11, [255, 200, 120], 3);
 }
 
+/** Whether a lamp with its foot at (x, y) would overlap a building's
+ *  picture — stand on its steps or terrace, its post in front of them. */
+const insideStructure = (x, y) => drawn.some((e) => e.type === 'structure' && x >= e.x && x < e.x + e.cv.w && y >= e.y && y - 12 <= e.y + e.cv.h);
+
 export function furnishStreets() {
   // Lanterns along the hill paths, on their outer side every few steps.
   for (const r of ROADS) {
@@ -217,6 +221,7 @@ export function furnishStreets() {
         const x = Math.round(cx + nx * reach * side), y = Math.round(cy + ny * reach * side);
         if ((onBridge(x) && Math.abs(ny) > 0.9) || isWater(x, y)) continue;
         if (at[y * PW + x] !== ROADS.indexOf(r)) continue;            // not where another road crosses
+        if (insideStructure(x, y)) continue;                            // not standing in front of a building's steps
         drawn.push({ type: 'lamp', x, y });
         ground.rect(x, y - 9, 1, 9, [70, 72, 80]);
         ground.rect(x - 1, y - 11, 3, 2, [250, 226, 160]);

@@ -49,6 +49,13 @@ export const LABELS = [
 ];
 
 export function drawRiver() {
+  // The four bridges as painted (art/bridges/run.py — keep the spans in
+  // step): where scripts/hue/hd/drawn/ has one, the detail map lays the
+  // picture over the whole bridge, road to road, in place of the code's.
+  const by0 = Math.floor(BRIDGE_Y0), by1 = Math.ceil(BRIDGE_Y1);
+  for (const [name, x0, x1] of [['nguyenHoang', 14.5, 23.5], ['daVien', 31.5, 35.5], ['phuXuan', 65.5, 69.5], ['truongTien', 73.5, 79.5]]) {
+    drawn.push({ type: 'bridgeArt', name, x: x0 * T, y: by0, w: (x1 - x0) * T, h: by1 - by0 });
+  }
   // The islets, Dã Viên and Cồn Hến: grass with a sandy rim.
   for (const isl of ISLETS) {
     const r = Math.max(isl.rx, isl.ry);

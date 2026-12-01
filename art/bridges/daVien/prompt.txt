@@ -1,0 +1,5 @@
+Repaint the reference as polished, detailed pixel art of one bridge over the Perfume River in Huế, Vietnam, for a cozy top-down farming-RPG town map: Cầu Dã Viên: a long plain concrete road bridge with low parapets, expansion joints and street lamps along both sides.
+
+TOP-DOWN VIEW, straight from above like the rest of the game map — the bridge runs vertically from the top edge to the bottom edge of the picture. Keep the reference's exact layout: the deck the same width and in the same place, the lanes and lines, railings, lamps and side structures where the reference has them. Refine and add detail (paving texture, rivets, railings, lamp posts, shadows on the deck), do not redesign or move anything.
+
+Style: crisp pixel art with a limited palette, clean edges, soft light from the upper left, no blur, no noise, no writing. Paint ONLY the bridge: everything the reference shows as magenta — the water, the banks, the grass — stays one flat solid magenta (#FF00FF). No water, no river, no boats, no people, no cars, no border.
