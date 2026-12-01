@@ -67,6 +67,7 @@ export const ROADS = [
   box(2, 12, 26, 2, 'lane'), box(2, 22, 26, 2, 'lane'), box(2, 31, 26, 2, 'lane'),
   box(2, 12, 2, 39, 'lane'), box(26, 8, 2, 43, 'lane'),
   box(14, 44, 12, 1, 'stone'), box(19, 45, 2, 6, 'stone'),        // Văn Miếu's forecourt
+  box(4, 47, 10, 1, 'stone'), box(10.5, 48, 2, 3, 'stone'),     // Thiên Mụ's, before the tower and hall
   box(28, WEST_GATE_Y, 7, 2, 'street'),                           // in at Cửa Chánh Tây
   // Along the north bank, the length of the city — Kim Long, Lê Duẩn under
   // the Citadel, Trần Hưng Đạo past Đông Ba — then round the bend as Chi Lăng

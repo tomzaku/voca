@@ -43,6 +43,20 @@ export function drawKimLong() {
     place(cv, 4, 37, 2);
   }
   place(Object.assign(hall({ w: 5, h: 5, roofRows: 3, roofPal: ROOF.dark, wall: [226, 214, 186], pillar: [150, 60, 46], pillarStep: 10 }), { spec: { kind: 'thienMuHall' } }), 9, 42, 2);
+  // Its bell pavilion, the great bronze bell hung under a two-tier roof.
+  {
+    const cv = new Canvas(3 * T, 3 * T);
+    const bronze = [128, 104, 62];
+    cv.rect(1, 3 * T - 5, 3 * T - 2, 5, [178, 172, 162]);
+    for (const x of [5, 3 * T - 7]) cv.rect(x, 19, 2, 24, [150, 54, 40]);
+    cv.rect(7, 19, 3 * T - 14, 24, [72, 58, 52]);
+    cv.rect(18, 24, 12, 15, bronze);
+    cv.rect(17, 36, 14, 3, mix(bronze, [0, 0, 0], 0.2));
+    roof(cv, 9, 4, 3 * T - 18, 6, ROOF.dark, 3);
+    roof(cv, 1, 12, 3 * T - 2, 8, ROOF.dark, 4);
+    cv.spec = { kind: 'thienMuBell' };
+    place(cv, 10, 38, 1);
+  }
 
   // Văn Miếu: the temple of literature, its hall flanked by stele pavilions —
   // the stone tablets that carried the names of the laureates.

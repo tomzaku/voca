@@ -7,10 +7,13 @@
 //   the Citadel's gate towers, Phu Văn Lâu, Nghênh Lương Đình, the chè stall
 //   Kim Long's wooden garden houses
 
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { Canvas, hash, mix } from '../core/canvas.mjs';
 import { disc, door, outline, plaster, pot, text, tiledRoof } from './art.mjs';
 import { GOLD, GOLD_DARK, GREEN, LACQUER, LACQUER_DARK, STONE, STONE_DARK, STONE_LIGHT, WOOD_DARK, YELLOW, bays, column, latticeDoor, platform, ridgeDecor } from './imperial.mjs';
 
+const sharp = createRequire(import.meta.url)('sharp');
 const T2 = 32;
 const TERRA = { base: [184, 108, 74], line: [156, 88, 60], light: [214, 140, 100], eave: [110, 62, 44], ridge: [128, 72, 50] };
 const SLATE = { base: [96, 98, 110], line: [80, 82, 94], light: [126, 128, 142], eave: [56, 58, 68], ridge: [68, 70, 80] };
@@ -149,34 +152,29 @@ export function hienLam() {
 
 // ── Kim Long ──
 
-/** Thiên Mụ's Phước Duyên tower: 4 × 10 tiles — seven octagonal storeys of
- *  rose brick, each with its arched niche and its ledge, the gilded finial. */
-export function thienMuTower() {
-  const cv = new Canvas(4 * T2, 10 * T2);
-  const W = cv.w, H = cv.h, cx = W / 2;
-  cv.rect(4, H - 16, W - 8, 16, STONE);
-  cv.rect(4, H - 16, W - 8, 3, STONE_LIGHT);
-  let y = H - 16;
-  for (let tier = 0; tier < 7; tier++) {
-    const tw = 88 - tier * 8, th = 30 - tier * 2;
-    const x = Math.round(cx - tw / 2);
-    y -= th;
-    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
-      const facet = i < 8 ? 0.12 : i > tw - 12 ? -0.18 : 0;
-      cv.set(x + i, y + j, mix(mix([206, 142, 114], [190, 124, 98], (j % 4 === 0) ? 0.6 : hash(i >> 2, j >> 2) * 0.3), facet > 0 ? [255, 255, 255] : [0, 0, 0], Math.abs(facet)));
-    }
-    arch(cv, cx, y + th - 3, 8, Math.max(8, th - 10), [236, 210, 170]);
-    cv.rect(x - 6, y - 5, tw + 12, 5, [96, 82, 76]);
-    cv.rect(x - 6, y - 5, tw + 12, 2, [130, 114, 104]);
-    for (const ex of [x - 8, x + tw + 6]) cv.rect(ex, y - 7, 2, 3, [96, 82, 76]);
-    y -= 5;
-  }
-  cv.rect(cx - 4, y - 14, 8, 14, [212, 172, 82]);
-  disc(cv, cx, y - 18, 5, [234, 196, 100]);
-  cv.rect(cx - 1, y - 30, 3, 10, [234, 196, 100]);
-  outline(cv);
+/** Art drawn outside this code — by an image model, to a prompt and a
+ *  reference rendered from the code art it replaced (art/thienmu/ keeps the
+ *  takes; fit.py there keys and sizes them) — loaded as a canvas the size
+ *  of the map's own for it, doubled. */
+async function drawnArt(name) {
+  const file = fileURLToPath(new URL(`./drawn/${name}.png`, import.meta.url));
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const cv = new Canvas(info.width, info.height);
+  cv.d.set(data);
   return cv;
 }
+const copy = (src) => { const cv = new Canvas(src.w, src.h); cv.d.set(src.d); return cv; };
+const TOWER = await drawnArt('thienMuTower');
+const BELL = await drawnArt('thienMuBell');
+
+/** Thiên Mụ's Phước Duyên tower: 4 × 10 tiles — seven octagonal storeys of
+ *  rose stucco, a gilt Buddha in each one's niche, the bronze finial, the
+ *  railed stone terrace round its foot. */
+export const thienMuTower = () => copy(TOWER);
+
+/** The bell pavilion beside it: 3 × 3 tiles — Đại Hồng Chung, the great
+ *  bronze bell cast in 1710, under a two-tier roof. */
+export const thienMuBell = () => copy(BELL);
 
 /** Thiên Mụ's temple hall (Đại Hùng Bảo Điện): 5 × 5 tiles — a long
  *  low hall under a dark tiled roof, its ridge dragons, lattice doors,
