@@ -1,0 +1,5 @@
+Pixel art sprite sheet for a cozy top-down farming-RPG town map of Huế, Vietnam: four different traditional garden houses of Kim Long, Huế (nhà rường): carved dark wooden walls and doors, lattice windows, a heavy dark tiled roof with curled ridge ends, a stone step with flower pots; vary them — different doors, verandas, ridge ornaments, potted plants.
+
+The reference shows the layout and the size: four cells, one house in each, seen from the front at the same slight top-down angle, standing on the bottom of its cell, the same size and proportions as the reference house. Paint FOUR DIFFERENT houses, each whole inside its own cell, not touching the others.
+
+Style: crisp pixel art with a limited palette, clean dark 1-pixel outline, soft light from the upper left, readable small details, no blur, no noise. No writing, letters or signs with text. Background: one flat solid magenta (#FF00FF) everywhere outside the houses — no ground, no grass, no shadow, no people, no grid lines, no border.

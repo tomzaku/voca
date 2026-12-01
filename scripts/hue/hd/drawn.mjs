@@ -6,7 +6,7 @@
 import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { Canvas } from '../core/canvas.mjs';
+import { Canvas, hash } from '../core/canvas.mjs';
 
 const sharp = createRequire(import.meta.url)('sharp');
 const DIR = fileURLToPath(new URL('./drawn/', import.meta.url));
@@ -22,23 +22,26 @@ const pngs = (dir) => { try { return readdirSync(dir).filter((f) => f.endsWith('
 const ART = new Map();
 for (const f of pngs(DIR)) ART.set(f.slice(0, -4), await load(DIR + f));
 
-// Trees come several to a kind (art/trees/run.py: four individuals painted
-// on one sheet), `<kind>-<n>.png`, so a row of them isn't one tree repeated.
-const TREES = new Map();
-for (const f of pngs(DIR + 'trees/')) {
-  const kind = f.replace(/-\d+\.png$/, '');
-  if (!TREES.has(kind)) TREES.set(kind, []);
-  TREES.get(kind).push(await load(`${DIR}trees/${f}`));
+// Trees and houses come several to a kind (art/trees/, art/houses/: four
+// individuals painted on one sheet), `<kind>-<n>.png`, so a row of them
+// isn't one picture repeated.
+const VARIANTS = new Map();
+for (const dir of ['trees/', 'variants/']) {
+  for (const f of pngs(DIR + dir)) {
+    const kind = f.replace(/-\d+\.png$/, '');
+    if (!VARIANTS.has(kind)) VARIANTS.set(kind, []);
+    VARIANTS.get(kind).push(await load(DIR + dir + f));
+  }
 }
 
 const copy = (src) => { const cv = new Canvas(src.w, src.h); cv.d.set(src.d); return cv; };
 
-/** One of the trees drawn for this kind, picked by `seed`, or null (none
- *  drawn, or the map's canvas for it another size). */
-export function drawnTree(kind, w, h, seed) {
-  const all = (TREES.get(kind) ?? []).filter((t) => t.w === w && t.h === h);
+/** One of the pictures drawn for this kind of tree or house, picked by
+ *  `seed`, or null (none drawn, or the map's canvas for it another size). */
+export function drawnVariant(kind, w, h, seed) {
+  const all = (VARIANTS.get(kind) ?? []).filter((t) => t.w === w && t.h === h);
   if (!all.length) return null;
-  return copy(all[(((seed * 2654435761) >>> 0) >>> 7) % all.length]);
+  return copy(all[Math.floor(hash(seed, 7919) * all.length)]);
 }
 
 /** Whether this kind has a picture. */

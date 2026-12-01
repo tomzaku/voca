@@ -20,7 +20,7 @@ import { ROADS, roadHit } from '../roads.mjs';
 import { K, pathLantern, bench, bicycle, boardwalk, cyclo, flowerBed, fountain, dragonBoat, forestCanopy, halfMoon, house, kyDai, ladder, lamp, market, paddy, parkLamp, sampan, tree, truongTienDeck, wallTile } from './art.mjs';
 import { anDinh, cheStall, foodStall, gaHue, planterTree, gardenHouse, gateTower, haiBaTrung, hienLam, ngoMon, nghenhLuong, phuVanLau, quocHoc, quocHocGate, saigonMorin, sideGateTower, stele, tangThuLau, thaiHoa, thienMuBell, thienMuHall, thienMuTower, vanMieu } from './landmarks.mjs';
 import { biDinh, biDinhKhaiDinh, biDinhMinhMang, daiHongMon, grave, minhLau, obelisk, thienDinh, tombGate, tombHall, xungKhiem } from './tombs.mjs';
-import { drawnArt, drawnTree, hasDrawn } from './drawn.mjs';
+import { drawnArt, drawnVariant, hasDrawn } from './drawn.mjs';
 import { canChanh, causeway, daiCungMon, dienTho, duyetThiDuong, lotus, sideHall, thaiMieu, theMieu, tinhTamPavilion, truongSanh } from './imperial.mjs';
 
 /** The buildings with detailed art of their own, by the name their canvas
@@ -167,6 +167,17 @@ function enlarge(cv) {
   return out;
 }
 
+/** An ordinary house in detail: one of the painted ones for its size where
+ *  there are (the neighbourhoods' small and larger houses, the Kim Long
+ *  garden houses),
+ *  picked by where it stands; else the code's. */
+function houseArt(e) {
+  const spec = e.cv.spec, seed = e.tx * 131 + e.ty * 17;
+  if (spec.windows) return drawnVariant(`house${spec.w}`, spec.w * 32, spec.h * 32, seed) || house(spec);
+  if (spec.w === 4 && spec.h === 4) return drawnVariant('garden4', 128, 128, seed) || gardenHouse(spec);
+  return null;
+}
+
 export function renderDetail(write) {
   return DETAIL.map(({ key, x0, y0, x1, y1 }) => {
     const ox = x0 * T, oy = y0 * T;
@@ -187,12 +198,12 @@ export function renderDetail(write) {
       if (e.type === 'structure') {
         if (!inside(e, e.cv.w, e.cv.h)) continue;
         const spec = e.cv.spec;
-        const art = drawnArt(spec?.kind, e.cv.w * K, e.cv.h * K) ?? (spec?.kind === 'tombHall' ? tombHall(e.cv.spec) : spec?.kind === 'obelisk' ? obelisk(spec) : spec?.kind === 'foodStall' ? foodStall(spec.dish) : spec?.kind === 'quocHocGate' ? quocHocGate(spec) : BUILDINGS[spec?.kind]?.() ?? (spec?.kind === 'hall' ? (spec.windows ? house(spec) : spec.w === 4 && spec.h === 4 ? gardenHouse(spec) : null) : null));
+        const art = drawnArt(spec?.kind, e.cv.w * K, e.cv.h * K) ?? (spec?.kind === 'tombHall' ? tombHall(e.cv.spec) : spec?.kind === 'obelisk' ? obelisk(spec) : spec?.kind === 'foodStall' ? foodStall(spec.dish) : spec?.kind === 'quocHocGate' ? quocHocGate(spec) : BUILDINGS[spec?.kind]?.() ?? (spec?.kind === 'hall' ? houseArt(e) : null));
         if (art) redraw.push({ e, art, bottom: e.y + e.cv.h, overTo: e.overTo });
       } else if (e.type === 'tree') {
         if (!inside(e, e.cv.w, e.cv.h)) continue;
         const seed = e.tx * 131 + e.ty * 17;
-        const art = drawnTree(e.kind, e.cv.w * K, e.cv.h * K, seed) ?? tree(e.kind, e.cv.w, e.cv.h, seed);
+        const art = drawnVariant(e.kind, e.cv.w * K, e.cv.h * K, seed) ?? tree(e.kind, e.cv.w, e.cv.h, seed);
         if (art) redraw.push({ e, art, bottom: e.y + e.cv.h, overTo: e.overTo });
       } else if (e.type === 'busShelter') {
         continue;                                   // drawn as the map has it

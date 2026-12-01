@@ -6,6 +6,7 @@ import { Canvas, mix } from '../core/canvas.mjs';
 import { P, ROOF } from '../core/palette.mjs';
 import { glow, ground, night, nightOver, place } from '../core/world.mjs';
 import { HOUSE, archBridge, citadelGate, palace, plankDeck, roof, stoneSpan, wallRing } from '../draw/buildings.mjs';
+import { floodlight } from '../paint/lights.mjs';
 import { BASTION, CITADEL, EAST_GATE_Y, GATES, IMPERIAL, LIBRARY, NGO_MON, SOUTH_GATES, T, gatesOn, inPoly } from '../layout.mjs';
 
 /** Name a building's canvas, so the detailed renders (../hd) draw it as itself. */
@@ -122,33 +123,35 @@ export function drawCitadel() {
 
     // By night Ngọ Môn is lit as the real one is: the stone base in cool
     // white light from below, its five passages glowing warm, Lầu Ngũ Phụng
-    // and its roofs washed orange-gold with every eave picked out, and pale
-    // lanterns all along the gallery. Placed from the detailed render's shape
-    // (hd/landmarks ngoMon, at half its scale). The searchlights fanning up
-    // behind it are the scene's (SEARCHLIGHTS).
-    const ox = NGO_MON.x * T, oy = NGO_MON.y * T, cx = pw / 2;
-    const cool = [205, 222, 255], warm = [255, 214, 120], amber = [255, 168, 64], eave = [255, 196, 96];
-    const fill = (layer, x0, y0, x1, y1, c, a) => {
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) layer.set(ox + x, oy + y, c, a);
-    };
-    for (let y = baseY; y < ph; y++) fill(night, 0, y, pw, y + 1, cool, 0.1 + 0.38 * ((y - baseY) / 40));
-    for (let x = 4; x < pw; x += 12) glow(ox + x, oy + ph - 2, [232, 240, 255], 3);
-    fill(night, 0, baseY - 2, pw, baseY, eave, 0.85);
-    for (const [dx, aw, ah, a] of [[0, 18, 22, 0.9], [-40, 10, 16, 0.75], [40, 10, 16, 0.75], [-75, 8, 13, 0.65], [75, 8, 13, 0.65]]) {
-      fill(night, cx + dx - aw / 2, ph - ah, cx + dx + aw / 2, ph, warm, a);
+    // and its roofs washed orange-gold with every eave picked out. Lit from
+    // its painted picture where there is one (paint/lights.mjs); otherwise by
+    // hand from the code art's shape, with pale lanterns along the gallery.
+    // The searchlights fanning up behind it are the scene's (SEARCHLIGHTS).
+    if (!floodlight('ngoMon', NGO_MON.x * T, NGO_MON.y * T, (ph / T - 3) * T)) {
+      const ox = NGO_MON.x * T, oy = NGO_MON.y * T, cx = pw / 2;
+      const cool = [205, 222, 255], warm = [255, 214, 120], amber = [255, 168, 64], eave = [255, 196, 96];
+      const fill = (layer, x0, y0, x1, y1, c, a) => {
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) layer.set(ox + x, oy + y, c, a);
+      };
+      for (let y = baseY; y < ph; y++) fill(night, 0, y, pw, y + 1, cool, 0.1 + 0.38 * ((y - baseY) / 40));
+      for (let x = 4; x < pw; x += 12) glow(ox + x, oy + ph - 2, [232, 240, 255], 3);
+      fill(night, 0, baseY - 2, pw, baseY, eave, 0.85);
+      for (const [dx, aw, ah, a] of [[0, 18, 22, 0.9], [-40, 10, 16, 0.75], [40, 10, 16, 0.75], [-75, 8, 13, 0.65], [75, 8, 13, 0.65]]) {
+        fill(night, cx + dx - aw / 2, ph - ah, cx + dx + aw / 2, ph, warm, a);
+      }
+      // Above the roofs: the colonnade and the gallery above it ablaze…
+      fill(nightOver, 10, 44, pw - 10, 55, amber, 0.55);
+      fill(nightOver, 68, 18, pw - 68, 27, amber, 0.55);
+      // …the roofs themselves catching the light…
+      for (const [x0, x1, y0, y1] of [[6, 60, 31, 43], [pw - 60, pw - 6, 31, 43], [56, pw - 56, 27, 43], [63, pw - 63, 7, 18]]) fill(nightOver, x0, y0, x1, y1, amber, 0.22);
+      // …a line of light along each eave and the top ridge…
+      for (const [x0, x1, y] of [[6, 60, 43], [pw - 60, pw - 6, 43], [56, pw - 56, 43], [63, pw - 63, 19], [70, pw - 70, 6]]) {
+        fill(nightOver, x0, y, x1, y + 1, eave, 0.95);
+        for (let x = x0 + 2; x < x1; x += 6) glow(ox + x, oy + y, eave, 1, nightOver);
+      }
+      // …and pale lanterns along the gallery.
+      for (let x = 14; x < pw - 10; x += 10) glow(ox + x, oy + 47, [255, 240, 196], 2, nightOver);
     }
-    // Above the roofs: the colonnade and the gallery above it ablaze…
-    fill(nightOver, 10, 44, pw - 10, 55, amber, 0.55);
-    fill(nightOver, 68, 18, pw - 68, 27, amber, 0.55);
-    // …the roofs themselves catching the light…
-    for (const [x0, x1, y0, y1] of [[6, 60, 31, 43], [pw - 60, pw - 6, 31, 43], [56, pw - 56, 27, 43], [63, pw - 63, 7, 18]]) fill(nightOver, x0, y0, x1, y1, amber, 0.22);
-    // …a line of light along each eave and the top ridge…
-    for (const [x0, x1, y] of [[6, 60, 43], [pw - 60, pw - 6, 43], [56, pw - 56, 43], [63, pw - 63, 19], [70, pw - 70, 6]]) {
-      fill(nightOver, x0, y, x1, y + 1, eave, 0.95);
-      for (let x = x0 + 2; x < x1; x += 6) glow(ox + x, oy + y, eave, 1, nightOver);
-    }
-    // …and pale lanterns along the gallery.
-    for (let x = 14; x < pw - 10; x += 10) glow(ox + x, oy + 47, [255, 240, 196], 2, nightOver);
   }
 
   // Kỳ Đài: the brick bastion out from the front wall — an arrowhead, its two
@@ -239,6 +242,7 @@ export function drawCitadel() {
     roof(cv, 16, H - 60, W - 32, 10, ROOF.imperial, 5);
     // Open on all sides, as the real one is: the park's path runs through under it.
     place(named(cv, 'phuVanLau'), 52, 47, 1, { gaps: [52, 53, 54, 55, 56, 57] });
+    floodlight('phuVanLau', 52 * T, 47 * T, 3 * T);                 // lit over the river at night, as the real one is
   }
   stoneSpan(52, 54, 6, 3);
   {
@@ -248,6 +252,7 @@ export function drawCitadel() {
     for (const x of [5, 15, 25]) cv.rect(x, 13, 2, 11, [196, 70, 52]);
     roof(cv, 1, 4, 30, 10, ROOF.imperial, 4);
     place(named(cv, 'nghenhLuong'), 54, 55, 1);
+    floodlight('nghenhLuong', 54 * T, 55 * T, T);
     // Steps down into the river from its landing.
     for (let i = 0; i < 3; i++) ground.rect(55 * T - 6 + i * 2, 57 * T + i * 3, 14 - i * 4, 3, i % 2 ? P.stoneEdge : P.stone);
   }
