@@ -43,3 +43,5 @@ doodle-sheets/
 # real API keys, the DB URL, and the service role key — never commit this).
 supabase/.temp/
 supabase/.branches/
+
+__pycache__/
