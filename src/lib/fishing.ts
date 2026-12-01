@@ -44,7 +44,7 @@ export function biteFor(power: number, random = Math.random): { fish: Fish; size
 /** How long (ms) the bobber waits before a bite. */
 export const waitFor = (random = Math.random) => 1500 + random() * 4500;
 /** How long (ms) a bite lasts before the fish lets go. */
-export const BITE_MS = 900;
+export const BITE_MS = 1400;
 
 /** The reeling bar: everything as fractions of its height, 0 bottom to 1 top. */
 export interface Reel {
@@ -59,9 +59,9 @@ export interface Reel {
   catch: number;
 }
 
-export const ZONE = 0.26;
+export const ZONE = 0.34;
 
-export const startReel = (): Reel => ({ fish: 0.5, fishV: 0, target: 0.5, next: 0, zone: 0.37, zoneV: 0, catch: 0.3 });
+export const startReel = (): Reel => ({ fish: 0.5, fishV: 0, target: 0.5, next: 0, zone: 0.33, zoneV: 0, catch: 0.4 });
 
 /** Move the reel on by `dt` seconds. */
 export function stepReel(r: Reel, fish: Fish, holding: boolean, dt: number, random = Math.random): Reel {
@@ -69,20 +69,21 @@ export function stepReel(r: Reel, fish: Fish, holding: boolean, dt: number, rand
   next -= dt * 1000;
   if (next <= 0) {
     target = Math.min(0.97, Math.max(0.03, r.fish + (random() - 0.5) * (0.4 + fish.fight)));
-    next = 300 + random() * (1400 - fish.fight * 900);
+    next = 500 + random() * (1600 - fish.fight * 900);
   }
   // The fish springs towards its target, quicker the more it fights.
-  const pull = 6 + fish.fight * 14;
+  const pull = 5 + fish.fight * 12;
   let fishV = (r.fishV + (target - r.fish) * pull * dt) * (1 - 3.5 * dt);
   let f = r.fish + fishV * dt;
   if (f < 0 || f > 1) { f = Math.min(1, Math.max(0, f)); fishV = 0; }
   // The zone: lifted while holding, falling otherwise, bouncing off the ends.
-  let zoneV = r.zoneV + (holding ? 2.6 : -2.2) * dt;
+  // Damped, so it can't build up more speed than a tap can correct.
+  let zoneV = (r.zoneV + (holding ? 3.2 : -2.6) * dt) * (1 - 2.5 * dt);
   let zone = r.zone + zoneV * dt;
   if (zone < 0) { zone = 0; zoneV = -zoneV * 0.3; }
   if (zone > 1 - ZONE) { zone = 1 - ZONE; zoneV = 0; }
   const inside = f >= zone && f <= zone + ZONE;
-  const c = Math.min(1, Math.max(0, r.catch + (inside ? 0.32 : -0.24) * dt));
+  const c = Math.min(1, Math.max(0, r.catch + (inside ? 0.22 : -0.16) * dt));
   return { fish: f, fishV, target, next, zone, zoneV, catch: c };
 }
 

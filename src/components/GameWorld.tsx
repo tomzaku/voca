@@ -250,7 +250,7 @@ const MATCH_ICONS: Record<MatchGame, PixelIconName> = { duel: 'sword', race: 'tr
 /** The world's keys, for the "?" card — keep in step with the handlers. */
 const KEY_ROWS: [string[], string][] = [
   [['W', 'A', 'S', 'D'], 'world.keys.walk'],
-  [['Enter'], 'world.keys.enter'],
+  [['P', 'Enter'], 'world.keys.enter'],
   [['1–6'], 'world.keys.react'],
   [['/'], 'world.keys.chat'],
   [['B'], 'world.keys.ride'],
@@ -951,6 +951,11 @@ export function GameWorld({
         if (drawerOpen) { setDrawerOpen(false); return true; }
       }
       if (k === '?' && !intro) { setKeysOpen(true); return true; }
+      // P: open the keeper you're standing by, or play the game that's here.
+      if (k === 'p' && !paused && !intro && !focusOpen && !memorial && !personCard && !busRide && busTicket === null) {
+        if (nearestFeature) { onOpenFeature(nearestFeature); return true; }
+        if (playHere && playHere !== 'train') { setPlaying(playHere); return true; }
+      }
       return false;
     };
   });
@@ -1036,7 +1041,7 @@ export function GameWorld({
     return () => observer.disconnect();
   }, []);
 
-  // Enter/Space opens the keeper the buddy is standing at. +/- zoom, 0 resets.
+  // Enter/Space (like P) open the keeper or game the buddy is at. +/- zoom, 0 resets.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -1048,12 +1053,10 @@ export function GameWorld({
         if (e.key === '0') { e.preventDefault(); scene?.resetZoom(); return; }
         if (e.key === 'b' || e.key === 'B') { e.preventDefault(); nextRideRef.current(); return; }
       }
+      // Enter/Space do what P does (not while a game has the keys).
       if (e.key !== 'Enter' && e.key !== ' ') return;
       if (typing) return;
-      const { features: feats, onOpenFeature: open, nearestId: id, paused: frozen } = live.current;
-      if (frozen || !id) return;
-      const f = feats.find((x) => featureNodeId(x) === id);
-      if (f) { e.preventDefault(); open(f); }
+      if (cardKeys.current('p')) e.preventDefault();
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
@@ -1331,7 +1334,7 @@ export function GameWorld({
           subtitle={intl.formatMessage({ id: nearestFeature.blurbId })}
         >
           <PixelButton tone="gold" block onClick={() => onOpenFeature(nearestFeature)}>
-            <FormattedMessage id="world.enter" /> <span className="hidden sm:inline opacity-70">↵</span>
+            <FormattedMessage id="world.enter" /> <Kbd>P</Kbd>
           </PixelButton>
         </WorldCard>
       )}
@@ -1696,7 +1699,7 @@ export function GameWorld({
           title={<FormattedMessage id={`world.${playHere}Title`} />}
           subtitle={<FormattedMessage id={`world.${playHere}Blurb`} />}
         >
-          <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /></PixelButton>
+          <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
         </WorldCard>
       )}
       {!panel && playing === 'piano' && <StreetPiano onClose={() => setPlaying(null)} />}

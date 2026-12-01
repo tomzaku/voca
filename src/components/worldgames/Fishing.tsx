@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { BITE_MS, FISH, ZONE, biteFor, escaped, landed, startReel, stepReel, waitFor, type Fish, type Reel } from '../../lib/fishing';
 import { playCorrect, playSelect, playWin, playWrong } from '../../lib/sfx';
-import { PixelButton } from './pixel';
+import { Kbd, PixelButton } from './pixel';
 
 // Fishing off the ironwood boardwalk: hold to swing back and let go to cast
 // (further for longer, and only far out do the rare ones bite); wait for the
 // bobber to dip and strike; then reel — hold to lift your catch zone, let go
 // to let it sink, and keep the fish in it until the line's full. Your catches
-// go in a creel kept on this device. Space, a click or a tap does it all.
+// go in a creel kept on this device. Space (or Enter, ↑, W), a click or a
+// tap does it all; Esc leaves.
 // The rules are lib/fishing.
 
 type Phase =
@@ -19,6 +20,8 @@ type Phase =
   | { kind: 'reeling'; fish: Fish; size: number; reel: Reel }
   | { kind: 'caught'; fish: Fish; size: number }
   | { kind: 'lost'; why: 'early' | 'late' | 'escaped' };
+
+const HOLD_KEYS = new Set(['Space', 'Enter', 'NumpadEnter', 'ArrowUp', 'KeyW']);
 
 const CREEL = 'voca-creel';
 type Creel = Record<string, { count: number; best: number }>;
@@ -98,9 +101,26 @@ export function Fishing({ onClose }: { onClose: () => void }) {
     if (p.kind === 'charging') { playSelect(); go({ kind: 'waiting', power: powerOf(n - p.since), biteAt: n + waitFor() }); }
   };
 
+  // Space, Enter, ↑ or W hold the line; Esc leaves. The keys stop here so
+  // the world behind doesn't also act on them (Space there opens a keeper).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); press(); } };
-    const up = (e: KeyboardEvent) => { if (e.code === 'Space') { e.preventDefault(); release(); } };
+    const held = new Set<string>();
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); onCloseRef.current(); return; }
+      if (!HOLD_KEYS.has(e.code)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.repeat || held.has(e.code)) return;
+      held.add(e.code);
+      if (held.size === 1) press();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (!HOLD_KEYS.has(e.code)) return;
+      e.preventDefault(); e.stopPropagation();
+      held.delete(e.code);
+      if (held.size === 0) release();
+    };
     window.addEventListener('keydown', down, true);
     window.addEventListener('keyup', up, true);
     return () => { window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', up, true); };
@@ -126,7 +146,7 @@ export function Fishing({ onClose }: { onClose: () => void }) {
             <p className="text-[13px] text-[var(--px-muted)]"><FormattedMessage id="places.dragonBoat" /></p>
           </div>
           <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)] mt-1">
-            <FormattedMessage id="world.focusLeave" />
+            <FormattedMessage id="world.focusLeave" /> <span className="hidden sm:inline"><Kbd>Esc</Kbd></span>
           </button>
         </div>
 
@@ -134,9 +154,9 @@ export function Fishing({ onClose }: { onClose: () => void }) {
         <div
           className="relative h-44 px-notch overflow-hidden select-none touch-none cursor-pointer"
           style={{ background: 'linear-gradient(#5ea8d8, #2f6f9e)' }}
-          onPointerDown={(e) => { e.preventDefault(); press(); }}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); press(); }}
           onPointerUp={release}
-          onPointerLeave={() => { if (holding.current) release(); }}
+          onPointerCancel={release}
         >
           {[18, 42, 70, 96, 128].map((y, i) => (
             <span key={i} className="absolute h-[2px] w-10 bg-white/40" style={{ top: y, left: `${(i * 23 + now / 60) % 110 - 10}%` }} />
@@ -173,6 +193,7 @@ export function Fishing({ onClose }: { onClose: () => void }) {
 
         <p className="mt-2 mb-3 text-[14px] min-h-[1.5em]" style={{ color: phase.kind === 'bite' ? 'var(--px-gold)' : undefined }}>
           <FormattedMessage id={prompt[phase.kind]} values={{ why: phase.kind === 'lost' ? phase.why : '' }} />
+          <span className="hidden sm:inline-flex gap-1 ml-2 align-middle opacity-70"><Kbd>Space</Kbd><Kbd>↑</Kbd><Kbd>W</Kbd></span>
         </p>
 
         {/* The creel. */}
