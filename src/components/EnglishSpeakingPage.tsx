@@ -11,6 +11,8 @@ import { Selector } from './Selector';
 import { speakText, stopSpeaking, preloadTts } from '../lib/tts';
 import { useTtsSettings, KOKORO_VOICES, PIPER_VOICES } from '../hooks/useTtsSettings';
 import { useScriptPlayer, type ScriptLine } from '../hooks/useScriptPlayer';
+import { useVoiceSample } from '../hooks/useVoiceSample';
+import { Icon } from '@iconify/react';
 import { splitSentences } from '../lib/listeningRules';
 
 type Tab = 'conversation' | 'dialogue' | 'ielts' | 'read' | 'video';
@@ -355,7 +357,25 @@ function ReadAloudTab() {
     if (resumeRef.current) { resumeRef.current = false; void player.playFrom(at); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines]);
-  const pickVoice = (v: string) => { resumeRef.current = player.running; setVoice(v); };
+  // Each voice in the menu has a recorded sample to listen to first. A sample
+  // pauses the reading; it picks up again when the menu closes, in whichever
+  // voice was chosen.
+  const sample = useVoiceSample(engine === 'piper' ? 'piper' : 'kokoro');
+  const pausedForSampleRef = useRef(false);
+  const listen = (v: string) => {
+    if (player.running) { pausedForSampleRef.current = true; player.stop(); }
+    sample.toggle(v);
+  };
+  const pickVoice = (v: string) => {
+    sample.stop();
+    resumeRef.current = player.running || pausedForSampleRef.current;
+    pausedForSampleRef.current = false;
+    setVoice(v);
+  };
+  const closeVoiceMenu = () => {
+    sample.stop();
+    if (pausedForSampleRef.current) { pausedForSampleRef.current = false; void player.playFrom(at); }
+  };
   // Speed is the app-wide reading speed (Settings shows the same one), read
   // as each sentence starts — so say the current sentence again at the new
   // speed rather than finish it at the old one.
@@ -463,7 +483,27 @@ function ReadAloudTab() {
       value={voice}
       options={voices.map((v) => ({ value: v.id, label: `${v.name} · ${v.accent} ${v.gender}` }))}
       onChange={pickVoice}
+      onClose={closeVoiceMenu}
       ariaLabel={intl.formatMessage({ id: 'speaking.voice' })}
+      align="right"
+      optionAction={(o) => {
+        const on = sample.playing === o.value;
+        const name = voices.find((v) => v.id === o.value)?.name ?? o.label;
+        const label = intl.formatMessage({ id: on ? 'speaking.stopVoice' : 'speaking.listenVoice' }, { voice: name });
+        return (
+          <button
+            type="button"
+            onClick={() => listen(o.value)}
+            title={label}
+            aria-label={label}
+            className={`shrink-0 w-8 h-8 mr-0.5 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              on ? 'bg-accent-orange text-bg-primary' : 'text-text-muted hover:bg-bg-tertiary hover:text-accent-orange'
+            }`}
+          >
+            <Icon icon={on ? 'lucide:square' : 'lucide:play'} className="text-sm" />
+          </button>
+        );
+      }}
     />
   );
 
@@ -580,8 +620,6 @@ function ReadAloudTab() {
           </svg>
           <FormattedMessage id="speaking.readAloud" />
         </button>
-        {speedPicker}
-        {voicePicker}
       </div>
     </div>
   );

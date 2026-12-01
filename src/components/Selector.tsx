@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Icon } from '@iconify/react';
 
 export interface SelectorOption<T extends string = string> {
@@ -19,6 +19,10 @@ interface Props<T extends string> {
   align?: 'left' | 'right';
   /** Fill the row: the trigger stretches, its label left and chevron right. */
   block?: boolean;
+  /** A control beside each option — a voice's listen button — that doesn't pick it. */
+  optionAction?: (option: SelectorOption<T>) => ReactNode;
+  /** Called whenever the menu closes, picked or not. */
+  onClose?: () => void;
 }
 
 /**
@@ -29,13 +33,19 @@ interface Props<T extends string> {
  * give the surrounding card enough room below the trigger (it scrolls at
  * max-h-72 when the option list is long).
  */
-export function Selector<T extends string>({ value, options, onChange, ariaLabel, className = '', align = 'left', block = false }: Props<T>) {
-  const [open, setOpen] = useState(false);
+export function Selector<T extends string>({ value, options, onChange, ariaLabel, className = '', align = 'left', block = false, optionAction, onClose }: Props<T>) {
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean | ((o: boolean) => boolean)) => {
+    const v = typeof next === 'function' ? next(open) : next;
+    setOpenState(v);
+    if (!v && open) onClose?.();
+  };
   const current = options.find((o) => o.value === value) ?? options[0];
 
+  // onChange before closing, so a caller's onClose sees the pick already made.
   const pick = (v: T) => {
-    setOpen(false);
     if (v !== value) onChange(v);
+    setOpen(false);
   };
 
   return (
@@ -68,9 +78,8 @@ export function Selector<T extends string>({ value, options, onChange, ariaLabel
           >
             {options.map((o) => {
               const selected = o.value === value;
-              return (
+              const option = (
                 <button
-                  key={o.value}
                   type="button"
                   role="option"
                   aria-selected={selected}
@@ -92,6 +101,13 @@ export function Selector<T extends string>({ value, options, onChange, ariaLabel
                   </span>
                   {selected && <Icon icon="lucide:check" className="text-sm shrink-0" />}
                 </button>
+              );
+              if (!optionAction) return <Fragment key={o.value}>{option}</Fragment>;
+              return (
+                <div key={o.value} className="flex items-center gap-1">
+                  <div className="flex-1 min-w-0">{option}</div>
+                  {optionAction(o)}
+                </div>
               );
             })}
           </div>

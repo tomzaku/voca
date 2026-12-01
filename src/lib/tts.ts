@@ -219,7 +219,20 @@ async function getPiperTTS(): Promise<PiperTTSModule> {
 
   toast.loading(t('settings.ttsLoading', { engine: 'Piper AI' }), { id: 'tts-loading' });
   piperPromise = import('@mintplex-labs/piper-tts-web').then((mod) => {
-    piperModule = mod as unknown as PiperTTSModule;
+    // The library keeps one session and, asked for another voice, only
+    // relabels it — the first voice's model keeps speaking. Drop the session
+    // when the voice changes so the next one loads that voice's model (cached
+    // in the browser after its first download).
+    let loaded: string | null = null;
+    piperModule = {
+      predict(config) {
+        if (loaded !== config.voiceId) {
+          (mod.TtsSession as unknown as { _instance: unknown })._instance = null;
+          loaded = config.voiceId;
+        }
+        return mod.predict(config);
+      },
+    };
     toast.success(t('settings.ttsReady', { engine: 'Piper AI' }), { id: 'tts-loading', duration: 2000 });
     return piperModule;
   }).catch((err) => {
@@ -305,7 +318,7 @@ function releaseUrl() {
 
 /**
  * Play `src` and resolve when it ends, fails, or is refused. `rate` is for
- * clips that don't bake the speed in (cloud); model clips are made at speed.
+ * clips that don't bake the speed in (cloud, Piper); Kokoro's are made at speed.
  * A clip cut off by the next one or by stopSpeaking() stays pending, as it
  * always has — callers check their ticket, not this promise.
  */
@@ -333,11 +346,14 @@ function playSrc(src: string, ticket: number, rate = 1, owned = false): Promise<
   });
 }
 
-function playBlob(blob: Blob, ticket: number): Promise<void> {
-  return playSrc(URL.createObjectURL(blob), ticket, 1, true);
+function playBlob(blob: Blob, ticket: number, rate = 1): Promise<void> {
+  return playSrc(URL.createObjectURL(blob), ticket, rate, true);
 }
 
-async function speakPiper(text: string, ticket: number, options?: { voice?: string; onStart?: () => void; onEnd?: () => void }): Promise<void> {
+// Piper's public API has no speed setting, so its clips play faster or slower
+// instead — the way the cloud voice's do; browsers keep the pitch.
+async function speakPiper(text: string, ticket: number, options?: { voice?: string; speed?: number; onStart?: () => void; onEnd?: () => void }): Promise<void> {
+  const speed = options?.speed ?? getTtsSpeed();
   const piper = await getPiperTTS();
   if (stale(ticket)) return;
   const chunks = splitIntoChunks(text);
@@ -358,7 +374,7 @@ async function speakPiper(text: string, ticket: number, options?: { voice?: stri
     const nextPromise = (i + 1 < chunks.length)
       ? timedPredict(chunks[i + 1]).catch(() => null)
       : Promise.resolve(null);
-    await playBlob(currentBlob, ticket);
+    await playBlob(currentBlob, ticket, speed);
     nextBlob = await nextPromise;
     if (!nextBlob && i + 1 < chunks.length) break;
   }
