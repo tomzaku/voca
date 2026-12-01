@@ -20,7 +20,7 @@ import { ROADS, roadHit } from '../roads.mjs';
 import { K, pathLantern, bench, bicycle, boardwalk, cyclo, flowerBed, fountain, dragonBoat, forestCanopy, halfMoon, house, kyDai, ladder, lamp, market, paddy, parkLamp, sampan, tree, truongTienDeck, wallTile } from './art.mjs';
 import { anDinh, cheStall, foodStall, gaHue, planterTree, gardenHouse, gateTower, haiBaTrung, hienLam, ngoMon, nghenhLuong, phuVanLau, quocHoc, quocHocGate, saigonMorin, sideGateTower, stele, tangThuLau, thaiHoa, thienMuBell, thienMuHall, thienMuTower, vanMieu } from './landmarks.mjs';
 import { biDinh, biDinhKhaiDinh, biDinhMinhMang, daiHongMon, grave, minhLau, obelisk, thienDinh, tombGate, tombHall, xungKhiem } from './tombs.mjs';
-import { drawnArt } from './drawn.mjs';
+import { drawnArt, drawnTree } from './drawn.mjs';
 import { canChanh, causeway, daiCungMon, dienTho, duyetThiDuong, lotus, sideHall, thaiMieu, theMieu, tinhTamPavilion, truongSanh } from './imperial.mjs';
 
 /** The buildings with detailed art of their own, by the name their canvas
@@ -191,7 +191,8 @@ export function renderDetail(write) {
         if (art) redraw.push({ e, art, bottom: e.y + e.cv.h, overTo: e.overTo });
       } else if (e.type === 'tree') {
         if (!inside(e, e.cv.w, e.cv.h)) continue;
-        const art = tree(e.kind, e.cv.w, e.cv.h, e.tx * 131 + e.ty * 17);
+        const seed = e.tx * 131 + e.ty * 17;
+        const art = drawnTree(e.kind, e.cv.w * K, e.cv.h * K, seed) ?? tree(e.kind, e.cv.w, e.cv.h, seed);
         if (art) redraw.push({ e, art, bottom: e.y + e.cv.h, overTo: e.overTo });
       } else if (e.type === 'busShelter') {
         continue;                                   // drawn as the map has it

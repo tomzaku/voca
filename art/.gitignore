@@ -7,3 +7,6 @@
 !landmarks/*/prompt.txt
 !thienmu/fit.py
 !thienmu/*.txt
+!trees/run.py
+!trees/code.mjs
+!trees/*/prompt.txt

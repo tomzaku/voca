@@ -1,0 +1,5 @@
+Pixel art sprite sheet for a cozy top-down farming-RPG town map of Huế, Vietnam: four different individual trees of one kind, a phượng vĩ tree (royal poinciana, Huế's flame tree) with a wide umbrella crown of feathery leaves covered in scarlet-orange blossom.
+
+The reference shows the layout: four cells, one tree in each, standing on the bottom of its cell, the same size as the reference tree. Paint FOUR DIFFERENT individuals — vary the crown shape, size, lean, branch structure and the placement of leaf clumps and blossom — so they don't look copied, but keep them the same kind, the same style and roughly the same size as the reference.
+
+Style: crisp pixel art with a limited palette, clean dark 1-pixel outline, soft light from the upper left, clustered leaf shapes with a few highlight pixels, no blur, no anti-aliased gradients, no noise. Each tree whole inside its own cell, not touching the others. Background: one flat solid magenta (#FF00FF) everywhere outside the trees — no ground, no grass, no shadow, no text, no grid lines, no border.
