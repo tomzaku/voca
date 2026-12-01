@@ -3,7 +3,7 @@
 
 import { Canvas, hash, mix, noise } from '../core/canvas.mjs';
 import { P, ROOF, STREET } from '../core/palette.mjs';
-import { deck, drawn, glow, ground, mark, night } from '../core/world.mjs';
+import { deck, drawn, glow, ground, mark, night, used } from '../core/world.mjs';
 import { bridgeDeck, lamps, plankDeck } from '../draw/buildings.mjs';
 import { BANK_N, BANK_S, BRIDGE_Y0, BRIDGE_Y1, EAST_GATE_Y, ISLETS, T, isletE, onBoardwalk } from '../layout.mjs';
 import { streetBridge } from '../paint/roads.mjs';
@@ -54,7 +54,7 @@ export function drawRiver() {
   // picture over the whole bridge, road to road, in place of the code's.
   const by0 = Math.floor(BRIDGE_Y0), by1 = Math.ceil(BRIDGE_Y1);
   for (const [name, x0, x1] of [['nguyenHoang', 14.5, 23.5], ['daVien', 31.5, 35.5], ['phuXuan', 65.5, 69.5], ['truongTien', 73.5, 79.5]]) {
-    drawn.push({ type: 'bridgeArt', name, x: x0 * T, y: by0, w: (x1 - x0) * T, h: by1 - by0 });
+    drawn.push({ type: 'painted', art: `bridge-${name}`, x: x0 * T, y: by0, w: (x1 - x0) * T, h: by1 - by0 });
   }
   // The islets, Dã Viên and Cồn Hến: grass with a sandy rim.
   for (const isl of ISLETS) {
@@ -212,20 +212,26 @@ export function drawRiver() {
     ground.rect(bx + 24, by + 2, 40, 8, [150, 44, 36]);
     for (let x = 20; x < 68; x++) ground.set(bx + x, by + 1 + (x < 24 || x > 63 ? 0 : 1), ROOF.imperial.base);
     for (let x = 22; x < 66; x++) ground.set(bx + x, by, ROOF.imperial.light);
-    for (let x = 28; x < 62; x += 6) {
-      ground.rect(bx + x, by + 4, 3, 4, [244, 214, 140]);   // lanterns
-      glow(bx + x + 1, by + 6, [255, 200, 120], 2);
-    }
+    for (let x = 28; x < 62; x += 6) ground.rect(bx + x, by + 4, 3, 4, [244, 214, 140]);   // lanterns
+    // At night, the seven lanterns under the painted boat's eaves.
+    for (let i = 0; i < 7; i++) glow(697 + i * 8, 937, [255, 200, 120], 2);
     ground.rect(bx - 6, by + 2, 6, 8, [196, 160, 64]);       // dragon head
     ground.rect(bx - 9, by + 4, 4, 3, [196, 160, 64]);
     ground.set(bx - 4, by + 4, [40, 30, 30]);
     ground.rect(bx - 3, by, 2, 2, [178, 52, 40]);
     ground.rect(bx + bw - 2, by + 4, 3, 3, [196, 160, 64]);  // tail
     ground.rect(bx + bw, by + 2, 2, 3, [196, 160, 64]);
+    // The detail map lays the painted boat (art/boats) over this one; keep
+    // the box in step with DRAGON_BOX there.
+    drawn.push({ type: 'painted', art: 'dragonBoat', x: 664, y: 916, w: 104, h: 36 });
   }
 
   // Over the Đông Ba canal: at the east gate and on the riverside road.
   plankDeck(80, EAST_GATE_Y, 5, 2, true);
+  // In detail, an old stone bridge with lantern posts (art/canalBridges).
+  drawn.push({ type: 'painted', art: 'bridge-dongBaGate', x: 80 * T, y: (EAST_GATE_Y - 0.5) * T, w: 5 * T, h: 3 * T });
+  for (const [dx, dy] of [[3, 7], [77, 7], [3, 34], [77, 34]]) glow(80 * T + dx, (EAST_GATE_Y - 0.5) * T + dy, [255, 206, 130], 2);   // its lantern posts
+  mark(used, 80, EAST_GATE_Y + 2, 5, 2);                  // no tree's crown over it from just below
   streetBridge(80, 51, 5, 2);
   // Over the An Cựu canal, where the south-bank roads meet it.
   for (const [x, w] of [[20, 2], [48, 3], [69, 3]]) streetBridge(x, 78, w, 4);

@@ -6,10 +6,9 @@
 //             red curtains, a painted backdrop, two performers in costume
 //   fortune   a fortune-stick table before Thiên Mụ's hall, by its incense,
 //             kept by a monk of the pagoda
-//   pool      a street pool table (bi-a vỉa hè) on Phố đi bộ, past the street
-//             piano — solo practice; matches start from a player
-//   foosball  a bi lắc table on Phố đi bộ's east end, by the fountain — you
-//             against the computer
+//   pool      a street pool table (bi-a vỉa hè) in the market square's games
+//             corner, by the street piano — solo practice; matches start from a player
+//   foosball  a bi lắc table beside it — you against the computer
 //   swarm     an arcade cabinet past the foosball table — Storm over Huế (Bug Swarm in code), alone;
 //             with someone else it starts from their card
 //   train     a departures board at the east end of Ga Huế's platform —
@@ -37,9 +36,9 @@ export const FIREWORKS_PADS = [{ x: 53.2, y: 41.4 }, { x: 57.3, y: 41.3 }];
 export const EXTRA_PLAYS: { game: string; x: number; y: number; festive?: boolean }[] = [
   { game: 'cailuong', x: 59.3, y: 64.75 },
   { game: 'fortune', x: 13.2, y: 48.4 },
-  { game: 'pool', x: 64.8, y: 64.2 },
-  { game: 'foosball', x: 70.0, y: 64.4 },
-  { game: 'swarm', x: 73.9, y: 64.4 },
+  { game: 'pool', x: 55.5, y: 74.7 },
+  { game: 'foosball', x: 59.5, y: 74.9 },
+  { game: 'swarm', x: 63.0, y: 74.9 },
   { game: 'ladder', x: 37.0, y: 69.5 },
   { game: 'classroom', x: 25.0, y: 69.5 },
   { game: 'train', x: 18.4, y: 75.6 },
@@ -65,12 +64,13 @@ const KEEPERS: { x: number; y: number; dress: KeeperDress }[] = [
   // dài the school's girls were known for, her register in hand.
   { x: 25.3, y: 70.1, dress: { look: { hair: 'longhair', hairColor: 'dark', outfit: 'aoDai', outfitColor: 'white', hat: 'none' }, prop: 'book' } },
 ];
-/** The pool table, on Phố đi bộ past the street piano. */
-const POOL = { x: 64.8, y: 63.7 };
-/** The foosball table, by the fountain. */
-const FOOS = { x: 70.0, y: 63.9 };
-/** The arcade cabinet, past the foosball table. */
-const ARCADE = { x: 73.9, y: 63.9 };
+/** The games corner of the market square, under the food stall, along
+ *  from the street piano (scripts/hue/places/parks.mjs): the pool table… */
+const POOL = { x: 55.5, y: 74.2 };
+/** …the foosball table… */
+const FOOS = { x: 59.5, y: 74.4 };
+/** …and the arcade cabinet. */
+const ARCADE = { x: 63.0, y: 74.4 };
 /** The departures board, on Ga Huế's platform by the buffer stop. */
 const BOARD = { x: 18.4, y: 75.4 };
 /** The quiz podium, in Quốc Học's forecourt west of the gate. */

@@ -52,8 +52,8 @@ function parkLamp(x, y) {
 }
 
 export function drawParks() {
-  // A street piano on Phố đi bộ, by the walking street's kerb: an upright in
-  // dark wood, its keys showing, a stool before it (the meta's `play` point).
+  // A street piano in the market square's games corner: an upright in dark
+  // wood, its keys showing, a stool before it (the meta's `play` point).
   {
     const cv = new Canvas(2 * T, 2 * T);
     cv.rect(4, 6, 24, 18, [70, 42, 30]);
@@ -65,7 +65,7 @@ export function drawParks() {
     cv.rect(4, 21, 24, 3, [58, 34, 24]);
     cv.rect(5, 24, 2, 6, [58, 34, 24]); cv.rect(25, 24, 2, 6, [58, 34, 24]);
     cv.rect(11, 27, 10, 2, [150, 100, 60]);                  // the stool
-    place(cv, 61, 62, 1, { shadow: false });
+    place(cv, 51, 72, 1, { shadow: false });
   }
 
   // Phố đi bộ: red lanterns strung across the walking street on poles.
@@ -97,6 +97,8 @@ export function drawParks() {
   // A plank footbridge carries the north park's path over the Đông Ba canal —
   // about as wide as the path, centred where it crosses (row ~54.1).
   plankDeck(80, 53.5, 4, 1.25, true);
+  // In detail, red-railed timber (art/canalBridges).
+  drawn.push({ type: 'painted', art: 'bridge-parkFoot', x: 80 * T, y: 53 * T, w: 4 * T, h: 2.25 * T });
 
   // Cầu bán nguyệt: the half-moon bridge, seen side-on from the river — a
   // steep stone arch over the pond, the deck and its balustrade riding high

@@ -1,0 +1,5 @@
+Repaint the reference as polished, detailed pixel art of one small bridge over a narrow canal in Huế, Vietnam, for a cozy top-down farming-RPG town map: the old stone bridge over the Đông Ba canal outside the Citadel's east gate: a deck of worn grey-ochre stone slabs in courses, a low carved stone balustrade along both sides with square posts, a small stone lantern post at each of the four corners.
+
+TOP-DOWN VIEW, straight from above like the rest of the game map — the bridge runs horizontally from the left edge to the right edge of the picture. Keep the reference's layout: the deck the same width and in the same place, filling the picture from its left edge to its right edge, the railings along its top and bottom sides. Add detail and soft shadows, do not redesign or move anything.
+
+Style: crisp pixel art with a limited palette, clean edges, soft light from the upper left, no blur, no noise, no writing. Paint ONLY the bridge: everything the reference shows as magenta stays one flat solid magenta (#FF00FF). No water, no canal, no grass, no people, no border.

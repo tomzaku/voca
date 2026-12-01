@@ -18,7 +18,7 @@ import { mountainRoad, shade } from '../paint/roads.mjs';
 import { WATER, waterColor } from '../paint/water.mjs';
 import { ROADS, roadHit } from '../roads.mjs';
 import { K, pathLantern, bench, bicycle, boardwalk, cyclo, flowerBed, fountain, dragonBoat, forestCanopy, halfMoon, house, kyDai, ladder, lamp, market, paddy, parkLamp, sampan, tree, truongTienDeck, wallTile } from './art.mjs';
-import { anDinh, cheStall, foodStall, gaHue, planterTree, gardenHouse, gateTower, haiBaTrung, hienLam, ngoMon, nghenhLuong, phuVanLau, quocHoc, quocHocGate, saigonMorin, sideGateTower, stele, tangThuLau, thaiHoa, thienMuBell, thienMuHall, thienMuTower, vanMieu } from './landmarks.mjs';
+import { anDinh, cheStall, foodStallGroup, gaHue, planterTree, gardenHouse, gateTower, haiBaTrung, hienLam, ngoMon, nghenhLuong, phuVanLau, quocHoc, quocHocGate, saigonMorin, sideGateTower, stele, tangThuLau, thaiHoa, thienMuBell, thienMuHall, thienMuTower, vanMieu } from './landmarks.mjs';
 import { biDinh, biDinhKhaiDinh, biDinhMinhMang, daiHongMon, grave, minhLau, obelisk, thienDinh, tombGate, tombHall, xungKhiem } from './tombs.mjs';
 import { drawnArt, drawnVariant, hasDrawn } from './drawn.mjs';
 import { canChanh, causeway, daiCungMon, dienTho, duyetThiDuong, lotus, sideHall, thaiMieu, theMieu, tinhTamPavilion, truongSanh } from './imperial.mjs';
@@ -198,7 +198,7 @@ export function renderDetail(write) {
       if (e.type === 'structure') {
         if (!inside(e, e.cv.w, e.cv.h)) continue;
         const spec = e.cv.spec;
-        const art = drawnArt(spec?.kind, e.cv.w * K, e.cv.h * K) ?? (spec?.kind === 'tombHall' ? tombHall(e.cv.spec) : spec?.kind === 'obelisk' ? obelisk(spec) : spec?.kind === 'foodStall' ? foodStall(spec.dish) : spec?.kind === 'quocHocGate' ? quocHocGate(spec) : BUILDINGS[spec?.kind]?.() ?? (spec?.kind === 'hall' ? houseArt(e) : null));
+        const art = drawnArt(spec?.kind, e.cv.w * K, e.cv.h * K) ?? (spec?.kind === 'tombHall' ? tombHall(e.cv.spec) : spec?.kind === 'obelisk' ? obelisk(spec) : spec?.kind === 'foodStall' ? foodStallGroup(spec.counters, spec.awning) : spec?.kind === 'quocHocGate' ? quocHocGate(spec) : BUILDINGS[spec?.kind]?.() ?? (spec?.kind === 'hall' ? houseArt(e) : null));
         if (art) redraw.push({ e, art, bottom: e.y + e.cv.h, overTo: e.overTo });
       } else if (e.type === 'tree') {
         if (!inside(e, e.cv.w, e.cv.h)) continue;
@@ -236,8 +236,8 @@ export function renderDetail(write) {
         if (!inside(e, e.w, e.h)) continue;
         // A wide landing is paved like the walking street; a narrow one is a causeway.
         redraw.push({ e, art: e.paved ? paving(e.w * K, e.h * K, e.x * K, e.y * K) : causeway(e.w * K, e.h * K), bottom: e.y - 1500, overTo: 0 });
-      } else if (e.type === 'bridgeArt') {
-        const art = drawnArt(`bridge-${e.name}`, e.w * K, e.h * K);
+      } else if (e.type === 'painted') {
+        const art = drawnArt(e.art, e.w * K, e.h * K);
         if (art && inside(e, e.w, e.h)) redraw.push({ e, art, bottom: e.y + e.h, overTo: 0 });
       } else if (inside(e, 1, 1)) {
         redraw.push({ e, bottom: e.y });
@@ -254,8 +254,8 @@ export function renderDetail(write) {
     const clear = new Uint8Array(W * H);
     for (const { e, art } of redraw) {
       if (art && e.cv) liftOut(clear, o.d, W, H, ox, oy, e);
-      else if (e.type === 'bridgeArt') {
-        // Under a painted bridge the code's deck, arches and steel come out:
+      else if (e.type === 'painted') {
+        // Under a painted bridge or boat the code's deck, arches and steel come out:
         // the water, banks and roads are shaded afresh, the picture laid on top.
         for (let Y = Math.max(0, (e.y - oy) * K); Y < Math.min(H, (e.y + e.h - oy) * K); Y++) {
           for (let X = Math.max(0, (e.x - ox) * K); X < Math.min(W, (e.x + e.w - ox) * K); X++) clear[Y * W + X] = 1;

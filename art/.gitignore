@@ -15,3 +15,7 @@
 !houses/run.py
 !houses/code.mjs
 !houses/*/prompt.txt
+!boats/run.py
+!boats/*/prompt.txt
+!canalBridges/run.py
+!canalBridges/*/prompt.txt

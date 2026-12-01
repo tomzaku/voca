@@ -79,17 +79,18 @@ export function writeMeta(shelters = []) {
   for (const [x0, x1, y] of [...PARK_PATHS, [57, 74.5, 64.2]]) {
     if (x1 - x0 >= 5) point('stroll', x0 + 0.5, y + 0.2, { to: Math.round((x1 - 0.5) * T) });
   }
-  for (const [x, y] of [[11.5, 46.4], [20, 43.6], [62.9, 27.9], [66.1, 27.9], [64.8, 68]]) point('smoke', x, y);   // the last over the nem lụi grill
+  for (const [x, y] of [[11.5, 46.4], [20, 43.6], [62.9, 27.9], [66.1, 27.9], [57.7, 67.6]]) point('smoke', x, y);   // the last over the nem lụi grill
   point('spray', 72, 63.3);
   // The Focus Zone, on Ngự Bình's summit before the pavilion.
   point('focus', 57, 88.6);
-  // The playground's games: the street piano on Phố đi bộ, the type race at
+  // The playground's games: the street piano in the market square, the type race at
   // Ga Huế, on the platform between the station and its tracks.
-  point('play', 62, 64.6, { game: 'piano' });
+  point('play', 52, 74.6, { game: 'piano' });
   point('play', 13.5, 75.3, { game: 'race' });
-  // The food market's stalls: stand at one and it tells its dish's story
-  // (places.dishBunBo…), ahead of the market's own.
-  for (const { dish, x, y } of STALLS) point('stall', x + 1, y + 2.4, { place: `dish${dish[0].toUpperCase()}${dish.slice(1)}` });
+  // The food market's stalls: stand at one and its vendor tells the
+  // stories of its dishes (places.dishBunBo…), ahead of the market's own.
+  const story = (dish) => `dish${dish[0].toUpperCase()}${dish.slice(1)}`;
+  for (const { dishes, counters, x, y } of STALLS) point('stall', x + counters.length, y + 2.4, { place: story(dishes[0]), dishes: dishes.map(story).join(',') });
   // Fishing off the dragon boat's wharf, the boat alongside, and off the
   // stone landing out in the river before Phu Văn Lâu. The wharf is listed
   // first, so fast travel to fishing still goes there.

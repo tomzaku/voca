@@ -20,7 +20,7 @@
 // Roads are only paint — anything that isn't a wall is walkable — but they
 // show where the city expects you, and keep houses and trees off them.
 
-import { EAST_GATE_Y, H, SOUTH_GATES, T, W, WEST_GATE_Y, polyline } from './layout.mjs';
+import { EAST_GATE_Y, H, SOUTH_GATES, T, W, WEST_GATE_Y, isWater, polyline } from './layout.mjs';
 
 /** Points round an ellipse, closed with a little overlap so the ring's
  *  square ends don't leave a notch where they meet. */
@@ -56,15 +56,24 @@ const curve = (points, n = 6) => {
   }
   return out;
 };
+/** How far east along row `y` the land runs from `x0` before the river:
+ *  where a street across Gia Hội stops at the bank. */
+const toRiver = (x0, y) => { let x = x0; while (x < W && !isWater(x * T, (y - 1) * T) && !isWater(x * T, (y + 1) * T)) x += 0.25; return x - 0.75; };
 const road = (kind, width, points, opts = {}) => ({ kind, width, points, line: polyline(points), ...opts });
 /** A straight road covering the tile rectangle (x, y, w, h). */
 const box = (x, y, w, h, kind, opts) => (w >= h
   ? road(kind, h, [[x, y + h / 2], [x + w, y + h / 2]], opts)
   : road(kind, w, [[x + w / 2, y], [x + w / 2, y + h]], opts));
 
+/** The rows Gia Hội's cross streets start on: every nine, so two rows of
+ *  houses fit between them, the lower facing the next street. */
+export const GIA_HOI_STREETS = [8, 17, 26];
+
 export const ROADS = [
-  // Kim Long: village lanes between the garden houses.
+  // Kim Long: village lanes between the garden houses, and one down the
+  // middle from the first to the third, between the garden houses.
   box(2, 12, 26, 2, 'lane'), box(2, 22, 26, 2, 'lane'), box(2, 31, 26, 2, 'lane'),
+  box(14, 14, 1, 17, 'lane'),
   box(2, 12, 2, 39, 'lane'), box(26, 8, 2, 43, 'lane'),
   box(14, 44, 12, 1, 'stone'), box(19, 45, 2, 6, 'stone'),        // Văn Miếu's forecourt
   box(4, 47, 10, 1, 'stone'), box(10.5, 48, 2, 3, 'stone'),     // Thiên Mụ's, before the tower and hall
@@ -75,6 +84,11 @@ export const ROADS = [
   road('street', 2, [[0, 52], [96, 52], [99.5, 46], [100.5, 40.5]], { main: true }),
   // Gia Hội's old street, from the Đông Ba gate's bridge down to the river.
   road('lane', 2, [[84, 37], [94, 37], [100.5, 40]]),
+  // Gia Hội's streets: three across from the Đông Ba canal to the river, a
+  // house row fronting each (see buildNeighbourhoods), and one down the
+  // middle to the old street.
+  ...GIA_HOI_STREETS.map((y) => road('street', 2, [[83.6, y + 1], [toRiver(84, y + 1), y + 1]])),
+  road('street', 2, [[89, 0], [89, 37]]),
   // Inside the Citadel
   box(31, 41, 46, 3, 'stone', { court: true }),                                    // the esplanade along the front wall
   ...SOUTH_GATES.map((g) => box(g, 44, 2, 7, 'stone')),       // out through the gate parks to Lê Duẩn
@@ -106,6 +120,14 @@ export const ROADS = [
   // South of the canal: the lane round Ngự Bình, and on down through the
   // pines to Minh Mạng's tomb.
   road('lane', 2, [[44, 83], [52, 82], [60, 82.5], [70.5, 83.5]]),
+  // The villages either side of Ngự Bình: a lane past each row of houses'
+  // doors, from Điện Biên Phủ and Hùng Vương out to the paddies, and one
+  // along the canal's north bank behind the schools and the market.
+  road('lane', 1.6, [[1, 88], [44.5, 88], [45.5, 83.5]]),
+  road('lane', 1.6, [[69.2, 88], [94, 88]]),
+  road('lane', 1.4, [[22, 77], [50, 77]]), road('lane', 1.4, [[66, 77], [86, 77]]),
+  // From Lê Lợi down past the hotel to the canal lane.
+  box(85, 67, 2, 10, 'street'),
   box(56, 83, 2, 6, 'stone', { stairs: true }),                                   // the stairs up Ngự Bình to its summit
   road('lane', 2, [[70.5, 84], [69, 88.5]]),
   road('mountain', 2, curve([[69, 88], [67.5, 91], [64.6, 93.5], [64.4, 96], [67.4, 98.5], [67.4, 101], [64.4, 103.5], [64.4, 106], [67, 108.5], [66.6, 111.5], [65.5, 115]])),

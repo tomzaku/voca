@@ -123,9 +123,9 @@ export default {
 
   'places.foodMarket': 'Chợ ẩm thực',
   'places.foodMarketEn': 'Huế Food Market',
-  'places.foodMarketAbout': 'Một khu chợ món Huế, mỗi sạp một món — bước đến sạp nào, sạp ấy kể về món của mình. Người Huế nấu cay hơn, mặn mà hơn và cầu kỳ hơn mọi nơi, từ bếp cung đình đến gánh hàng rong.',
+  'places.foodMarketAbout': 'Một khu ăn chơi của Huế: một sạp dài, cô chủ sạp biết đủ món của xứ này — chọn món nào, cô kể món đó — và phía dưới có đàn piano đường phố, bi-a, bi lắc và máy điện tử. Người Huế nấu cay hơn, mặn mà hơn và cầu kỳ hơn mọi nơi, từ bếp cung đình đến gánh hàng rong.',
   'places.foodMarketFact': 'Bún bò Huế, món nổi tiếng nhất của xứ này, là thịt bò và giò heo trong nước dùng sả và mắm ruốc, đỏ màu dầu ớt.',
-  'places.foodMarketMore': 'Phần lớn các sạp bán món đặc trưng của Huế; hai sạp phở và xôi là dành cho khách, món của những miền khác.',
+  'places.foodMarketMore': 'Phần lớn món ở sạp là món đặc trưng của Huế; phở và xôi là dành cho khách, món của những miền khác.',
 
   'places.dishBunBo': 'Bún bò Huế',
   'places.dishBunBoEn': 'Huế beef noodle soup',

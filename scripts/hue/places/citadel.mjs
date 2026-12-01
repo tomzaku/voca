@@ -4,7 +4,7 @@
 
 import { Canvas, mix } from '../core/canvas.mjs';
 import { P, ROOF } from '../core/palette.mjs';
-import { glow, ground, night, nightOver, place } from '../core/world.mjs';
+import { drawn, glow, ground, mark, night, nightOver, place, used } from '../core/world.mjs';
 import { HOUSE, archBridge, citadelGate, palace, plankDeck, roof, stoneSpan, wallRing } from '../draw/buildings.mjs';
 import { floodlight } from '../paint/lights.mjs';
 import { BASTION, CITADEL, EAST_GATE_Y, GATES, IMPERIAL, LIBRARY, NGO_MON, SOUTH_GATES, T, gatesOn, inPoly } from '../layout.mjs';
@@ -56,7 +56,13 @@ export function drawCitadel() {
   for (const g of gatesOn('west')) archBridge(CITADEL.moat.x0, g, 2, 2, 'ew');
   for (const g of gatesOn('east')) archBridge(CITADEL.wall.x1, g, 2, 2, 'ew');
   // Kẻ Trài's lane on over the Đông Ba canal into Gia Hội.
-  for (const g of gatesOn('east')) if (g !== EAST_GATE_Y) plankDeck(80, g, 5, 2, true);
+  // In detail, the same old stone bridge as at Đông Ba's gate (river.mjs).
+  for (const g of gatesOn('east')) if (g !== EAST_GATE_Y) {
+    plankDeck(80, g, 5, 2, true);
+    drawn.push({ type: 'painted', art: 'bridge-dongBaGate', x: 80 * T, y: (g - 0.5) * T, w: 5 * T, h: 3 * T });
+    for (const [dx, dy] of [[3, 7], [77, 7], [3, 34], [77, 34]]) glow(80 * T + dx, (g - 0.5) * T + dy, [255, 206, 130], 2);
+    mark(used, 80, g + 2, 5, 2);                        // no tree's crown over it from just below
+  }
   archBridge(54, IMPERIAL.wall.y1, 2, 1, 'ns');          // Trung Đạo, in front of Ngọ Môn
 
   // Gate houses on the front and back walls, their faces to the outside.

@@ -19,7 +19,7 @@ const props = (type: string) => map.layers.find((l) => l.name === 'meta')!.objec
   .filter((o) => o.type === type)
   .map((o) => Object.fromEntries((o.properties ?? []).map((p) => [p.name, p.value])) as Record<string, string>);
 const labels = props('label');
-/** The food market's stalls, each telling its dish's story. */
+/** The food market's stalls, each telling its dishes' stories. */
 const stalls = props('stall');
 
 describe('map labels', () => {
@@ -31,7 +31,7 @@ describe('map labels', () => {
 describe('place stories', () => {
   const ids = [...new Set([
     ...labels.flatMap((l) => (l.place ? [l.place] : [])),
-    ...stalls.map((s) => s.place),
+    ...stalls.flatMap((s) => [s.place, ...(s.dishes ?? '').split(',').filter(Boolean)]),
     ...Object.values(KEEPER_PLACES),
     ...Object.values(ROOMS).flatMap((r) => (r.place ? [r.place] : [])),
   ])];

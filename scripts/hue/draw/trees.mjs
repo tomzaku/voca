@@ -4,6 +4,7 @@ import { Canvas, rand } from '../core/canvas.mjs';
 import { P } from '../core/palette.mjs';
 import { deck, drawn, ground, mark, over, solid, used } from '../core/world.mjs';
 import { BRIDGE_Y0, BRIDGE_Y1, H, RIVER_BRIDGES, T, W, isWater, nearSlot } from '../layout.mjs';
+import { nbHeight } from '../hills.mjs';
 import { nearRoad, onAnyRoad, onRoad, roadGap } from '../roads.mjs';
 
 export const treeKinds = {
@@ -25,6 +26,9 @@ const inTheWay = (tx, ty) => roadGap(tx, ty) < 0.35 || deck[ty]?.[tx] === true;
 /** Draw a tree canvas into the map: the ground layer, and its top `overRows`
  *  again over the buddy, so walking behind it reads right. */
 export function stand(cv, tx, ty, overRows, shadowRx, solidTiles = [[tx, ty]]) {
+  // Ngự Bình's slopes are pine forest and nothing else (thông Ngự Bình):
+  // whatever was meant to grow there, a pine does.
+  if (nbHeight(tx * T + 8, ty * T + 8) > 0.12) { pine(tx, ty); return; }
   ground.ellipse(tx * T + 9, ty * T + 15, shadowRx, Math.max(2, shadowRx / 3), P.shadow, 0.22);
   const ox = (tx + 0.5) * T - cv.w / 2, oy = (ty + 1) * T - cv.h;
   ground.blit(cv, ox, oy);
@@ -217,6 +221,7 @@ export function palm(tx, ty) {
 }
 export function tree(tx, ty, kind = 'leaf') {
   if (solid[ty]?.[tx] === undefined || inTheWay(tx, ty)) return;
+  if (nbHeight(tx * T + 8, ty * T + 8) > 0.12) return pine(tx, ty);   // see stand()
   const cv = new Canvas(2 * T, 2 * T);
   const k = treeKinds[kind];
   cv.rect(14, 22, 4, 9, [104, 74, 52]);

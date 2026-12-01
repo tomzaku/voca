@@ -63,6 +63,9 @@ const PLACE_REACH = 170; // a named place lights up, and tells its story, from a
 const LABEL_REST = 0.55;
 const LABEL_LIT = '#f0c050';
 const SCALE = 2;        // 16px Sunnyside art drawn 2× → 32px on-screen tiles
+const SAMPAN_KEY = 'ambient-sampan';
+/** Where mist drifts over Ngự Bình, in tiles (scripts/hue/hills.mjs: NGU_BINH). */
+const NGU_BINH_MIST = { x0: 46, y0: 83, x1: 68, y1: 91 };
 const NIGHT_TINT = 0x8d92c4; // dims the day-lit tile art in dark mode
 
 /**
@@ -187,8 +190,9 @@ interface MapMeta {
   /** The bus stops, in order: where the bus halts (on the road), where the
    *  shelter stands (`sx, sy`), and their place's story id. */
   busStops: { place: string; x: number; y: number; sx: number; sy: number }[];
-  /** The food market's stalls: where to stand, and the story of its dish. */
-  stalls: { place: string; x: number; y: number }[];
+  /** The food market's stalls: where to stand, the story of its first dish
+   *  (and its vendor's look), and all its dishes' stories, comma-separated. */
+  stalls: { place: string; dishes: string; x: number; y: number }[];
 }
 
 interface MapSlot {
@@ -372,6 +376,8 @@ export class WorldScene extends Phaser.Scene {
         frameWidth: cfg.frame, frameHeight: cfg.frame,
       });
     }
+    // The sampans drifting between the bridges, painted at 2× (art/boats).
+    this.load.image(SAMPAN_KEY, `${import.meta.env.BASE_URL}game/props/sampan.png`);
     this.spec.load(this);
     loadVillagers(this);
     loadKeepers(this);
@@ -386,7 +392,7 @@ export class WorldScene extends Phaser.Scene {
     // Belt and braces: the pixelArt config flag doesn't reliably reach
     // runtime-loaded sheets, and linear filtering blurs 16px art badly.
     const src = defaultMap();
-    for (const key of [`tiles-${src.key}`, `ground-${src.key}`, `over-${src.key}`, `night-${src.key}`, `night-over-${src.key}`, PROPS_KEY]) {
+    for (const key of [`tiles-${src.key}`, `ground-${src.key}`, `over-${src.key}`, `night-${src.key}`, `night-over-${src.key}`, PROPS_KEY, SAMPAN_KEY]) {
       if (this.textures.exists(key)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
     this.textures.get(VILLAGERS_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -1131,7 +1137,7 @@ export class WorldScene extends Phaser.Scene {
           meta.plays.push({ game: String(get('game') ?? ''), x, y });
           break;
         case 'stall':
-          meta.stalls.push({ place: String(get('place') ?? ''), x, y });
+          meta.stalls.push({ place: String(get('place') ?? ''), dishes: String(get('dishes') ?? get('place') ?? ''), x, y });
           break;
         case 'busStop':
           meta.busStops[Number(get('order') ?? meta.busStops.length)] = {
@@ -1527,15 +1533,15 @@ export class WorldScene extends Phaser.Scene {
 
   // ── The food market ──
 
-  /** The stall whose vendor the buddy is at (its dish's story id), told to React. */
+  /** The stall whose vendor the buddy is at (its dishes' story ids, comma-separated), told to React. */
   private atVendor: string | null = null;
 
   private checkVendor() {
     let near: string | null = null;
-    let best = this.tilePx * 1.4;
+    let best = this.tilePx * 3;                       // the stall is six tiles long
     if (!this.bus) for (const s of this.meta.stalls) {
       const d = Math.hypot(this.buddy.x - s.x, this.buddy.y - s.y);
-      if (d < best) { near = s.place; best = d; }
+      if (d < best) { near = s.dishes; best = d; }
     }
     if (near === this.atVendor) return;
     this.atVendor = near;
@@ -1549,7 +1555,7 @@ export class WorldScene extends Phaser.Scene {
     this.meta.stalls.forEach((s, i) => {
       const dress = VENDOR_DRESS[s.place];
       if (!dress) return;
-      const x = s.x + this.tilePx * 1.5, y = s.y - this.tilePx * 0.4;
+      const x = s.x + this.tilePx * 3.5, y = s.y - this.tilePx * 0.4;
       const vendor = new Dressed(this, x, y, dress.look, propLayers(dress)).setScale(SCALE).setDepth(DEPTH_BUDDY - 1);
       vendor.playClip('idle', false, 'front');
       if (!calm) this.tweens.add({ targets: vendor, y: y - 1, duration: 1100 + (i * 173) % 500, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: (i * 257) % 900 });
@@ -1847,26 +1853,42 @@ export class WorldScene extends Phaser.Scene {
         },
       });
     }
-    // Sampans drifting up and down the stretches between the bridges.
-    const key = 'ambient-sampan';
-    if (!this.textures.exists(key)) {
-      const cv = document.createElement('canvas');
-      cv.width = 28; cv.height = 12;
-      const c = cv.getContext('2d')!;
-      c.fillStyle = '#8a5a3a'; c.fillRect(2, 6, 24, 4); c.fillRect(0, 5, 3, 2); c.fillRect(25, 5, 3, 2);
-      c.fillStyle = '#5c3c28'; c.fillRect(3, 9, 22, 1);
-      c.fillStyle = '#9a7650'; c.fillRect(9, 1, 11, 5);
-      c.fillStyle = '#7a5a38'; for (let x = 9; x < 20; x += 2) c.fillRect(x, 1, 1, 5);
-      this.textures.addCanvas(key, cv)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
+    // Sampans drifting up and down the stretches between the bridges, bow
+    // first: the picture faces left, so it's flipped on the way right.
     const rows = spots.map((s) => s.y).sort((a, b) => a - b);
     const midRow = rows.length ? rows[Math.floor(rows.length / 2)] : 0;
-    for (const [a, b] of [[24, 31], [51, 65], [80, 95]]) {
+    if (this.textures.exists(SAMPAN_KEY)) for (const [a, b] of [[24, 31], [51, 65], [80, 95]]) {
       const y = midRow + (Math.random() - 0.5) * k * 2;
-      const boat = this.add.image(a * k, y, key).setScale(SCALE).setDepth(DEPTH_BUDDY - 2);
+      const boat = this.add.image(a * k, y, SAMPAN_KEY).setScale(SCALE / 2).setDepth(DEPTH_BUDDY - 2).setFlipX(true);
       this.tinted.push(boat);
-      this.tweens.add({ targets: boat, x: b * k, duration: (b - a) * 2600, yoyo: true, repeat: -1, ease: 'sine.inOut', onYoyo: () => boat.setFlipX(true), onRepeat: () => boat.setFlipX(false) });
+      this.tweens.add({ targets: boat, x: b * k, duration: (b - a) * 2600, yoyo: true, repeat: -1, ease: 'sine.inOut', onYoyo: () => boat.setFlipX(false), onRepeat: () => boat.setFlipX(true) });
       this.tweens.add({ targets: boat, y: y + 3, duration: 1400, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    }
+    // Mist lying over Ngự Bình's pines, drifting slowly to and fro — the
+    // hill as Huế's poets see it, half in cloud. Soft-edged, on purpose: the
+    // one thing on the map that isn't drawn crisp.
+    {
+      const mist = 'ambient-mist';
+      if (!this.textures.exists(mist)) {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 64;
+        const c = cv.getContext('2d')!;
+        c.setTransform(1, 0, 0, 0.25, 0, 0);
+        const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+        g.addColorStop(0, 'rgba(255,255,255,0.9)');
+        g.addColorStop(0.55, 'rgba(255,255,255,0.45)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+        this.textures.addCanvas(mist, cv);
+      }
+      const { x0, y0, x1, y1 } = NGU_BINH_MIST;
+      for (let i = 0; i < 6; i++) {
+        const x = (x0 + ((x1 - x0) * (i + 0.5)) / 6) * k, y = (y0 + (y1 - y0) * ((i * 0.37) % 1)) * k;
+        const band = this.add.image(x, y, mist).setScale(2 + (i % 3) * 0.6, 1.4).setAlpha(0).setDepth(DEPTH_OVER + 1);
+        this.tinted.push(band);
+        this.tweens.add({ targets: band, alpha: 0.2 + (i % 2) * 0.1, duration: 4000, delay: i * 700 });
+        this.tweens.add({ targets: band, x: x + (i % 2 ? -1 : 1) * 3 * k, duration: 22000 + i * 3000, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      }
     }
     // Birds, now and then, crossing the sky in a loose V.
     this.time.addEvent({

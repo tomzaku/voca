@@ -43,8 +43,9 @@ export function drawDongBa() {
   }
 
   // Gia Hội: old shophouses along the lane, purely scenery.
-  for (const [x, pal] of [[85, ROOF.dark], [90, ROOF.terra], [95, ROOF.moss]]) place(HOUSE(pal), x, 32, 2);
-  for (const [x, y, pal] of [[86, 22, ROOF.plum], [92, 22, ROOF.dark], [88, 12, ROOF.terra], [95, 14, ROOF.moss]]) place(HOUSE(pal), x, y, 2);
+  // Each fronts a street (roads.mjs): the old street, or one across.
+  for (const [x, pal] of [[84, ROOF.dark], [91, ROOF.terra], [96, ROOF.moss]]) place(HOUSE(pal), x, 32, 2);
+  for (const [x, y, pal] of [[84, 22, ROOF.plum], [92, 22, ROOF.dark], [84, 13, ROOF.terra], [95, 13, ROOF.moss]]) place(HOUSE(pal), x, y, 2);
 
   // Cồn Hến chè stall: a tiny hut with a striped awning, stools out front.
   {

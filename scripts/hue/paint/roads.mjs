@@ -208,6 +208,16 @@ export function furnishStreets() {
     }
   }
 
+  // Stone stairs (Ngự Bình's, the tombs') climb between lanterns, a pair
+  // every two steps up.
+  for (const r of ROADS) {
+    if (!r.stairs) continue;
+    const [[ax, ay], [, by]] = r.points, half = r.width / 2;
+    for (let ty = Math.min(ay, by) + 1; ty < Math.max(ay, by); ty += 2) {
+      for (const x of [(ax - half) * T - 6, (ax + half) * T + 1]) lantern(Math.round(x), Math.round(ty * T));
+    }
+  }
+
   // Lamps along both pavements of every street, every few steps.
   for (const r of ROADS) {
     if (r.kind !== 'street') continue;

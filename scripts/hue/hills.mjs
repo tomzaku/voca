@@ -87,16 +87,30 @@ function rawHeight(x, y) {
   return Math.max(nb, h);
 }
 
-// Worked out once, a value per map pixel from the hills down.
+// Worked out once, a value per map pixel from the hills down — and
+// Ngự Bình's own smooth slope beside it, for shading the hill as a whole.
 const Y0 = TOP_Y * T;
-let grid = null;
+let grid = null, nbGrid = null;
 const heights = () => {
   if (!grid) {
     grid = new Float32Array(PW * (PH - Y0));
-    for (let y = Y0; y < PH; y++) for (let x = 0; x < PW; x++) grid[(y - Y0) * PW + x] = rawHeight(x + 0.5, y + 0.5);
+    nbGrid = new Float32Array(PW * (PH - Y0));
+    for (let y = Y0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      grid[(y - Y0) * PW + x] = rawHeight(x + 0.5, y + 0.5);
+      nbGrid[(y - Y0) * PW + x] = nguBinh((x + 0.5) / T, (y + 0.5) / T, x + 0.5, y + 0.5);
+    }
   }
   return grid;
 };
+
+/** How high Ngự Bình itself rises at map pixel (x, y), where it's the land
+ *  standing highest — 0 off it, or where the tombs' highland takes over. */
+export function nbHeight(x, y) {
+  const xi = Math.max(0, Math.min(PW - 1, Math.floor(x))), yi = Math.min(PH - 1, Math.floor(y));
+  if (yi < Y0) return 0;
+  const g = heights(), i = (yi - Y0) * PW + xi;
+  return nbGrid[i] >= g[i] - 1e-4 ? nbGrid[i] : 0;
+}
 
 /** The land's height (0 the plain, about 1 a summit) at map pixel (x, y). */
 export function height(x, y) {
@@ -111,10 +125,18 @@ export const level = (x, y) => Math.floor(height(x, y) / STEP);
 /** How the light falls on the slope at (x, y): about -1 in shadow to 1
  *  facing the light, which comes from the north-west and above. */
 export function light(x, y) {
-  if (y >= (HILLS_Y - 4) * T) return 0;                 // level ground; its cliffs are drawn as cliffs
+  // Only Ngự Bình's slope: the tombs' levels are flat, their cliffs drawn
+  // as cliffs. Its own smooth height, not the terraces, so the light rolls
+  // over it the way it does over a real hill.
+  if (!nbHeight(x, y)) return 0;
+  heights();
+  const nb = (px, py) => {
+    const xi = Math.max(0, Math.min(PW - 1, Math.floor(px))), yi = Math.max(Y0, Math.min(PH - 1, Math.floor(py)));
+    return nbGrid[(yi - Y0) * PW + xi];
+  };
   const d = 6;
-  const gx = (height(x + d, y) - height(x - d, y)) / (2 * d / T), gy = (height(x, y + d) - height(x, y - d)) / (2 * d / T);
-  return Math.max(-1, Math.min(1, (gx + gy) * -5));
+  const gx = (nb(x + d, y) - nb(x - d, y)) / (2 * d / T), gy = (nb(x, y + d) - nb(x, y - d)) / (2 * d / T);
+  return Math.max(-1, Math.min(1, (gx + gy) * -2.5));
 }
 
 /** What the ground is at (x, y) where terraces meet: the rock face of a

@@ -1,0 +1,3 @@
+Repaint the reference as polished, detailed pixel art of a small Vietnamese sampan (đò) on the Perfume River in Huế, for a cozy farming-RPG game, seen from the side. Keep the reference's layout: a slim wooden hull with both ends rising gently, pointing left, a curved woven-bamboo hood over its middle, a long wooden oar trailing at the stern on the right. Warm weathered brown wood with plank lines, the woven hood in straw tones.
+
+Style: crisp pixel art with a limited palette, clean dark outlines, soft light from the upper left, no blur, no noise, no writing, no letters. Paint ONLY the boat on one flat solid magenta (#FF00FF) background — no water, no river, no reflections, no ripples, no shadow on the water, no people, no border.

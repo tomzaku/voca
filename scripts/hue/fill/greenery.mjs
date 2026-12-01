@@ -6,7 +6,7 @@ import { hash, mix, noise, rand } from '../core/canvas.mjs';
 import { P } from '../core/palette.mjs';
 import { deck, drawn, ground, mark, solid, used } from '../core/world.mjs';
 import { bankOk, bush, canPlant, canPlantDense, canPlantLoose, grandTree, palm, pine, plant, plantAround, tree } from '../draw/trees.mjs';
-import { NGU_BINH, cliff, drawLadder, height, light, markCliffs } from '../hills.mjs';
+import { NGU_BINH, cliff, drawLadder, height, light, markCliffs, nbHeight } from '../hills.mjs';
 import { H, HILLS_Y, RIVER, T, W, isWater, nearSlot, onIslet, riverHalfWidth } from '../layout.mjs';
 import { ROADS, onAnyRoad, roadGap } from '../roads.mjs';
 import { SCHOOL_GROUNDS } from '../places/southBank.mjs';
@@ -141,15 +141,15 @@ export function plantGreenery() {
     drawLadder(ground, tx, ty, drawn);
     mark(deck, tx, ty - 1, 1, 3);
   }
-  // Ngự Bình's pines: thick on its slopes, the summit left open round the
-  // pavilion — a hill you can see is a hill from the river.
+  // Ngự Bình's pines (thông Ngự Bình): a forest on its slopes, the summit
+  // left open round the pavilion — a hill you can see is a hill from the river.
   {
     const { x0, y0, x1, y1, fall } = NGU_BINH;
     for (let ty = Math.floor(y0 - fall); ty < HILLS_Y - 2; ty++) {
       for (let tx = Math.floor(x0 - fall); tx <= Math.ceil(x1 + fall); tx++) {
         const h = height(tx * T + 8, ty * T + 8);
         const summit = tx >= x0 && tx < x1 && ty >= y0 && ty < y1;
-        if (h < 0.1 || hash(tx * 17, ty * 5) > (summit ? 0.12 : 0.55)) continue;
+        if (h < 0.1 || hash(tx * 17, ty * 5) > (summit ? 0.12 : 0.8)) continue;
         if (solid[ty][tx] || solid[ty - 1]?.[tx] || used[ty][tx] || roadGap(tx, ty) < 1.5) continue;
         pine(tx, ty);
       }
@@ -164,7 +164,7 @@ export function plantGreenery() {
         const n = noise(tx * T, ty * T, 70);
         const depth = (ty > H / 2 ? 2.8 + Math.max(0, ty - (H - 9)) * 0.6 : 2.2) + n * 3.6;
         // ...and woods in the open land, away from the lanes.
-        const wood = noise(tx * T + 900, ty * T + 300, 110) > 0.7 && roadGap(tx, ty) >= 2;
+        const wood = noise(tx * T + 900, ty * T + 300, 110) > 0.7 && roadGap(tx, ty) >= 2 && nbHeight(tx * T + 8, ty * T + 8) <= 0.12;   // Ngự Bình's are pines
         const hills = ty >= HILLS_Y && roadGap(tx, ty) >= 1;
         if (edge >= depth && !wood && !hills) continue;
         if (used[ty][tx] || solid[ty][tx] || onAnyRoad(tx, ty) || isWater(tx * T + 8, ty * T + 8)) continue;

@@ -130,9 +130,9 @@ export default {
 
   'places.foodMarket': 'Huế Food Market',
   'places.foodMarketEn': 'Huế Food Market',
-  'places.foodMarketAbout': 'A market of Huế’s own dishes, stall by stall — walk up to one and it tells you its dish. The city cooks spicier, saltier and more delicately than anywhere else in Vietnam, shaped by both the royal kitchens and the street.',
+  'places.foodMarketAbout': 'A square of Huế’s food and games: one long stall whose vendor knows every dish in the city — pick one and she’ll tell you about it — and a street piano, pool, foosball and an arcade below. The city cooks spicier, saltier and more delicately than anywhere else in Vietnam, shaped by both the royal kitchens and the street.',
   'places.foodMarketFact': 'Bún bò Huế, the city’s most famous dish, is beef and pork in a broth of lemongrass and fermented shrimp paste, red with chilli oil — not the phở of the north, and Huế will tell you so.',
-  'places.foodMarketMore': 'Most of the stalls sell what Huế is known for; two, phở and xôi, are here for visitors, from the rest of Vietnam’s table.',
+  'places.foodMarketMore': 'Most of what the stall sells is what Huế is known for; phở and xôi are there for visitors, from the rest of Vietnam’s table.',
 
   'places.dishBunBo': 'Bún bò Huế',
   'places.dishBunBoEn': 'Huế beef noodle soup',

@@ -5,7 +5,7 @@ each from the detail map; the map lays the picture back over the river.
     python art/bridges/run.py gen [name…]   # paid
     python art/bridges/run.py fit [name…]   # → scripts/hue/hd/drawn/bridge-<name>.png
 
-Keep BRIDGES in step with the bridgeArt entries in scripts/hue/places/river.mjs."""
+Keep BRIDGES in step with the painted bridge entries in scripts/hue/places/river.mjs."""
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np

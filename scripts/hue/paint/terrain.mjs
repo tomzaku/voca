@@ -3,7 +3,7 @@
 import { hash, mix, noise } from '../core/canvas.mjs';
 import { P } from '../core/palette.mjs';
 import { ground } from '../core/world.mjs';
-import { cliff, height, level, light } from '../hills.mjs';
+import { cliff, height, level, light, nbHeight } from '../hills.mjs';
 import { HILLS_Y, PH, PW, T } from '../layout.mjs';
 
 /** The grass at map pixel (x, y), before anything's built on it. */
@@ -33,8 +33,14 @@ export function tinted(c, x, y) {
 export function hillTint(c, x, y) {
   const h = height(x, y);
   c = mix(c, [64, 124, 58], h > 0.01 ? 0.22 : 0.12);
-  const l = light(x, y);
-  if (l) c = l > 0 ? mix(c, [168, 206, 120], l * 0.3) : mix(c, [28, 60, 40], -l * 0.35);
+  // Ngự Bình (the only slope light() shades): the green deepens to pine
+  // as it climbs, its ridges catch the light and its folds fall to shadow,
+  // so it stands up out of the plain like a mountain in an ink painting.
+  // Faded in from its foot, so the hill rises out of the plain without an edge.
+  const nh = nbHeight(x, y), fade = Math.min(1, nh / 0.5);
+  if (nh > 0) c = mix(c, [52, 112, 72], Math.min(0.3, nh * 0.25));
+  const l = light(x, y) * fade;
+  if (l) c = l > 0 ? mix(c, [184, 218, 132], l * 0.3) : mix(c, [28, 60, 44], -l * 0.3);
   const cl = cliff(x, y);
   if (cl?.face !== undefined) {
     const down = cl.d;                                                        // 0 at the top of the face, 1 at its foot

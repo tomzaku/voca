@@ -6,7 +6,7 @@ import { P, ROOF } from '../core/palette.mjs';
 import { drawn, glow, ground, mark, place, solid, used } from '../core/world.mjs';
 import { HOUSE, hall, roof } from '../draw/buildings.mjs';
 import { K, parterre } from '../hd/art.mjs';
-import { DISHES, SCHOOL_RED, SCHOOL_ROSE, anDinh, foodStall, gaHue, planterTree, haiBaTrung, halve, quocHoc, quocHocGate, saigonMorin } from '../hd/landmarks.mjs';
+import { STALL, SCHOOL_RED, SCHOOL_ROSE, anDinh, foodStallGroup, gaHue, planterTree, haiBaTrung, halve, quocHoc, quocHocGate, saigonMorin } from '../hd/landmarks.mjs';
 import { T } from '../layout.mjs';
 
 /** Its names on the map (see meta.mjs). */
@@ -21,13 +21,12 @@ export const LABELS = [
   { text: 'Ngự Bình', x: 57, y: 91.4, place: 'nguBinh', theme: 'forest' },
 ];
 
-/** The food market's stalls: five to a row, a row every four tiles (the
- *  stalls, their tables, a walk), each's top-left tile. */
-export const STALLS = DISHES.map(({ dish }, i) => ({ dish, x: 51 + (i % 5) * 3, y: 67 + Math.floor(i / 5) * 4 }));
-/** Small trees in stone planters at the ends of the two walks between the
- *  rows — below the last column's vendors, who stand in the gap east of
- *  their stall (WorldScene), not in it. */
-export const MARKET_TREES = [[50, 70], [50, 74], [65, 70], [65, 74]];
+/** The food market's one stall, across the top of the square, its top-left
+ *  tile; the games stand below it (the street piano here in parks.mjs, the
+ *  rest drawn at runtime: src/game/worldExtras.ts). */
+export const STALLS = [{ ...STALL, x: 55, y: 67 }];
+/** Small trees in stone planters at the square's four corners. */
+export const MARKET_TREES = [[50, 68], [65, 68], [50, 77], [65, 77]];
 
 /** The two schools' grounds along Lê Lợi, in tiles: wall to wall, front
  *  (the gate's row, on the street) to back (the back wall). */
@@ -113,20 +112,22 @@ export function drawSouthBank() {
     schoolGrounds(SCHOOL_GROUNDS.quocHoc, SCHOOL_RED);
   }
 
-  // Huế's food market, in the park between the bridges: three rows of stalls
-  // on a paved square (roads.mjs), each with the one dish it's known for,
-  // tables and stools before them, lanterns that light up at night. Walk up
-  // to a stall and it tells you its dish (meta.mjs: STALLS).
-  for (const { dish, x: tx, y: ty } of STALLS) {
-    const cv = halve(foodStall(dish));
-    cv.spec = { kind: 'foodStall', dish };
+  // Huế's food market and games square, in the park between the bridges: on
+  // the paved square (roads.mjs) one long stall whose vendor knows every
+  // dish of the city (meta.mjs: STALLS), tables and stools before it,
+  // lanterns that light up at night; the games below.
+  for (const { counters, awning, x: tx, y: ty } of STALLS) {
+    const cv = halve(foodStallGroup(counters, awning));
+    cv.spec = { kind: 'foodStall', counters, awning };
     place(cv, tx, ty, 1, { shadow: false });
-    for (const lx of [5, 16, 27]) glow(tx * T + lx + 0.5, ty * T + 11, [255, 170, 90], 3);
-    // A low table and two stools out front.
-    const fx = tx * T + 8, fy = (ty + 2) * T + 5;
-    ground.rect(fx, fy, 12, 5, [150, 104, 66]);
-    ground.rect(fx, fy, 12, 1, [184, 136, 92]);
-    for (const sx of [fx - 4, fx + 14]) ground.rect(sx, fy + 1, 3, 3, [196, 64, 52]);
+    for (let lx = 5; lx < counters.length * 2 * T; lx += 11) glow(tx * T + lx + 0.5, ty * T + 11, [255, 170, 90], 3);
+    // A low table and its stools before each counter.
+    for (const fx of counters.map((_, i) => (tx + i * 2) * T + 8)) {
+      const fy = (ty + 2) * T + 5;
+      ground.rect(fx, fy, 12, 5, [150, 104, 66]);
+      ground.rect(fx, fy, 12, 1, [184, 136, 92]);
+      for (const sx of [fx - 4, fx + 14]) ground.rect(sx, fy + 1, 3, 3, [196, 64, 52]);
+    }
   }
   for (const [tx, ty] of MARKET_TREES) {
     const cv = halve(planterTree());

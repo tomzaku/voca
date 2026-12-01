@@ -765,6 +765,26 @@ export const DISHES = [
   { dish: 'caPheMuoi', awning: [92, 70, 56] },
 ];
 
+/** The market's one stall: every dish of Huế's its vendor knows, told one
+ *  by one (VendorTalk); three of them out on the counters. */
+export const STALL = {
+  dishes: ['bunBo', 'nemLui', 'che', 'comHen', 'bunHen', 'banhCanh', 'pho', 'banhBeo', 'banhLoc', 'banhKhoai', 'banhUot', 'xoi', 'banhMi', 'meXung', 'caPheMuoi'],
+  counters: ['bunBo', 'nemLui', 'che'],
+  awning: [196, 58, 46],
+};
+
+/** A long stall, two tiles deep and two wide for each counter, under one
+ *  striped awning. */
+export function foodStallGroup(counters, awning) {
+  const cv = new Canvas(counters.length * 2 * T2, 2 * T2);
+  counters.forEach((d, i) => cv.blit(foodStall(d, awning), i * 2 * T2, 0));
+  // One awning the whole length, so it reads as a single stall.
+  for (let y = 6; y < 16; y++) for (let x = 1; x < cv.w - 1; x++) cv.set(x, y, Math.floor(x / 6) % 2 ? awning : [244, 238, 226]);
+  for (let x = 1; x < cv.w - 1; x += 6) cv.rect(x, 16, 4, 2, awning);
+  cv.rect(1, 5, cv.w - 2, 1, mix(awning, [0, 0, 0], 0.3));
+  return cv;
+}
+
 /** A stall in the food market, 2 × 2 tiles: a striped awning on two posts,
  *  paper lanterns along its edge, and on the counter the one dish it's
  *  known for, drawn so you can tell which. */
@@ -796,10 +816,9 @@ export function planterTree() {
   return cv;
 }
 
-export function foodStall(dish) {
+export function foodStall(dish, awning = DISHES.find((d) => d.dish === dish).awning) {
   const cv = new Canvas(2 * T2, 2 * T2);
   const W = cv.w, H = cv.h;
-  const { awning } = DISHES.find((d) => d.dish === dish);
   const WOOD = [150, 104, 66], WOOD_D = [112, 76, 48];
   // Back wall and the counter.
   cv.rect(6, 22, W - 12, 22, [214, 196, 160]);
