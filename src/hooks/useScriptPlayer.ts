@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { preloadTts, speakText, stopSpeaking, warmSpeech } from '../lib/tts';
+import { pauseSpeaking, preloadTts, resumeSpeaking, speakText, stopSpeaking, warmSpeech } from '../lib/tts';
 
 // Playing a two-person script, headless — Daily Dialogue and IELTS Speaking
 // on the Speak page, and the world's role-plays at Đông Ba market. A script can be
@@ -34,6 +34,18 @@ export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'waiting';
 export function useScriptPlayer(lines: ScriptLine[], pauseOn: Speaker | null, onFinish: () => void, hearFirst = false) {
   const [status, setStatus] = useState<PlayerStatus>('idle');
   const [index, setIndex] = useState(-1);
+  // Paused mid-line: the clip holds its place and the loop waits on it, so
+  // carrying on finishes the same sentence instead of starting it over.
+  const [paused, setPaused] = useState(false);
+  // A pause that lands between two lines: the next line's speakText would
+  // clear the device-level pause, so the loop itself holds until unpaused.
+  const pausedRef = useRef(false);
+  const unpauseRef = useRef<(() => void) | null>(null);
+  const setHeld = useCallback((on: boolean) => {
+    pausedRef.current = on;
+    setPaused(on);
+    if (!on) { unpauseRef.current?.(); unpauseRef.current = null; }
+  }, []);
   const runRef = useRef(0);
   const resumeRef = useRef<(() => void) | null>(null);
   const finishRef = useRef(onFinish);
@@ -45,9 +57,10 @@ export function useScriptPlayer(lines: ScriptLine[], pauseOn: Speaker | null, on
     runRef.current++;
     resumeRef.current?.();
     stopSpeaking();
+    setHeld(false);
     setStatus('idle');
     setIndex(-1);
-  }, []);
+  }, [setHeld]);
 
   // A new script or role invalidates whatever was playing.
   useEffect(() => stop, [lines, pauseOn, stop]);
@@ -70,6 +83,8 @@ export function useScriptPlayer(lines: ScriptLine[], pauseOn: Speaker | null, on
   }, [lines, pauseOn]);
 
   const say = useCallback(async (i: number, token: number) => {
+    if (pausedRef.current) await new Promise<void>((r) => { unpauseRef.current = r; });
+    if (runRef.current !== token) return;
     setIndex(i);
     setStatus('loading');
     await speakText(lines[i].text, {
@@ -80,6 +95,7 @@ export function useScriptPlayer(lines: ScriptLine[], pauseOn: Speaker | null, on
 
   const playFrom = useCallback(async (from: number) => {
     resumeRef.current?.();
+    setHeld(false);
     const token = ++runRef.current;
     for (let i = from; i < lines.length; i++) {
       if (runRef.current !== token) return;
@@ -101,21 +117,27 @@ export function useScriptPlayer(lines: ScriptLine[], pauseOn: Speaker | null, on
     if (runRef.current !== token) return;
     setStatus('idle');
     setIndex(-1);
+    setHeld(false);
     finishRef.current();
-  }, [lines, pauseOn, say, warmAfter]);
+  }, [lines, pauseOn, say, warmAfter, setHeld]);
 
   /** One line on its own — tapping a bubble. */
   const playLine = useCallback(async (i: number) => {
     resumeRef.current?.();
+    setHeld(false);
     const token = ++runRef.current;
     await say(i, token);
     if (runRef.current !== token) return;
     setStatus('idle');
     setIndex(-1);
-  }, [say]);
+  }, [say, setHeld]);
 
   const resume = useCallback(() => resumeRef.current?.(), []);
 
-  return { status, index, playFrom, playLine, resume, stop, running: status !== 'idle' };
+  /** Pause the line being read where it is; `unpause()` carries on from there. */
+  const pause = useCallback(() => { pauseSpeaking(); setHeld(true); }, [setHeld]);
+  const unpause = useCallback(() => { resumeSpeaking(); setHeld(false); }, [setHeld]);
+
+  return { status, index, paused, playFrom, playLine, resume, pause, unpause, stop, running: status !== 'idle' };
 }
 export type ScriptPlayer = ReturnType<typeof useScriptPlayer>;

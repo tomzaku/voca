@@ -420,7 +420,13 @@ function ReadAloudTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const edit = () => { player.stop(); setReading(false); };
-  const toggle = () => (player.running ? player.stop() : void player.playFrom(at));
+  // Pause holds the sentence where it is; Play carries on mid-sentence.
+  const toggle = () => {
+    if (player.paused) player.unpause();
+    else if (player.running) player.pause();
+    else void player.playFrom(at);
+  };
+  const playing = player.running && !player.paused;
 
   const copy = async () => {
     if (!text.trim()) return;
@@ -508,7 +514,7 @@ function ReadAloudTab() {
   );
 
   if (reading) {
-    const playLabel = intl.formatMessage({ id: player.running ? 'speaking.pause' : 'speaking.play' });
+    const playLabel = intl.formatMessage({ id: playing ? 'speaking.pause' : 'speaking.play' });
     return (
       <div>
         <div className="rounded-xl border-2 border-border bg-bg-card mb-4">
@@ -518,16 +524,16 @@ function ReadAloudTab() {
               title={playLabel}
               aria-label={playLabel}
               className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all cursor-pointer ${
-                player.running
+                playing
                   ? 'bg-accent-orange/10 text-accent-orange border-accent-orange/30'
                   : 'bg-accent-orange text-bg-primary border-accent-orange hover:bg-accent-orange/90'
               }`}
             >
-              {player.status === 'loading' ? (
+              {player.status === 'loading' && !player.paused ? (
                 <svg width="16" height="16" viewBox="0 0 24 24" className="animate-spin" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                   <path d="M12 2a10 10 0 0 1 10 10" />
                 </svg>
-              ) : player.running ? (
+              ) : playing ? (
                 <svg width="14" height="14" viewBox="0 0 10 10" fill="currentColor"><rect x="1" y="0.5" width="3" height="9" rx="0.8" /><rect x="6" y="0.5" width="3" height="9" rx="0.8" /></svg>
               ) : (
                 <svg width="14" height="14" viewBox="0 0 10 10" fill="currentColor"><path d="M2 0.5v9l7.5-4.5z" /></svg>
