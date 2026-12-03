@@ -79,10 +79,21 @@ export function WidgetWordCard({ data, tags, children }: {
           </div>
         )}
         {example && (
-          <p className="text-[13px] text-white/65 italic leading-snug border-l-2 border-white/25 pl-2">
-            {example}
-            {exampleTranslation && <span className="block not-italic text-xs mt-0.5">{exampleTranslation}</span>}
-          </p>
+          <div className="flex items-start gap-2 border-l-2 border-white/25 pl-2">
+            <p className="flex-1 min-w-0 text-[13px] text-white/65 italic leading-snug">
+              {example}
+              {exampleTranslation && <span className="block not-italic text-xs mt-0.5">{exampleTranslation}</span>}
+            </p>
+            <button
+              type="button"
+              onClick={() => void speakText(example)}
+              title={speakLabel}
+              aria-label={speakLabel}
+              className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/25 cursor-pointer transition-colors"
+            >
+              <Icon icon="lucide:volume-2" width={14} />
+            </button>
+          </div>
         )}
         <button type="button" onClick={() => openInVoca(wordUrl(data.word))} className={glass.link}>
           {intl.formatMessage({ id: 'widget.openWord' })}
