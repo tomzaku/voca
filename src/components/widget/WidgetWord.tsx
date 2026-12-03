@@ -9,6 +9,7 @@ import { useWidgetLookup } from './useWidgetLookup';
 import { useWidgetWords } from './useWidgetWords';
 import { WidgetClue } from './WidgetClue';
 import { WidgetHeadword, WidgetMeaning } from './WidgetWordCard';
+import { glass } from './widgetStyles';
 
 /** How the round ended: guessed it, picked a wrong choice, or revealed it unasked. */
 type Revealed = { word: string; outcome: 'correct' | 'wrong' | 'gaveUp' };
@@ -45,7 +46,7 @@ export function WidgetWord() {
 
   if (result?.kind !== 'found') {
     return (
-      <p className="h-full flex items-center justify-center text-sm text-text-muted">
+      <p className={`h-full flex items-center justify-center ${glass.muted}`}>
         {loading
           ? intl.formatMessage({ id: 'widget.loading' })
           : intl.formatMessage({ id: failed ? 'widget.lookupFailed' : 'widget.notAWord' }, { word: word ?? '' })}
@@ -55,9 +56,9 @@ export function WidgetWord() {
 
   return (
     <div className="h-full flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-[11px] text-text-muted">
+      <div className="flex items-center gap-2 text-[11px] text-white/65">
         {own > 0 && (
-          <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${bucket.chip}`}>
+          <span className={glass.chip}>
             <Icon icon={bucket.icon} width={11} />
             {intl.formatMessage({ id: bucket.labelId })}
           </span>
@@ -71,9 +72,9 @@ export function WidgetWord() {
           onClick={next}
           title={intl.formatMessage({ id: 'widget.nextWord' })}
           aria-label={intl.formatMessage({ id: 'widget.nextWord' })}
-          className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-bg-tertiary hover:text-text-primary cursor-pointer"
+          className={glass.tool}
         >
-          <Icon icon="lucide:shuffle" width={14} />
+          <Icon icon="lucide:shuffle" width={15} />
         </button>
       </div>
 
@@ -89,10 +90,10 @@ export function WidgetWord() {
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col gap-3 animate-bounce-in">
+        <div className="flex-1 min-h-0 flex flex-col gap-2.5 animate-fade-in">
           {shown.outcome === 'correct' && (
-            <p className="flex items-center justify-center gap-1 text-sm font-extrabold text-accent-green">
-              <Icon icon="lucide:party-popper" width={16} />
+            <p className="flex items-center gap-1 text-[13px] font-semibold text-accent-green">
+              <Icon icon="lucide:check" width={15} />
               {intl.formatMessage({ id: 'flashcard.correct' })}
             </p>
           )}
@@ -101,15 +102,15 @@ export function WidgetWord() {
             <WidgetMeaning data={result.data} />
           </div>
           {shown.outcome !== 'gaveUp' ? (
-            <button type="button" onClick={next} className="btn-3d py-2 mb-1 text-sm text-white bg-accent-cyan cursor-pointer">
+            <button type="button" onClick={next} className={`py-1.5 ${glass.pill}`}>
               {intl.formatMessage({ id: 'widget.nextWord' })}
             </button>
           ) : (
-            <div className="grid grid-cols-2 gap-2 mb-1">
-              <button type="button" onClick={() => gradeAndNext('skipped')} className="btn-3d py-2 text-sm text-white bg-accent-red cursor-pointer">
+            <div className="grid grid-cols-2 gap-1.5">
+              <button type="button" onClick={() => gradeAndNext('skipped')} className={`py-1.5 ${glass.pill} !bg-accent-red/30 hover:!bg-accent-red/45`}>
                 {intl.formatMessage({ id: 'widget.stillLearning' })}
               </button>
-              <button type="button" onClick={() => gradeAndNext('known')} className="btn-3d py-2 text-sm text-white bg-accent-green cursor-pointer">
+              <button type="button" onClick={() => gradeAndNext('known')} className={`py-1.5 ${glass.pill} !bg-accent-green/30 hover:!bg-accent-green/45`}>
                 {intl.formatMessage({ id: 'flashcard.knowIt' })}
               </button>
             </div>

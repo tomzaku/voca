@@ -22,7 +22,7 @@ export function WidgetChoices({ answer, onRight, onWrong }: {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-1.5">
       {options.map((option, i) => {
         const isAnswer = !!picked && guessMatches(option, answer);
         const isWrong = picked === option && !isAnswer;
@@ -32,20 +32,17 @@ export function WidgetChoices({ answer, onRight, onWrong }: {
             type="button"
             onClick={() => pick(option)}
             disabled={!!picked}
-            style={{ animationDelay: `${i * 60}ms` }}
-            className={`flex items-center gap-2 px-2.5 py-2 rounded-2xl border-2 text-sm font-extrabold text-left animate-tile-in transition-all ${
+            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] border text-[13px] font-medium text-left transition-colors ${
               isWrong
-                ? 'border-accent-red bg-accent-red/15 text-accent-red animate-shake'
+                ? 'border-accent-red/70 bg-accent-red/20 animate-shake'
                 : isAnswer
-                  ? 'border-accent-green bg-accent-green/15 text-accent-green'
+                  ? 'border-accent-green/70 bg-accent-green/20'
                   : picked
-                    ? 'border-border bg-bg-tertiary/60 text-text-muted opacity-60'
-                    : 'border-border bg-bg-tertiary/60 text-text-primary hover:border-accent-cyan hover:text-accent-cyan hover:-translate-y-0.5 cursor-pointer'
+                    ? 'border-white/10 bg-white/[0.04] text-white/50'
+                    : 'border-white/20 bg-white/[0.06] hover:bg-white/[0.14] cursor-pointer'
             }`}
           >
-            <span className="w-5 h-5 shrink-0 rounded-md flex items-center justify-center text-[10px] font-bold border border-border-light text-text-muted">
-              {String.fromCharCode(65 + i)}
-            </span>
+            <span className="text-[11px] font-semibold text-white/55">{String.fromCharCode(65 + i)}</span>
             <span className="min-w-0 break-words">{option}</span>
           </button>
         );

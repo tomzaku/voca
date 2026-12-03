@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { openInVoca } from './widgetBridge';
+import { glass } from './widgetStyles';
 import { WidgetWord } from './WidgetWord';
 import { WidgetSearch } from './WidgetSearch';
 import { WidgetPodcast } from './WidgetPodcast';
@@ -15,15 +16,17 @@ const TABS: { id: Tab; icon: string; labelId: string }[] = [
   { id: 'podcast', icon: 'lucide:headphones', labelId: 'widget.tabPodcast' },
 ];
 
-const tabFromUrl = (): Tab => {
-  const tab = new URLSearchParams(window.location.search).get('tab');
-  return TABS.find((t) => t.id === tab)?.id ?? 'word';
-};
+const params = new URLSearchParams(window.location.search);
+const tabFromUrl = (): Tab => TABS.find((t) => t.id === params.get('tab'))?.id ?? 'word';
+// The card around the frame has no glass: the text sits straight on the wallpaper.
+const clear = params.get('clear') === '1';
+const FONT_URL = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap';
 
 /**
- * Voca in a card on another page (Dreamer's new tab): a word to practise, a
- * search, and a podcast. It reads your Voca session, so you sign in on Voca
- * itself (Google's sign-in won't open inside an iframe).
+ * Voca inside a Dreamer new-tab plugin card: a word to practise, a search, and
+ * a podcast. Dreamer draws the card; this draws only what's in it, in the
+ * card's own type and whites. It reads your Voca session, so you sign in on
+ * Voca itself (Google's sign-in won't open inside an iframe).
  */
 export function WidgetPage() {
   const intl = useIntl();
@@ -31,65 +34,49 @@ export function WidgetPage() {
   const [tab, setTab] = useState(tabFromUrl);
 
   useEffect(() => {
-    // Nothing behind the card: it lets the embedding page show through.
-    document.documentElement.style.colorScheme = 'normal';
+    const root = document.documentElement;
+    root.setAttribute('data-theme', 'dark');
+    root.style.colorScheme = 'normal';
     document.body.style.background = 'transparent';
+    const font = document.createElement('link');
+    font.rel = 'stylesheet';
+    font.href = FONT_URL;
+    document.head.appendChild(font);
   }, []);
 
   return (
-    // See-through, so the page around the frame shows: the embedder blurs what's behind it.
-    <div className="h-screen">
-      <div className="h-full flex flex-col overflow-hidden rounded-3xl border-2 border-white/15 bg-bg-card/55">
-        <header className="flex items-center gap-2 px-4 pt-3 pb-2">
+    <div
+      className="h-screen flex flex-col gap-3 text-white"
+      style={{ fontFamily: "'Poppins', sans-serif", textShadow: clear ? '0 1px 8px rgba(0, 0, 0, 0.55)' : undefined }}
+    >
+      <nav className="inline-flex self-start p-0.5 rounded-full bg-white/[0.08]">
+        {TABS.map((t) => (
           <button
+            key={t.id}
             type="button"
-            onClick={() => openInVoca('/')}
-            className="flex items-center gap-1.5 text-base font-extrabold text-text-primary hover:text-accent-cyan cursor-pointer"
+            aria-pressed={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs cursor-pointer ${
+              tab === t.id ? 'bg-white/20 text-white' : 'text-white/65 hover:text-white'
+            }`}
           >
-            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="w-6 h-6" />
-            Voca
+            <Icon icon={t.icon} width={12} />
+            {intl.formatMessage({ id: t.labelId })}
           </button>
-          <span className="flex-1" />
-          <nav className="flex gap-0.5 p-1 rounded-full bg-bg-tertiary">
-            {TABS.map((t) => {
-              const label = intl.formatMessage({ id: t.labelId });
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={active}
-                  title={label}
-                  onClick={() => setTab(t.id)}
-                  className={`flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                    active ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-primary'
-                  }`}
-                >
-                  <Icon icon={t.icon} width={14} />
-                  {active && label}
-                </button>
-              );
-            })}
-          </nav>
-        </header>
+        ))}
+      </nav>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3">
-          {tab === 'word' && <WidgetWord />}
-          {tab === 'search' && <WidgetSearch />}
-          {tab === 'podcast' && <WidgetPodcast />}
-        </div>
-
-        {!loading && !user && (
-          <button
-            type="button"
-            onClick={() => openInVoca('/login')}
-            className="flex items-center gap-2 px-4 py-2 border-t-2 border-border text-xs font-semibold text-left text-accent-cyan bg-accent-cyan/5 hover:bg-accent-cyan/10 cursor-pointer"
-          >
-            <Icon icon="lucide:log-in" width={14} />
-            {intl.formatMessage({ id: 'widget.signIn' })}
-          </button>
-        )}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {tab === 'word' && <WidgetWord />}
+        {tab === 'search' && <WidgetSearch />}
+        {tab === 'podcast' && <WidgetPodcast />}
       </div>
+
+      {!loading && !user && (
+        <button type="button" onClick={() => openInVoca('/login')} className={`self-start ${glass.link}`}>
+          {intl.formatMessage({ id: 'widget.signIn' })}
+        </button>
+      )}
     </div>
   );
 }

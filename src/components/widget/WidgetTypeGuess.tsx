@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { guessMatches } from '../../lib/learnRules';
+import { glass } from './widgetStyles';
 
 /** Type the word. A wrong try just says so; you can keep trying or reveal it. */
 export function WidgetTypeGuess({ answers, onRight }: { answers: string[]; onRight: () => void }) {
@@ -19,9 +20,7 @@ export function WidgetTypeGuess({ answers, onRight }: { answers: string[]; onRig
     <div className="space-y-1">
       <form
         onSubmit={(e) => { e.preventDefault(); check(); }}
-        className={`flex items-center gap-2 px-3 py-2 rounded-2xl border-2 bg-bg-tertiary/50 ${
-          wrong ? 'border-accent-red/60' : 'border-border focus-within:border-accent-cyan/60'
-        }`}
+        className={`flex items-center gap-2 px-2.5 py-1.5 ${glass.field} ${wrong ? '!border-accent-red/70' : ''}`}
       >
         <input
           autoFocus
@@ -29,13 +28,13 @@ export function WidgetTypeGuess({ answers, onRight }: { answers: string[]; onRig
           onChange={(e) => { setGuess(e.target.value); setWrong(false); }}
           placeholder={intl.formatMessage({ id: 'widget.typeTheWord' })}
           aria-label={intl.formatMessage({ id: 'widget.typeTheWord' })}
-          className="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold text-text-primary placeholder:text-text-muted"
+          className="flex-1 min-w-0 bg-transparent outline-none text-[13px] text-white placeholder:text-white/55"
         />
-        <button type="submit" aria-label={intl.formatMessage({ id: 'widget.check' })} className="text-accent-cyan cursor-pointer">
-          <Icon icon="lucide:corner-down-left" width={16} />
+        <button type="submit" aria-label={intl.formatMessage({ id: 'widget.check' })} className={glass.tool}>
+          <Icon icon="lucide:corner-down-left" width={15} />
         </button>
       </form>
-      {wrong && <p className="text-xs text-accent-red">{intl.formatMessage({ id: 'widget.notQuite' })}</p>}
+      {wrong && <p className="text-xs text-white/65">{intl.formatMessage({ id: 'widget.notQuite' })}</p>}
     </div>
   );
 }

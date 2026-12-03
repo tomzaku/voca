@@ -6,8 +6,9 @@ import { normalizeQuery } from '../../lib/wordSearch';
 import { recentCachedWords } from '../../lib/wordService';
 import { useWidgetLookup } from './useWidgetLookup';
 import { WidgetWordCard } from './WidgetWordCard';
+import { glass } from './widgetStyles';
 
-const chip = 'px-2.5 py-1 rounded-full bg-bg-tertiary text-xs font-semibold text-text-secondary hover:text-accent-cyan cursor-pointer';
+const chip = 'px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white/85 cursor-pointer';
 
 /** Look a word up and read it right in the card. */
 export function WidgetSearch() {
@@ -25,34 +26,34 @@ export function WidgetSearch() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <form
         onSubmit={(e) => { e.preventDefault(); search(input); }}
-        className="flex items-center gap-2 px-3 py-2.5 rounded-2xl border-2 border-border bg-bg-tertiary/50 focus-within:border-accent-cyan/60"
+        className={`flex items-center gap-2 px-2.5 py-1.5 ${glass.field}`}
       >
-        <Icon icon="lucide:search" width={16} className="text-text-muted shrink-0" />
+        <Icon icon="lucide:search" width={15} className="text-white/65 shrink-0" />
         <input
           autoFocus
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={intl.formatMessage({ id: 'common.searchPlaceholder' }, { learn: getLearnLanguage(), mother: getMotherLanguage() })}
-          className="flex-1 min-w-0 bg-transparent outline-none text-sm text-text-primary placeholder:text-text-muted"
+          className="flex-1 min-w-0 bg-transparent outline-none text-[13px] text-white placeholder:text-white/55"
         />
         {input && (
           <button
             type="button"
             onClick={() => { setInput(''); setQuery(null); }}
             aria-label={intl.formatMessage({ id: 'widget.clear' })}
-            className="text-text-muted hover:text-text-primary cursor-pointer"
+            className={glass.tool}
           >
-            <Icon icon="lucide:x" width={15} />
+            <Icon icon="lucide:x" width={14} />
           </button>
         )}
       </form>
 
       {!query && recent.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{intl.formatMessage({ id: 'widget.recent' })}</p>
+        <div className="space-y-1.5">
+          <p className={glass.heading}>{intl.formatMessage({ id: 'widget.recent' })}</p>
           <div className="flex flex-wrap gap-1.5">
             {recent.map((w) => (
               <button key={w.word} type="button" onClick={() => search(w.word)} className={chip}>
@@ -63,14 +64,14 @@ export function WidgetSearch() {
         </div>
       )}
 
-      {loading && <p className="text-sm text-text-muted text-center">{intl.formatMessage({ id: 'widget.loading' })}</p>}
-      {failed && <p className="text-sm text-text-muted text-center">{intl.formatMessage({ id: 'widget.lookupFailed' }, { word: query })}</p>}
+      {loading && <p className={glass.muted}>{intl.formatMessage({ id: 'widget.loading' })}</p>}
+      {failed && <p className={glass.muted}>{intl.formatMessage({ id: 'widget.lookupFailed' }, { word: query })}</p>}
       {result?.kind === 'found' && <WidgetWordCard data={result.data} />}
       {result?.kind === 'unknown' && (
-        <div className="space-y-2 text-sm text-text-muted text-center">
+        <div className={`space-y-1.5 ${glass.muted}`}>
           <p>{intl.formatMessage({ id: 'widget.notAWord' }, { word: result.word })}</p>
           {result.suggestions.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span>{intl.formatMessage({ id: 'widget.didYouMean' })}</span>
               {result.suggestions.map((s) => (
                 <button key={s} type="button" onClick={() => search(s)} className={chip}>{s}</button>
