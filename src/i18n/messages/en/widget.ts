@@ -49,4 +49,8 @@ export default {
   'widget.setup.pick': 'Pick a plan',
   'widget.setup.pickTitle': 'A plan tells you what to do each day',
   'widget.task.micDenied': 'The widget can’t use the microphone here — tap “I answered it” once you’ve said it, or open it in Voca.',
+  'widget.done.title': 'Today’s plan is done',
+  'widget.done.summary': '{words} words{practice, plural, =0 {} one { + # practice} other { + # practices}} — see you tomorrow.',
+  'widget.done.streak': '{days}-day streak',
+  'widget.done.more': 'Want more? Pick a tab below.',
 } satisfies Catalog;

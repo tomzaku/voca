@@ -7,6 +7,21 @@ import { SKILL_ICON, taskHref, tasksFor, type PlanTask } from '../../lib/course'
 import { openInVoca } from './widgetBridge';
 import { tabForTask, type TabId } from './widgetTabs';
 
+/** Where today's plan stands: the word goal plus the day's skill sessions. */
+export function usePlanToday() {
+  const course = useCourse((s) => s.course);
+  const log = useCourse((s) => s.log);
+  const goal = useDailyGoal((s) => s.goal);
+  const words = useWordsToday();
+  const today = localDateString();
+  const tasks = course ? tasksFor(course, goal, today) : [];
+  const ticked = new Set(log[today] ?? []);
+  const wordsDone = words >= goal;
+  const doneCount = (wordsDone ? 1 : 0) + tasks.filter((t) => ticked.has(t.key)).length;
+  const total = 1 + tasks.length;
+  return { course, goal, words, tasks, ticked, wordsDone, doneCount, total, allDone: doneCount === total };
+}
+
 /**
  * What's left of today's plan, at the top of the card: the word goal and the
  * day's skill sessions. A task one of the widget's tabs does switches to that
@@ -16,19 +31,8 @@ import { tabForTask, type TabId } from './widgetTabs';
  */
 export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: TabId) => void; onSetup: () => void }) {
   const intl = useIntl();
-  const course = useCourse((s) => s.course);
-  const log = useCourse((s) => s.log);
   const markDone = useCourse((s) => s.markDone);
-  const goal = useDailyGoal((s) => s.goal);
-  const words = useWordsToday();
-
-  const today = localDateString();
-  const tasks = course ? tasksFor(course, goal, today) : [];
-  const ticked = new Set(log[today] ?? []);
-  const wordsDone = words >= goal;
-  const doneCount = (wordsDone ? 1 : 0) + tasks.filter((t) => ticked.has(t.key)).length;
-  const total = 1 + tasks.length;
-  const allDone = doneCount === total;
+  const { course, goal, words, tasks, ticked, wordsDone, doneCount, total, allDone } = usePlanToday();
 
   const open = (task: PlanTask) => {
     const tab = tabForTask(task.key);

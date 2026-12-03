@@ -4,7 +4,8 @@ import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { openInVoca } from './widgetBridge';
 import { glass } from './widgetStyles';
-import { WidgetPlan } from './WidgetPlan';
+import { WidgetPlan, usePlanToday } from './WidgetPlan';
+import { WidgetPlanDone } from './WidgetPlanDone';
 import { WidgetPlanSetup } from './WidgetPlanSetup';
 import { useCourse } from '../../hooks/useCourse';
 import { WIDGET_TABS, tabById, useShownTabs, type TabId } from './widgetTabs';
@@ -35,6 +36,13 @@ export function WidgetPage() {
   // The open tab stays in the nav even when hidden — the plan can open any.
   const navTabs = WIDGET_TABS.filter((t) => shown.includes(t.id) || t.id === tab);
   const Current = (tabById(tab) ?? WIDGET_TABS[0]).Component;
+  // Plan done: the card opens on that, tabs still below for anyone who wants
+  // more. Only until they touch the card — finishing the last word mid-session
+  // mustn't swap away the answer they're looking at.
+  const { allDone } = usePlanToday();
+  const [engaged, setEngaged] = useState(false);
+  const showDone = allDone && !engaged;
+  const openTab = (id: TabId) => { setEngaged(true); setTab(id); };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -58,7 +66,7 @@ export function WidgetPage() {
         </div>
       ) : (
         <>
-          <WidgetPlan onOpenTab={setTab} onSetup={() => setLater(false)} />
+          {!showDone && <WidgetPlan onOpenTab={openTab} onSetup={() => setLater(false)} />}
 
           <div className="relative flex items-center gap-1">
             <nav className="inline-flex min-w-0 overflow-x-auto p-0.5 rounded-full bg-white/[0.08]">
@@ -66,10 +74,10 @@ export function WidgetPage() {
                 <button
                   key={t.id}
                   type="button"
-                  aria-pressed={tab === t.id}
-                  onClick={() => setTab(t.id)}
+                  aria-pressed={!showDone && tab === t.id}
+                  onClick={() => openTab(t.id)}
                   className={`shrink-0 flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs cursor-pointer ${
-                    tab === t.id ? 'bg-white/20 text-white' : 'text-white/65 hover:text-white'
+                    !showDone && tab === t.id ? 'bg-white/20 text-white' : 'text-white/65 hover:text-white'
                   }`}
                 >
                   <Icon icon={t.icon} width={12} />
@@ -103,7 +111,7 @@ export function WidgetPage() {
                         disabled={on && shown.length === 1}
                         onClick={() => {
                           toggle(t.id);
-                          if (!on) { setTab(t.id); setMenu(false); }
+                          if (!on) { openTab(t.id); setMenu(false); }
                           else if (t.id === tab) setTab(shown.find((id) => id !== t.id) ?? tab);
                         }}
                         className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[13px] text-left hover:bg-white/10 disabled:opacity-50 cursor-pointer"
@@ -119,9 +127,15 @@ export function WidgetPage() {
             )}
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <Current />
-          </div>
+          {showDone ? (
+            <div className="flex-1 min-h-0 -order-1">
+              <WidgetPlanDone />
+            </div>
+          ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto" onPointerDown={() => setEngaged(true)}>
+              <Current />
+            </div>
+          )}
         </>
       )}
 
