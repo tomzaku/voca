@@ -8,6 +8,7 @@ import { wordUrl } from '../../lib/wordSearch';
 import type { VocabularyWord } from '../../types';
 import { LEVEL_LABEL_ID } from '../flashcard/constants';
 import { openInVoca } from './widgetBridge';
+import { WidgetSayIt } from './WidgetSayIt';
 import { glass } from './widgetStyles';
 
 const ipaOf = (data: VocabularyWord) => data.phonetics?.['en-US'] ?? Object.values(data.phonetics ?? {})[0];
@@ -65,6 +66,7 @@ export function WidgetWordCard({ data, tags, children }: {
         </span>
         {tags}
       </div>
+      <WidgetSayIt key={data.word} data={data} word={headword} />
 
       <div className="pt-3 border-t border-white/15 space-y-2">
         <p className={glass.heading}>{intl.formatMessage({ id: 'flashcard.definition' })}</p>
