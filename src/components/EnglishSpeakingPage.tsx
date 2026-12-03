@@ -15,6 +15,7 @@ import { useVoiceSample } from '../hooks/useVoiceSample';
 import { Icon } from '@iconify/react';
 import { splitSentences } from '../lib/listeningRules';
 import { phonemizeWords, type IpaAccent, type WordIpa } from '../lib/sentenceIpa';
+import { addRecentRead, loadRecentReads, removeRecentRead, saveRecentReads, type RecentRead } from '../lib/readAloudRecents';
 
 type Tab = 'conversation' | 'dialogue' | 'ielts' | 'read' | 'video';
 
@@ -456,11 +457,15 @@ function ReadAloudTab() {
   // copied from the address bar, bookmarked, or refreshed back into. Replace,
   // not push: Back would otherwise leave the URL and the reader disagreeing.
   const [searchParams, setSearchParams] = useSearchParams();
+  // Texts read before, so one can be opened again without pasting it.
+  const [recents, setRecents] = useState<RecentRead[]>(loadRecentReads);
+  const keepRecents = (next: RecentRead[]) => { setRecents(next); saveRecentReads(next); };
   const start = (from = text, play = true) => {
     if (!from.trim()) return;
     setAt(0);
     setReading(true);
     resumeRef.current = play;
+    keepRecents(addRecentRead(loadRecentReads(), from));
     setSearchParams({ tab: 'read', text: from, autoAnswer: 'true' }, { replace: true });
   };
 
@@ -711,6 +716,40 @@ function ReadAloudTab() {
           <FormattedMessage id="speaking.readAloud" />
         </button>
       </div>
+
+      {recents.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-text-muted mb-2">
+            <FormattedMessage id="speaking.recentReads" />
+          </h3>
+          <ul className="space-y-2">
+            {recents.map((r) => (
+              <li key={r.text} className="group flex items-start gap-2 rounded-xl border-2 border-border bg-bg-card hover:border-accent-orange/40 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => { setText(r.text); start(r.text); }}
+                  title={intl.formatMessage({ id: 'speaking.readAgain' })}
+                  className="flex-1 min-w-0 text-left px-4 py-3 cursor-pointer"
+                >
+                  <span className="block text-sm text-text-secondary group-hover:text-text-primary line-clamp-2 whitespace-pre-line">{r.text}</span>
+                  <span className="block text-[11px] text-text-muted mt-1">
+                    {intl.formatDate(r.at, { dateStyle: 'medium', timeStyle: 'short' })}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => keepRecents(removeRecentRead(recents, r.text))}
+                  title={intl.formatMessage({ id: 'speaking.removeRecent' })}
+                  aria-label={intl.formatMessage({ id: 'speaking.removeRecent' })}
+                  className="shrink-0 m-2 w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-tertiary cursor-pointer"
+                >
+                  <Icon icon="lucide:x" className="text-sm" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
