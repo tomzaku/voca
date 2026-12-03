@@ -35,6 +35,8 @@ export default {
   'speaking.pause': 'Tạm dừng',
   'speaking.editText': 'Sửa văn bản',
   'speaking.tapSentenceHint': 'Chạm vào một câu để nghe riêng câu đó.',
+  'speaking.ipa': 'IPA',
+  'speaking.ipaOff': 'Không IPA',
 
   // Script practice (Daily Dialogue + IELTS)
   'speaking.howToPractice': 'Cách luyện tập',

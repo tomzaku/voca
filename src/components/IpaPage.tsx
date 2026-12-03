@@ -25,6 +25,7 @@ import { useMouthControls } from '../hooks/useMouthControls';
 import { bbcVideoLink } from '../data/bbcSounds';
 import { useIpaText } from '../hooks/useIpaText';
 import { articulationFor, contrast, sameMouth } from '../data/articulation';
+import { phonemizeSentence } from '../lib/sentenceIpa';
 
 type View = 'list' | 'practice' | 'detail';
 type ListMode = 'all' | 'compare';
@@ -903,26 +904,8 @@ function ListenPracticeView({ focusSymbols, onClearFocus }: { focusSymbols: stri
   );
 }
 
-// eSpeak-via-WASM, loaded only once a sentence actually needs it — the same
-// package word/phonemize.ts calls server-side for single words, dynamically
-// imported here exactly like ttsBenchmark.ts's KittenTTS path, so nobody pays
-// for the WASM download until Sentence practice is opened. `en-gb-x-rp`, not
-// `en-us`: this chart's own symbols are RP (/ɒ/, /əʊ/, /eə/, /ɪə/, /ʊə/...),
-// and eSpeak's American voice renames or merges several of them (/ɒ/→/ɑ/,
-// /əʊ/→/oʊ/) — matching the chart's accent keeps this transcription
-// consistent with it instead of silently disagreeing.
-const sentenceIpaCache = new Map<string, string>();
-
-async function phonemizeSentence(text: string): Promise<string> {
-  const cached = sentenceIpaCache.get(text);
-  if (cached) return cached;
-  const { phonemize } = await import('phonemizer');
-  const words = await phonemize(text, 'en-gb-x-rp');
-  const ipa = `/${words.join(' ')}/`;
-  sentenceIpaCache.set(text, ipa);
-  return ipa;
-}
-
+// The chart's own symbols are RP (/ɒ/, /əʊ/, /eə/...) and eSpeak's American
+// voice renames or merges several of them, so Sentence practice reads UK.
 /** The sentence's IPA transcription — visible by default (the whole point of
  *  Sentence practice is following the phonetics while reading aloud), with a
  *  hide toggle for anyone who'd rather test themselves first. Fetched (and
@@ -937,7 +920,7 @@ function SentenceIpa({ text }: { text: string }) {
 
   useEffect(() => {
     let alive = true;
-    phonemizeSentence(text)
+    phonemizeSentence(text, 'uk')
       .then((result) => { if (alive) setIpa(result); })
       .catch((err) => {
         console.warn('[ipa] sentence phonemize failed:', err);
