@@ -45,4 +45,5 @@ export default {
   'widget.setup.later': 'Để sau',
   'widget.setup.pick': 'Chọn lộ trình',
   'widget.setup.pickTitle': 'Lộ trình cho bạn biết mỗi ngày cần làm gì',
+  'widget.task.micDenied': 'Widget không dùng được micro ở đây — bấm “Mình đã trả lời” sau khi nói, hoặc mở trong Voca.',
 } satisfies Record<keyof typeof en, string>;

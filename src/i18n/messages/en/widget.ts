@@ -46,4 +46,5 @@ export default {
   'widget.setup.later': 'Not now',
   'widget.setup.pick': 'Pick a plan',
   'widget.setup.pickTitle': 'A plan tells you what to do each day',
+  'widget.task.micDenied': 'The widget can’t use the microphone here — tap “I answered it” once you’ve said it, or open it in Voca.',
 } satisfies Catalog;

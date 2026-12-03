@@ -5,18 +5,21 @@ import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
 import { SKILL_ICON, taskHref, tasksFor, type PlanTask } from '../../lib/course';
 import { openInVoca } from './widgetBridge';
-
-/** Plan tasks the widget can do itself, and the tab that does each. */
-const WIDGET_TASK_TAB: Record<string, 'podcast'> = { podcast: 'podcast' };
+import { WIDGET_TASKS, WIDGET_TASK_TAB, doneInWidget } from './widgetTasks';
 
 /**
  * What's left of today's plan, at the top of the card: the word goal and the
- * day's skill sessions. What the widget can do (words, a podcast) switches to
- * its tab; the rest opens in Voca, which is also the tick — the same rule as
+ * day's skill sessions. What the widget can do (words, a podcast, a
+ * conversation…) opens in the card; the rest opens in Voca, which is also the tick — the same rule as
  * PlanTracker, where reaching the page counts. Without a course it's just the
  * word goal, and a way back to picking one.
  */
-export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: 'word' | 'podcast') => void; onSetup: () => void }) {
+export function WidgetPlan({ onOpenTab, onOpenTask, onSetup }: {
+  onOpenTab: (tab: 'word' | 'podcast') => void;
+  /** A task with its own view in the card (widgetTasks). */
+  onOpenTask: (task: PlanTask) => void;
+  onSetup: () => void;
+}) {
   const intl = useIntl();
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
@@ -35,6 +38,7 @@ export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: 'word' | '
   const open = (task: PlanTask) => {
     const tab = WIDGET_TASK_TAB[task.key];
     if (tab) return onOpenTab(tab);
+    if (WIDGET_TASKS[task.key]) return onOpenTask(task);
     markDone(task.key);
     openInVoca(taskHref(task));
   };
@@ -90,7 +94,7 @@ export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: 'word' | '
           intl.formatMessage({ id: `widget.plan.task.${t.key}` }),
           intl.formatMessage({ id: t.labelId }),
           () => open(t),
-          !WIDGET_TASK_TAB[t.key],
+          !doneInWidget(t.key),
         ))}
       </div>
     </section>
