@@ -41,4 +41,8 @@ export default {
   'widget.plan.task.ielts-listening': 'Nghe IELTS',
   'widget.plan.task.ielts-speaking': 'Nói IELTS',
   'widget.plan.task.ielts-writing': 'Viết IELTS',
+  'widget.setup.heading': 'Lộ trình của bạn',
+  'widget.setup.later': 'Để sau',
+  'widget.setup.pick': 'Chọn lộ trình',
+  'widget.setup.pickTitle': 'Lộ trình cho bạn biết mỗi ngày cần làm gì',
 } satisfies Record<keyof typeof en, string>;

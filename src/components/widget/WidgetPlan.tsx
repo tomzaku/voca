@@ -13,9 +13,10 @@ const WIDGET_TASK_TAB: Record<string, 'podcast'> = { podcast: 'podcast' };
  * What's left of today's plan, at the top of the card: the word goal and the
  * day's skill sessions. What the widget can do (words, a podcast) switches to
  * its tab; the rest opens in Voca, which is also the tick — the same rule as
- * PlanTracker, where reaching the page counts.
+ * PlanTracker, where reaching the page counts. Without a course it's just the
+ * word goal, and a way back to picking one.
  */
-export function WidgetPlan({ onOpenTab }: { onOpenTab: (tab: 'word' | 'podcast') => void }) {
+export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: 'word' | 'podcast') => void; onSetup: () => void }) {
   const intl = useIntl();
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
@@ -81,6 +82,7 @@ export function WidgetPlan({ onOpenTab }: { onOpenTab: (tab: 'word' | 'podcast')
           intl.formatMessage({ id: 'widget.plan.wordsTitle' }, { goal }),
           () => onOpenTab('word'),
         )}
+        {!course && chip('setup', false, 'lucide:route', intl.formatMessage({ id: 'widget.setup.pick' }), intl.formatMessage({ id: 'widget.setup.pickTitle' }), onSetup)}
         {tasks.map((t) => chip(
           t.key,
           ticked.has(t.key),

@@ -42,4 +42,8 @@ export default {
   'widget.plan.task.ielts-listening': 'IELTS listening',
   'widget.plan.task.ielts-speaking': 'IELTS speaking',
   'widget.plan.task.ielts-writing': 'IELTS writing',
+  'widget.setup.heading': 'Your plan',
+  'widget.setup.later': 'Not now',
+  'widget.setup.pick': 'Pick a plan',
+  'widget.setup.pickTitle': 'A plan tells you what to do each day',
 } satisfies Catalog;
