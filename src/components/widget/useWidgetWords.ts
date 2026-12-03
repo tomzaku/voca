@@ -18,14 +18,18 @@ export function useWidgetWords() {
   }, [progress]);
 
   const [seed, setSeed] = useState(Math.random);
-  const word = words[Math.floor(seed * words.length)] ?? null;
+  // Grading a word reshuffles the pool (it can leave it), so the answered word is held until Next.
+  const [held, setHeld] = useState<string | null>(null);
+  const word = held ?? words[Math.floor(seed * words.length)] ?? null;
 
+  const hold = () => setHeld(word);
   const next = () => {
+    setHeld(null);
     if (words.length < 2) return;
     let nextSeed = Math.random();
     while (words[Math.floor(nextSeed * words.length)] === word) nextSeed = Math.random();
     setSeed(nextSeed);
   };
 
-  return { word, progress: word ? progress[word] : undefined, own, next };
+  return { word, progress: word ? progress[word] : undefined, own, hold, next };
 }

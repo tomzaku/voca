@@ -21,7 +21,7 @@ export function WidgetWord() {
   const intl = useIntl();
   const { user } = useAuth();
   const markWord = useVocabularyStore((s) => s.markWord);
-  const { word, progress, own, next } = useWidgetWords();
+  const { word, progress, own, hold, next } = useWidgetWords();
   const { result, failed, loading } = useWidgetLookup(word);
   const [revealed, setRevealed] = useState<Revealed | null>(null);
   const shown = word && revealed?.word === word ? revealed : null;
@@ -31,6 +31,7 @@ export function WidgetWord() {
     if (word) markWord(word, status, user?.id, 0, 'flashcard');
   };
   const answered = (outcome: Revealed) => {
+    hold();
     if (outcome.outcome !== 'gaveUp') grade(outcome.outcome === 'correct' ? 'known' : 'skipped');
     setRevealed(outcome);
   };
