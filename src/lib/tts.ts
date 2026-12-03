@@ -8,6 +8,8 @@ import { getClip, prefetchClip, warmClip, RECORDED, type Clip } from './speechCa
 import type { WorkerInMsg, WorkerOutMsg } from './ttsWorker';
 import toast from 'react-hot-toast';
 import { t } from '../i18n';
+import { createPauseGate } from './speechPause';
+import { startNativeRead, type NativeRead } from './nativeRead';
 
 type KokoroTTSInstance = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -260,6 +262,9 @@ export function preloadPiper() {
 // callers asking at once) carried on and played too — every word read twice.
 let session = 0;
 const stale = (ticket: number) => ticket !== session;
+const pauseGate = createPauseGate();
+/** The device voice's read in progress, so it can be paused, resumed or stopped. */
+let nativeRead: NativeRead | null = null;
 
 // ─── Playback ──────────────────────────────────────────────────────
 //
@@ -301,7 +306,8 @@ if (typeof document !== 'undefined') {
     const a = audioEl();
     // A clip already loaded (auto-speak on arrival) was likely refused for want
     // of a tap — this is one, so start it now; that unlocks the element too.
-    if (currentUrl) { a.play().catch(() => {}); return; }
+    // Not a paused one, though: any tap would otherwise resume it.
+    if (currentUrl) { if (!pauseGate.isPaused()) a.play().catch(() => {}); return; }
     const s = silence();
     a.src = s;
     // Only pause the silence: a real clip may have been loaded meanwhile.
@@ -322,7 +328,9 @@ function releaseUrl() {
  * A clip cut off by the next one or by stopSpeaking() stays pending, as it
  * always has — callers check their ticket, not this promise.
  */
-function playSrc(src: string, ticket: number, rate = 1, owned = false): Promise<void> {
+async function playSrc(src: string, ticket: number, rate = 1, owned = false): Promise<void> {
+  // A read paused between clips holds the next one until it's resumed.
+  await pauseGate.untilResumed();
   return new Promise<void>((resolve) => {
     if (stale(ticket)) { if (owned) URL.revokeObjectURL(src); resolve(); return; }
     const audio = audioEl();
@@ -488,23 +496,49 @@ export function warmSpeech(text: string, options?: { voice?: string }): void {
   for (const c of splitIntoChunks(clean)) void warmClip(c, slot).catch(() => {});
 }
 
-function speakNative(text: string, options?: { speed?: number; onStart?: () => void; onEnd?: () => void }): Promise<void> {
+async function speakNative(text: string, options?: { speed?: number; onStart?: () => void; onEnd?: () => void }): Promise<void> {
+  const ticket = session;
+  // The cloud voice falls back to this mid-read; a read paused then waits here.
+  await pauseGate.untilResumed();
+  if (stale(ticket)) return;
+  nativeRead?.stop();
   speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  utterance.rate = options?.speed ?? getTtsSpeed();
-  return new Promise<void>((resolve) => {
-    utterance.onstart = () => options?.onStart?.();
-    utterance.onend = () => { options?.onEnd?.(); resolve(); };
-    utterance.onerror = () => { options?.onEnd?.(); resolve(); };
-    speechSynthesis.speak(utterance);
+  const read = startNativeRead(speechSynthesis, (line) => new SpeechSynthesisUtterance(line), text, {
+    rate: options?.speed ?? getTtsSpeed(),
+    onStart: options?.onStart,
+    onEnd: options?.onEnd,
   });
+  nativeRead = read;
+  await read.done;
+  if (nativeRead === read) nativeRead = null;
 }
 
 export function stopSpeaking() {
   session++;
+  pauseGate.stop();
+  nativeRead?.stop();
+  nativeRead = null;
   if (currentUrl) { sharedAudio?.pause(); releaseUrl(); }
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
+/** Pause the read in progress where it is; resumeSpeaking() carries on from there. */
+export function pauseSpeaking() {
+  pauseGate.pause();
+  if (currentUrl) sharedAudio?.pause();
+  nativeRead?.pause();
+}
+
+export function resumeSpeaking() {
+  if (!pauseGate.isPaused()) return;
+  pauseGate.resume();
+  // Paused mid-clip: carry on with it. Paused between clips: the gate lets the next one start.
+  if (currentUrl && sharedAudio?.paused) sharedAudio.play().catch(() => {});
+  nativeRead?.resume();
+}
+
+export function isTtsPaused(): boolean {
+  return pauseGate.isPaused();
 }
 
 export function isTtsPlaying(): boolean {

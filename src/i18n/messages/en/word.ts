@@ -26,6 +26,8 @@ export default {
   'word.didYouMean': 'Did you mean',
   'word.noSimilar': 'No similar words came up. Check the spelling and try again.',
   'word.stopReading': 'Stop reading',
+  'word.pauseReading': 'Pause reading',
+  'word.resumeReading': 'Resume reading',
   'word.generatingAudio': 'Generating audio...',
   'word.peekLoadFailed': 'Could not load that word.',
   'word.meaningOf': 'Meaning of {word}',

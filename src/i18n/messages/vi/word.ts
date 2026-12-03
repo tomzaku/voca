@@ -26,6 +26,8 @@ export default {
   'word.didYouMean': 'Có phải bạn muốn tìm',
   'word.noSimilar': 'Không có từ nào tương tự. Hãy kiểm tra chính tả và thử lại.',
   'word.stopReading': 'Dừng đọc',
+  'word.pauseReading': 'Tạm dừng đọc',
+  'word.resumeReading': 'Đọc tiếp',
   'word.generatingAudio': 'Đang tạo âm thanh...',
   'word.peekLoadFailed': 'Không tải được từ đó.',
   'word.meaningOf': 'Nghĩa của {word}',
