@@ -12,6 +12,7 @@ import { LoginGate } from './components/LoginGate';
 import { WordPeek } from './components/WordPeek';
 import { DailyLoop } from './components/DailyLoop';
 import { PlanTracker } from './components/course/PlanTracker';
+import { isWidgetPath } from './components/widget/widgetBridge';
 
 // Every page but the home flash card loads when it's first opened. Eagerly,
 // they put all the learning content (src/data/*, ~1.7 MB) and lottie in the
@@ -51,6 +52,7 @@ const TestPage = lazy(() => import('./components/tests/TestPage').then((m) => ({
 const HuntTry = lazy(() => import('./components/HuntTry').then((m) => ({ default: m.HuntTry })));
 const ProComparisonPage = lazy(() => import('./components/ProComparisonPage').then((m) => ({ default: m.ProComparisonPage })));
 const AiModelBenchmarkPage = lazy(() => import('./components/AiModelBenchmarkPage').then((m) => ({ default: m.AiModelBenchmarkPage })));
+const WidgetPage = lazy(() => import('./components/widget/WidgetPage').then((m) => ({ default: m.WidgetPage })));
 const NetworkDebugPage = lazy(() => import('./components/NetworkDebugPage').then((m) => ({ default: m.NetworkDebugPage })));
 
 /**
@@ -82,6 +84,16 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  // Embedded in another page's card: none of the app's frame, popups or gates.
+  if (isWidgetPath()) {
+    return (
+      <AuthProvider>
+        <Suspense fallback={null}>
+          <WidgetPage />
+        </Suspense>
+      </AuthProvider>
+    );
+  }
   return (
     <AuthProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'}>

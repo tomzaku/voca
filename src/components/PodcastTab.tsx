@@ -1,6 +1,7 @@
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { podcasts, podcastTopics, type Podcast } from '../data/englishListening';
+import { topicIcon } from '../lib/podcastTopics';
 import { useListeningProgress } from '../hooks/useListeningProgress';
 import { PodcastScript } from './PodcastScript';
 import { PracticeButton } from './PracticeButton';
@@ -9,20 +10,6 @@ import { LEVEL_CHIPS, LEVEL_CLASS } from '../lib/listeningLevels';
 
 // Listening → Podcasts. An episode counts as listened once it plays to the
 // end, or when ticked by hand. The layout is ListeningBank's.
-
-type Topic = (typeof podcastTopics)[number];
-
-const TOPIC_ICON: Record<Topic, string> = {
-  Technology: 'lucide:cpu',
-  'Culture & Society': 'lucide:landmark',
-  Science: 'lucide:flask-conical',
-  Business: 'lucide:briefcase',
-  Psychology: 'lucide:brain',
-  Environment: 'lucide:leaf',
-  Health: 'lucide:heart-pulse',
-  History: 'lucide:scroll',
-};
-const topicIcon = (t: string) => TOPIC_ICON[t as Topic] ?? 'lucide:mic';
 
 const LABELS: BankLabels = {
   search: 'listening.searchEpisodes',
