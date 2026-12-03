@@ -10,14 +10,12 @@ import { glass } from './widgetStyles';
 
 /**
  * The flash card's front: the meaning as a clue with the word hidden, and a
- * guess (four choices, or typed). `onMiss` is a wrong choice: the round is
- * over, and the next step is to see the answer.
+ * guess (four choices, or typed). Any answer turns the card over.
  */
-export function WidgetClue({ data, missed, onCorrect, onMiss, onReveal }: {
+export function WidgetClue({ data, onCorrect, onMiss, onReveal }: {
   data: VocabularyWord;
-  missed: boolean;
   onCorrect: () => void;
-  onMiss: () => void;
+  onMiss: (picked: string) => void;
   onReveal: () => void;
 }) {
   const intl = useIntl();
@@ -34,17 +32,15 @@ export function WidgetClue({ data, missed, onCorrect, onMiss, onReveal }: {
         <span className={glass.chip}>
           {LEVEL_LABEL_ID[data.level] ? intl.formatMessage({ id: LEVEL_LABEL_ID[data.level] }) : data.level}
         </span>
-        {!missed && (
-          <button
-            type="button"
-            onClick={() => setTyping(!typing)}
-            title={intl.formatMessage({ id: typing ? 'widget.chooseInstead' : 'widget.typeInstead' })}
-            aria-label={intl.formatMessage({ id: typing ? 'widget.chooseInstead' : 'widget.typeInstead' })}
-            className={`ml-auto ${glass.tool}`}
-          >
-            <Icon icon={typing ? 'lucide:list' : 'lucide:keyboard'} width={15} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setTyping(!typing)}
+          title={intl.formatMessage({ id: typing ? 'widget.chooseInstead' : 'widget.typeInstead' })}
+          aria-label={intl.formatMessage({ id: typing ? 'widget.chooseInstead' : 'widget.typeInstead' })}
+          className={`ml-auto ${glass.tool}`}
+        >
+          <Icon icon={typing ? 'lucide:list' : 'lucide:keyboard'} width={15} />
+        </button>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5">
@@ -63,8 +59,8 @@ export function WidgetClue({ data, missed, onCorrect, onMiss, onReveal }: {
         : <WidgetChoices answer={answer} onRight={onCorrect} onWrong={onMiss} />}
 
       <button type="button" onClick={onReveal} className={`flex items-center justify-center gap-1.5 py-1.5 ${glass.pill}`}>
-        <Icon icon={missed ? 'lucide:arrow-right' : 'lucide:eye'} width={14} />
-        {intl.formatMessage({ id: missed ? 'widget.seeAnswer' : 'flashcard.revealAnswer' })}
+        <Icon icon="lucide:eye" width={14} />
+        {intl.formatMessage({ id: 'flashcard.revealAnswer' })}
       </button>
     </div>
   );

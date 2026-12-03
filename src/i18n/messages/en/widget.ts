@@ -25,6 +25,6 @@ export default {
   'widget.nextSentence': 'Next sentence',
   'widget.typeInstead': 'Type it',
   'widget.chooseInstead': 'Choices',
-  'widget.seeAnswer': 'See the answer',
+  'widget.youPicked': 'You picked “{word}”',
   'widget.signIn': 'Sign in on Voca to practise your own words',
 } satisfies Catalog;

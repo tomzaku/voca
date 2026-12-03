@@ -4,12 +4,12 @@ import { getActiveWordList } from '../../lib/wordService';
 
 /**
  * Four words, one of them right. One pick only, as on Voca's own card: a
- * wrong pick shows the answer and ends the round.
+ * wrong pick ends the round.
  */
 export function WidgetChoices({ answer, onRight, onWrong }: {
   answer: string;
   onRight: () => void;
-  onWrong: () => void;
+  onWrong: (picked: string) => void;
 }) {
   const options = useMemo(() => choiceOptions(answer, getActiveWordList().map((w) => w.word)), [answer]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -18,7 +18,7 @@ export function WidgetChoices({ answer, onRight, onWrong }: {
     if (picked) return;
     setPicked(option);
     if (guessMatches(option, answer)) onRight();
-    else onWrong();
+    else onWrong(option);
   };
 
   return (

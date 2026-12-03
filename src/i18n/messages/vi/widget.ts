@@ -24,6 +24,6 @@ export default {
   'widget.nextSentence': 'Câu sau',
   'widget.typeInstead': 'Gõ từ',
   'widget.chooseInstead': 'Chọn đáp án',
-  'widget.seeAnswer': 'Xem đáp án',
+  'widget.youPicked': 'Bạn đã chọn “{word}”',
   'widget.signIn': 'Đăng nhập Voca để ôn từ của bạn',
 } satisfies Record<keyof typeof en, string>;

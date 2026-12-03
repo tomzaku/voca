@@ -8,13 +8,15 @@ import type { WordStatus } from '../../types';
 import { useWidgetLookup } from './useWidgetLookup';
 import { useWidgetWords } from './useWidgetWords';
 import { WidgetClue } from './WidgetClue';
-import { WidgetHeadword, WidgetMeaning } from './WidgetWordCard';
+import { WidgetWordCard } from './WidgetWordCard';
 import { glass } from './widgetStyles';
 
-/** How the round ended: guessed it, picked a wrong choice, or revealed it unasked. */
-type Revealed = { word: string; outcome: 'correct' | 'wrong' | 'gaveUp' };
+/** How the round ended: guessed it, picked a wrong word, or revealed it unasked. */
+type Revealed =
+  | { word: string; outcome: 'correct' | 'gaveUp' }
+  | { word: string; outcome: 'wrong'; picked: string };
 
-/** Voca's flash card in miniature: guess the word from its meaning, then see it. */
+/** Voca's flash card in miniature: guess the word from its meaning, then the card turns over. */
 export function WidgetWord() {
   const intl = useIntl();
   const { user } = useAuth();
@@ -22,29 +24,19 @@ export function WidgetWord() {
   const { word, progress, own, next } = useWidgetWords();
   const { result, failed, loading } = useWidgetLookup(word);
   const [revealed, setRevealed] = useState<Revealed | null>(null);
-  const [missedWord, setMissedWord] = useState<string | null>(null);
-  const missed = !!word && missedWord === word;
   const shown = word && revealed?.word === word ? revealed : null;
   const bucket = BUCKET_META[wordBucket(progress)];
 
   const grade = (status: WordStatus) => {
     if (word) markWord(word, status, user?.id, 0, 'flashcard');
   };
-  const guessed = () => {
-    if (!word) return;
-    grade('known');
-    setRevealed({ word, outcome: 'correct' });
-  };
-  const miss = () => {
-    grade('skipped');
-    setMissedWord(word);
-  };
-  const reveal = () => {
-    if (word) setRevealed({ word, outcome: missed ? 'wrong' : 'gaveUp' });
+  const answered = (outcome: Revealed) => {
+    if (outcome.outcome !== 'gaveUp') grade(outcome.outcome === 'correct' ? 'known' : 'skipped');
+    setRevealed(outcome);
   };
   const gradeAndNext = (status: WordStatus) => { grade(status); next(); };
 
-  if (result?.kind !== 'found') {
+  if (!word || result?.kind !== 'found') {
     return (
       <p className={`h-full flex items-center justify-center ${glass.muted}`}>
         {loading
@@ -54,15 +46,16 @@ export function WidgetWord() {
     );
   }
 
+  const bucketTag = own > 0 && (
+    <span className={glass.chip}>
+      <Icon icon={bucket.icon} width={11} />
+      {intl.formatMessage({ id: bucket.labelId })}
+    </span>
+  );
+
   return (
     <div className="h-full flex flex-col gap-2">
       <div className="flex items-center gap-2 text-[11px] text-white/65">
-        {own > 0 && (
-          <span className={glass.chip}>
-            <Icon icon={bucket.icon} width={11} />
-            {intl.formatMessage({ id: bucket.labelId })}
-          </span>
-        )}
         <span className="truncate">
           {intl.formatMessage({ id: own ? 'widget.fromYourWords' : 'widget.fromVocaWords' }, { count: own })}
         </span>
@@ -83,23 +76,28 @@ export function WidgetWord() {
           <WidgetClue
             key={word}
             data={result.data}
-            missed={missed}
-            onCorrect={guessed}
-            onMiss={miss}
-            onReveal={reveal}
+            onCorrect={() => answered({ word, outcome: 'correct' })}
+            onMiss={(picked) => answered({ word, outcome: 'wrong', picked })}
+            onReveal={() => answered({ word, outcome: 'gaveUp' })}
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col gap-2.5 animate-fade-in">
-          {shown.outcome === 'correct' && (
-            <p className="flex items-center gap-1 text-[13px] font-semibold text-accent-green">
-              <Icon icon="lucide:check" width={15} />
-              {intl.formatMessage({ id: 'flashcard.correct' })}
-            </p>
-          )}
-          <WidgetHeadword data={result.data} />
+        <>
           <div className="flex-1 min-h-0 overflow-y-auto">
-            <WidgetMeaning data={result.data} />
+            <WidgetWordCard data={result.data} tags={bucketTag}>
+              {shown.outcome === 'correct' && (
+                <p className="flex items-center gap-1 text-[13px] font-semibold text-accent-green">
+                  <Icon icon="lucide:check" width={15} />
+                  {intl.formatMessage({ id: 'flashcard.correct' })}
+                </p>
+              )}
+              {shown.outcome === 'wrong' && (
+                <p className="flex items-center gap-1 text-[13px] font-semibold text-accent-red">
+                  <Icon icon="lucide:x" width={15} />
+                  {intl.formatMessage({ id: 'widget.youPicked' }, { word: shown.picked })}
+                </p>
+              )}
+            </WidgetWordCard>
           </div>
           {shown.outcome !== 'gaveUp' ? (
             <button type="button" onClick={next} className={`py-1.5 ${glass.pill}`}>
@@ -115,7 +113,7 @@ export function WidgetWord() {
               </button>
             </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );
