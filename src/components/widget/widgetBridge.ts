@@ -4,7 +4,10 @@
 
 export const WIDGET_MESSAGE_SOURCE = 'voca-widget';
 
-export type WidgetMessage = { source: typeof WIDGET_MESSAGE_SOURCE; type: 'open'; url: string };
+export type WidgetMessage =
+  | { source: typeof WIDGET_MESSAGE_SOURCE; type: 'open'; url: string }
+  /** Nothing much to show (today's plan is done): the card may shrink to `height` px. */
+  | { source: typeof WIDGET_MESSAGE_SOURCE; type: 'compact'; on: boolean; height?: number };
 
 export function isWidgetPath(): boolean {
   return window.location.pathname === `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/widget`;
@@ -19,5 +22,14 @@ export function openInVoca(path: string): void {
   }
   const message: WidgetMessage = { source: WIDGET_MESSAGE_SOURCE, type: 'open', url };
   // Any embedder may receive it: it only carries a public Voca URL.
+  window.parent.postMessage(message, '*');
+}
+
+/** Tells the page around the widget it can shrink the card to `height`, or (null) that it can't. */
+export function setCompact(height: number | null): void {
+  if (window.parent === window) return;
+  const message: WidgetMessage = height === null
+    ? { source: WIDGET_MESSAGE_SOURCE, type: 'compact', on: false }
+    : { source: WIDGET_MESSAGE_SOURCE, type: 'compact', on: true, height: Math.ceil(height) };
   window.parent.postMessage(message, '*');
 }

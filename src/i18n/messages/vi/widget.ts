@@ -50,6 +50,4 @@ export default {
   'widget.task.micDenied': 'Widget không dùng được micro ở đây — bấm “Mình đã trả lời” sau khi nói, hoặc mở trong Voca.',
   'widget.done.title': 'Đã xong lộ trình hôm nay',
   'widget.done.summary': '{words} từ{practice, plural, =0 {} other { + # bài luyện}} — hẹn gặp lại ngày mai.',
-  'widget.done.streak': 'Chuỗi {days} ngày',
-  'widget.done.more': 'Muốn học thêm? Chọn một tab bên dưới.',
 } satisfies Record<keyof typeof en, string>;

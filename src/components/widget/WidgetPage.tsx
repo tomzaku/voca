@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
-import { openInVoca } from './widgetBridge';
+import { openInVoca, setCompact } from './widgetBridge';
 import { glass } from './widgetStyles';
 import { WidgetPlan, usePlanToday } from './WidgetPlan';
 import { WidgetPlanDone } from './WidgetPlanDone';
@@ -43,6 +43,17 @@ export function WidgetPage() {
   const [engaged, setEngaged] = useState(false);
   const showDone = allDone && !engaged;
   const openTab = (id: TabId) => { setEngaged(true); setTab(id); };
+  // …and the card around it can shrink to fit while it's showing that: the
+  // page drops its full height, so its own height is what it needs.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!showDone || !el) { setCompact(null); return; }
+    const report = () => setCompact(el.getBoundingClientRect().height);
+    const watch = new ResizeObserver(report);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [showDone]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -57,7 +68,8 @@ export function WidgetPage() {
 
   return (
     <div
-      className="h-screen flex flex-col gap-3 text-white"
+      ref={root}
+      className={`${showDone ? '' : 'h-screen '}flex flex-col gap-3 text-white`}
       style={{ fontFamily: "'Poppins', sans-serif", textShadow: clear ? '0 1px 8px rgba(0, 0, 0, 0.55)' : undefined }}
     >
       {setup ? (
@@ -87,7 +99,7 @@ export function WidgetPage() {
             </nav>
             <button
               type="button"
-              onClick={() => setMenu(!menu)}
+              onClick={() => { setEngaged(true); setMenu(!menu); }}
               aria-expanded={menu}
               title={intl.formatMessage({ id: 'widget.chooseTabs' })}
               aria-label={intl.formatMessage({ id: 'widget.chooseTabs' })}
@@ -128,7 +140,7 @@ export function WidgetPage() {
           </div>
 
           {showDone ? (
-            <div className="flex-1 min-h-0 -order-1">
+            <div className="-order-1">
               <WidgetPlanDone />
             </div>
           ) : (
