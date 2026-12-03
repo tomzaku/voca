@@ -4,6 +4,8 @@ export default {
   'widget.tabWord': 'Từ',
   'widget.tabSearch': 'Tra từ',
   'widget.tabPodcast': 'Podcast',
+  'widget.tabConversation': 'Hội thoại',
+  'widget.chooseTabs': 'Chọn tab',
   'widget.fromYourWords': 'Từ {count} từ của bạn',
   'widget.fromVocaWords': 'Từ danh sách của Voca',
   'widget.nextWord': 'Từ khác',

@@ -5,21 +5,16 @@ import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
 import { SKILL_ICON, taskHref, tasksFor, type PlanTask } from '../../lib/course';
 import { openInVoca } from './widgetBridge';
-import { WIDGET_TASKS, WIDGET_TASK_TAB, doneInWidget } from './widgetTasks';
+import { tabForTask, type TabId } from './widgetTabs';
 
 /**
  * What's left of today's plan, at the top of the card: the word goal and the
- * day's skill sessions. What the widget can do (words, a podcast, a
- * conversation…) opens in the card; the rest opens in Voca, which is also the tick — the same rule as
- * PlanTracker, where reaching the page counts. Without a course it's just the
+ * day's skill sessions. A task one of the widget's tabs does switches to that
+ * tab (showing it even if it's hidden); the rest opens in Voca, which is also
+ * the tick — the same rule as PlanTracker, where reaching the page counts. Without a course it's just the
  * word goal, and a way back to picking one.
  */
-export function WidgetPlan({ onOpenTab, onOpenTask, onSetup }: {
-  onOpenTab: (tab: 'word' | 'podcast') => void;
-  /** A task with its own view in the card (widgetTasks). */
-  onOpenTask: (task: PlanTask) => void;
-  onSetup: () => void;
-}) {
+export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: TabId) => void; onSetup: () => void }) {
   const intl = useIntl();
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
@@ -36,9 +31,8 @@ export function WidgetPlan({ onOpenTab, onOpenTask, onSetup }: {
   const allDone = doneCount === total;
 
   const open = (task: PlanTask) => {
-    const tab = WIDGET_TASK_TAB[task.key];
-    if (tab) return onOpenTab(tab);
-    if (WIDGET_TASKS[task.key]) return onOpenTask(task);
+    const tab = tabForTask(task.key);
+    if (tab) return onOpenTab(tab.id);
     markDone(task.key);
     openInVoca(taskHref(task));
   };
@@ -94,7 +88,7 @@ export function WidgetPlan({ onOpenTab, onOpenTask, onSetup }: {
           intl.formatMessage({ id: `widget.plan.task.${t.key}` }),
           intl.formatMessage({ id: t.labelId }),
           () => open(t),
-          !doneInWidget(t.key),
+          !tabForTask(t.key),
         ))}
       </div>
     </section>

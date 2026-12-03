@@ -6,6 +6,7 @@ import { isPracticed, useSpeakingProgress, type QuestionProgress } from '../../h
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { useAnswerRecorder } from '../AnswerRecorder';
 import { glass } from './widgetStyles';
+import { usePlanTick } from './usePlanTick';
 
 /** A question not practised yet, at random — any question once they all are. */
 function pick(practiced: Record<string, QuestionProgress>, not?: string): SpeakingQuestion {
@@ -19,7 +20,8 @@ function pick(practiced: Record<string, QuestionProgress>, not?: string): Speaki
  * Recording an answer (or saying you did) is the session — the same tick the
  * full page gives, so it counts on today's plan as well.
  */
-export function WidgetConversation({ onDone }: { onDone: () => void }) {
+export function WidgetConversation() {
+  const onDone = usePlanTick('conversation');
   const progress = useSpeakingProgress((s) => s.questions);
   const [q, setQ] = useState(() => pick(progress));
   // Keyed by question: a new one drops the recording and stops the mic.

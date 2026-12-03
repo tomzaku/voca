@@ -5,6 +5,8 @@ export default {
   'widget.tabWord': 'Word',
   'widget.tabSearch': 'Search',
   'widget.tabPodcast': 'Podcast',
+  'widget.tabConversation': 'Conversation',
+  'widget.chooseTabs': 'Choose tabs',
   'widget.fromYourWords': 'From your {count} words',
   'widget.fromVocaWords': 'From Voca’s word list',
   'widget.nextWord': 'Another',
