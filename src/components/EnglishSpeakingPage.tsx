@@ -452,21 +452,26 @@ function ReadAloudTab() {
     />
   );
 
+  // The reader's own address is the deep link below, so the open text can be
+  // copied from the address bar, bookmarked, or refreshed back into. Replace,
+  // not push: Back would otherwise leave the URL and the reader disagreeing.
+  const [searchParams, setSearchParams] = useSearchParams();
   const start = (from = text, play = true) => {
     if (!from.trim()) return;
     setAt(0);
     setReading(true);
     resumeRef.current = play;
+    setSearchParams({ tab: 'read', text: from, autoAnswer: 'true' }, { replace: true });
   };
 
   // ── Deep link: ?text=…&autoAnswer=true ── the same shape as Improve
   // Writing's, so a bookmarklet or share action can send text here to be
-  // read. Consumed once on mount, then stripped so a refresh doesn't redo it.
+  // read. With autoAnswer it opens the reader, whose address it stays (see
+  // start); text alone only fills the box, and is stripped once read.
   // A page opened cold from outside may not play sound until it's tapped,
   // and a refused clip ends at once — the run would race through every
   // sentence in silence — so without a tap on this page yet, it opens the
   // reader paused and Play starts it.
-  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     const urlText = searchParams.get('text');
     if (urlText === null) return;
@@ -474,11 +479,16 @@ function ReadAloudTab() {
     setText(seeded);
     if (searchParams.get('autoAnswer') === 'true') {
       start(seeded, navigator.userActivation?.hasBeenActive ?? false);
+    } else {
+      setSearchParams({ tab: 'read' }, { replace: true });
     }
-    setSearchParams({ tab: 'read' }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const edit = () => { player.stop(); setReading(false); };
+  const edit = () => {
+    player.stop();
+    setReading(false);
+    setSearchParams({ tab: 'read' }, { replace: true });
+  };
   // Pause holds the sentence where it is; Play carries on mid-sentence.
   const toggle = () => {
     if (player.paused) player.unpause();
