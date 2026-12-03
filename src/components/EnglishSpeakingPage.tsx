@@ -14,7 +14,7 @@ import { useScriptPlayer, type ScriptLine } from '../hooks/useScriptPlayer';
 import { useVoiceSample } from '../hooks/useVoiceSample';
 import { Icon } from '@iconify/react';
 import { splitSentences } from '../lib/listeningRules';
-import { phonemizeSentence, type IpaAccent } from '../lib/sentenceIpa';
+import { phonemizeWords, type IpaAccent, type WordIpa } from '../lib/sentenceIpa';
 
 type Tab = 'conversation' | 'dialogue' | 'ielts' | 'read' | 'video';
 
@@ -323,21 +323,22 @@ function loadIpaChoice(): IpaChoice {
   } catch { return 'off'; }
 }
 
-/** IPA for each sentence, filled in top to bottom as eSpeak gets to them —
- *  the first lines show while a long text is still being worked through. */
-function useSentenceIpa(sentences: string[], accent: IpaChoice): (string | null)[] {
+/** Each sentence's words with their IPA, filled in top to bottom as eSpeak
+ *  gets to them — the first lines show while a long text is still being
+ *  worked through. */
+function useSentenceIpa(sentences: string[], accent: IpaChoice): (WordIpa[] | null)[] {
   // Tagged with what it was made for, so a new text or accent reads as empty
   // straight away instead of showing the old transcription.
-  const [got, setGot] = useState<{ for: string[]; accent: IpaChoice; ipa: (string | null)[] }>(
+  const [got, setGot] = useState<{ for: string[]; accent: IpaChoice; ipa: (WordIpa[] | null)[] }>(
     { for: [], accent: 'off', ipa: [] },
   );
   useEffect(() => {
     if (accent === 'off' || !sentences.length) return;
     let alive = true;
     void (async () => {
-      const out: (string | null)[] = [];
+      const out: (WordIpa[] | null)[] = [];
       for (const s of sentences) {
-        out.push(await phonemizeSentence(s, accent).catch(() => null));
+        out.push(await phonemizeWords(s, accent).catch(() => null));
         if (!alive) return;
         setGot({ for: sentences, accent, ipa: [...out] });
       }
@@ -613,20 +614,29 @@ function ReadAloudTab() {
                     tabIndex={0}
                     onClick={() => { setAt(i); void player.playLine(i); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { setAt(i); void player.playLine(i); } }}
-                    className={`cursor-pointer rounded px-0.5 transition-colors ${showIpa ? 'block py-0.5 ' : ''}${
+                    className={`cursor-pointer rounded px-0.5 transition-colors ${showIpa ? 'inline-flex flex-wrap items-start gap-x-2.5 gap-y-1 py-1 mr-2 ' : ''}${
                       player.index === i
                         ? 'bg-accent-orange/15 text-text-primary'
                         : !player.running && i === at
-                          ? 'underline decoration-accent-orange/40 decoration-2 underline-offset-4 hover:text-text-primary'
+                          // Under the IPA an underline would run beneath both rows.
+                          ? showIpa
+                            ? 'bg-accent-orange/5 hover:text-text-primary'
+                            : 'underline decoration-accent-orange/40 decoration-2 underline-offset-4 hover:text-text-primary'
                           : 'hover:text-text-primary'
                     }`}
                   >
-                    {sentence}{' '}
-                    {showIpa && (
-                      <span className="block font-code text-sm text-accent-cyan/90 leading-snug mt-0.5">
-                        {ipa[i] ?? (i < ipa.length ? '—' : '…')}
-                      </span>
-                    )}
+                    {showIpa ? (
+                      // Each word over its own IPA, so the two line up however
+                      // the line wraps. Plain words until the IPA is ready.
+                      (ipa[i] ?? sentence.split(/\s+/).filter(Boolean).map((word) => ({ word, ipa: '' }))).map((w, k) => (
+                        <span key={k} className="inline-flex flex-col items-center">
+                          <span>{w.word}</span>
+                          <span className="font-code text-xs text-accent-cyan/90 leading-tight min-h-[1em]">
+                            {w.ipa || (i < ipa.length ? '' : '·')}
+                          </span>
+                        </span>
+                      ))
+                    ) : <>{sentence}{' '}</>}
                   </span>
                 ))}
               </p>
