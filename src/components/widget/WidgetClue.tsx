@@ -43,7 +43,8 @@ export function WidgetClue({ data, onCorrect, onMiss, onReveal }: {
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5">
+      {/* Shrinks before the choices do, but never below two lines: the meaning is the question. */}
+      <div className="flex-1 min-h-11 overflow-y-auto space-y-1.5">
         <p className="text-sm font-medium leading-snug">
           {maskAnswer(data.shortDefinition ?? data.definition, answer, family)}
         </p>

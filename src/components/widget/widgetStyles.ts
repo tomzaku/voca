@@ -10,3 +10,6 @@ export const glass = {
   chip: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-[11px] text-white/80',
   link: 'text-[13px] underline underline-offset-[3px] text-white/65 hover:text-white cursor-pointer',
 } as const;
+
+/** A row that scrolls sideways without a scrollbar — chips and tabs in a small card. */
+export const noScrollbar = { scrollbarWidth: 'none' } as const;

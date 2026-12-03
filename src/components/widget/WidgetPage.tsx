@@ -3,7 +3,8 @@ import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { openInVoca, setCompact } from './widgetBridge';
-import { glass } from './widgetStyles';
+import { glass, noScrollbar } from './widgetStyles';
+import { useFrameSize } from './useFrameSize';
 import { WidgetPlan, usePlanToday } from './WidgetPlan';
 import { WidgetPlanDone } from './WidgetPlanDone';
 import { WidgetPlanSetup } from './WidgetPlanSetup';
@@ -33,6 +34,7 @@ export function WidgetPage() {
   const setup = !loading && !course && !later;
   const { shown, toggle } = useShownTabs();
   const [menu, setMenu] = useState(false);
+  const { narrow, short } = useFrameSize();
   // The open tab stays in the nav even when hidden — the plan can open any.
   const navTabs = WIDGET_TABS.filter((t) => shown.includes(t.id) || t.id === tab);
   const Current = (tabById(tab) ?? WIDGET_TABS[0]).Component;
@@ -64,12 +66,20 @@ export function WidgetPage() {
     font.rel = 'stylesheet';
     font.href = FONT_URL;
     document.head.appendChild(font);
+    // Scrollbars stay out of the card until the pointer is over what scrolls,
+    // like the new tab's own cards.
+    const bars = document.createElement('style');
+    bars.textContent = `
+      * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+      *:hover { scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+    `;
+    document.head.appendChild(bars);
   }, []);
 
   return (
     <div
       ref={root}
-      className={`${showDone ? '' : 'h-screen '}flex flex-col gap-3 text-white`}
+      className={`${showDone ? '' : 'h-screen '}flex flex-col ${short ? 'gap-2' : 'gap-3'} text-white`}
       style={{ fontFamily: "'Poppins', sans-serif", textShadow: clear ? '0 1px 8px rgba(0, 0, 0, 0.55)' : undefined }}
     >
       {setup ? (
@@ -78,22 +88,24 @@ export function WidgetPage() {
         </div>
       ) : (
         <>
-          {!showDone && <WidgetPlan onOpenTab={openTab} onSetup={() => setLater(false)} />}
+          {!showDone && <WidgetPlan onOpenTab={openTab} onSetup={() => setLater(false)} oneLine={short} />}
 
           <div className="relative flex items-center gap-1">
-            <nav className="inline-flex min-w-0 overflow-x-auto p-0.5 rounded-full bg-white/[0.08]">
+            <nav className="inline-flex min-w-0 overflow-x-auto p-0.5 rounded-full bg-white/[0.08]" style={noScrollbar}>
               {navTabs.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   aria-pressed={!showDone && tab === t.id}
                   onClick={() => openTab(t.id)}
+                  title={narrow ? intl.formatMessage({ id: t.labelId }) : undefined}
+                  aria-label={narrow ? intl.formatMessage({ id: t.labelId }) : undefined}
                   className={`shrink-0 flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs cursor-pointer ${
                     !showDone && tab === t.id ? 'bg-white/20 text-white' : 'text-white/65 hover:text-white'
                   }`}
                 >
-                  <Icon icon={t.icon} width={12} />
-                  {intl.formatMessage({ id: t.labelId })}
+                  <Icon icon={t.icon} width={narrow ? 14 : 12} />
+                  {!narrow && intl.formatMessage({ id: t.labelId })}
                 </button>
               ))}
             </nav>

@@ -5,6 +5,7 @@ import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
 import { SKILL_ICON, taskHref, tasksFor, type PlanTask } from '../../lib/course';
 import { openInVoca } from './widgetBridge';
+import { noScrollbar } from './widgetStyles';
 import { tabForTask, type TabId } from './widgetTabs';
 
 /** Where today's plan stands: the word goal plus the day's skill sessions. */
@@ -29,7 +30,12 @@ export function usePlanToday() {
  * the tick — the same rule as PlanTracker, where reaching the page counts. Without a course it's just the
  * word goal, and a way back to picking one.
  */
-export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: TabId) => void; onSetup: () => void }) {
+export function WidgetPlan({ onOpenTab, onSetup, oneLine = false }: {
+  onOpenTab: (tab: TabId) => void;
+  onSetup: () => void;
+  /** A short card: the chips stay on one line and scroll, rather than wrapping down over the content. */
+  oneLine?: boolean;
+}) {
   const intl = useIntl();
   const markDone = useCourse((s) => s.markDone);
   const { course, goal, words, tasks, ticked, wordsDone, doneCount, total, allDone } = usePlanToday();
@@ -57,25 +63,34 @@ export function WidgetPlan({ onOpenTab, onSetup }: { onOpenTab: (tab: TabId) => 
     </button>
   );
 
+  // A short card has no room for a finished plan, nor for a header over the chips.
+  if (oneLine && allDone) return null;
+
   return (
-    <section className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 text-[11px]">
-        <span className="font-semibold uppercase tracking-[0.14em] text-white/70">
-          {intl.formatMessage({ id: 'widget.plan.today' })}
+    <section className={oneLine ? 'flex items-center gap-1.5' : 'flex flex-col gap-1.5'}>
+      {oneLine ? (
+        <span className="shrink-0 text-[11px] font-semibold tabular-nums text-white/70" title={intl.formatMessage({ id: 'widget.plan.today' })}>
+          {doneCount}/{total}
         </span>
-        <div className="flex-1 h-1 rounded-full bg-white/15 overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-[width] ${allDone ? 'bg-accent-green' : 'bg-white'}`}
-            style={{ width: `${(doneCount / total) * 100}%` }}
-          />
+      ) : (
+        <div className="flex items-center gap-2 text-[11px]">
+          <span className="font-semibold uppercase tracking-[0.14em] text-white/70">
+            {intl.formatMessage({ id: 'widget.plan.today' })}
+          </span>
+          <div className="flex-1 h-1 rounded-full bg-white/15 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-[width] ${allDone ? 'bg-accent-green' : 'bg-white'}`}
+              style={{ width: `${(doneCount / total) * 100}%` }}
+            />
+          </div>
+          <span className="tabular-nums text-white/65">
+            {allDone
+              ? intl.formatMessage({ id: 'widget.plan.allDone' })
+              : intl.formatMessage({ id: 'widget.plan.progress' }, { done: doneCount, total })}
+          </span>
         </div>
-        <span className="tabular-nums text-white/65">
-          {allDone
-            ? intl.formatMessage({ id: 'widget.plan.allDone' })
-            : intl.formatMessage({ id: 'widget.plan.progress' }, { done: doneCount, total })}
-        </span>
-      </div>
-      <div className="flex flex-wrap gap-1">
+      )}
+      <div className={`flex gap-1 ${oneLine ? 'min-w-0 overflow-x-auto [&>*]:shrink-0' : 'flex-wrap'}`} style={oneLine ? noScrollbar : undefined}>
         {chip(
           'words',
           wordsDone,
