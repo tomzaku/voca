@@ -308,24 +308,61 @@ const PAINT: Record<BugKind, { frames: number; fps: number; px: number; paint: (
   hornet: { frames: 2, fps: 4, px: 320, paint: dragon },
 };
 
+// Spirits with generated art: a looping atlas (Agent Sprite Forge — an xAI
+// master still animated by image-to-video, keyed and registered; sources and
+// provenance in art/storm/). The painting above stands in until the atlas has
+// loaded, and for good if it fails, so the game never waits on an image.
+const ATLAS: Partial<Record<BugKind, { file: string; cell: [number, number]; cols: number; frames: number; fps: number; px: number; fill: number }>> = {
+  beetle: { file: 'beetle.webp', cell: [180, 178], cols: 8, frames: 20, fps: 12, px: 160, fill: 0.92 },
+};
+
+const sheets = new Map<BugKind, HTMLImageElement | null>();
+
+/** The atlas once it has loaded; starts the load on first ask. */
+function sheet(kind: BugKind) {
+  if (!ATLAS[kind]) return null;
+  if (!sheets.has(kind)) {
+    sheets.set(kind, null);
+    const img = new Image();
+    img.onload = () => sheets.set(kind, img);
+    img.src = `${import.meta.env.BASE_URL}game/storm/${ATLAS[kind]!.file}`;
+  }
+  return sheets.get(kind) ?? null;
+}
+
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** A spirit's painting for this moment, and the same as a white silhouette (for a hit's flash). */
 export function spiritArt(kind: BugKind, t: number, id: number) {
-  const p = PAINT[kind];
-  const f = Math.floor(t * p.fps + id * 0.37) % p.frames;
-  const key = `${kind}:${f}`;
+  const a = ATLAS[kind];
+  const img = sheet(kind);
+  let f: number, key: string, px: number, draw: (c: C) => void;
+  if (a && img) {
+    // Offset by id so a row of the same spirit doesn't swell in lockstep.
+    f = Math.floor(t * a.fps + id * 0.37 * a.frames) % a.frames;
+    key = `${kind}:atlas:${f}`;
+    px = a.px;
+    const [cw, ch] = a.cell;
+    const s = (100 * a.fill) / Math.max(cw, ch);
+    draw = (c) => c.drawImage(img, (f % a.cols) * cw, Math.floor(f / a.cols) * ch, cw, ch, 50 - (cw * s) / 2, 50 - (ch * s) / 2, cw * s, ch * s);
+  } else {
+    const p = PAINT[kind];
+    f = Math.floor(t * p.fps + id * 0.37) % p.frames;
+    key = `${kind}:${f}`;
+    px = p.px;
+    draw = (c) => p.paint(c, f);
+  }
   let art = cache.get(key);
-  if (!art) { art = canvas(p.px, (c) => p.paint(c, f)); cache.set(key, art); }
+  if (!art) { art = canvas(px, draw); cache.set(key, art); }
   let white = cache.get(`${key}:w`);
   if (!white) {
     const src = art;
-    white = canvas(p.px, (c) => {
+    white = canvas(px, (c) => {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.drawImage(src, 0, 0);
       c.globalCompositeOperation = 'source-atop';
       c.fillStyle = '#ffffff';
-      c.fillRect(0, 0, p.px, p.px);
+      c.fillRect(0, 0, px, px);
     });
     cache.set(`${key}:w`, white);
   }
