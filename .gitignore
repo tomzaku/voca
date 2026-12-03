@@ -45,3 +45,6 @@ supabase/.temp/
 supabase/.branches/
 
 __pycache__/
+
+# Agent Sprite Forge spend ledger (local)
+.forge/

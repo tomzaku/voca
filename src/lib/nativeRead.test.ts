@@ -24,12 +24,12 @@ function fakeSynth() {
   };
 }
 
-const start = (synth: ReturnType<typeof fakeSynth>, text: string, onEnd = vi.fn()) =>
+const start = (synth: ReturnType<typeof fakeSynth>, text: string, onEnd = vi.fn(), now = () => 0) =>
   startNativeRead(
     synth as unknown as SpeechSynthesis,
     (t) => ({ text: t }) as unknown as SpeechSynthesisUtterance,
     text,
-    { rate: 1, onEnd },
+    { rate: 1, onEnd, now },
   );
 
 describe('startNativeRead', () => {
@@ -74,5 +74,36 @@ describe('startNativeRead', () => {
     read.stop();
     await read.done;
     expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a sentence at a time, and ends after the last', async () => {
+    const synth = fakeSynth();
+    const onEnd = vi.fn();
+    const read = start(synth, 'First one. Second one!', onEnd);
+    synth.end();
+    synth.end();
+    await read.done;
+    expect(synth.spoken.map((u) => u.text)).toEqual(['First one. ', 'Second one!']);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('a voice that never reports words resumes near where it was, not from the top', () => {
+    const synth = fakeSynth();
+    let clock = 0;
+    const read = start(synth, 'First one. The quick brown fox jumps over the lazy dog.', vi.fn(), () => clock);
+    synth.end(); // into the second sentence, at 0s
+    clock = 1000; // ~12 characters in: "The quick br|own"
+    read.pause();
+    read.resume();
+    expect(synth.spoken[synth.spoken.length - 1]?.text).toBe('brown fox jumps over the lazy dog.');
+  });
+
+  it('paused at once, a voice that never reports words restarts only its sentence', () => {
+    const synth = fakeSynth();
+    const read = start(synth, 'First one. Second one.');
+    synth.end();
+    read.pause();
+    read.resume();
+    expect(synth.spoken.map((u) => u.text)).toEqual(['First one. ', 'Second one.', 'Second one.']);
   });
 });
