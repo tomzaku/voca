@@ -9,14 +9,29 @@ import { taskHref, tasksFor, SKILL_ICON } from '../../lib/course';
 /**
  * One line above the flash card: how today's plan stands, and the next
  * session to do — so the plan is in front of the learner where they study,
- * not only on a page they'd have to visit. Nothing without a course.
+ * not only on a page they'd have to visit. Without a course it asks for one:
+ * learners who skipped onboarding, or studied before courses existed, would
+ * otherwise never be asked again.
  */
 export function TodayPlanBar() {
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
-  if (!course) return null;
+  if (!course) {
+    return (
+      <Link
+        to="/plan"
+        className="max-w-lg mx-auto mb-3 flex items-center gap-2 px-3 py-2 rounded-xl bg-bg-card border-2 border-dashed border-accent-purple/50 text-sm hover:border-accent-purple"
+      >
+        <Icon icon="lucide:route" className="text-lg shrink-0 text-accent-purple" />
+        <span className="flex-1 min-w-0 text-text-muted truncate"><FormattedMessage id="plan.bar.noPlan" /></span>
+        <span className="btn-3d shrink-0 px-2.5 py-1 rounded-lg bg-accent-purple text-bg-primary text-xs font-bold">
+          <FormattedMessage id="plan.bar.pickPlan" />
+        </span>
+      </Link>
+    );
+  }
 
   const today = localDateString();
   const tasks = tasksFor(course, goal, today);

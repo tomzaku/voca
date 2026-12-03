@@ -38,4 +38,6 @@ export default {
   'plan.course.words': 'Từ {from}–{to}',
   'plan.bar.status': 'Hôm nay: {words}/{goal} từ · {done}/{total} bài luyện',
   'plan.bar.allDone': 'Đã xong lộ trình hôm nay — giỏi lắm!',
+  'plan.bar.noPlan': 'Chưa có lộ trình học mỗi ngày',
+  'plan.bar.pickPlan': 'Chọn lộ trình',
 } satisfies Record<keyof typeof en, string>;

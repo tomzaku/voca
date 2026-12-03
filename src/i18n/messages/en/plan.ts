@@ -38,4 +38,6 @@ export default {
   'plan.course.words': 'Words {from}–{to}',
   'plan.bar.status': 'Today: {words}/{goal} words · {done}/{total} practice',
   'plan.bar.allDone': 'Today’s plan is done — nice work!',
+  'plan.bar.noPlan': 'No plan yet — see what to do each day',
+  'plan.bar.pickPlan': 'Pick a plan',
 } satisfies Catalog;
