@@ -36,7 +36,7 @@ export default {
   'speaking.editText': 'Edit text',
   'speaking.tapSentenceHint': 'Tap any sentence to hear just that one.',
   'speaking.ipa': 'IPA',
-  'speaking.ipaOff': 'No IPA',
+  'speaking.ipaOff': 'Hide IPA',
 
   // Script practice (Daily Dialogue + IELTS)
   'speaking.howToPractice': 'How to practice',

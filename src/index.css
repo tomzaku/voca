@@ -36,6 +36,10 @@
   --font-title: var(--font-body);
   --font-code: var(--font-body);
   --font-mono: var(--font-body);
+  /* IPA needs its own: Nunito has no ɚ ɹ ʊ ʃ…, so those letters fell back to
+     a system font mid-word and looked bold beside the rest. Noto Sans draws
+     every IPA symbol, so a transcription is one face throughout. */
+  --font-ipa: "Noto Sans", "Lucida Grande", "Segoe UI", sans-serif;
 }
 
 :root {

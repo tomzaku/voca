@@ -604,7 +604,7 @@ function ReadAloudTab() {
             {speedPicker}
             {voicePicker}
           </div>
-          <div className="px-4 py-4 space-y-3 text-base text-text-secondary leading-relaxed">
+          <div className="px-4 py-4 space-y-3 text-lg sm:text-xl text-text-secondary leading-relaxed">
             {paragraphs.map((para) => (
               <p key={para[0].i}>
                 {para.map(({ text: sentence, i }) => (
@@ -631,7 +631,7 @@ function ReadAloudTab() {
                       (ipa[i] ?? sentence.split(/\s+/).filter(Boolean).map((word) => ({ word, ipa: '' }))).map((w, k) => (
                         <span key={k} className="inline-flex flex-col items-center">
                           <span>{w.word}</span>
-                          <span className="font-code text-xs text-accent-cyan/90 leading-tight min-h-[1em]">
+                          <span className="font-ipa font-normal text-sm sm:text-base text-accent-cyan/90 leading-tight min-h-[1em]">
                             {w.ipa || (i < ipa.length ? '' : '·')}
                           </span>
                         </span>

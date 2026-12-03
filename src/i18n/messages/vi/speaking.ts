@@ -36,7 +36,7 @@ export default {
   'speaking.editText': 'Sửa văn bản',
   'speaking.tapSentenceHint': 'Chạm vào một câu để nghe riêng câu đó.',
   'speaking.ipa': 'IPA',
-  'speaking.ipaOff': 'Không IPA',
+  'speaking.ipaOff': 'Ẩn IPA',
 
   // Script practice (Daily Dialogue + IELTS)
   'speaking.howToPractice': 'Cách luyện tập',
