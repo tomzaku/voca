@@ -7,6 +7,7 @@ import { glass } from './widgetStyles';
 import { WidgetWord } from './WidgetWord';
 import { WidgetSearch } from './WidgetSearch';
 import { WidgetPodcast } from './WidgetPodcast';
+import { WidgetPlan } from './WidgetPlan';
 
 type Tab = 'word' | 'search' | 'podcast';
 
@@ -23,8 +24,8 @@ const clear = params.get('clear') === '1';
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap';
 
 /**
- * Voca inside a Dreamer new-tab plugin card: a word to practise, a search, and
- * a podcast. Dreamer draws the card; this draws only what's in it, in the
+ * Voca inside a Dreamer new-tab plugin card: today's plan on top, then a word
+ * to practise, a search, and a podcast. Dreamer draws the card; this draws only what's in it, in the
  * card's own type and whites. It reads your Voca session, so you sign in on
  * Voca itself (Google's sign-in won't open inside an iframe).
  */
@@ -49,6 +50,8 @@ export function WidgetPage() {
       className="h-screen flex flex-col gap-3 text-white"
       style={{ fontFamily: "'Poppins', sans-serif", textShadow: clear ? '0 1px 8px rgba(0, 0, 0, 0.55)' : undefined }}
     >
+      <WidgetPlan onOpenTab={setTab} />
+
       <nav className="inline-flex self-start p-0.5 rounded-full bg-white/[0.08]">
         {TABS.map((t) => (
           <button

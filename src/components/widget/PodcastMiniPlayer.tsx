@@ -8,7 +8,7 @@ import { clock } from '../../lib/podcastAudio';
 import { glass } from './widgetStyles';
 
 /** An episode in one sentence at a time: the line being said, a bar, and play. */
-export function PodcastMiniPlayer({ podcast, onFinish }: { podcast: Podcast; onFinish: () => void }) {
+export function PodcastMiniPlayer({ podcast, onPlay, onFinish }: { podcast: Podcast; onPlay?: () => void; onFinish: () => void }) {
   const intl = useIntl();
   // Cut the way PodcastScript cuts it, so a recording's timings line up.
   const sentences = useMemo(() => podcast.script.split(/\n+/).flatMap(splitSentences), [podcast.script]);
@@ -23,7 +23,11 @@ export function PodcastMiniPlayer({ podcast, onFinish }: { podcast: Podcast; onF
     setAt(i);
     if (player.running) player.playFrom(i);
   };
-  const toggle = () => (player.running ? player.stop() : player.playFrom(at));
+  const toggle = () => {
+    if (player.running) return player.stop();
+    onPlay?.();
+    player.playFrom(at);
+  };
   const playLabel = intl.formatMessage({ id: player.running ? 'word.stopReading' : player.loading ? 'word.generatingAudio' : 'word.readAloud' });
 
   return (

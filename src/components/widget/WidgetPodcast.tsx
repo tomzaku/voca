@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { podcasts } from '../../data/englishListening';
+import { useCourse } from '../../hooks/useCourse';
+import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { useListeningProgress } from '../../hooks/useListeningProgress';
+import { localDateString } from '../../hooks/useStreak';
+import { tasksFor } from '../../lib/course';
 import { topicIcon } from '../../lib/podcastTopics';
 import { PodcastMiniPlayer } from './PodcastMiniPlayer';
 import { openInVoca } from './widgetBridge';
@@ -13,6 +17,9 @@ export function WidgetPodcast() {
   const intl = useIntl();
   const listened = useListeningProgress((s) => s.questions);
   const markPracticed = useListeningProgress((s) => s.markPracticed);
+  const course = useCourse((s) => s.course);
+  const markDone = useCourse((s) => s.markDone);
+  const goal = useDailyGoal((s) => s.goal);
   const [index, setIndex] = useState(() => Math.max(0, podcasts.findIndex((p) => !listened[p.id]?.count)));
   const episode = podcasts[index];
   if (!episode) return <p className={glass.muted}>{intl.formatMessage({ id: 'listening.noPodcasts' })}</p>;
@@ -59,6 +66,10 @@ export function WidgetPodcast() {
       <PodcastMiniPlayer
         key={episode.id}
         podcast={episode}
+        // Pressing play is today's podcast session, as opening the page is in the app.
+        onPlay={() => {
+          if (course && tasksFor(course, goal, localDateString()).some((t) => t.key === 'podcast')) markDone('podcast');
+        }}
         onFinish={() => { if (!done) markPracticed(episode.id); }}
       />
     </div>
