@@ -31,15 +31,15 @@ export function WidgetPage() {
   const [tab, setTab] = useState(tabFromUrl);
 
   useEffect(() => {
-    // The card is the only surface: the page behind it shows through its corners.
+    // Nothing behind the card: it lets the embedding page show through.
     document.documentElement.style.colorScheme = 'normal';
     document.body.style.background = 'transparent';
   }, []);
 
   return (
-    // Bottom padding leaves room for the card's sticker shadow.
-    <div className="h-screen px-1 pt-1 pb-2.5">
-      <div className="card-game h-full flex flex-col overflow-hidden">
+    // See-through, so the page around the frame shows: the embedder blurs what's behind it.
+    <div className="h-screen">
+      <div className="h-full flex flex-col overflow-hidden rounded-3xl border-2 border-white/15 bg-bg-card/55">
         <header className="flex items-center gap-2 px-4 pt-3 pb-2">
           <button
             type="button"
