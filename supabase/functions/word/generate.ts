@@ -129,9 +129,11 @@ FIRST, decide whether "${word}" is a real word or phrase in English, ${motherLan
 { "valid": false, "suggestions": ["up to 5 real words it was most likely meant to be, closest first, in whichever of those languages seems closest"] }
 Judge this strictly on whether the word exists in at least one of the three, not on how common it is: rare, archaic, technical, dialectal, and proper nouns are all real words, as are inflected forms (plurals, past tenses) and multi-word phrasal verbs and idioms. When in doubt, treat it as real and generate it.
 
+An English word is its own entry, even when it's slang, regional, informal, a clipping or an abbreviation: "arvo" stays "arvo" (its definition explains it means afternoon), "telly" stays "telly", "gonna" stays "gonna" — never swap it for the standard word it stands for. Only reduce inflections to their base form ("ran" → "run", "dogs" → "dog").
+
 Otherwise, once you've identified the concept "${word}" refers to, return this exact JSON structure (no markdown, no extra text):
 {
-  "seedWord": "the concept's canonical English dictionary form (base singular noun / infinitive verb / etc), lowercase — an internal key, never shown to the user",
+  "seedWord": "the canonical English dictionary form (base singular noun / infinitive verb / etc), lowercase — an internal key, never shown to the user. If \\"${word}\\" was typed in English, this is that SAME word's base form, never a more standard synonym",
   ${headwordSpec}
   "phonetics": { "en-US": "US IPA of the English seed word, like /wɜːrd/", "en-GB": "UK IPA like /wɜːd/" },
   "partOfSpeech": "noun | verb | adjective | adverb | etc",
