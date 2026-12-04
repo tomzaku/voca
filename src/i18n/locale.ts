@@ -21,17 +21,34 @@ function isLocale(v: unknown): v is Locale {
   return v === 'en' || v === 'vi';
 }
 
-/** A saved choice wins; otherwise follow the browser (any vi-* → Vietnamese). */
+/** A BCP 47 tag's locale: any vi-* → Vietnamese, any en-* → English, else none. */
+export function localeFromTag(tag: string | null | undefined): Locale | null {
+  const lower = tag?.trim().toLowerCase() ?? '';
+  if (lower === 'vi' || lower.startsWith('vi-')) return 'vi';
+  if (lower === 'en' || lower.startsWith('en-')) return 'en';
+  return null;
+}
+
+/** `?lang=vi-VN` from an app embedding Voca (Dreamer's new tab) wins for that page only, so it
+ *  doesn't overwrite the choice saved in Voca itself; then a saved choice; then the browser's. */
+export function pickLocale(
+  search: string,
+  stored: string | null,
+  browserLangs: readonly string[],
+): Locale {
+  const fromUrl = localeFromTag(new URLSearchParams(search).get('lang'));
+  if (fromUrl) return fromUrl;
+  if (isLocale(stored)) return stored;
+  return browserLangs.some((l) => l?.toLowerCase().startsWith('vi')) ? 'vi' : 'en';
+}
+
 function loadLocale(): Locale {
-  try {
-    const stored = localStorage.getItem(LOCALE_KEY);
-    if (isLocale(stored)) return stored;
-  } catch { /* ignore */ }
-  if (typeof navigator !== 'undefined') {
-    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-    if (langs.some((l) => l?.toLowerCase().startsWith('vi'))) return 'vi';
-  }
-  return 'en';
+  let stored: string | null = null;
+  try { stored = localStorage.getItem(LOCALE_KEY); } catch { /* ignore */ }
+  const langs = typeof navigator === 'undefined'
+    ? []
+    : navigator.languages?.length ? navigator.languages : [navigator.language];
+  return pickLocale(window.location.search, stored, langs);
 }
 
 function applyDom(locale: Locale) {
