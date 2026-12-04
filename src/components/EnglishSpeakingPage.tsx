@@ -354,7 +354,7 @@ function useSentenceIpa(sentences: string[], accent: IpaChoice): (WordIpa[] | nu
 // read waited for all of it to be voiced before a sound came out), the
 // sentence being said lit up, a tap on any sentence plays just that one, and
 // Play carries on from where it stopped.
-function ReadAloudTab() {
+export function ReadAloudTab() {
   const intl = useIntl();
   const { engine, speed, setSpeed } = useTtsSettings();
   const voices = engine === 'piper' ? PIPER_VOICES : KOKORO_VOICES;

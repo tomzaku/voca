@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './hooks/useAuth';
 import { useRailState } from './hooks/useRailState';
 import { Navbar } from './components/Navbar';
@@ -13,6 +12,8 @@ import { WordPeek } from './components/WordPeek';
 import { DailyLoop } from './components/DailyLoop';
 import { PlanTracker } from './components/course/PlanTracker';
 import { isWidgetPath } from './components/widget/widgetBridge';
+import { isAppPath } from './components/apps/appsBridge';
+import { AppToaster } from './components/AppToaster';
 
 // Every page but the home flash card loads when it's first opened. Eagerly,
 // they put all the learning content (src/data/*, ~1.7 MB) and lottie in the
@@ -52,6 +53,7 @@ const TestPage = lazy(() => import('./components/tests/TestPage').then((m) => ({
 const HuntTry = lazy(() => import('./components/HuntTry').then((m) => ({ default: m.HuntTry })));
 const ProComparisonPage = lazy(() => import('./components/ProComparisonPage').then((m) => ({ default: m.ProComparisonPage })));
 const AiModelBenchmarkPage = lazy(() => import('./components/AiModelBenchmarkPage').then((m) => ({ default: m.AiModelBenchmarkPage })));
+const AppsPage = lazy(() => import('./components/apps/AppsPage').then((m) => ({ default: m.AppsPage })));
 const WidgetPage = lazy(() => import('./components/widget/WidgetPage').then((m) => ({ default: m.WidgetPage })));
 const NetworkDebugPage = lazy(() => import('./components/NetworkDebugPage').then((m) => ({ default: m.NetworkDebugPage })));
 
@@ -91,6 +93,18 @@ export default function App() {
         <Suspense fallback={null}>
           <WidgetPage />
         </Suspense>
+      </AuthProvider>
+    );
+  }
+  // One tool in another app's window: the tool alone, links out open Voca.
+  if (isAppPath()) {
+    return (
+      <AuthProvider>
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'}>
+          <Suspense fallback={null}>
+            <AppsPage />
+          </Suspense>
+        </BrowserRouter>
       </AuthProvider>
     );
   }
@@ -152,18 +166,7 @@ export default function App() {
         {/* Word chips anywhere in the app open their meaning here, in place. */}
         <WordPeek />
         <LoginGate />
-        <Toaster
-          position="bottom-center"
-          toastOptions={{
-            style: {
-              background: 'var(--color-bg-card)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border)',
-              fontFamily: 'var(--font-body)',
-              fontSize: '14px',
-            },
-          }}
-        />
+        <AppToaster />
       </BrowserRouter>
     </AuthProvider>
   );
