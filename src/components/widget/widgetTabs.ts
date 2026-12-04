@@ -3,8 +3,17 @@ import { WidgetWord } from './WidgetWord';
 import { WidgetSearch } from './WidgetSearch';
 import { WidgetPodcast } from './WidgetPodcast';
 import { WidgetConversation } from './WidgetConversation';
+import { WidgetDictation } from './WidgetDictation';
+import { WidgetGrammar } from './WidgetGrammar';
+import { WidgetComprehension } from './WidgetComprehension';
+import { WidgetIeltsListening } from './WidgetIeltsListening';
+import { WidgetWriting } from './WidgetWriting';
+import { WidgetIeltsWriting } from './WidgetIeltsWriting';
+import { WidgetDialogue } from './WidgetDialogue';
+import { WidgetIeltsSpeaking } from './WidgetIeltsSpeaking';
 
-export type TabId = 'word' | 'search' | 'podcast' | 'conversation';
+export type TabId = 'word' | 'search' | 'podcast' | 'conversation' | 'dictation' | 'grammar' | 'comprehension' | 'ielts-listening'
+  | 'writing' | 'ielts-writing' | 'dialogue' | 'ielts-speaking';
 
 export interface WidgetTab {
   id: TabId;
@@ -21,6 +30,14 @@ export const WIDGET_TABS: WidgetTab[] = [
   { id: 'search', icon: 'lucide:search', labelId: 'widget.tabSearch', Component: WidgetSearch },
   { id: 'podcast', icon: 'lucide:headphones', labelId: 'widget.tabPodcast', Component: WidgetPodcast, task: 'podcast' },
   { id: 'conversation', icon: 'lucide:mic', labelId: 'widget.tabConversation', Component: WidgetConversation, task: 'conversation' },
+  { id: 'dialogue', icon: 'lucide:messages-square', labelId: 'widget.tabDialogue', Component: WidgetDialogue, task: 'dialogue' },
+  { id: 'comprehension', icon: 'lucide:ear', labelId: 'widget.tabComprehension', Component: WidgetComprehension, task: 'comprehension' },
+  { id: 'dictation', icon: 'lucide:keyboard', labelId: 'widget.tabDictation', Component: WidgetDictation, task: 'dictation' },
+  { id: 'grammar', icon: 'lucide:book-open-check', labelId: 'widget.tabGrammar', Component: WidgetGrammar, task: 'grammar' },
+  { id: 'writing', icon: 'lucide:pen-line', labelId: 'widget.tabWriting', Component: WidgetWriting, task: 'improve-writing' },
+  { id: 'ielts-listening', icon: 'lucide:audio-lines', labelId: 'widget.tabIeltsListening', Component: WidgetIeltsListening, task: 'ielts-listening' },
+  { id: 'ielts-speaking', icon: 'lucide:graduation-cap', labelId: 'widget.tabIeltsSpeaking', Component: WidgetIeltsSpeaking, task: 'ielts-speaking' },
+  { id: 'ielts-writing', icon: 'lucide:file-pen-line', labelId: 'widget.tabIeltsWriting', Component: WidgetIeltsWriting, task: 'ielts-writing' },
 ];
 
 export const tabById = (id: string | null) => WIDGET_TABS.find((t) => t.id === id);
