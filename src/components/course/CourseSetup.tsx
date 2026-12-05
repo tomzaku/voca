@@ -44,10 +44,13 @@ export function CourseSetup({ onDone, onSkip }: Props) {
 
   const pickLevel = (l: Cefr) => { setLevel(l); setStep('time'); };
 
-  const choice = useMemo(
-    () => makeChoice(courseId, level, courseId === 'ielts' ? band : undefined, localDateString()),
-    [courseId, level, band],
-  );
+  // A learner changing course keeps the practice mix they set up — it's about
+  // them, not the course.
+  const focus = useCourse((s) => s.course?.focus);
+  const choice = useMemo(() => {
+    const c = makeChoice(courseId, level, courseId === 'ielts' ? band : undefined, localDateString());
+    return focus ? { ...c, focus } : c;
+  }, [courseId, level, band, focus]);
 
   const start = () => {
     saveGoal(goal);

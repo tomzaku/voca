@@ -26,7 +26,7 @@
 
 import webpush from 'npm:web-push@3.6.7';
 import { corsHeaders, jsonResponse, serviceClient } from '../_shared/ai.ts';
-import { COURSE_IDS, scheduledTasks, type CourseId } from '../_shared/coursePlan.ts';
+import { cleanFocus, COURSE_IDS, scheduledTasks, type CourseId } from '../_shared/coursePlan.ts';
 
 interface ReminderRow {
   user_id: string;
@@ -40,7 +40,7 @@ interface ReminderRow {
   streak_at_risk: boolean;
   review_due: boolean;
   /** The learner's course setting — null without one, or with study reminders off. */
-  course: { id?: string; startedOn?: string } | null;
+  course: { id?: string; startedOn?: string; focus?: unknown } | null;
   daily_goal: number | null;
   /** Today, on the learner's clock. */
   local_date: string;
@@ -56,7 +56,7 @@ function planLeft(row: ReminderRow): string[] {
   const c = row.course;
   if (!c || !COURSE_IDS.includes(c.id as CourseId) || typeof c.startedOn !== 'string') return [];
   const done = new Set(row.plan_done ?? []);
-  return scheduledTasks(c.id as CourseId, c.startedOn, row.daily_goal ?? DEFAULT_GOAL, row.local_date)
+  return scheduledTasks(c.id as CourseId, c.startedOn, row.daily_goal ?? DEFAULT_GOAL, row.local_date, cleanFocus(c.focus))
     .filter((t) => !done.has(t.key))
     .map((t) => t.name);
 }

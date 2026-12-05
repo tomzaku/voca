@@ -7,11 +7,12 @@ import { CourseSetup } from './course/CourseSetup';
 import { PlanCard } from './course/PlanCard';
 import { PlanCalendar } from './course/PlanCalendar';
 import { PlanCourse } from './course/PlanCourse';
+import { PlanFocus } from './course/PlanFocus';
 
 /**
- * /plan — the learner's course: today's to-do, a calendar of what was done
- * and what's coming, and the whole course week by week. With no course yet (or
- * `?edit=1`, from "Change"), the same setup a new learner sees on their first
+ * /plan — the learner's course: today's to-do, the practice mix, a calendar of
+ * what was done and what's coming, and the whole course week by week. With no
+ * course yet (or `?edit=1`, from "Change"), the same setup a new learner sees on their first
  * visit; finishing it lands them on the flash card for their stage's words.
  */
 export function PlanPage() {
@@ -40,6 +41,7 @@ export function PlanPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-5">
       <PlanCard />
+      <PlanFocus course={course} />
       <PlanCalendar course={course} />
       <PlanCourse course={course} />
     </div>

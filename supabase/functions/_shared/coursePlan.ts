@@ -46,6 +46,70 @@ export const POOLS: Record<CourseId, TaskSpec[]> = {
 
 export const COURSE_IDS = Object.keys(POOLS) as CourseId[];
 
+export const SKILLS: Skill[] = ['listening', 'speaking', 'writing', 'grammar'];
+
+/**
+ * How much of a skill the learner wants: none of it, or more of it. Normal is
+ * the absence of an entry, so a course without a `focus` is the course as
+ * designed and an old client's stored course still means what it meant.
+ */
+export type FocusLevel = 'off' | 'more';
+export type Focus = Partial<Record<Skill, FocusLevel>>;
+
+// Sessions a course doesn't schedule by default, added for a skill turned up
+// to "more" — so more speaking is more kinds of speaking, not the same two
+// again. Any already in the course's pool are skipped.
+export const EXTRAS: Record<Skill, TaskSpec[]> = {
+  listening: [
+    { key: 'comprehension', skill: 'listening', labelId: 'plan.task.comprehension', name: 'listening comprehension', path: '/listening', tab: 'comprehension' },
+    { key: 'dictation', skill: 'listening', labelId: 'plan.task.dictation', name: 'dictation', path: '/listening', tab: 'dictation' },
+  ],
+  speaking: [
+    { key: 'read-aloud', skill: 'speaking', labelId: 'plan.task.readAloud', name: 'reading aloud', path: '/speaking', tab: 'read' },
+    { key: 'shadowing', skill: 'speaking', labelId: 'plan.task.shadowing', name: 'shadowing a video', path: '/speaking', tab: 'video' },
+  ],
+  writing: [
+    { key: 'improve-writing', skill: 'writing', labelId: 'plan.task.improveWriting', name: 'a short paragraph', path: '/writing/improve' },
+  ],
+  grammar: [],
+};
+
+/** A stored focus, kept to known skills and levels; anything else is normal. */
+export function cleanFocus(v: unknown): Focus {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Focus = {};
+  for (const skill of SKILLS) {
+    const level = (v as Record<string, unknown>)[skill];
+    if (level === 'off' || level === 'more') out[skill] = level;
+  }
+  return out;
+}
+
+/**
+ * The rotation a course runs with the learner's focus applied. Off drops a
+ * skill's sessions; more adds its extras and gives each of its sessions two
+ * turns a cycle, spread evenly so skills still alternate. With nothing turned
+ * up, it's the course's own hand-ordered pool, minus anything turned off.
+ */
+export function poolFor(course: CourseId, focus: Focus = {}): TaskSpec[] {
+  const base = (POOLS[course] ?? []).filter((t) => focus[t.skill] !== 'off');
+  if (!SKILLS.some((s) => focus[s] === 'more')) return base;
+  const bySkill = new Map<Skill, TaskSpec[]>();
+  for (const t of base) bySkill.set(t.skill, [...(bySkill.get(t.skill) ?? []), t]);
+  for (const s of SKILLS) {
+    if (focus[s] !== 'more') continue;
+    const have = new Set(base.map((t) => t.key));
+    const tasks = [...(bySkill.get(s) ?? []), ...EXTRAS[s].filter((t) => !have.has(t.key))];
+    bySkill.set(s, [...tasks, ...tasks]);
+  }
+  // Each skill's turns at evenly spaced points round the cycle; ties keep the
+  // course's skill order, so the result is the same on every device.
+  const order = [...bySkill.keys()];
+  return [...bySkill].flatMap(([skill, tasks]) => tasks.map((t, j) => ({ t, at: (j + 0.5) / tasks.length, rank: order.indexOf(skill) })))
+    .sort((a, b) => a.at - b.at || a.rank - b.rank)
+    .map((x) => x.t);
+}
+
 /** Skill sessions a day for a words-a-day goal — a bigger goal means a longer day. */
 export function tasksPerDay(goal: number): number {
   if (goal >= 30) return 3;
@@ -68,18 +132,24 @@ export function addDays(day: string, n: number): string {
 }
 
 /**
- * The sessions for `day`: `tasksPerDay(goal)` consecutive entries of the
- * course's pool, starting where the previous day left off — so over a week
- * every kind of session comes round, whatever the goal. Days before the
- * course began have none.
+ * The sessions for `day`: `tasksPerDay(goal)` entries of the course's pool,
+ * starting where the previous day left off — so over a week every kind of
+ * session comes round, whatever the goal. A task already picked for the day is
+ * passed over (a focused pool lists some twice). Days before the course began
+ * have none.
  */
-export function scheduledTasks(course: CourseId, startedOn: string, goal: number, day: string): TaskSpec[] {
-  const pool = POOLS[course];
+export function scheduledTasks(course: CourseId, startedOn: string, goal: number, day: string, focus?: Focus): TaskSpec[] {
+  const pool = poolFor(course, focus);
   const offset = daysBetween(startedOn, day);
-  if (!pool || offset < 0) return [];
-  const n = Math.min(tasksPerDay(goal), pool.length);
-  return Array.from({ length: n }, (_, i) => pool[(offset * n + i) % pool.length]);
+  if (!pool.length || offset < 0) return [];
+  const n = Math.min(tasksPerDay(goal), new Set(pool.map((t) => t.key)).size);
+  const out: TaskSpec[] = [];
+  for (let i = offset * n; out.length < n; i++) {
+    const t = pool[i % pool.length];
+    if (!out.some((o) => o.key === t.key)) out.push(t);
+  }
+  return out;
 }
 
 /** Every task key any course can schedule — what the log accepts. */
-export const TASK_KEYS = new Set(Object.values(POOLS).flat().map((t) => t.key));
+export const TASK_KEYS = new Set([...Object.values(POOLS), ...Object.values(EXTRAS)].flat().map((t) => t.key));

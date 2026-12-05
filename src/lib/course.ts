@@ -11,10 +11,12 @@
 import { CEFR_WORDS } from '../data/cefrWords';
 import type { WordProgress } from '../types';
 import {
-  addDays, daysBetween, scheduledTasks, tasksPerDay, type CourseId, type Skill, type TaskSpec,
+  addDays, cleanFocus, daysBetween, scheduledTasks, SKILLS, tasksPerDay,
+  type CourseId, type Focus, type FocusLevel, type Skill, type TaskSpec,
 } from '../../supabase/functions/_shared/coursePlan.ts';
 
-export type { CourseId };
+export type { CourseId, Focus, FocusLevel };
+export { SKILLS };
 export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Cefr = (typeof CEFR)[number];
 
@@ -29,6 +31,8 @@ export interface CourseChoice {
   band?: string;
   /** Local YYYY-MM-DD the course began. */
   startedOn: string;
+  /** Skills turned off or up — absent means the course as designed. */
+  focus?: Focus;
 }
 
 export const COURSES: CourseId[] = ['everyday', 'ielts'];
@@ -147,7 +151,7 @@ export { tasksPerDay, daysBetween, addDays };
  * names them. Grammar opens on the learner's starting band.
  */
 export function tasksFor(choice: CourseChoice, goal: number, day: string): PlanTask[] {
-  return scheduledTasks(choice.id, choice.startedOn, goal, day).map((t) => (
+  return scheduledTasks(choice.id, choice.startedOn, goal, day, choice.focus).map((t) => (
     t.skill === 'grammar' ? { ...t, query: { level: choice.level } } : t
   ));
 }
@@ -233,6 +237,14 @@ export function taskHref(task: PlanTask): string {
   return q ? `${task.path}?${q}` : task.path;
 }
 
+/** The course with `skill` set to `level` — normal clears the entry. */
+export function withFocus(choice: CourseChoice, skill: Skill, level: FocusLevel | 'normal'): CourseChoice {
+  const { [skill]: _, ...rest } = choice.focus ?? {};
+  const focus: Focus = level === 'normal' ? rest : { ...rest, [skill]: level };
+  const { focus: __, ...base } = choice;
+  return Object.keys(focus).length ? { ...base, focus } : base;
+}
+
 /** A stored value, or null if it isn't a course this build understands. */
 export function parseChoice(v: unknown): CourseChoice | null {
   if (!v || typeof v !== 'object') return null;
@@ -246,5 +258,6 @@ export function parseChoice(v: unknown): CourseChoice | null {
     target: c.target as Cefr,
     startedOn: c.startedOn,
     ...(typeof c.band === 'string' ? { band: c.band } : {}),
+    ...(Object.keys(cleanFocus(c.focus)).length ? { focus: cleanFocus(c.focus) } : {}),
   };
 }

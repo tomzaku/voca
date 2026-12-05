@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays, bandToCefr, currentStage, daysBetween, daysLeft, everydayTarget, makeChoice, paceWeeks, parseChoice,
-  planStages, planWeeks, tasksFor, tasksPerDay, taskHref, visitMatches,
+  planStages, planWeeks, tasksFor, tasksPerDay, taskHref, visitMatches, withFocus,
 } from './course';
-import { POOLS, TASK_KEYS, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
+import { POOLS, TASK_KEYS, poolFor, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
 import { CEFR_WORDS } from '../data/cefrWords';
 
 const day0 = '2026-11-01';
@@ -125,5 +125,51 @@ describe('planWeeks', () => {
     expect(weeks.slice(0, 3).map((w) => w.status)).toEqual(['done', 'done', 'current']);
     expect(weeks[2].start).toBe(today);
     expect(paceWeeks(c, weeks, today)).toBe(-1);
+  });
+});
+
+describe('focus', () => {
+  const week = (c: ReturnType<typeof makeChoice>, goal: number) =>
+    Array.from({ length: 14 }, (_, d) => tasksFor(c, goal, addDays(day0, d))).flat();
+
+  it('leaves a course without a focus exactly as designed', () => {
+    expect(poolFor('everyday')).toEqual(POOLS.everyday);
+    expect(poolFor('ielts', {})).toEqual(POOLS.ielts);
+  });
+
+  it('drops a skill turned off, and schedules nothing when every skill is', () => {
+    const c = withFocus(makeChoice('everyday', 'A1', undefined, day0), 'listening', 'off');
+    expect(week(c, 30).some((t) => t.skill === 'listening')).toBe(false);
+    const none = (['listening', 'speaking', 'writing', 'grammar'] as const).reduce((x, s) => withFocus(x, s, 'off'), c);
+    expect(week(none, 30)).toEqual([]);
+  });
+
+  it('gives a skill turned up more sessions, including new kinds, without repeats in a day', () => {
+    const plain = makeChoice('everyday', 'A1', undefined, day0);
+    const more = withFocus(plain, 'speaking', 'more');
+    const count = (c: typeof plain) => week(c, 10).filter((t) => t.skill === 'speaking').length;
+    expect(count(more)).toBeGreaterThan(count(plain));
+    expect(week(more, 30).some((t) => t.key === 'read-aloud')).toBe(true);
+    for (let d = 0; d < 14; d++) {
+      for (const goal of [5, 20, 30]) {
+        const keys = tasksFor(more, goal, addDays(day0, d)).map((t) => t.key);
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys).toHaveLength(tasksPerDay(goal));
+      }
+    }
+  });
+
+  it('caps a day at the distinct sessions left', () => {
+    const only = (['listening', 'speaking', 'writing'] as const).reduce(
+      (x, s) => withFocus(x, s, 'off'), makeChoice('ielts', 'B1', '6.5', day0));
+    expect(tasksFor(only, 30, day0).map((t) => t.key)).toEqual(['grammar']);
+  });
+
+  it('round-trips through storage, normal clearing the entry', () => {
+    const c = withFocus(withFocus(makeChoice('ielts', 'B1', '6.5', day0), 'writing', 'more'), 'listening', 'off');
+    expect(parseChoice(JSON.parse(JSON.stringify(c)))).toEqual(c);
+    expect(parseChoice({ ...c, focus: { writing: 'loads', nope: 'off' } })!.focus).toBeUndefined();
+    expect(withFocus(withFocus(c, 'writing', 'normal'), 'listening', 'normal').focus).toBeUndefined();
+    for (const key of ['read-aloud', 'shadowing']) expect(TASK_KEYS.has(key)).toBe(true);
   });
 });

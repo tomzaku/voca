@@ -5,6 +5,8 @@
 // on the same row but is not part of this resource: it's earned, not chosen,
 // and it has its own (`streak`).
 
+import { cleanFocus } from './coursePlan.ts';
+
 /**
  * Columns the client may read and write, client name → column name.
  *
@@ -108,11 +110,12 @@ const BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0'];
 
 /**
  * A course, kept to what one is: a known course id, CEFR start and target,
- * an IELTS band only for IELTS, and the day it began. Like a look, it's JSON a
+ * an IELTS band only for IELTS, the day it began, and any skills turned off
+ * or up. Like a look, it's JSON a
  * client writes, so anything malformed clears it rather than being stored —
  * the app works without a course.
  */
-export function cleanCourse(v: unknown): Record<string, string> | null {
+export function cleanCourse(v: unknown): Record<string, unknown> | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   const c = v as Record<string, unknown>;
   const id = typeof c.id === 'string' && COURSES.includes(c.id) ? c.id : null;
@@ -120,7 +123,9 @@ export function cleanCourse(v: unknown): Record<string, string> | null {
   const target = typeof c.target === 'string' && CEFR.includes(c.target) ? c.target : null;
   const startedOn = typeof c.startedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.startedOn) ? c.startedOn : null;
   if (!id || !level || !target || !startedOn) return null;
-  const out: Record<string, string> = { id, level, target, startedOn };
+  const out: Record<string, unknown> = { id, level, target, startedOn };
   if (id === 'ielts' && typeof c.band === 'string' && BANDS.includes(c.band)) out.band = c.band;
+  const focus = cleanFocus(c.focus);
+  if (Object.keys(focus).length) out.focus = focus;
   return out;
 }
