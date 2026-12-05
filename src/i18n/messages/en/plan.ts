@@ -49,6 +49,8 @@ export default {
   'plan.course.stage': '{words} words · {weeks, plural, one {# week} other {# weeks}}',
   'plan.course.week': 'Week {n}',
   'plan.course.thisWeek': 'This week',
+  'plan.course.showAll': 'Show all {weeks} weeks',
+  'plan.course.showLess': 'Show less',
   'plan.course.words': 'Words {from}–{to}',
   'plan.bar.status': 'Today: {words}/{goal} words · {done}/{total} practice',
   'plan.bar.allDone': 'Today’s plan is done — nice work!',

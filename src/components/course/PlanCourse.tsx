@@ -6,12 +6,14 @@ import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { localDateString } from '../../hooks/useStreak';
 import { paceWeeks, planStages, planWeeks, SKILL_ICON, type CourseChoice, type PlanWeek } from '../../lib/course';
 
+const NEAR_WEEKS = 3;
+
 /**
  * The whole course, start to finish: each word band a section, each section
  * its weeks — which slice of words, which practice sessions, and when. Done
  * weeks are ticked, this week is open, the rest are dated from today at the
- * learner's pace. Bands other than the current one start folded, since a long
- * course runs to dozens of weeks.
+ * learner's pace. It opens on this week and the next two; the full list,
+ * band by band, is one tap away, since a long course runs to dozens of weeks.
  */
 export function PlanCourse({ course }: { course: CourseChoice }) {
   const goal = useDailyGoal((s) => s.goal);
@@ -30,6 +32,12 @@ export function PlanCourse({ course }: { course: CourseChoice }) {
     for (const w of weeks) map.set(w.stage, [...(map.get(w.stage) ?? []), w]);
     return [...map];
   }, [weeks]);
+
+  // Three weeks from this one is what a learner plans around; the rest of a
+  // months-long course is there on request, grouped by band.
+  const [all, setAll] = useState(false);
+  const at = Math.max(0, weeks.findIndex((w) => w.status === 'current'));
+  const near = weeks.slice(Math.min(at, Math.max(0, weeks.length - NEAR_WEEKS)), at + NEAR_WEEKS);
 
   const toggle = (stage: string) => setOpen((s) => {
     const next = new Set(s);
@@ -54,34 +62,47 @@ export function PlanCourse({ course }: { course: CourseChoice }) {
         </span>
       </header>
 
-      <div className="flex flex-col gap-2">
-        {byStage.map(([stage, list]) => {
-          const done = list.filter((w) => w.status === 'done').length;
-          const isOpen = open.has(stage);
-          return (
-            <div key={stage} className="rounded-xl bg-bg-tertiary/60">
-              <button onClick={() => toggle(stage)} aria-expanded={isOpen} className="w-full flex items-center gap-3 px-3 py-2.5 text-left">
-                <span className="text-sm font-display font-bold text-accent-purple w-7">{stage}</span>
-                <span className="flex-1 text-sm font-bold text-text-primary">
-                  <FormattedMessage id="plan.course.stage" values={{ words: list[list.length - 1].to, weeks: list.length }} />
-                </span>
-                <span className="text-xs font-bold text-text-muted tabular-nums">{done}/{list.length}</span>
-                <Icon icon={isOpen ? 'lucide:chevron-up' : 'lucide:chevron-down'} className="text-text-muted" />
-              </button>
-              {isOpen && (
-                <ol className="px-2 pb-2 flex flex-col gap-1">
-                  {list.map((w) => <WeekRow key={w.index} week={w} />)}
-                </ol>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {all ? (
+        <div className="flex flex-col gap-2">
+          {byStage.map(([stage, list]) => {
+            const done = list.filter((w) => w.status === 'done').length;
+            const isOpen = open.has(stage);
+            return (
+              <div key={stage} className="rounded-xl bg-bg-tertiary/60">
+                <button onClick={() => toggle(stage)} aria-expanded={isOpen} className="w-full flex items-center gap-3 px-3 py-2.5 text-left">
+                  <span className="text-sm font-display font-bold text-accent-purple w-7">{stage}</span>
+                  <span className="flex-1 text-sm font-bold text-text-primary">
+                    <FormattedMessage id="plan.course.stage" values={{ words: list[list.length - 1].to, weeks: list.length }} />
+                  </span>
+                  <span className="text-xs font-bold text-text-muted tabular-nums">{done}/{list.length}</span>
+                  <Icon icon={isOpen ? 'lucide:chevron-up' : 'lucide:chevron-down'} className="text-text-muted" />
+                </button>
+                {isOpen && (
+                  <ol className="px-2 pb-2 flex flex-col gap-1">
+                    {list.map((w) => <WeekRow key={w.index} week={w} />)}
+                  </ol>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <ol className="flex flex-col gap-1">
+          {near.map((w) => <WeekRow key={w.index} week={w} showStage />)}
+        </ol>
+      )}
+
+      {weeks.length > near.length && (
+        <button onClick={() => setAll((v) => !v)} className="mt-3 w-full flex items-center justify-center gap-1 text-xs font-bold text-text-muted hover:text-text-primary">
+          <FormattedMessage id={all ? 'plan.course.showLess' : 'plan.course.showAll'} values={{ weeks: weeks.length }} />
+          <Icon icon={all ? 'lucide:chevron-up' : 'lucide:chevron-down'} />
+        </button>
+      )}
     </section>
   );
 }
 
-function WeekRow({ week }: { week: PlanWeek }) {
+function WeekRow({ week, showStage }: { week: PlanWeek; showStage?: boolean }) {
   const intl = useIntl();
   const size = week.to - week.from + 1;
   const pct = Math.round((week.seen / size) * 100);
@@ -93,6 +114,7 @@ function WeekRow({ week }: { week: PlanWeek }) {
           icon={week.status === 'done' ? 'lucide:circle-check' : current ? 'lucide:circle-dot' : 'lucide:circle'}
           className={`shrink-0 ${week.status === 'done' ? 'text-accent-green' : current ? 'text-accent-purple' : 'text-text-muted'}`}
         />
+        {showStage && <span className="text-[10px] font-display font-bold text-accent-purple">{week.stage}</span>}
         <span className="text-xs font-bold text-text-primary">
           <FormattedMessage id="plan.course.week" values={{ n: week.index + 1 }} />
         </span>

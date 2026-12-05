@@ -42,11 +42,18 @@ export function PlanPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-5">
-      <PlanCard />
-      <PlanFocus course={course} />
-      <PlanCalendar course={course} />
-      <PlanCourse course={course} />
+    // Desktop: what to do (today, the weeks ahead) on the left, how it's set
+    // up and what's been done (mix, calendar) on the right. Phone: one column,
+    // today first.
+    <div className="max-w-2xl lg:max-w-6xl mx-auto px-4 py-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
+      <div className="flex flex-col gap-5 min-w-0">
+        <PlanCard />
+        <PlanCourse course={course} />
+      </div>
+      <div className="flex flex-col gap-5 min-w-0">
+        <PlanFocus course={course} />
+        <PlanCalendar course={course} />
+      </div>
     </div>
   );
 }

@@ -49,6 +49,8 @@ export default {
   'plan.course.stage': '{words} từ · {weeks} tuần',
   'plan.course.week': 'Tuần {n}',
   'plan.course.thisWeek': 'Tuần này',
+  'plan.course.showAll': 'Xem cả {weeks} tuần',
+  'plan.course.showLess': 'Thu gọn',
   'plan.course.words': 'Từ {from}–{to}',
   'plan.bar.status': 'Hôm nay: {words}/{goal} từ · {done}/{total} bài luyện',
   'plan.bar.allDone': 'Đã xong lộ trình hôm nay — giỏi lắm!',
