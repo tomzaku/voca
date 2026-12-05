@@ -221,7 +221,7 @@ function BigChoice({ icon, tone, title, hint, onClick }: { icon: string; tone: s
 function PlanPreview({ choice, goal, onFocus, onStart }: {
   choice: CourseChoice; goal: number; onFocus: (c: CourseChoice) => void; onStart: () => void;
 }) {
-  const [customizing, setCustomizing] = useState(false);
+  const [customizing, setCustomizing] = useState(true);
   const progress = useVocabularyStore((s) => s.progress);
   const stages = planStages(choice, progress);
   const days = daysLeft(stages, goal);
@@ -260,7 +260,7 @@ function PlanPreview({ choice, goal, onFocus, onStart }: {
         ))}
       </ul>
 
-      {/* The practice mix, folded away: most learners take the course as it comes. */}
+      {/* The practice mix, open so a learner sees they can shape the plan; folds away if not wanted. */}
       <div className="rounded-xl bg-bg-tertiary mb-5">
         <button
           onClick={() => setCustomizing((v) => !v)}
