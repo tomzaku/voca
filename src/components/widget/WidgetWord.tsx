@@ -4,12 +4,14 @@ import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { BUCKET_META, wordBucket } from '../../lib/progress';
+import { speakText } from '../../lib/tts';
 import type { WordStatus } from '../../types';
 import { useWidgetLookup } from './useWidgetLookup';
 import { useWidgetWords } from './useWidgetWords';
 import { WidgetClue } from './WidgetClue';
 import { WidgetWordCard } from './WidgetWordCard';
 import { glass } from './widgetStyles';
+import { widgetAutoSpeak } from './widgetConfig';
 
 /** How the round ended: guessed it, picked a wrong word, or revealed it unasked. */
 type Revealed =
@@ -34,6 +36,10 @@ export function WidgetWord() {
     hold();
     if (outcome.outcome !== 'gaveUp') grade(outcome.outcome === 'correct' ? 'known' : 'skipped');
     setRevealed(outcome);
+    // Said as the card turns over, not before: hearing it first would give the answer away.
+    if (result?.kind === 'found' && widgetAutoSpeak()) {
+      void speakText(result.data.headword ?? result.data.word, { phonetics: result.data.phonetics });
+    }
   };
   const gradeAndNext = (status: WordStatus) => { grade(status); next(); };
 
