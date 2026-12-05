@@ -18,6 +18,38 @@ const LEVELS: (FocusLevel | 'normal')[] = ['off', 'normal', 'more'];
 export function PlanFocus({ course }: { course: CourseChoice }) {
   const setCourse = useCourse((s) => s.setCourse);
   const goal = useDailyGoal((s) => s.goal);
+  return (
+    <section className="card-game border-accent-cyan p-5 sm:p-6 flex flex-col gap-4">
+      <header className="flex items-start gap-3">
+        <Icon icon="lucide:sliders-horizontal" className="text-2xl text-accent-cyan shrink-0 mt-0.5" />
+        <div className="flex-1 min-w-0">
+          <h2 className="text-lg font-display font-bold text-text-primary"><FormattedMessage id="plan.focus.title" /></h2>
+          <p className="text-sm text-text-muted"><FormattedMessage id="plan.focus.hint" /></p>
+        </div>
+        {Object.keys(course.focus ?? {}).length > 0 && (
+          <button
+            onClick={() => setCourse(SKILLS.reduce((c, s) => withFocus(c, s, 'normal'), course))}
+            className="text-xs font-bold text-text-muted hover:text-text-primary shrink-0"
+          >
+            <FormattedMessage id="plan.focus.reset" />
+          </button>
+        )}
+      </header>
+      <FocusControls course={course} goal={goal} onChange={setCourse} />
+    </section>
+  );
+}
+
+/**
+ * The switches and the week they add up to, on their own — the plan page
+ * saves each tap, onboarding holds them until "Start my plan".
+ */
+export function FocusControls({ course, goal, onChange }: {
+  course: CourseChoice;
+  /** Words a day — onboarding's choice, not yet the saved one. */
+  goal: number;
+  onChange: (c: CourseChoice) => void;
+}) {
   const intl = useIntl();
   const focus = course.focus ?? {};
   const today = localDateString();
@@ -32,23 +64,7 @@ export function PlanFocus({ course }: { course: CourseChoice }) {
     .join(' · ');
 
   return (
-    <section className="card-game border-accent-cyan p-5 sm:p-6 flex flex-col gap-4">
-      <header className="flex items-start gap-3">
-        <Icon icon="lucide:sliders-horizontal" className="text-2xl text-accent-cyan shrink-0 mt-0.5" />
-        <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-display font-bold text-text-primary"><FormattedMessage id="plan.focus.title" /></h2>
-          <p className="text-sm text-text-muted"><FormattedMessage id="plan.focus.hint" /></p>
-        </div>
-        {Object.keys(focus).length > 0 && (
-          <button
-            onClick={() => setCourse(SKILLS.reduce((c, s) => withFocus(c, s, 'normal'), course))}
-            className="text-xs font-bold text-text-muted hover:text-text-primary shrink-0"
-          >
-            <FormattedMessage id="plan.focus.reset" />
-          </button>
-        )}
-      </header>
-
+    <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-2">
         {SKILLS.map((skill) => {
           const current = focus[skill] ?? 'normal';
@@ -64,7 +80,7 @@ export function PlanFocus({ course }: { course: CourseChoice }) {
                     key={level}
                     role="radio"
                     aria-checked={current === level}
-                    onClick={() => current !== level && setCourse(withFocus(course, skill, level))}
+                    onClick={() => current !== level && onChange(withFocus(course, skill, level))}
                     className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
                       current === level
                         ? level === 'off' ? 'bg-text-muted text-bg-primary' : level === 'more' ? 'bg-accent-orange text-bg-primary' : 'bg-accent-purple text-bg-primary'
@@ -83,6 +99,6 @@ export function PlanFocus({ course }: { course: CourseChoice }) {
       <p className="text-xs text-text-muted">
         {week ? <FormattedMessage id="plan.focus.week" values={{ sessions: week }} /> : <FormattedMessage id="plan.focus.wordsOnly" />}
       </p>
-    </section>
+    </div>
   );
 }

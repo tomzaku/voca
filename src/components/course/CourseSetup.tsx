@@ -11,6 +11,7 @@ import {
   type Cefr, type CourseChoice, type CourseId,
 } from '../../lib/course';
 import { PlanDuration } from './PlanCard';
+import { FocusControls } from './PlanFocus';
 
 type Step = 'goal' | 'band' | 'level' | 'test' | 'time' | 'plan';
 
@@ -46,7 +47,7 @@ export function CourseSetup({ onDone, onSkip }: Props) {
 
   // A learner changing course keeps the practice mix they set up — it's about
   // them, not the course.
-  const focus = useCourse((s) => s.course?.focus);
+  const [focus, setFocus] = useState(() => useCourse.getState().course?.focus);
   const choice = useMemo(() => {
     const c = makeChoice(courseId, level, courseId === 'ielts' ? band : undefined, localDateString());
     return focus ? { ...c, focus } : c;
@@ -189,7 +190,7 @@ export function CourseSetup({ onDone, onSkip }: Props) {
         </>
       )}
 
-      {step === 'plan' && <PlanPreview choice={choice} goal={goal} onStart={start} />}
+      {step === 'plan' && <PlanPreview choice={choice} goal={goal} onFocus={(c) => setFocus(c.focus)} onStart={start} />}
     </div>
   );
 }
@@ -217,7 +218,10 @@ function BigChoice({ icon, tone, title, hint, onClick }: { icon: string; tone: s
 }
 
 /** The answers, added up: where you're going, how long, and what a day looks like. */
-function PlanPreview({ choice, goal, onStart }: { choice: CourseChoice; goal: number; onStart: () => void }) {
+function PlanPreview({ choice, goal, onFocus, onStart }: {
+  choice: CourseChoice; goal: number; onFocus: (c: CourseChoice) => void; onStart: () => void;
+}) {
+  const [customizing, setCustomizing] = useState(false);
   const progress = useVocabularyStore((s) => s.progress);
   const stages = planStages(choice, progress);
   const days = daysLeft(stages, goal);
@@ -255,6 +259,24 @@ function PlanPreview({ choice, goal, onStart }: { choice: CourseChoice; goal: nu
           </li>
         ))}
       </ul>
+
+      {/* The practice mix, folded away: most learners take the course as it comes. */}
+      <div className="rounded-xl bg-bg-tertiary mb-5">
+        <button
+          onClick={() => setCustomizing((v) => !v)}
+          aria-expanded={customizing}
+          className="w-full flex items-center gap-2 px-4 py-3 text-left text-sm font-bold text-text-primary"
+        >
+          <Icon icon="lucide:sliders-horizontal" className="text-accent-cyan" />
+          <span className="flex-1"><FormattedMessage id="plan.focus.title" /></span>
+          <Icon icon={customizing ? 'lucide:chevron-up' : 'lucide:chevron-down'} className="text-text-muted" />
+        </button>
+        {customizing && (
+          <div className="px-4 pb-4">
+            <FocusControls course={choice} goal={goal} onChange={onFocus} />
+          </div>
+        )}
+      </div>
 
       <button onClick={onStart} className="btn-3d w-full py-3 rounded-xl bg-accent-green text-bg-primary font-bold">
         <FormattedMessage id="course.plan.start" />
