@@ -12,8 +12,10 @@ import { PlanFocus } from './course/PlanFocus';
 /**
  * /plan — the learner's course: today's to-do, the practice mix, a calendar of
  * what was done and what's coming, and the whole course week by week. With no
- * course yet (or `?edit=1`, from "Change"), the same setup a new learner sees on their first
- * visit; finishing it lands them on the flash card for their stage's words.
+ * course yet (or `?edit=1`, from "Change"), the same setup a new learner sees on
+ * their first visit; finishing it here shows the plan it made, so the learner
+ * sees what they signed up for before the first word. (Setup on the flash card
+ * goes straight to the words — that learner came to study.)
  */
 export function PlanPage() {
   const course = useCourse((s) => s.course);
@@ -30,7 +32,8 @@ export function PlanPage() {
             onDone={(collectionId, label) => {
               setActive(collectionId);
               toast.success(intl.formatMessage({ id: 'flashcard.start.studying' }, { name: label }));
-              navigate('/');
+              navigate('/plan', { replace: true });
+              window.scrollTo({ top: 0 });
             }}
           />
         </div>
