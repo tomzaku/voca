@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { BUCKET_META, wordBucket } from '../../lib/progress';
-import { speakText } from '../../lib/tts';
+import { prepareSpeech, speakText } from '../../lib/tts';
 import type { WordStatus } from '../../types';
 import { useWidgetLookup } from './useWidgetLookup';
 import { useWidgetWords } from './useWidgetWords';
@@ -28,6 +28,12 @@ export function WidgetWord() {
   const [revealed, setRevealed] = useState<Revealed | null>(null);
   const shown = word && revealed?.word === word ? revealed : null;
   const bucket = BUCKET_META[wordBucket(progress)];
+  const found = result?.kind === 'found' ? result.data : null;
+
+  // Made while the learner is still guessing, so the word plays the moment they answer.
+  useEffect(() => {
+    if (found && widgetAutoSpeak()) prepareSpeech(found.headword ?? found.word, { phonetics: found.phonetics });
+  }, [found]);
 
   const grade = (status: WordStatus) => {
     if (word) markWord(word, status, user?.id, 0, 'flashcard');

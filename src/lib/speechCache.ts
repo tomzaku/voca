@@ -161,8 +161,8 @@ export async function getClip(text: string, voice: SpeechVoice, ipa?: string): P
  * for text about to be read for certain: the next lines of a script that's
  * already playing.
  */
-export async function warmClip(text: string, voice: SpeechVoice): Promise<void> {
-  const clip = await getClip(text, voice);
+export async function warmClip(text: string, voice: SpeechVoice, ipa?: string): Promise<void> {
+  const clip = await getClip(text, voice, ipa);
   if (clip?.owned) URL.revokeObjectURL(clip.src);
 }
 

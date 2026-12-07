@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { t } from '../i18n';
 import { createPauseGate } from './speechPause';
 import { startNativeRead, type NativeRead } from './nativeRead';
+import { prepareClip, preparedKey, takePrepared } from './preparedSpeech';
 
 type KokoroTTSInstance = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -358,6 +359,14 @@ function playBlob(blob: Blob, ticket: number, rate = 1): Promise<void> {
   return playSrc(URL.createObjectURL(blob), ticket, rate, true);
 }
 
+function piperVoiceId(voice?: string): string {
+  const raw = voice ?? getPiperVoice();
+  return PIPER_VOICES.some((v) => v.id === raw) ? raw : getPiperVoice();
+}
+
+// Piper bakes no speed into its clips, so a prepared one serves any speed.
+const piperKey = (voice: string, text: string) => preparedKey({ engine: 'piper', voice, speed: 1, text });
+
 // Piper's public API has no speed setting, so its clips play faster or slower
 // instead — the way the cloud voice's do; browsers keep the pitch.
 async function speakPiper(text: string, ticket: number, options?: { voice?: string; speed?: number; onStart?: () => void; onEnd?: () => void }): Promise<void> {
@@ -365,15 +374,15 @@ async function speakPiper(text: string, ticket: number, options?: { voice?: stri
   const piper = await getPiperTTS();
   if (stale(ticket)) return;
   const chunks = splitIntoChunks(text);
-  const rawVoice = options?.voice ?? getPiperVoice();
-  const voiceId = PIPER_VOICES.some((v) => v.id === rawVoice) ? rawVoice : getPiperVoice();
+  const voiceId = piperVoiceId(options?.voice);
   const timedPredict = async (text: string) => {
     const start = performance.now();
     const blob = await piper.predict({ text, voiceId });
     judgeSpeed('piper', voiceId, text, performance.now() - start);
     return blob;
   };
-  let nextBlob: Blob | null = await timedPredict(chunks[0]);
+  const ready = chunks.length === 1 ? takePrepared(piperKey(voiceId, chunks[0])) : null;
+  let nextBlob: Blob | null = (ready && await ready) || await timedPredict(chunks[0]);
   if (!nextBlob || stale(ticket)) { options?.onEnd?.(); return; }
   options?.onStart?.();
   for (let i = 0; i < chunks.length; i++) {
@@ -494,6 +503,48 @@ export function warmSpeech(text: string, options?: { voice?: string }): void {
   if (!clean) return;
   const slot = cloudVoiceFor(options?.voice);
   for (const c of splitIntoChunks(clean)) void warmClip(c, slot).catch(() => {});
+}
+
+/**
+ * Make the audio for a short text that's about to be read for certain — the
+ * widget's word, said the moment an answer is picked — so it plays at once.
+ * Cloud: fetches the clip (asking the server if nobody recorded it). Kokoro
+ * and Piper: synthesises it now and keeps it for speakText. Cut, voiced and
+ * pronounced exactly as speakText would, or the clip made isn't the one played.
+ */
+export function prepareSpeech(text: string, options?: { voice?: string; phonetics?: Record<string, string> }): void {
+  const clean = cleanMarkdown(text);
+  if (!clean) return;
+  const chunks = splitIntoChunks(clean);
+  const engine = getTtsEngine();
+  if (engine === 'cloud') {
+    const slot = cloudVoiceFor(options?.voice);
+    const ipa = chunks.length === 1 ? ipaFor(options?.phonetics, slot) : undefined;
+    for (const c of chunks) void warmClip(c, slot, ipa).catch(() => {});
+    return;
+  }
+  // Longer text already overlaps synthesis with playback; a word is one chunk.
+  if (engine === 'native' || chunks.length !== 1) return;
+  const chunk = chunks[0];
+  if (engine === 'piper' || kokoroUnavailable) {
+    const voiceId = piperVoiceId(options?.voice);
+    prepareClip(piperKey(voiceId, chunk), async () => (await getPiperTTS()).predict({ text: chunk, voiceId }));
+    return;
+  }
+  const k = kokoroSpec(chunk, options);
+  prepareClip(k.key, async () => {
+    const tts = await getKokoroTTS();
+    return (await tts.generate(chunk, { voice: k.voice, speed: k.speed, phonemes: k.phonemes })).toBlob();
+  });
+}
+
+/** Kokoro's voice, speed and pronunciation for one chunk, and the key a clip made with them is kept under. */
+function kokoroSpec(chunk: string, options?: { voice?: string; speed?: number; phonetics?: Record<string, string> }) {
+  const voice = (options?.voice ?? getTtsVoice()) as 'af_heart';
+  const speed = options?.speed ?? getTtsSpeed();
+  const ipa = ipaFor(options?.phonetics, voice);
+  const phonemes = ipa ? kokoroPhonemes(ipa) : undefined;
+  return { voice, speed, phonemes, key: preparedKey({ engine: 'kokoro', voice, speed, text: chunk, phonemes }) };
 }
 
 async function speakNative(text: string, options?: { speed?: number; onStart?: () => void; onEnd?: () => void }): Promise<void> {
@@ -686,13 +737,14 @@ export async function speakText(
   if (stale(ticket)) return;
 
   const chunks = splitIntoChunks(clean);
-  const voice = (options?.voice ?? getTtsVoice()) as 'af_heart';
-  const speed = options?.speed ?? getTtsSpeed();
-  const ipa = chunks.length === 1 ? ipaFor(options?.phonetics, voice) : undefined;
-  const phonemes = ipa ? kokoroPhonemes(ipa) : undefined;
+  const single = chunks.length === 1;
+  const { voice, speed, phonemes, key } = kokoroSpec(chunks[0], { ...options, phonetics: single ? options?.phonetics : undefined });
+  const ready = single ? takePrepared(key) : null;
 
   const generateChunk = async (i: number): Promise<Blob | null> => {
     if (stale(ticket) || i >= chunks.length) return null;
+    const made = i === 0 && ready ? await ready : null;
+    if (made) return stale(ticket) ? null : made;
     const start = performance.now();
     const result = await tts.generate(chunks[i], { voice, speed, phonemes });
     judgeSpeed('kokoro', voice, chunks[i], performance.now() - start);
