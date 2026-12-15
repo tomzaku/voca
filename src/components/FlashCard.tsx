@@ -484,7 +484,13 @@ export function FlashCard() {
   // showing there (bypassing navigateToHistory's same-index guard, since the
   // index itself didn't move); into any other filter resets to its first word,
   // loaded once the list below actually has one.
+  // Only on a real switch, never on mount: run then, it aborted the first
+  // load (a `?word=` link or search) and put the restored strip's last word
+  // on the card instead — which the URL sync then wrote back as `?word=`.
+  const prevFilterRef = useRef(historyFilter);
   useEffect(() => {
+    if (prevFilterRef.current === historyFilter) return;
+    prevFilterRef.current = historyFilter;
     if (historyFilter !== 'recent') { setFilterIndex(0); return; }
     const data = wordHistoryRef.current[historyIndexRef.current];
     if (!data) return;
