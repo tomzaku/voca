@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { isInMacApp, tellMac } from '../components/apps/macApp';
 import { MAX_ACCOUNT_NAME } from '../lib/accountName';
 import { useVocabularyStore } from './useVocabulary';
 import { useCompanion } from './useCompanion';
@@ -98,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) return;
+    // Google refuses its sign-in page inside an app's web view; the Mac app has the system's.
+    if (isInMacApp()) { tellMac({ type: 'sign-in' }); return; }
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

@@ -8,6 +8,7 @@ import WebKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let window = VocaWindow()
+  let main = MainWindow()
   let head = ChatHead()
   let google = GoogleSignIn()
   let selection = SelectionPopup()
@@ -21,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   private var systemLook: NSKeyValueObservation?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    EditMenu.install()
+    MainMenu.install(for: self)
     status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     status?.button?.image = NSImage(
       systemSymbolName: "character.book.closed", accessibilityDescription: "Voca")
@@ -41,6 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     selection.start(asking: !isNew)
 
     WebPages.shared.onSignIn = { [weak self] in self?.signIn() }
+    WebPages.shared.onOpenVoca = { [weak self] url in self?.main.show(url) }
+    window.onExpand = { [weak self] in
+      self?.window.close()
+      self?.main.show()
+    }
     keys = [
       HotKey(HotKey.controlOption(kVK_ANSI_L)) { [weak self] in self?.lookUpSelection() },
       HotKey(HotKey.controlOption(kVK_ANSI_W)) { [weak self] in self?.improveSelection() },
@@ -59,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     Updater.shared.isBusy = { [weak self] in
       // An open window may hold writing. A reminder still up comes back by itself.
       self?.window.isOpen == true || self?.settings.isOpen == true
-        || self?.welcome.isOpen == true
+        || self?.welcome.isOpen == true || self?.main.isOpen == true
     }
     Updater.shared.start()
     refreshSignedIn()
@@ -81,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   @objc private func themeChanged() {
     window.applyTheme()
+    main.applyTheme()
     selection.applyTheme()
     reminder.applyTheme()
     settings.applyTheme()
@@ -98,10 +105,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     Updater.shared.installOnQuit()
   }
 
-  /// Opening the app again (its icon in the Dock, Finder or Spotlight) is the bubble's click:
-  /// it opens the window, or closes an open one.
+  /// Opening the app again (its icon in the Dock, Finder or Spotlight) is for all of Voca; the
+  /// bubble is there for the small window.
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-    window.toggle()
+    main.show()
     return false
   }
 
@@ -122,6 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     SelectionReader.read { [weak self] text in self?.window.show(.write, text: text) }
   }
 
+  @objc func openMain() { main.show() }
   @objc func openLookUp() { window.show(.lookUp) }
   @objc func openWrite() { window.show(.write) }
   @objc func openPractice() { window.show(.practice) }

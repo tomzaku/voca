@@ -4,6 +4,8 @@ import AppKit
 extension AppDelegate {
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
+    menu.addItem(item("Open Voca", #selector(openMain)))
+    menu.addItem(.separator())
     menu.addItem(item("Look Up Selection", #selector(lookUpSelection), key: "l"))
     menu.addItem(item("Improve Selected Writing", #selector(improveSelection), key: "w"))
     menu.addItem(item("Practice", #selector(openPractice), key: "p"))
@@ -63,6 +65,8 @@ extension AppDelegate {
 
   func bubbleMenu() -> NSMenu {
     let menu = NSMenu()
+    menu.addItem(item("Open Voca", #selector(openMain)))
+    menu.addItem(.separator())
     menu.addItem(item("Look Up", #selector(openLookUp)))
     menu.addItem(item("Write", #selector(openWrite)))
     menu.addItem(item("Practice", #selector(openPractice)))

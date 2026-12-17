@@ -6,6 +6,8 @@
 export type ToMac =
   | { type: 'sign-in' }
   | { type: 'open'; url: string }
+  /** Voca's own light or dark switch was used: the app's windows follow. */
+  | { type: 'theme'; theme: 'light' | 'dark' }
   /** Where today's plan stands, for the app's reminder to show as it's written. */
   | { type: 'plan-today'; done: boolean; title: string; body: string; action: string };
 

@@ -12,6 +12,8 @@ final class VocaWindow: NSObject, NSWindowDelegate {
   private var pages: [Tab: WKWebView] = [:]
   private var models: WKWebView?
   private(set) var tab = Tab.saved
+  /// Its button for all of Voca.
+  var onExpand: (() -> Void)?
   /// Where the window was before it opened by a selection, and where that put it.
   private var borrowed: (home: NSRect, shown: NSRect)?
 
@@ -44,13 +46,23 @@ final class VocaWindow: NSObject, NSWindowDelegate {
       target: self, action: #selector(closeTapped))
     close.isBordered = false
     close.contentTintColor = .secondaryLabelColor
-    for view in [pills, close, container] as [NSView] {
+    let expand = NSButton(
+      image: NSImage(
+        systemSymbolName: "arrow.up.left.and.arrow.down.right",
+        accessibilityDescription: "Open all of Voca")!,
+      target: self, action: #selector(expandTapped))
+    expand.isBordered = false
+    expand.contentTintColor = .secondaryLabelColor
+    expand.toolTip = "Open all of Voca"
+    for view in [pills, expand, close, container] as [NSView] {
       view.translatesAutoresizingMaskIntoConstraints = false
       glass.addSubview(view)
     }
     NSLayoutConstraint.activate([
       pills.topAnchor.constraint(equalTo: glass.topAnchor, constant: 10),
       pills.leadingAnchor.constraint(equalTo: glass.leadingAnchor, constant: 10),
+      expand.centerYAnchor.constraint(equalTo: pills.centerYAnchor),
+      expand.trailingAnchor.constraint(equalTo: close.leadingAnchor, constant: -10),
       close.centerYAnchor.constraint(equalTo: pills.centerYAnchor),
       close.trailingAnchor.constraint(equalTo: glass.trailingAnchor, constant: -12),
       container.topAnchor.constraint(equalTo: pills.bottomAnchor, constant: 10),
@@ -137,6 +149,7 @@ final class VocaWindow: NSObject, NSWindowDelegate {
   func toggle() { isOpen ? close() : show(tab) }
 
   @objc private func closeTapped() { close() }
+  @objc private func expandTapped() { onExpand?() }
 
   /// Escape puts it away, like a popover.
   func cancelOperation(_ sender: Any?) { close() }

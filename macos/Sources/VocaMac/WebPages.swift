@@ -9,31 +9,45 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
   var onSignIn: (() -> Void)?
   var onPlan: ((PlanReport) -> Void)?
+  /// One of Voca's own pages, asked for from another.
+  var onOpenVoca: ((URL) -> Void)?
   private var pages: [WKWebView] = []
   private var sessionPages: [WKWebView] = []
 
-  /// `followsSession`: reloaded when someone signs in or out.
-  func make(followsSession: Bool = true) -> WKWebView {
+  /// `followsSession`: reloaded when someone signs in or out. `wholeApp`: all of Voca, not a tool.
+  func make(followsSession: Bool = true, wholeApp: Bool = false) -> WKWebView {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
     config.userContentController.add(self, name: "voca")
     config.userContentController.addUserScript(Self.themeScript())
+    config.preferences.isElementFullscreenEnabled = wholeApp
     config.mediaTypesRequiringUserActionForPlayback = []
     let web = WKWebView(frame: .zero, configuration: config)
     web.navigationDelegate = self
     web.uiDelegate = self
     // The window's own glass shows through the widget's transparent page.
-    web.setValue(false, forKey: "drawsBackground")
-    web.allowsBackForwardNavigationGestures = false
+    if !wholeApp { web.setValue(false, forKey: "drawsBackground") }
+    web.allowsBackForwardNavigationGestures = wholeApp
     pages.append(web)
     if followsSession { sessionPages.append(web) }
     return web
   }
 
-  /// Before any of Voca's own script: the theme it reads as it starts.
+  /// A page that's finished with, which would otherwise be kept, playing whatever it was playing.
+  func forget(_ web: WKWebView) {
+    pages.removeAll { $0 === web }
+    sessionPages.removeAll { $0 === web }
+    web.load(URLRequest(url: URL(string: "about:blank")!))
+  }
+
+  /// Before any of Voca's own script: the theme it reads as it starts, and printing, which a web
+  /// view has no `window.print` for.
   private static func themeScript() -> WKUserScript {
     WKUserScript(
-      source: "try { localStorage.setItem('voca-theme', '\(Theme.shownName)') } catch {}",
+      source: """
+        try { localStorage.setItem('voca-theme', '\(Theme.shownName)') } catch {}
+        window.print = () => window.webkit.messageHandlers.voca.postMessage({ type: 'print' });
+        """,
       injectionTime: .atDocumentStart, forMainFrameOnly: true)
   }
 
@@ -74,18 +88,32 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     case "plan-today": PlanReport(body).map { onPlan?($0) }
     case "open":
       if let url = (body["url"] as? String).flatMap(URL.init(string:)) {
-        NSWorkspace.shared.open(url)
+        open(url)
       }
+    case "theme":
+      // Voca's own light and dark switch. It's the app's theme, so every window follows.
+      if let name = body["theme"] as? String, name != Theme.shownName,
+        let theme = Theme(rawValue: name)
+      {
+        Theme.current = theme
+      }
+    case "print": message.webView.map(printPage)
     default: break
     }
   }
 
   // MARK: - Links
 
+  /// Voca's own pages open in its window, the rest of the web in the browser.
+  private func open(_ url: URL) {
+    if url.host == Config.appURL.host, let onOpenVoca { onOpenVoca(url) } else { NSWorkspace.shared.open(url) }
+  }
+
   func webView(
     _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
     decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
   ) {
+    if action.shouldPerformDownload { return decisionHandler(.download) }
     guard let url = action.request.url, action.navigationType == .linkActivated,
       url.host != Config.appURL.host
     else { return decisionHandler(.allow) }
@@ -93,12 +121,12 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     decisionHandler(.cancel)
   }
 
-  /// `window.open` and `target=_blank`: the browser, not a window of this app.
+  /// `window.open` and `target=_blank`.
   func webView(
     _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
     for action: WKNavigationAction, windowFeatures: WKWindowFeatures
   ) -> WKWebView? {
-    if let url = action.request.url { NSWorkspace.shared.open(url) }
+    if let url = action.request.url { open(url) }
     return nil
   }
 

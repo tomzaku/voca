@@ -2,6 +2,8 @@
 
 A menu-bar app with a bubble on the screen edge that opens Voca over any app, and closes it again:
 
+- **Open Voca** (menu bar, the bubble's right-click, or the app's own icon): all of Voca in a full
+  window, with a Dock icon while it's open. "Open in Voca" links lead here too.
 - **Select text** in any app with the mouse and a small popup offers Look up for a word, Improve
   for a longer passage, or both for a phrase. "Show Popup on Selected Text" in the menu bar turns
   it off. It only asks the app for its selection and never copies, so an app that doesn't say
@@ -22,7 +24,7 @@ A menu-bar app with a bubble on the screen edge that opens Voca over any app, an
 A new install opens on a welcome window: sign in, Accessibility, and the speech models, each
 optional ("Welcome to Voca…" in the menu bar brings it back).
 
-Each tab is a Voca page (`/widget?only=1&tab=search`, `/widget?only=1&tab=improve`, `/widget`) in a web view.
+The full window is the web app itself; the bubble's tabs are each one page of it (`/widget?only=1&tab=search`, `/widget?only=1&tab=improve`, `/widget`) in a web view.
 Pages talk to the app through `window.webkit.messageHandlers.voca` (`src/components/apps/macApp.ts`).
 
 Reading the selection (the popup and the shortcuts) needs **Accessibility** permission (System Settings → Privacy & Security →
