@@ -135,9 +135,16 @@ final class PlanReminder {
     let glass = BubbleGlass()
     glass.side = bubble.map { $0.midX < frame.midX ? .left : .right } ?? .none
     glass.tailY = bubble.map { $0.midY - frame.minY } ?? 0
-    card.frame = NSRect(origin: .zero, size: size)
-    card.autoresizingMask = [.width, .height]
+    // Pinned, not autoresized: the content area is still empty here, and autoresizing would add
+    // its whole size on top of the card's, pushing everything out of sight.
+    card.translatesAutoresizingMaskIntoConstraints = false
     glass.content.addSubview(card)
+    NSLayoutConstraint.activate([
+      card.topAnchor.constraint(equalTo: glass.content.topAnchor),
+      card.bottomAnchor.constraint(equalTo: glass.content.bottomAnchor),
+      card.leadingAnchor.constraint(equalTo: glass.content.leadingAnchor),
+      card.trailingAnchor.constraint(equalTo: glass.content.trailingAnchor),
+    ])
     panel.contentView = BubbleGlass.holder(glass, size: full)
     grow = switch glass.side {
     case .left: NSPoint(x: 0, y: glass.tailY)
