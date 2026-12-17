@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- Voca's round bubble: the app icon, a soft shadow; a click opens, a drag moves (src/bubble.js). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  #head {
+    position: absolute; inset: 6px; border-radius: 50%;
+    background: url(icon.png) center / 124% no-repeat #241a5c;
+    box-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  .wiggle { animation: wiggle 0.4s ease-in-out; }
+  @keyframes wiggle {
+    20% { transform: rotate(-12deg); } 45% { transform: rotate(10deg); }
+    70% { transform: rotate(-6deg); } 100% { transform: rotate(0); }
+  }
+  .hop { animation: hop 0.45s cubic-bezier(0.3, 1.6, 0.6, 1); }
+  @keyframes hop { 35% { transform: translateY(-5px) scale(1.06); } 100% { transform: none; } }
+</style>
+</head>
+<body>
+<div id="head" title="Voca"></div>
+<script>
+  const head = document.getElementById('head');
+  const play = (name) => {
+    head.classList.remove(name);
+    void head.offsetWidth;
+    head.classList.add(name);
+  };
+  head.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    head.setPointerCapture(e.pointerId);
+    app.send('ui:bubble-press', { x: e.screenX, y: e.screenY });
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (head.hasPointerCapture(e.pointerId)) app.send('ui:bubble-move', { x: e.screenX, y: e.screenY });
+  });
+  head.addEventListener('pointerup', (e) => {
+    if (!head.hasPointerCapture(e.pointerId)) return;
+    head.releasePointerCapture(e.pointerId);
+    app.send('ui:bubble-release', { x: e.screenX, y: e.screenY });
+  });
+  head.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    app.send('ui:bubble-menu');
+  });
+  app.on('ui:wiggle', () => play('wiggle'));
+  app.on('ui:hop', () => play('hop'));
+</script>
+</body>
+</html>

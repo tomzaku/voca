@@ -2,6 +2,9 @@
 // it gives every page: to sign in (Google refuses its own sign-in page inside
 // an app's web view), to open Voca in the browser, and to be handed a word or
 // some text from whatever the person had selected.
+//
+// The Windows and Linux app (desktop/) speaks the same messages through
+// `window.vocaDesktop`, so "in the Mac app" below means in either.
 
 export type ToMac =
   | { type: 'sign-in' }
@@ -23,9 +26,13 @@ export const MAC_EVENT = 'voca-mac';
 
 type Handler = { postMessage(message: ToMac): void };
 
-const handler = (): Handler | undefined =>
-  (window as unknown as { webkit?: { messageHandlers?: { voca?: Handler } } })
-    .webkit?.messageHandlers?.voca;
+const handler = (): Handler | undefined => {
+  const app = window as unknown as {
+    webkit?: { messageHandlers?: { voca?: Handler } };
+    vocaDesktop?: Handler;
+  };
+  return app.webkit?.messageHandlers?.voca ?? app.vocaDesktop;
+};
 
 export const isInMacApp = (): boolean => !!handler();
 

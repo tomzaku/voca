@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- The small window's own parts (src/panel.js): the card, its tail pointing at the bubble, the
+     tabs, the buttons and the resize grip. Each tab's Voca page is laid over the card's middle. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  :root {
+    --tail: 14px;
+    --card: #f6f5fa; --edge: rgba(0, 0, 0, 0.12); --text: #1d1b26; --muted: #6b6878;
+    --pill: rgba(0, 0, 0, 0.06); --chosen: #4b3fc4; --chosen-text: #fff;
+    font: 13px system-ui, "Segoe UI", Ubuntu, Cantarell, sans-serif;
+  }
+  :root.dark {
+    --card: #1f1d29; --edge: rgba(255, 255, 255, 0.12); --text: #f2f1f7; --muted: #a5a2b5;
+    --pill: rgba(255, 255, 255, 0.08); --chosen: #7b70f0;
+  }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; color: var(--text); }
+  #frame { position: absolute; inset: 0; transform-origin: var(--grow, 50% 0); }
+  #card {
+    position: absolute; inset: 0; border-radius: 14px; background: var(--card);
+    border: 1px solid var(--edge); box-sizing: border-box;
+  }
+  .left #card { left: var(--tail); }
+  .right #card { right: var(--tail); }
+  #tail { position: absolute; width: calc(var(--tail) + 2px); height: 22px; display: none; }
+  .left #tail { display: block; left: 0; }
+  .right #tail { display: block; right: 0; transform: scaleX(-1); }
+  #tail path { fill: var(--card); stroke: var(--edge); }
+  #bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 50px; display: flex; align-items: center;
+    padding: 0 10px; gap: 6px; -webkit-app-region: drag;
+  }
+  button { -webkit-app-region: no-drag; font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .pill {
+    display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px;
+    background: var(--pill);
+  }
+  .pill.chosen { background: var(--chosen); color: var(--chosen-text); }
+  .icon { width: 28px; height: 28px; border-radius: 8px; background: none; color: var(--muted); display: grid; place-items: center; }
+  .icon:hover { background: var(--pill); }
+  .spacer { flex: 1; }
+  svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #grip {
+    position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize;
+    -webkit-app-region: no-drag;
+  }
+  .right #grip { right: calc(var(--tail) + 2px); }
+  #frame.opening { animation: pop-open 0.22s cubic-bezier(0.3, 1.4, 0.6, 1); }
+  #frame.closing { animation: pop-close 0.16s ease-in forwards; }
+  @keyframes pop-open { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes pop-close { to { transform: scale(0.2); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="frame">
+  <svg id="tail" viewBox="0 0 16 22"><path d="M16 1 L1 11 L16 21" /></svg>
+  <div id="card">
+    <div id="bar">
+      <button class="pill" data-tab="0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Look up</button>
+      <button class="pill" data-tab="1"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 20h7"/></svg>Write</button>
+      <button class="pill" data-tab="2"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="13" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/></svg>Practice</button>
+      <span class="spacer"></span>
+      <button class="icon" id="expand" title="Open all of Voca"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+      <button class="icon" id="close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="grip"></div>
+  </div>
+</div>
+<script>
+  const frame = document.getElementById('frame');
+  const tail = document.getElementById('tail');
+  const pills = [...document.querySelectorAll('.pill')];
+
+  pills.forEach((pill) => pill.addEventListener('click', () => app.send('ui:panel-tab', Number(pill.dataset.tab))));
+  document.getElementById('close').addEventListener('click', () => app.send('ui:panel-close'));
+  document.getElementById('expand').addEventListener('click', () => app.send('ui:panel-expand'));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && app.send('ui:panel-close'));
+
+  const grip = document.getElementById('grip');
+  grip.addEventListener('pointerdown', (e) => {
+    grip.setPointerCapture(e.pointerId);
+    app.send('ui:panel-resize-start', { x: e.screenX, y: e.screenY });
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (grip.hasPointerCapture(e.pointerId)) app.send('ui:panel-resize', { x: e.screenX, y: e.screenY });
+  });
+  grip.addEventListener('pointerup', (e) => grip.releasePointerCapture(e.pointerId));
+
+  const replay = (name) => {
+    frame.classList.remove('opening', 'closing');
+    void frame.offsetWidth;
+    frame.classList.add(name);
+  };
+
+  app.on('ui:panel-state', (state) => {
+    document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    frame.classList.toggle('left', state.side === 'left');
+    frame.classList.toggle('right', state.side === 'right');
+    tail.style.top = `${Math.round(state.tailY - 11)}px`;
+    pills.forEach((pill, index) => pill.classList.toggle('chosen', index === state.tab));
+    frame.style.setProperty('--grow', `${state.grow.x}px ${state.grow.y}px`);
+  });
+  app.on('ui:panel-open', () => replay('opening'));
+  app.on('ui:panel-close', () => replay('closing'));
+</script>
+</body>
+</html>

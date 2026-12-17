@@ -15,6 +15,8 @@ export default tseslint.config(
       // config's resolver and globals know nothing about. Lint those with
       // `deno lint` instead.
       'supabase/functions',
+      // Its own Node app, with its own package.json (Electron, CommonJS).
+      'desktop',
     ],
   },
 

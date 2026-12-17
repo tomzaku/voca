@@ -1,0 +1,24 @@
+{
+  "name": "voca-desktop",
+  "productName": "Voca",
+  "desktopName": "voca.desktop",
+  "version": "1.0.0",
+  "description": "Voca for Windows and Linux: a tray app with a bubble that opens Voca over any app.",
+  "author": "Tri Le",
+  "homepage": "https://v.trile.site",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node scripts/write-config.mjs && electron .",
+    "dev": "node scripts/write-config.mjs dev && electron .",
+    "test": "node --test test/core.cjs",
+    "dist": "node scripts/write-config.mjs && electron-builder --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  }
+}
