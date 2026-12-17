@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { getLearnLanguage, getMotherLanguage } from '../../lib/languages';
@@ -7,14 +7,18 @@ import { recentCachedWords } from '../../lib/wordService';
 import { useWidgetLookup } from './useWidgetLookup';
 import { WidgetWordCard } from './WidgetWordCard';
 import { glass } from './widgetStyles';
+import { onMacMessage } from '../apps/macApp';
+
+// The Mac app opens look-up on a word (`?q=`), and hands it new ones while it's open.
+const firstWord = normalizeQuery(new URLSearchParams(window.location.search).get('q') ?? '') || null;
 
 const chip = 'px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white/85 cursor-pointer';
 
 /** Look a word up and read it right in the card. */
 export function WidgetSearch() {
   const intl = useIntl();
-  const [input, setInput] = useState('');
-  const [query, setQuery] = useState<string | null>(null);
+  const [input, setInput] = useState(firstWord ?? '');
+  const [query, setQuery] = useState<string | null>(firstWord);
   const [recent] = useState(() => recentCachedWords(8).reverse());
   const { result, failed, loading } = useWidgetLookup(query);
 
@@ -24,6 +28,14 @@ export function WidgetSearch() {
     setInput(word);
     setQuery(word);
   };
+
+  useEffect(() => onMacMessage((message) => {
+    if (message.type !== 'look-up') return;
+    const word = normalizeQuery(message.text);
+    if (!word) return;
+    setInput(word);
+    setQuery(word);
+  }), []);
 
   return (
     <div className="space-y-3">

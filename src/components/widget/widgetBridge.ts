@@ -2,6 +2,8 @@
 // followed inside that iframe would open Voca inside the card, so the page
 // around it is asked to open it instead; on its own, the widget opens a tab.
 
+import { isInMacApp, tellMac } from '../apps/macApp';
+
 export const WIDGET_MESSAGE_SOURCE = 'voca-widget';
 
 export type WidgetMessage =
@@ -16,6 +18,11 @@ export function isWidgetPath(): boolean {
 /** Opens a Voca page (`path` is in-app, like wordUrl's) in the page around the widget. */
 export function openInVoca(path: string): void {
   const url = new URL(path.replace(/^\//, ''), window.location.origin + import.meta.env.BASE_URL).toString();
+  if (isInMacApp()) {
+    // The Mac app signs in itself; anything else opens in the browser.
+    tellMac(path === '/login' ? { type: 'sign-in' } : { type: 'open', url });
+    return;
+  }
   if (window.parent === window) {
     window.open(url, '_blank', 'noopener');
     return;

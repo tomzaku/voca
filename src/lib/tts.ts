@@ -211,6 +211,21 @@ export function preloadTts() {
   });
 }
 
+/** Downloads the chosen on-device voice now rather than on first use. False: the chosen voice
+ *  (the cloud's, the system's) has nothing to download. */
+export async function loadVoiceModel(): Promise<boolean> {
+  const engine = getTtsEngine();
+  if (engine === 'kokoro' && !kokoroUnavailable) {
+    await getKokoroTTS();
+    return true;
+  }
+  if (engine === 'piper') {
+    await getPiperTTS();
+    return true;
+  }
+  return false;
+}
+
 // ─── Piper TTS ─────────────────────────────────────────────────────
 
 let piperModule: PiperTTSModule | null = null;

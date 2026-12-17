@@ -1,0 +1,32 @@
+// Inside Voca's Mac app, pages talk to it through the `voca` message handler
+// it gives every page: to sign in (Google refuses its own sign-in page inside
+// an app's web view), to open Voca in the browser, and to be handed a word or
+// some text from whatever the person had selected.
+
+export type ToMac =
+  | { type: 'sign-in' }
+  | { type: 'open'; url: string };
+
+export type FromMac = { type: 'look-up'; text: string };
+
+/** The window event the app sends its messages as. */
+export const MAC_EVENT = 'voca-mac';
+
+type Handler = { postMessage(message: ToMac): void };
+
+const handler = (): Handler | undefined =>
+  (window as unknown as { webkit?: { messageHandlers?: { voca?: Handler } } })
+    .webkit?.messageHandlers?.voca;
+
+export const isInMacApp = (): boolean => !!handler();
+
+export function tellMac(message: ToMac): void {
+  handler()?.postMessage(message);
+}
+
+/** Calls `listener` with each message the app sends this page; returns the way to stop. */
+export function onMacMessage(listener: (message: FromMac) => void): () => void {
+  const onEvent = (event: Event) => listener((event as CustomEvent<FromMac>).detail);
+  window.addEventListener(MAC_EVENT, onEvent);
+  return () => window.removeEventListener(MAC_EVENT, onEvent);
+}

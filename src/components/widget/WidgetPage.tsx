@@ -10,11 +10,16 @@ import { WidgetPlanDone } from './WidgetPlanDone';
 import { WidgetPlanSetup } from './WidgetPlanSetup';
 import { useCourse } from '../../hooks/useCourse';
 import { WIDGET_TABS, tabById, useShownTabs, type TabId } from './widgetTabs';
+import { WidgetModels } from './WidgetModels';
 
 const params = new URLSearchParams(window.location.search);
 const tabFromUrl = (): TabId => tabById(params.get('tab'))?.id ?? 'word';
 // The card around the frame has no glass: the text sits straight on the wallpaper.
 const clear = params.get('clear') === '1';
+// One tool on its own (`?only=1`), with no plan or tabs around it: the Mac app's Look up and
+// Speech models tabs. `?view=models` is the speech models list, which isn't a card tab.
+const only = params.get('only') === '1';
+const view = params.get('view');
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap';
 
 /**
@@ -82,7 +87,11 @@ export function WidgetPage() {
       className={`${showDone ? '' : 'h-screen '}flex flex-col ${short ? 'gap-2' : 'gap-3'} text-white`}
       style={{ fontFamily: "'Poppins', sans-serif", textShadow: clear ? '0 1px 8px rgba(0, 0, 0, 0.55)' : undefined }}
     >
-      {setup ? (
+      {only ? (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {view === 'models' ? <WidgetModels /> : <Current />}
+        </div>
+      ) : setup ? (
         <div className="flex-1 min-h-0">
           <WidgetPlanSetup onLater={() => setLater(true)} />
         </div>
