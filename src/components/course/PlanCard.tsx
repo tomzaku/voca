@@ -6,7 +6,7 @@ import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { useCollections } from '../../hooks/useCollections';
 import { localDateString } from '../../hooks/useStreak';
-import { addDays, currentStage, daysBetween, daysLeft, planStages, taskHref, tasksFor, SKILL_ICON } from '../../lib/course';
+import { addDays, currentStage, daysBetween, daysLeft, planStages, taskHref, tasksFor, taskIcon, taskValues } from '../../lib/course';
 
 /** "about 3 weeks" — days below a fortnight, weeks below ~10, months after. */
 export function PlanDuration({ days }: { days: number }) {
@@ -25,6 +25,8 @@ export function PlanDuration({ days }: { days: number }) {
 export function PlanCard() {
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
+  const saidWords = useCourse((s) => s.said);
+  const saidOn = useCourse((s) => s.saidOn);
   const goal = useDailyGoal((s) => s.goal);
   const wordsToday = useWordsToday();
   const progress = useVocabularyStore((s) => s.progress);
@@ -50,6 +52,7 @@ export function PlanCard() {
   const tasks = tasksFor(course, goal, today);
   const tomorrow = tasksFor(course, goal, addDays(today, 1));
   const doneToday = new Set(log[today] ?? []);
+  const said = saidOn === today ? saidWords.length : 0;
   const wordsDone = wordsToday >= goal;
   const doneCount = (wordsDone ? 1 : 0) + tasks.filter((t) => doneToday.has(t.key)).length;
   const total = 1 + tasks.length;
@@ -98,15 +101,31 @@ export function PlanCard() {
               <span className="text-xs font-bold text-text-muted tabular-nums">{Math.min(wordsToday, goal)}/{goal}</span>
             </button>
           </li>
-          {tasks.map((t) => (
-            <li key={t.key}>
-              <Link to={taskHref(t)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover">
-                <Check done={doneToday.has(t.key)} />
-                <span className={`flex-1 min-w-0 text-sm font-bold ${label(doneToday.has(t.key))}`}><FormattedMessage id={t.labelId} /></span>
-                <Icon icon={SKILL_ICON[t.skill]} className="text-lg text-text-muted" />
-              </Link>
-            </li>
-          ))}
+          {tasks.map((t) => {
+            const done = doneToday.has(t.key);
+            const name = <span className={`flex-1 min-w-0 text-sm font-bold ${label(done)}`}><FormattedMessage id={t.labelId} values={taskValues(t)} /></span>;
+            const row = 'flex items-center gap-3 px-3 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover';
+            return (
+              <li key={t.key}>
+                {t.byResult ? (
+                  // Words are said on their cards ("Say it"), so it opens the day's words.
+                  <button onClick={studyStage} className={`w-full text-left ${row}`}>
+                    <Check done={done} />
+                    {name}
+                    <span className="text-xs font-bold text-text-muted tabular-nums">
+                      {done ? t.count : Math.min(said, t.count ?? 0)}/{t.count}
+                    </span>
+                  </button>
+                ) : (
+                  <Link to={taskHref(t)} className={row}>
+                    <Check done={done} />
+                    {name}
+                    <Icon icon={taskIcon(t)} className="text-lg text-text-muted" />
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
         {/* What's next, so tomorrow isn't a surprise. */}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 text-xs text-text-muted">
@@ -114,7 +133,7 @@ export function PlanCard() {
           <span><FormattedMessage id="plan.words" values={{ n: goal }} /></span>
           {tomorrow.map((t) => (
             <span key={t.key} className="flex items-center gap-1">
-              · <Icon icon={SKILL_ICON[t.skill]} /> <FormattedMessage id={t.labelId} />
+              · <Icon icon={taskIcon(t)} /> <FormattedMessage id={t.labelId} values={taskValues(t)} />
             </span>
           ))}
         </p>

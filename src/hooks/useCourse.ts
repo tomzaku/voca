@@ -6,15 +6,21 @@
 // Also which plan tasks were done on which day: the `plan` resource, with a
 // local mirror of recent days so ticks show instantly, survive offline, and
 // work signed out. The calendar reads past days through `ensureDays`.
+//
+// And today's words said well enough, for the say-words task: kept on this
+// device only. Once there are enough, the task ticks, and that tick is what
+// syncs.
 
 import { create } from 'zustand';
 import { fetchSettings, saveSettings } from '../lib/settingsApi';
 import { fetchPlanDays, markPlanTask } from '../lib/planApi';
-import { addDays, parseChoice, type CourseChoice } from '../lib/course';
+import { addDays, parseChoice, SAY_KEY, SAY_PASS, tasksFor, type CourseChoice } from '../lib/course';
+import { useDailyGoal } from './useDailyGoal';
 import { localDateString } from './useStreak';
 
 const KEY = 'voca.course';
 const LOG_KEY = 'voca.planLog';
+const SAID_KEY = 'voca.saidToday';
 /** Days of ticks kept locally — the calendar fetches anything older. */
 const LOCAL_DAYS = 60;
 
@@ -43,6 +49,16 @@ function loadLog(): Log {
   } catch { return {}; }
 }
 
+/** The words said well on a day, stored as `{ day, words }`. */
+function loadSaid(): { saidOn: string; said: string[] } {
+  const saidOn = localDateString();
+  try {
+    const v = JSON.parse(localStorage.getItem(SAID_KEY) ?? 'null');
+    if (v?.day === saidOn && Array.isArray(v.words)) return { saidOn, said: v.words.filter((w: unknown) => typeof w === 'string') };
+  } catch { /* private mode */ }
+  return { saidOn, said: [] };
+}
+
 /** Mirror the recent part of the log; older days live on the server. */
 function storeLog(log: Log) {
   const cutoff = addDays(localDateString(), -LOCAL_DAYS);
@@ -57,6 +73,11 @@ interface CourseState {
   log: Log;
   /** Tick a task for today. */
   markDone: (key: string) => void;
+  /** Words said at SAY_PASS or better on `saidOn` (today, until midnight passes), lower-cased. */
+  said: string[];
+  saidOn: string;
+  /** A try at saying `word` scored `score` (0–100): counts it, and ticks say-words once there are enough. */
+  recordSaid: (word: string, score: number) => void;
   /** Make sure the log covers `from`..`to` (inclusive), from the server. */
   ensureDays: (from: string, to: string) => Promise<void>;
   loadFromRemote: () => Promise<void>;
@@ -68,6 +89,7 @@ const fetched = new Set<string>();
 export const useCourse = create<CourseState>((set, get) => ({
   course: loadLocal(),
   log: loadLog(),
+  ...loadSaid(),
 
   setCourse: (course) => {
     set({ course });
@@ -84,6 +106,20 @@ export const useCourse = create<CourseState>((set, get) => ({
     set({ log });
     storeLog(log);
     void markPlanTask(day, key);
+  },
+
+  recordSaid: (word, score) => {
+    const w = word.trim().toLowerCase();
+    if (!w || score < SAY_PASS) return;
+    const day = localDateString();
+    // Past midnight, yesterday's list starts over.
+    const before = get().saidOn === day ? get().said : [];
+    const said = before.includes(w) ? before : [...before, w];
+    set({ said, saidOn: day });
+    try { localStorage.setItem(SAID_KEY, JSON.stringify({ day, words: said })); } catch { /* private mode */ }
+    const course = get().course;
+    const task = course && tasksFor(course, useDailyGoal.getState().goal, day).find((t) => t.key === SAY_KEY);
+    if (task && said.length >= (task.count ?? 1)) get().markDone(SAY_KEY);
   },
 
   ensureDays: async (from, to) => {

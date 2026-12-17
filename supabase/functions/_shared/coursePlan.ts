@@ -20,6 +20,10 @@ export interface TaskSpec {
   path: string;
   /** `?tab=` the page must be on for a visit to count; none = any. */
   tab?: string;
+  /** Ticked by a result (a word said well), never by reaching the page. */
+  byResult?: boolean;
+  /** How many of something it asks for — `{n}` in its name. */
+  count?: number;
 }
 
 // The sessions each course rotates through, in order. Skills alternate so two
@@ -110,6 +114,40 @@ export function poolFor(course: CourseId, focus: Focus = {}): TaskSpec[] {
     .map((x) => x.t);
 }
 
+/* ─── Saying the day's words ─────────────────────────────────── */
+
+// A daily task beside the rotation: say some of today's words aloud and score
+// 70% or better on them ("Say it" on the word card, or in the Mac widget). The
+// learner picks how many, as a share of their words a day; absent is 20%.
+
+export const SAY_KEY = 'say-words';
+/** The pronunciation score (0–100) a word must reach to count. */
+export const SAY_PASS = 70;
+export const SAY_SHARES = [0, 0.1, 0.2, 0.5, 1] as const;
+export const DEFAULT_SAY_SHARE = 0.2;
+/** The day the task began: earlier days weren't asked for it, so they don't show it missed. */
+export const SAY_SINCE = '2026-12-17';
+
+/** A stored share, if it's one of the choices; anything else means the default. */
+export function cleanSayShare(v: unknown): number | undefined {
+  return typeof v === 'number' && (SAY_SHARES as readonly number[]).includes(v) ? v : undefined;
+}
+
+/** Words to say for a words-a-day goal at `share` — at least one, unless it's off. */
+export function sayCount(goal: number, share: number = DEFAULT_SAY_SHARE): number {
+  return share > 0 ? Math.max(1, Math.ceil(Math.max(1, goal) * share)) : 0;
+}
+
+/** The say-words task for a day, or null when it's off or the day is before it began. */
+export function sayTask(goal: number, day: string, share?: number): TaskSpec | null {
+  const n = sayCount(goal, share ?? DEFAULT_SAY_SHARE);
+  if (!n || day < SAY_SINCE) return null;
+  return {
+    key: SAY_KEY, skill: 'speaking', labelId: 'plan.task.sayWords', path: '/', byResult: true, count: n,
+    name: n === 1 ? 'saying one of today’s words aloud' : `saying ${n} of today’s words aloud`,
+  };
+}
+
 /** Skill sessions a day for a words-a-day goal — a bigger goal means a longer day. */
 export function tasksPerDay(goal: number): number {
   if (goal >= 30) return 3;
@@ -135,21 +173,24 @@ export function addDays(day: string, n: number): string {
  * The sessions for `day`: `tasksPerDay(goal)` entries of the course's pool,
  * starting where the previous day left off — so over a week every kind of
  * session comes round, whatever the goal. A task already picked for the day is
- * passed over (a focused pool lists some twice). Days before the course began
- * have none.
+ * passed over (a focused pool lists some twice). Then, unless it's turned
+ * off, saying some of the day's words — every skill can be off and that still
+ * stays. Days before the course began have none.
  */
-export function scheduledTasks(course: CourseId, startedOn: string, goal: number, day: string, focus?: Focus): TaskSpec[] {
+export function scheduledTasks(course: CourseId, startedOn: string, goal: number, day: string, focus?: Focus, say?: number): TaskSpec[] {
   const pool = poolFor(course, focus);
   const offset = daysBetween(startedOn, day);
-  if (!pool.length || offset < 0) return [];
+  if (offset < 0) return [];
   const n = Math.min(tasksPerDay(goal), new Set(pool.map((t) => t.key)).size);
   const out: TaskSpec[] = [];
-  for (let i = offset * n; out.length < n; i++) {
+  for (let i = offset * n; pool.length && out.length < n; i++) {
     const t = pool[i % pool.length];
     if (!out.some((o) => o.key === t.key)) out.push(t);
   }
+  const said = sayTask(goal, day, say);
+  if (said) out.push(said);
   return out;
 }
 
 /** Every task key any course can schedule — what the log accepts. */
-export const TASK_KEYS = new Set([...Object.values(POOLS), ...Object.values(EXTRAS)].flat().map((t) => t.key));
+export const TASK_KEYS = new Set([...[...Object.values(POOLS), ...Object.values(EXTRAS)].flat().map((t) => t.key), SAY_KEY]);

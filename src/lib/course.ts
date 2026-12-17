@@ -11,12 +11,13 @@
 import { CEFR_WORDS } from '../data/cefrWords';
 import type { WordProgress } from '../types';
 import {
-  addDays, cleanFocus, daysBetween, scheduledTasks, SKILLS, tasksPerDay,
+  addDays, cleanFocus, cleanSayShare, daysBetween, scheduledTasks, SKILLS, tasksPerDay,
+  DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount,
   type CourseId, type Focus, type FocusLevel, type Skill, type TaskSpec,
 } from '../../supabase/functions/_shared/coursePlan.ts';
 
 export type { CourseId, Focus, FocusLevel };
-export { SKILLS };
+export { SKILLS, DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount };
 export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Cefr = (typeof CEFR)[number];
 
@@ -33,6 +34,8 @@ export interface CourseChoice {
   startedOn: string;
   /** Skills turned off or up — absent means the course as designed. */
   focus?: Focus;
+  /** Share of the day's words to say aloud (SAY_SHARES) — absent means DEFAULT_SAY_SHARE, 0 off. */
+  say?: number;
 }
 
 export const COURSES: CourseId[] = ['everyday', 'ielts'];
@@ -151,7 +154,7 @@ export { tasksPerDay, daysBetween, addDays };
  * names them. Grammar opens on the learner's starting band.
  */
 export function tasksFor(choice: CourseChoice, goal: number, day: string): PlanTask[] {
-  return scheduledTasks(choice.id, choice.startedOn, goal, day, choice.focus).map((t) => (
+  return scheduledTasks(choice.id, choice.startedOn, goal, day, choice.focus, choice.say).map((t) => (
     t.skill === 'grammar' ? { ...t, query: { level: choice.level } } : t
   ));
 }
@@ -229,8 +232,17 @@ export function paceWeeks(choice: CourseChoice, weeks: PlanWeek[], today: string
 
 /** Whether being on `pathname` with `tab` counts as doing `task`. */
 export function visitMatches(task: PlanTask, pathname: string, tab: string | null): boolean {
-  return pathname === task.path && (!task.tab || task.tab === tab);
+  return !task.byResult && pathname === task.path && (!task.tab || task.tab === tab);
 }
+
+/** A task's icon: its skill's, or a sound wave for saying words, so it isn't taken for a conversation. */
+export const taskIcon = (task: PlanTask) => (task.byResult ? 'lucide:audio-lines' : SKILL_ICON[task.skill]);
+
+/** The values a task's name takes — `{n}` words to say, for one. */
+export const taskValues = (task: PlanTask) => ({ n: task.count ?? 0 });
+
+/** The share of the day's words to say aloud — the stored one, or the default. */
+export const sayShare = (choice: CourseChoice) => choice.say ?? DEFAULT_SAY_SHARE;
 
 export function taskHref(task: PlanTask): string {
   const q = new URLSearchParams({ ...(task.tab ? { tab: task.tab } : {}), ...(task.query ?? {}) }).toString();
@@ -259,5 +271,6 @@ export function parseChoice(v: unknown): CourseChoice | null {
     startedOn: c.startedOn,
     ...(typeof c.band === 'string' ? { band: c.band } : {}),
     ...(Object.keys(cleanFocus(c.focus)).length ? { focus: cleanFocus(c.focus) } : {}),
+    ...(cleanSayShare(c.say) !== undefined ? { say: cleanSayShare(c.say) } : {}),
   };
 }

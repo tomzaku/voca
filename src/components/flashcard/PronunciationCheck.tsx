@@ -29,7 +29,7 @@ export function PronunciationCheck({ ipas, word, onHear }: {
   onHear: () => void;
 }) {
   const intl = useIntl();
-  const { phase, progress, result, empty, level, recordingUrl, start, stop } = usePronunciationCheck(ipas);
+  const { phase, progress, result, empty, level, recordingUrl, start, stop } = usePronunciationCheck(ipas, word);
   const recording = phase === 'recording';
   const working = phase === 'working';
   // Which sound the coaching is about — tagged with its result, so a new try

@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { SKILL_ICON, taskHref, tasksFor, type PlanTask } from '../../lib/course';
+import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
 import { openInVoca } from './widgetBridge';
 import { noScrollbar } from './widgetStyles';
 import { tabForTask, type TabId } from './widgetTabs';
@@ -41,6 +41,8 @@ export function WidgetPlan({ onOpenTab, onSetup, oneLine = false }: {
   const { course, goal, words, tasks, ticked, wordsDone, doneCount, total, allDone } = usePlanToday();
 
   const open = (task: PlanTask) => {
+    // Said on the word card, which is the word tab; ticked only by a good try.
+    if (task.byResult) return onOpenTab('word');
     const tab = tabForTask(task.key);
     if (tab) return onOpenTab(tab.id);
     markDone(task.key);
@@ -103,11 +105,11 @@ export function WidgetPlan({ onOpenTab, onSetup, oneLine = false }: {
         {tasks.map((t) => chip(
           t.key,
           ticked.has(t.key),
-          SKILL_ICON[t.skill],
-          intl.formatMessage({ id: `widget.plan.task.${t.key}` }),
-          intl.formatMessage({ id: t.labelId }),
+          taskIcon(t),
+          intl.formatMessage({ id: `widget.plan.task.${t.key}` }, taskValues(t)),
+          intl.formatMessage({ id: t.labelId }, taskValues(t)),
           () => open(t),
-          !tabForTask(t.key),
+          !t.byResult && !tabForTask(t.key),
         ))}
       </div>
     </section>

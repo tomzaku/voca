@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays, bandToCefr, currentStage, daysBetween, daysLeft, everydayTarget, makeChoice, paceWeeks, parseChoice,
-  planStages, planWeeks, tasksFor, tasksPerDay, taskHref, visitMatches, withFocus,
+  planStages, planWeeks, SAY_KEY, sayCount, tasksFor, tasksPerDay, taskHref, visitMatches, withFocus,
 } from './course';
-import { POOLS, TASK_KEYS, poolFor, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
+import { POOLS, SAY_SINCE, TASK_KEYS, poolFor, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
 import { CEFR_WORDS } from '../data/cefrWords';
 
 const day0 = '2026-11-01';
@@ -171,5 +171,47 @@ describe('focus', () => {
     expect(parseChoice({ ...c, focus: { writing: 'loads', nope: 'off' } })!.focus).toBeUndefined();
     expect(withFocus(withFocus(c, 'writing', 'normal'), 'listening', 'normal').focus).toBeUndefined();
     for (const key of ['read-aloud', 'shadowing']) expect(TASK_KEYS.has(key)).toBe(true);
+  });
+});
+
+describe('saying the day’s words', () => {
+  const day = '2026-12-20';
+  const plain = makeChoice('everyday', 'A1', undefined, day0);
+  const say = (c: typeof plain, goal: number, d = day) => tasksFor(c, goal, d).find((t) => t.key === SAY_KEY);
+
+  it('asks for a share of the words a day, 20% unless chosen, at least one', () => {
+    expect(say(plain, 10)?.count).toBe(2);
+    expect(say(plain, 30)?.count).toBe(6);
+    expect(say(plain, 3)?.count).toBe(1);
+    expect(say({ ...plain, say: 0.1 }, 10)?.count).toBe(1);
+    expect(say({ ...plain, say: 1 }, 20)?.count).toBe(20);
+    expect(sayCount(10, 0.5)).toBe(5);
+  });
+
+  it('comes on top of the rotation, and stays when every skill is off', () => {
+    const tasks = tasksFor(plain, 20, day);
+    expect(tasks).toHaveLength(tasksPerDay(20) + 1);
+    const none = (['listening', 'speaking', 'writing', 'grammar'] as const).reduce((x, s) => withFocus(x, s, 'off'), plain);
+    expect(tasksFor(none, 20, day).map((t) => t.key)).toEqual([SAY_KEY]);
+  });
+
+  it('is gone when turned off, and from days before it began', () => {
+    expect(say({ ...plain, say: 0 }, 10)).toBeUndefined();
+    expect(say(plain, 10, '2026-12-16')).toBeUndefined();
+    expect(say(plain, 10, SAY_SINCE)).toBeDefined();
+  });
+
+  it('is ticked by a good try, never by a visit, and the log accepts it', () => {
+    const task = say(plain, 10)!;
+    expect(visitMatches(task, '/', null)).toBe(false);
+    expect(TASK_KEYS.has(SAY_KEY)).toBe(true);
+  });
+
+  it('round-trips through storage, keeping only the offered shares', () => {
+    const c = { ...plain, say: 0.5 };
+    expect(parseChoice(JSON.parse(JSON.stringify(c)))).toEqual(c);
+    expect(parseChoice({ ...plain, say: 0 })!.say).toBe(0);
+    expect(parseChoice({ ...plain, say: 0.33 })!.say).toBeUndefined();
+    expect(parseChoice(plain)!.say).toBeUndefined();
   });
 });

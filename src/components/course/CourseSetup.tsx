@@ -7,7 +7,7 @@ import { useCourse } from '../../hooks/useCourse';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { localDateString } from '../../hooks/useStreak';
 import {
-  CEFR, IELTS_BANDS, SKILL_ICON, cefrOfCollection, currentStage, daysLeft, makeChoice, planStages, tasksFor, tasksPerDay,
+  CEFR, IELTS_BANDS, cefrOfCollection, currentStage, daysLeft, makeChoice, planStages, tasksFor, tasksPerDay, taskIcon, taskValues,
   type Cefr, type CourseChoice, type CourseId,
 } from '../../lib/course';
 import { PlanDuration } from './PlanCard';
@@ -45,13 +45,20 @@ export function CourseSetup({ onDone, onSkip }: Props) {
 
   const pickLevel = (l: Cefr) => { setLevel(l); setStep('time'); };
 
-  // A learner changing course keeps the practice mix they set up — it's about
-  // them, not the course.
-  const [focus, setFocus] = useState(() => useCourse.getState().course?.focus);
+  // A learner changing course keeps the practice mix they set up, and how many
+  // words they say aloud — it's about them, not the course.
+  const [mix, setMix] = useState(() => {
+    const c = useCourse.getState().course;
+    return { focus: c?.focus, say: c?.say };
+  });
   const choice = useMemo(() => {
     const c = makeChoice(courseId, level, courseId === 'ielts' ? band : undefined, localDateString());
-    return focus ? { ...c, focus } : c;
-  }, [courseId, level, band, focus]);
+    return {
+      ...c,
+      ...(mix.focus ? { focus: mix.focus } : {}),
+      ...(mix.say !== undefined ? { say: mix.say } : {}),
+    };
+  }, [courseId, level, band, mix]);
 
   const start = () => {
     saveGoal(goal);
@@ -190,7 +197,7 @@ export function CourseSetup({ onDone, onSkip }: Props) {
         </>
       )}
 
-      {step === 'plan' && <PlanPreview choice={choice} goal={goal} onFocus={(c) => setFocus(c.focus)} onStart={start} />}
+      {step === 'plan' && <PlanPreview choice={choice} goal={goal} onFocus={(c) => setMix({ focus: c.focus, say: c.say })} onStart={start} />}
     </div>
   );
 }
@@ -254,8 +261,8 @@ function PlanPreview({ choice, goal, onFocus, onStart }: {
         </li>
         {tasks.map((t) => (
           <li key={t.key} className="flex items-center gap-2 text-sm text-text-primary">
-            <Icon icon={SKILL_ICON[t.skill]} className="text-accent-purple" />
-            <FormattedMessage id={t.labelId} />
+            <Icon icon={taskIcon(t)} className="text-accent-purple" />
+            <FormattedMessage id={t.labelId} values={taskValues(t)} />
           </li>
         ))}
       </ul>

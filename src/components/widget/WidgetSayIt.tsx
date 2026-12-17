@@ -18,7 +18,7 @@ export function WidgetSayIt({ data, word }: { data: VocabularyWord; word: string
 function SayIt({ ipas, word }: { ipas: string[]; word: string }) {
   const intl = useIntl();
   const t = (id: string, values?: Record<string, string | number>) => intl.formatMessage({ id }, values);
-  const { phase, progress, result, empty, level, recordingUrl, start, stop } = usePronunciationCheck(ipas);
+  const { phase, progress, result, empty, level, recordingUrl, start, stop } = usePronunciationCheck(ipas, word);
   const recording = phase === 'recording';
   const working = phase === 'working';
   const micLabel = t(recording ? 'pron.stop' : 'pron.check');

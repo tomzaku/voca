@@ -130,7 +130,7 @@ function MicRow({ take, label, hint, done, empty }: { take: Take; label: string;
 /** Say the word and see each of its sounds scored. */
 export function PxSayWord({ ipas, word }: { ipas: string[]; word: string }) {
   const intl = useIntl();
-  const take = usePronunciationCheck(ipas);
+  const take = usePronunciationCheck(ipas, word);
   const result = take.phase === 'idle' ? take.result : null;
   const hint = pronunciationModelCached()
     ? intl.formatMessage({ id: 'pron.hint' })

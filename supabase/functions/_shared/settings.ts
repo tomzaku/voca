@@ -5,7 +5,7 @@
 // on the same row but is not part of this resource: it's earned, not chosen,
 // and it has its own (`streak`).
 
-import { cleanFocus } from './coursePlan.ts';
+import { cleanFocus, cleanSayShare } from './coursePlan.ts';
 
 /**
  * Columns the client may read and write, client name → column name.
@@ -110,8 +110,8 @@ const BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0'];
 
 /**
  * A course, kept to what one is: a known course id, CEFR start and target,
- * an IELTS band only for IELTS, the day it began, and any skills turned off
- * or up. Like a look, it's JSON a
+ * an IELTS band only for IELTS, the day it began, any skills turned off
+ * or up, and how many of the day's words to say aloud. Like a look, it's JSON a
  * client writes, so anything malformed clears it rather than being stored —
  * the app works without a course.
  */
@@ -127,5 +127,7 @@ export function cleanCourse(v: unknown): Record<string, unknown> | null {
   if (id === 'ielts' && typeof c.band === 'string' && BANDS.includes(c.band)) out.band = c.band;
   const focus = cleanFocus(c.focus);
   if (Object.keys(focus).length) out.focus = focus;
+  const say = cleanSayShare(c.say);
+  if (say !== undefined) out.say = say;
   return out;
 }

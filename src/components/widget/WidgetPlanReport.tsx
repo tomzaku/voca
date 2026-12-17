@@ -5,6 +5,7 @@ import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { tellMac } from '../apps/macApp';
+import { taskValues } from '../../lib/course';
 import { usePlanToday } from './WidgetPlan';
 
 const AFTERNOON = 12;
@@ -37,7 +38,7 @@ export function WidgetPlanReport() {
     const t = (id: string, values?: Record<string, string | number>) => intl.formatMessage({ id }, values);
     const left = [
       ...(wordsDone ? [] : [t('widget.reminder.words', { count: goal - words })]),
-      ...tasks.filter((task) => !ticked.has(task.key)).map((task) => t(`widget.plan.task.${task.key}`)),
+      ...tasks.filter((task) => !ticked.has(task.key)).map((task) => t(`widget.plan.task.${task.key}`, taskValues(task))),
     ];
     // Someone who has neither signed in nor picked a plan has nothing to be reminded of.
     const done = allDone || (!user && !course);

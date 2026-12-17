@@ -6,7 +6,7 @@ import { useCourse } from '../../hooks/useCourse';
 import { useActivity } from '../../hooks/useActivity';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { addDays, daysBetween, taskHref, tasksFor, SKILL_ICON, type CourseChoice } from '../../lib/course';
+import { addDays, daysBetween, taskHref, tasksFor, taskIcon, taskValues, type CourseChoice } from '../../lib/course';
 
 /** Sunday-first, like the dashboard's calendar. 4 Jan 2026 is a Sunday. */
 const WEEK_DATES = Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 4 + i));
@@ -114,7 +114,7 @@ export function PlanCalendar({ course }: { course: CourseChoice }) {
                 {planned.map((t) => (
                   <Icon
                     key={t.key}
-                    icon={SKILL_ICON[t.skill]}
+                    icon={taskIcon(t)}
                     className={`text-[10px] ${
                       doneKeys.has(t.key) ? 'text-accent-green' : past ? 'text-text-muted/40' : 'text-accent-purple/60'
                     }`}
@@ -178,8 +178,8 @@ function DayDetail({ course, day, today, goal, words, done }: {
                   icon={future ? 'lucide:circle-dashed' : isDone ? 'lucide:circle-check' : 'lucide:circle'}
                   className={isDone ? 'text-accent-green' : 'text-text-muted'}
                 />
-                <span className="flex-1 text-text-primary font-bold"><FormattedMessage id={t.labelId} /></span>
-                <Icon icon={SKILL_ICON[t.skill]} className="text-text-muted" />
+                <span className="flex-1 text-text-primary font-bold"><FormattedMessage id={t.labelId} values={taskValues(t)} /></span>
+                <Icon icon={taskIcon(t)} className="text-text-muted" />
               </>
             );
             return (

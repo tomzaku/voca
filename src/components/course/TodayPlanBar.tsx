@@ -4,7 +4,7 @@ import { FormattedMessage } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { taskHref, tasksFor, SKILL_ICON } from '../../lib/course';
+import { taskHref, tasksFor, taskIcon, taskValues } from '../../lib/course';
 
 /**
  * One line above the flash card: how today's plan stands, and the next
@@ -51,8 +51,8 @@ export function TodayPlanBar() {
       </Link>
       {next && (
         <Link to={taskHref(next)} className="btn-3d shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-accent-purple text-bg-primary text-xs font-bold">
-          <Icon icon={SKILL_ICON[next.skill]} />
-          <FormattedMessage id={next.labelId} />
+          <Icon icon={taskIcon(next)} />
+          <FormattedMessage id={next.labelId} values={taskValues(next)} />
         </Link>
       )}
     </div>

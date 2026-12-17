@@ -70,6 +70,7 @@ export default {
   'widget.plan.task.ielts-listening': 'IELTS listening',
   'widget.plan.task.ielts-speaking': 'IELTS speaking',
   'widget.plan.task.ielts-writing': 'IELTS writing',
+  'widget.plan.task.say-words': 'Say {n, plural, one {# word} other {# words}}',
   'widget.setup.heading': 'Your plan',
   'widget.setup.later': 'Not now',
   'widget.setup.pick': 'Pick a plan',

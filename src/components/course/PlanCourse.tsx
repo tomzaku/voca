@@ -4,7 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { localDateString } from '../../hooks/useStreak';
-import { paceWeeks, planStages, planWeeks, SKILL_ICON, type CourseChoice, type PlanWeek } from '../../lib/course';
+import { paceWeeks, planStages, planWeeks, taskIcon, taskValues, type CourseChoice, type PlanWeek } from '../../lib/course';
 
 const NEAR_WEEKS = 3;
 
@@ -126,8 +126,8 @@ function WeekRow({ week, showStage }: { week: PlanWeek; showStage?: boolean }) {
         <span className="flex-1" />
         <span className="flex items-center gap-1.5">
           {week.tasks.map(({ task, count }) => (
-            <span key={task.key} title={intl.formatMessage({ id: task.labelId })} className="flex items-center text-[10px] font-bold text-text-muted">
-              <Icon icon={SKILL_ICON[task.skill]} className="text-xs" />
+            <span key={task.key} title={intl.formatMessage({ id: task.labelId }, taskValues(task))} className="flex items-center text-[10px] font-bold text-text-muted">
+              <Icon icon={taskIcon(task)} className="text-xs" />
               {count > 1 && <span>×{count}</span>}
             </span>
           ))}
