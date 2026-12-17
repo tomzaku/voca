@@ -41,6 +41,9 @@ private final class Pill: NSButton {
   var isChosen = false { didSet { restyle() } }
   private var hovering = false { didSet { restyle() } }
 
+  // The selection popup never takes the keyboard, so every click on it is a first one.
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
   init(title: String, symbol: String) {
     super.init(frame: .zero)
     self.title = title
@@ -75,13 +78,21 @@ private final class Pill: NSButton {
     restyle()
   }
 
+  /// Voca's ink: white on dark glass, its light theme's navy on light.
+  private var ink: NSColor {
+    effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+      ? .white : NSColor(red: 0x26 / 255, green: 0x23 / 255, blue: 0x57 / 255, alpha: 1)
+  }
+
   private func restyle() {
-    contentTintColor = isChosen ? .controlAccentColor : .secondaryLabelColor
+    // Voca's own ink, not the accent: its pages tint their pills the same way, and blue on dark
+    // glass is hard to read.
+    contentTintColor = isChosen ? ink : ink.withAlphaComponent(0.62)
     effectiveAppearance.performAsCurrentDrawingAppearance {
       let fill: NSColor =
         isChosen
-        ? .controlAccentColor.withAlphaComponent(0.16)
-        : hovering ? .labelColor.withAlphaComponent(0.07) : .clear
+        ? ink.withAlphaComponent(0.14)
+        : hovering ? ink.withAlphaComponent(0.07) : .clear
       let from = layer?.presentation()?.backgroundColor ?? layer?.backgroundColor
       layer?.backgroundColor = fill.cgColor
       guard window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }

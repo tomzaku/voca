@@ -1,18 +1,25 @@
 # Voca for Mac
 
-A menu-bar app with a bubble on the screen edge that opens Voca over any app:
+A menu-bar app with a bubble on the screen edge that opens Voca over any app, and closes it again:
 
+- **Select text** in any app with the mouse and a small popup offers Look up for a word, Improve
+  for a longer passage, or both for a phrase. "Show Popup on Selected Text" in the menu bar turns
+  it off. It only asks the app for its selection and never copies, so an app that doesn't say
+  (the shortcuts below still work there) gets no popup.
 - **Look up** (⌃⌥L): the selected word or phrase, looked up at once. Nothing selected opens the
   search box; a longer selection goes to Write.
 - **Write** (⌃⌥W): the selected text in Improve Writing (Pro).
 - **Practice** (⌃⌥P): the widget, with today's plan and its exercises.
+- **Plan reminder**: at 8:00 and 14:00, if today's plan isn't finished, a message says what's left
+  and stays until it's closed ("Remind Me of Today's Plan" in the menu bar turns it off). A Mac
+  asleep at the time shows it on waking. `/widget?only=1&view=plan` works out the answer.
 - **Download Speech Models…** (menu bar): Voca's on-device voice, speech recognition and
   pronunciation models, fetched once so practice works offline.
 
-Each tab is a Voca page (`/widget?only=1&tab=search`, `/app/write`, `/widget`) in a web view.
+Each tab is a Voca page (`/widget?only=1&tab=search`, `/widget?only=1&tab=improve`, `/widget`) in a web view.
 Pages talk to the app through `window.webkit.messageHandlers.voca` (`src/components/apps/macApp.ts`).
 
-Reading the selection needs **Accessibility** permission (System Settings → Privacy & Security →
+Reading the selection (the popup and the shortcuts) needs **Accessibility** permission (System Settings → Privacy & Security →
 Accessibility). The app is signed ad hoc, not by Apple, so macOS asks again after each update.
 
 ## Build

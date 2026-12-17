@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react';
 import { WidgetWord } from './WidgetWord';
 import { WidgetSearch } from './WidgetSearch';
+import { WidgetImprove } from './WidgetImprove';
 import { WidgetPodcast } from './WidgetPodcast';
 import { WidgetConversation } from './WidgetConversation';
 import { WidgetDictation } from './WidgetDictation';
@@ -12,7 +13,7 @@ import { WidgetIeltsWriting } from './WidgetIeltsWriting';
 import { WidgetDialogue } from './WidgetDialogue';
 import { WidgetIeltsSpeaking } from './WidgetIeltsSpeaking';
 
-export type TabId = 'word' | 'search' | 'podcast' | 'conversation' | 'dictation' | 'grammar' | 'comprehension' | 'ielts-listening'
+export type TabId = 'word' | 'search' | 'improve' | 'podcast' | 'conversation' | 'dictation' | 'grammar' | 'comprehension' | 'ielts-listening'
   | 'writing' | 'ielts-writing' | 'dialogue' | 'ielts-speaking';
 
 export interface WidgetTab {
@@ -28,6 +29,7 @@ export interface WidgetTab {
 export const WIDGET_TABS: WidgetTab[] = [
   { id: 'word', icon: 'lucide:layers', labelId: 'widget.tabWord', Component: WidgetWord },
   { id: 'search', icon: 'lucide:search', labelId: 'widget.tabSearch', Component: WidgetSearch },
+  { id: 'improve', icon: 'lucide:sparkles', labelId: 'widget.tabImprove', Component: WidgetImprove },
   { id: 'podcast', icon: 'lucide:headphones', labelId: 'widget.tabPodcast', Component: WidgetPodcast, task: 'podcast' },
   { id: 'conversation', icon: 'lucide:mic', labelId: 'widget.tabConversation', Component: WidgetConversation, task: 'conversation' },
   { id: 'dialogue', icon: 'lucide:messages-square', labelId: 'widget.tabDialogue', Component: WidgetDialogue, task: 'dialogue' },

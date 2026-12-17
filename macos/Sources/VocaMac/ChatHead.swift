@@ -1,4 +1,5 @@
 import AppKit
+import VocaCore
 
 /// Voca's round bubble on the screen edge: click it to open or close the window, drag it anywhere
 /// and it snaps to the nearer side. Right-click to hide it; the menu bar icon brings it back.
@@ -33,6 +34,8 @@ final class ChatHead {
     panel.backgroundColor = .clear
     panel.isOpaque = false
     panel.hasShadow = false
+    // Above Voca's own window, which would otherwise cover it and take the click that closes it.
+    panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
     view = HeadView(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size))
     panel.contentView = view
     view.onDrop = { [weak self] in self?.snap() }
@@ -69,7 +72,11 @@ private final class HeadView: NSView {
   var onDrop: (() -> Void)?
   var makeMenu: (() -> NSMenu)?
   private var grab: NSPoint?
+  private var pressedAt = NSPoint.zero
   private var dragged = false
+
+  // The first click counts even while Voca's window or another app has the keyboard.
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
   override func draw(_ dirtyRect: NSRect) {
     let circle = bounds.insetBy(dx: 4, dy: 4)
@@ -91,12 +98,14 @@ private final class HeadView: NSView {
 
   override func mouseDown(with event: NSEvent) {
     grab = event.locationInWindow
+    pressedAt = NSEvent.mouseLocation
     dragged = false
   }
 
   override func mouseDragged(with event: NSEvent) {
     guard let grab, let window else { return }
     let screen = NSEvent.mouseLocation
+    guard dragged || Gesture.isDrag(from: pressedAt, to: screen) else { return }
     window.setFrameOrigin(NSPoint(x: screen.x - grab.x, y: screen.y - grab.y))
     dragged = true
   }

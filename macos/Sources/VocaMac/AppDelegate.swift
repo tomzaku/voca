@@ -10,12 +10,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let window = VocaWindow()
   let head = ChatHead()
   let google = GoogleSignIn()
+  let selection = SelectionPopup()
+  let reminder = PlanReminder()
   private var status: NSStatusItem?
   private var keys: [HotKey] = []
   /// Whether Voca has a session, as last read from its pages.
   var signedIn = false
+  private var systemLook: NSKeyValueObservation?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    EditMenu.install()
     status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     status?.button?.image = NSImage(
       systemSymbolName: "character.book.closed", accessibilityDescription: "Voca")
@@ -27,24 +31,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     head.menu = { [weak self] in self?.bubbleMenu() ?? NSMenu() }
     if ChatHead.isShown { head.show() }
 
+    selection.onPick = { [weak self] action, text, point in
+      self?.window.show(action == .lookUp ? .lookUp : .write, text: text, near: point)
+    }
+    selection.start()
+
     WebPages.shared.onSignIn = { [weak self] in self?.signIn() }
     keys = [
       HotKey(HotKey.controlOption(kVK_ANSI_L)) { [weak self] in self?.lookUpSelection() },
       HotKey(HotKey.controlOption(kVK_ANSI_W)) { [weak self] in self?.improveSelection() },
       HotKey(HotKey.controlOption(kVK_ANSI_P)) { [weak self] in self?.window.show(.practice) },
     ]
+    reminder.onStart = { [weak self] in self?.window.show(.practice) }
+    reminder.anchor = { [weak self] in ChatHead.isShown ? self?.head.frame : nil }
+    reminder.start()
     Updater.shared.onChange = { [weak self] in self?.status?.menu?.update() }
     Updater.shared.start()
     refreshSignedIn()
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(themeChanged), name: Theme.didChange, object: nil)
+    // With System chosen, macOS switching light and dark switches the pages too.
+    systemLook = NSApp.observe(\.effectiveAppearance) { _, _ in
+      Task { @MainActor in
+        if Theme.current == .system { WebPages.shared.applyTheme() }
+      }
+    }
+  }
+
+  @objc private func themeChanged() {
+    window.applyTheme()
+    selection.applyTheme()
+    reminder.applyTheme()
+    WebPages.shared.applyTheme()
+  }
+
+  @objc func chooseTheme(_ sender: NSMenuItem) {
+    if let theme = Theme(rawValue: sender.representedObject as? String ?? "") {
+      Theme.current = theme
+    }
   }
 
   func applicationWillTerminate(_ notification: Notification) {
     Updater.shared.installOnQuit()
   }
 
-  /// Opening the app again (Finder, Spotlight) shows the window.
+  /// Opening the app again (its icon in the Dock, Finder or Spotlight) is the bubble's click:
+  /// it opens the window, or closes an open one.
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-    window.show(window.tab)
+    window.toggle()
     return false
   }
 
@@ -52,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   /// A word or phrase is looked up; a longer selection goes to Write; nothing opens Look up.
   @objc func lookUpSelection() {
+    selection.hide()
     SelectionReader.read { [weak self] text in
       guard let self else { return }
       guard let text else { return self.window.show(.lookUp) }
@@ -60,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
 
   @objc func improveSelection() {
+    selection.hide()
     SelectionReader.read { [weak self] text in self?.window.show(.write, text: text) }
   }
 
@@ -72,6 +108,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     ChatHead.isShown.toggle()
     ChatHead.isShown ? head.show() : head.hide()
   }
+
+  @objc func toggleReminder() { reminder.toggle() }
+  @objc func toggleSelectionPopup() { selection.toggle() }
 
   @objc func restartToUpdate() { Updater.shared.restart() }
   @objc func checkForUpdates() { Updater.shared.check() }

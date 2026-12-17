@@ -20,6 +20,61 @@ enum SelectionReader {
     copyThroughClipboard(completion)
   }
 
+  // MARK: - Glancing, for the popup
+
+  /// The selection at `point` in the front app, only if the app says it: the popup looks after
+  /// every drag, so it must never press ⌘C. Web and Electron apps answer nothing the first time
+  /// they're asked and turn their accessibility on, so ask again a moment later.
+  static func glance(at point: NSPoint) -> String? {
+    guard canRead(prompt: false), let front = NSWorkspace.shared.frontmostApplication,
+      front != .current
+    else { return nil }
+    // A busy app mustn't hold Voca up. Set on the system-wide element, it covers every element.
+    AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.3)
+    return glance(at: point, in: front.processIdentifier)
+  }
+
+  static func glance(at point: NSPoint, in pid: pid_t) -> String? {
+    let app = AXUIElementCreateApplication(pid)
+    // Reading the app's role is what makes Chrome turn its accessibility on.
+    _ = value(app, kAXRoleAttribute)
+    // Accessibility measures from the top of the first screen.
+    let top = NSScreen.screens.first?.frame.maxY ?? 0
+    var under: AXUIElement?
+    AXUIElementCopyElementAtPosition(app, Float(point.x), Float(top - point.y), &under)
+    if let under, let text = selection(atOrAbove: under) { return text }
+    return element(app, kAXFocusedUIElementAttribute).flatMap(selection(atOrAbove:))
+  }
+
+  /// A web page's selection is known to the page, not to the paragraph under the pointer.
+  private static func selection(atOrAbove start: AXUIElement) -> String? {
+    var next: AXUIElement? = start
+    for _ in 0..<40 {
+      guard let current = next else { return nil }
+      if value(current, kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole { return nil }
+      if let text = SelectedText.cleaned(value(current, kAXSelectedTextAttribute) as? String) {
+        return text
+      }
+      let role = value(current, kAXRoleAttribute) as? String
+      if role == "AXWebArea" || role == kAXWindowRole { return nil }
+      next = element(current, kAXParentAttribute)
+    }
+    return nil
+  }
+
+  private static func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+    return value
+  }
+
+  private static func element(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
+    guard let value = value(element, attribute), CFGetTypeID(value) == AXUIElementGetTypeID()
+    else { return nil }
+    // swiftlint:disable:next force_cast
+    return (value as! AXUIElement)
+  }
+
   private static func fromAccessibility() -> String? {
     let system = AXUIElementCreateSystemWide()
     var focused: CFTypeRef?

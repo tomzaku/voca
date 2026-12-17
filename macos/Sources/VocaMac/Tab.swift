@@ -28,8 +28,12 @@ enum Tab: Int, CaseIterable {
       if let text { query["q"] = text }
       return Config.page("widget", query)
     case .write:
-      guard let text else { return Config.page("app/write") }
-      return Config.page("app/write", ["text": text, "autoAnswer": "true"])
+      var query = ["only": "1", "tab": "improve"]
+      if let text {
+        query["text"] = text
+        query["autoAnswer"] = "true"
+      }
+      return Config.page("widget", query)
     case .practice:
       return Config.page("widget")
     }

@@ -1,4 +1,5 @@
 import AppKit
+import VocaCore
 import WebKit
 
 /// The floating window: Look up · Write · Practice, each a Voca page kept loaded once opened, on
@@ -11,15 +12,22 @@ final class VocaWindow: NSObject, NSWindowDelegate {
   private var pages: [Tab: WKWebView] = [:]
   private var models: WKWebView?
   private(set) var tab = Tab.saved
+  /// Where the window was before it opened by a selection, and where that put it.
+  private var borrowed: (home: NSRect, shown: NSRect)?
 
   var isOpen: Bool { panel.isVisible }
 
   override init() {
-    panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 400, height: 580))
+    // No title bar: the tabs are the top of the window, and it drags from any empty spot.
+    panel = FloatingPanel(
+      contentRect: NSRect(x: 0, y: 0, width: 400, height: 580), resizable: true, titled: false)
     super.init()
     panel.minSize = NSSize(width: 320, height: 360)
-    panel.appearance = NSAppearance(named: .darkAqua)
+    panel.appearance = Theme.current.appearance
     panel.isMovableByWindowBackground = true
+    panel.backgroundColor = .clear
+    panel.isOpaque = false
+    panel.hasShadow = true
     panel.delegate = self
     panel.contentView = makeContent()
     if !panel.setFrameUsingName("VocaWindow") { panel.center() }
@@ -30,10 +38,7 @@ final class VocaWindow: NSObject, NSWindowDelegate {
   }
 
   private func makeContent() -> NSView {
-    let glass = NSVisualEffectView()
-    glass.material = .hudWindow
-    glass.state = .active
-    glass.blendingMode = .behindWindow
+    let glass = Tint.glass(cornerRadius: 14)
     let close = NSButton(
       image: NSImage(systemSymbolName: "xmark", accessibilityDescription: "Close")!,
       target: self, action: #selector(closeTapped))
@@ -44,11 +49,10 @@ final class VocaWindow: NSObject, NSWindowDelegate {
       glass.addSubview(view)
     }
     NSLayoutConstraint.activate([
-      // Below the hidden title bar, where the window is dragged from.
-      pills.topAnchor.constraint(equalTo: glass.topAnchor, constant: 30),
-      pills.leadingAnchor.constraint(equalTo: glass.leadingAnchor, constant: 14),
+      pills.topAnchor.constraint(equalTo: glass.topAnchor, constant: 10),
+      pills.leadingAnchor.constraint(equalTo: glass.leadingAnchor, constant: 10),
       close.centerYAnchor.constraint(equalTo: pills.centerYAnchor),
-      close.trailingAnchor.constraint(equalTo: glass.trailingAnchor, constant: -14),
+      close.trailingAnchor.constraint(equalTo: glass.trailingAnchor, constant: -12),
       container.topAnchor.constraint(equalTo: pills.bottomAnchor, constant: 10),
       container.leadingAnchor.constraint(equalTo: glass.leadingAnchor, constant: 14),
       container.trailingAnchor.constraint(equalTo: glass.trailingAnchor, constant: -14),
@@ -57,22 +61,22 @@ final class VocaWindow: NSObject, NSWindowDelegate {
     return glass
   }
 
+  func applyTheme() { panel.appearance = Theme.current.appearance }
+
   // MARK: - Showing
 
-  /// Opens on `tab`; `text` loads it fresh on that word or writing.
-  func show(_ tab: Tab, text: String? = nil) {
+  /// Opens on `tab`; `text` loads it fresh on that word or writing. `near` a selection, a closed
+  /// window opens beside it; an open one stays where it is.
+  func show(_ tab: Tab, text: String? = nil, near point: NSPoint? = nil) {
+    if let point, !isOpen { move(beside: point) }
     self.tab = tab
     Tab.saved = tab
     pills.selected = tab.rawValue
     let fresh = pages[tab] == nil
     let web = page(tab, text: text)
     if let text, !fresh {
-      // Look up takes a new word in place; Write reads its text only when it loads.
-      if tab == .lookUp {
-        WebPages.shared.send(["type": "look-up", "text": text], to: web)
-      } else {
-        web.load(URLRequest(url: tab.url(text: text)))
-      }
+      // An open page takes a new word or writing in place.
+      WebPages.shared.send(["type": tab == .lookUp ? "look-up" : "improve", "text": text], to: web)
     }
     bringIn(web)
   }
@@ -116,7 +120,19 @@ final class VocaWindow: NSObject, NSWindowDelegate {
     panel.makeKeyAndOrderFront(nil)
   }
 
-  func close() { panel.orderOut(nil) }
+  func close() {
+    panel.orderOut(nil)
+    // Back to its own place, unless it was moved or resized while it was open.
+    if let borrowed, borrowed.shown == panel.frame { panel.setFrame(borrowed.home, display: false) }
+    borrowed = nil
+  }
+
+  private func move(beside point: NSPoint) {
+    guard let screen = NSScreen.containing(point) else { return }
+    let home = panel.frame
+    panel.setFrameOrigin(Placement.beside(point, size: home.size, in: screen.visibleFrame))
+    borrowed = (home, panel.frame)
+  }
 
   func toggle() { isOpen ? close() : show(tab) }
 

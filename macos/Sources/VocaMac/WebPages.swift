@@ -8,12 +8,14 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
   static let shared = WebPages()
 
   var onSignIn: (() -> Void)?
+  var onPlan: ((PlanReport) -> Void)?
   private var pages: [WKWebView] = []
 
   func make() -> WKWebView {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
     config.userContentController.add(self, name: "voca")
+    config.userContentController.addUserScript(Self.themeScript())
     config.mediaTypesRequiringUserActionForPlayback = []
     let web = WKWebView(frame: .zero, configuration: config)
     web.navigationDelegate = self
@@ -23,6 +25,23 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     web.allowsBackForwardNavigationGestures = false
     pages.append(web)
     return web
+  }
+
+  /// Before any of Voca's own script: the theme it reads as it starts.
+  private static func themeScript() -> WKUserScript {
+    WKUserScript(
+      source: "try { localStorage.setItem('voca-theme', '\(Theme.shownName)') } catch {}",
+      injectionTime: .atDocumentStart, forMainFrameOnly: true)
+  }
+
+  /// A new theme: open pages switch now, and load in it from then on.
+  func applyTheme() {
+    for web in pages {
+      let controller = web.configuration.userContentController
+      controller.removeAllUserScripts()
+      controller.addUserScript(Self.themeScript())
+      send(["type": "theme", "theme": Theme.shownName], to: web)
+    }
   }
 
   /// Every page, after a sign-in or sign-out, so each reads the new session.
@@ -49,6 +68,7 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     }
     switch type {
     case "sign-in": onSignIn?()
+    case "plan-today": PlanReport(body).map { onPlan?($0) }
     case "open":
       if let url = (body["url"] as? String).flatMap(URL.init(string:)) {
         NSWorkspace.shared.open(url)

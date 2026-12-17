@@ -6,6 +6,7 @@ import { I18nProvider } from './i18n/I18nProvider';
 import { useLocale } from './i18n/locale';
 import { loadMessages } from './i18n/catalogs';
 import { startPwaUpdates } from './lib/pwaUpdate';
+import './components/apps/macTheme';
 
 startPwaUpdates();
 

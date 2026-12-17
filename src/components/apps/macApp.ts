@@ -5,9 +5,16 @@
 
 export type ToMac =
   | { type: 'sign-in' }
-  | { type: 'open'; url: string };
+  | { type: 'open'; url: string }
+  /** Where today's plan stands, for the app's reminder to show as it's written. */
+  | { type: 'plan-today'; done: boolean; title: string; body: string; action: string };
 
-export type FromMac = { type: 'look-up'; text: string };
+export type FromMac =
+  | { type: 'look-up'; text: string }
+  /** Writing to improve straight away. */
+  | { type: 'improve'; text: string }
+  /** The window's theme changed (the app's Theme menu, or macOS's own with System chosen). */
+  | { type: 'theme'; theme: 'light' | 'dark' };
 
 /** The window event the app sends its messages as. */
 export const MAC_EVENT = 'voca-mac';

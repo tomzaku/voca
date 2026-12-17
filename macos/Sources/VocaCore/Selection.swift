@@ -15,4 +15,14 @@ public enum SelectedText {
   public static func isWord(_ text: String) -> Bool {
     text.count <= lookUpLimit && !text.contains("\n")
   }
+
+  public enum Action { case lookUp, improve }
+
+  /// What the popup beside a selection offers: a word is looked up, a paragraph improved, and a
+  /// phrase could be either. Numbers and symbols get no popup.
+  public static func actions(for text: String) -> [Action] {
+    guard text.contains(where: \.isLetter) else { return [] }
+    guard isWord(text) else { return [.improve] }
+    return text.contains(where: \.isWhitespace) ? [.lookUp, .improve] : [.lookUp]
+  }
 }

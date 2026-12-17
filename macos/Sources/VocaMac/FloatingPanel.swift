@@ -20,7 +20,10 @@ final class FloatingPanel: NSPanel {
     }
   }
 
-  override var canBecomeKey: Bool { true }
+  /// Off for what only floats by the pointer: the app underneath keeps the keyboard.
+  var takesKeyboard = true
+
+  override var canBecomeKey: Bool { takesKeyboard }
   override var canBecomeMain: Bool { false }
 
   /// Escape anywhere in the window: its delegate decides (VocaWindow closes).

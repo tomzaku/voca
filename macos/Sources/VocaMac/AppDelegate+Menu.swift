@@ -12,6 +12,13 @@ extension AppDelegate {
     let bubble = item("Show Bubble", #selector(toggleBubble))
     bubble.state = ChatHead.isShown ? .on : .off
     menu.addItem(bubble)
+    let popup = item("Show Popup on Selected Text", #selector(toggleSelectionPopup))
+    popup.state = selection.isWorking ? .on : .off
+    menu.addItem(popup)
+    let reminder = item("Remind Me of Today’s Plan", #selector(toggleReminder))
+    reminder.state = PlanReminder.isOn ? .on : .off
+    menu.addItem(reminder)
+    menu.addItem(themeItem())
     menu.addItem(.separator())
     menu.addItem(
       signedIn
@@ -34,6 +41,20 @@ extension AppDelegate {
     menu.addItem(
       NSMenuItem(title: "Quit Voca", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     refreshSignedIn()
+  }
+
+  private func themeItem() -> NSMenuItem {
+    let item = NSMenuItem(title: "Theme", action: nil, keyEquivalent: "")
+    let choices = NSMenu()
+    for theme in Theme.allCases {
+      let choice = NSMenuItem(title: theme.title, action: #selector(chooseTheme(_:)), keyEquivalent: "")
+      choice.target = self
+      choice.representedObject = theme.rawValue
+      choice.state = Theme.current == theme ? .on : .off
+      choices.addItem(choice)
+    }
+    item.submenu = choices
+    return item
   }
 
   func bubbleMenu() -> NSMenu {

@@ -11,13 +11,16 @@ import { WidgetPlanSetup } from './WidgetPlanSetup';
 import { useCourse } from '../../hooks/useCourse';
 import { WIDGET_TABS, tabById, useShownTabs, type TabId } from './widgetTabs';
 import { WidgetModels } from './WidgetModels';
+import { WidgetPlanReport } from './WidgetPlanReport';
+import { isInMacApp } from '../apps/macApp';
 
 const params = new URLSearchParams(window.location.search);
 const tabFromUrl = (): TabId => tabById(params.get('tab'))?.id ?? 'word';
 // The card around the frame has no glass: the text sits straight on the wallpaper.
 const clear = params.get('clear') === '1';
-// One tool on its own (`?only=1`), with no plan or tabs around it: the Mac app's Look up and
-// Speech models tabs. `?view=models` is the speech models list, which isn't a card tab.
+// One tool on its own (`?only=1`), with no plan or tabs around it: the Mac app's Look up,
+// Write and Speech models. `?view=models` is the speech models list, which isn't a card tab;
+// `?view=plan` tells the Mac app's reminder where today's plan stands.
 const only = params.get('only') === '1';
 const view = params.get('view');
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap';
@@ -64,7 +67,8 @@ export function WidgetPage() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', 'dark');
+    // On a wallpaper the card is always dark; the Mac app's window follows its own theme.
+    if (!isInMacApp()) root.setAttribute('data-theme', 'dark');
     root.style.colorScheme = 'normal';
     document.body.style.background = 'transparent';
     const font = document.createElement('link');
@@ -84,12 +88,13 @@ export function WidgetPage() {
   return (
     <div
       ref={root}
+      data-widget=""
       className={`${showDone ? '' : 'h-screen '}flex flex-col ${short ? 'gap-2' : 'gap-3'} text-white`}
       style={{ fontFamily: "'Poppins', sans-serif", textShadow: clear ? '0 1px 8px rgba(0, 0, 0, 0.55)' : undefined }}
     >
       {only ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
-          {view === 'models' ? <WidgetModels /> : <Current />}
+          {view === 'models' ? <WidgetModels /> : view === 'plan' ? <WidgetPlanReport /> : <Current />}
         </div>
       ) : setup ? (
         <div className="flex-1 min-h-0">
@@ -131,7 +136,7 @@ export function WidgetPage() {
             {menu && (
               <>
                 <button type="button" aria-hidden tabIndex={-1} onClick={() => setMenu(false)} className="fixed inset-0 z-10 cursor-default" />
-                <div className="absolute left-0 top-full mt-1 z-20 min-w-44 p-1 rounded-xl bg-[#2a2a3a]/95 backdrop-blur border border-white/15 shadow-lg">
+                <div className="absolute left-0 top-full mt-1 z-20 min-w-44 p-1 rounded-xl bg-[var(--widget-menu)] backdrop-blur border border-white/15 shadow-lg">
                   <p className={`px-2 pt-1 pb-1.5 ${glass.heading}`}>{intl.formatMessage({ id: 'widget.chooseTabs' })}</p>
                   {WIDGET_TABS.map((t) => {
                     const on = shown.includes(t.id);
