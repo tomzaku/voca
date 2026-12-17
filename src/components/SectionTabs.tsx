@@ -6,7 +6,7 @@ import { activeItem, itemHref, rememberTab } from '../lib/navSections';
 
 /**
  * A section's pages as a tab strip across the top of the page (Vocabulary:
- * Flashcards, Plan, Review…), so the Rail only needs to list the sections.
+ * Flashcards, Collections, Review…), so the Rail only needs to list the sections.
  * Shown on a section's own pages, not on detail pages like `/collections/:id`
  * (they have their own back links), and not for a one-page section.
  *
@@ -28,7 +28,7 @@ export function SectionTabs() {
 
   return (
     <div className="max-w-page mx-auto px-4 pt-4 sm:pt-6">
-      {/* Vocabulary's six tabs don't fit a phone, so the strip scrolls
+      {/* Vocabulary's five tabs don't fit a phone, so the strip scrolls
           sideways instead of wrapping onto a second line. */}
       <nav
         aria-label={intl.formatMessage({ id: current.section.labelId })}

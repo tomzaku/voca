@@ -7,6 +7,8 @@ export default {
   'plan.dayOf': 'Day {day}',
   'plan.change': 'Change',
   'plan.today': 'Today',
+  'plan.todo': 'Today’s to-do',
+  'plan.todoDone': '{done} of {total} done',
   'plan.words': '{n} words',
   'plan.wordsAt': '{n} words · {level}',
   'plan.durationDone': 'All the words on your path are seen — keep reviewing',

@@ -7,6 +7,8 @@ export default {
   'plan.dayOf': 'Ngày {day}',
   'plan.change': 'Đổi',
   'plan.today': 'Hôm nay',
+  'plan.todo': 'Việc cần làm hôm nay',
+  'plan.todoDone': 'Xong {done}/{total}',
   'plan.words': '{n} từ',
   'plan.wordsAt': '{n} từ · {level}',
   'plan.durationDone': 'Bạn đã gặp hết từ trong lộ trình — tiếp tục ôn tập nhé',

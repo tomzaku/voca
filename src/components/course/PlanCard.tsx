@@ -17,10 +17,10 @@ export function PlanDuration({ days }: { days: number }) {
 }
 
 /**
- * The learner's course at a glance: where they're headed, the word bands on
- * the way with how much of each they've seen, and today's to-do — the day's
- * words plus the skill sessions the course rotates through. Without a course,
- * an invitation to pick one.
+ * The learner's course at a glance: where they're headed, today's to-do — the
+ * day's words plus the skill sessions the course rotates through — and the word
+ * bands on the way with how much of each they've seen. Without a course, an
+ * invitation to pick one.
  */
 export function PlanCard() {
   const course = useCourse((s) => s.course);
@@ -50,6 +50,10 @@ export function PlanCard() {
   const tasks = tasksFor(course, goal, today);
   const tomorrow = tasksFor(course, goal, addDays(today, 1));
   const doneToday = new Set(log[today] ?? []);
+  const wordsDone = wordsToday >= goal;
+  const doneCount = (wordsDone ? 1 : 0) + tasks.filter((t) => doneToday.has(t.key)).length;
+  const total = 1 + tasks.length;
+  const label = (done: boolean) => (done ? 'text-text-muted line-through' : 'text-text-primary');
   const day = daysBetween(course.startedOn, today) + 1;
   const studyStage = () => { setActive(stage.collectionId); navigate('/'); };
 
@@ -74,6 +78,48 @@ export function PlanCard() {
         </Link>
       </header>
 
+      <div>
+        <div className="flex items-baseline justify-between gap-3 mb-2">
+          <h3 className="font-display font-bold text-text-primary"><FormattedMessage id="plan.todo" /></h3>
+          <span className={`text-xs font-bold tabular-nums ${doneCount === total ? 'text-accent-green' : 'text-text-muted'}`}>
+            <FormattedMessage id="plan.todoDone" values={{ done: doneCount, total }} />
+          </span>
+        </div>
+        <div className="h-2 mb-3 rounded-full bg-bg-tertiary overflow-hidden">
+          <div className="h-full rounded-full bg-accent-green transition-[width]" style={{ width: `${(doneCount / total) * 100}%` }} />
+        </div>
+        <ul className="flex flex-col gap-2">
+          <li>
+            <button onClick={studyStage} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover text-left">
+              <Check done={wordsDone} />
+              <span className={`flex-1 min-w-0 text-sm font-bold ${label(wordsDone)}`}>
+                <FormattedMessage id="plan.wordsAt" values={{ n: goal, level: stage.cefr }} />
+              </span>
+              <span className="text-xs font-bold text-text-muted tabular-nums">{Math.min(wordsToday, goal)}/{goal}</span>
+            </button>
+          </li>
+          {tasks.map((t) => (
+            <li key={t.key}>
+              <Link to={taskHref(t)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover">
+                <Check done={doneToday.has(t.key)} />
+                <span className={`flex-1 min-w-0 text-sm font-bold ${label(doneToday.has(t.key))}`}><FormattedMessage id={t.labelId} /></span>
+                <Icon icon={SKILL_ICON[t.skill]} className="text-lg text-text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {/* What's next, so tomorrow isn't a surprise. */}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 text-xs text-text-muted">
+          <span className="font-bold uppercase tracking-wide"><FormattedMessage id="plan.cal.tomorrow" /></span>
+          <span><FormattedMessage id="plan.words" values={{ n: goal }} /></span>
+          {tomorrow.map((t) => (
+            <span key={t.key} className="flex items-center gap-1">
+              · <Icon icon={SKILL_ICON[t.skill]} /> <FormattedMessage id={t.labelId} />
+            </span>
+          ))}
+        </p>
+      </div>
+
       {/* The bands on the way, each filling as its words are seen. */}
       <div className="flex gap-2">
         {stages.map((s) => {
@@ -91,42 +137,6 @@ export function PlanCard() {
             </div>
           );
         })}
-      </div>
-
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-text-muted mb-2">
-          <FormattedMessage id="plan.today" />
-        </p>
-        <ul className="flex flex-col gap-2">
-          <li>
-            <button onClick={studyStage} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover text-left">
-              <Check done={wordsToday >= goal} />
-              <span className="flex-1 min-w-0 text-sm font-bold text-text-primary">
-                <FormattedMessage id="plan.wordsAt" values={{ n: goal, level: stage.cefr }} />
-              </span>
-              <span className="text-xs font-bold text-text-muted tabular-nums">{Math.min(wordsToday, goal)}/{goal}</span>
-            </button>
-          </li>
-          {tasks.map((t) => (
-            <li key={t.key}>
-              <Link to={taskHref(t)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover">
-                <Check done={doneToday.has(t.key)} />
-                <span className="flex-1 min-w-0 text-sm font-bold text-text-primary"><FormattedMessage id={t.labelId} /></span>
-                <Icon icon={SKILL_ICON[t.skill]} className="text-lg text-text-muted" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {/* What's next, so tomorrow isn't a surprise. */}
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 text-xs text-text-muted">
-          <span className="font-bold uppercase tracking-wide"><FormattedMessage id="plan.cal.tomorrow" /></span>
-          <span><FormattedMessage id="plan.words" values={{ n: goal }} /></span>
-          {tomorrow.map((t) => (
-            <span key={t.key} className="flex items-center gap-1">
-              · <Icon icon={SKILL_ICON[t.skill]} /> <FormattedMessage id={t.labelId} />
-            </span>
-          ))}
-        </p>
       </div>
     </section>
   );

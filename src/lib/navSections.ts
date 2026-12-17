@@ -17,16 +17,25 @@ export interface NavSection {
 }
 
 export const NAV_SECTIONS: NavSection[] = [
+  // First, and not a Vocabulary tab: a day's plan covers listening, speaking,
+  // writing and grammar as well as words.
+  {
+    id: 'plan',
+    labelId: 'app.navPlan',
+    icon: 'lucide:route',
+    items: [
+      { to: '/plan', labelId: 'app.navPlan', icon: 'lucide:route' },
+    ],
+  },
   {
     id: 'vocabulary',
     labelId: 'app.navVocabulary',
     icon: 'lucide:book-open',
     items: [
       { to: '/', labelId: 'app.navFlashcards', icon: 'lucide:sparkles' },
-      { to: '/plan', labelId: 'app.navPlan', icon: 'lucide:route' },
+      { to: '/collections', labelId: 'app.navCollections', icon: 'lucide:library' },
       { to: '/review', labelId: 'app.navReview', icon: 'lucide:swords' },
       { to: '/history', labelId: 'app.navHistory', icon: 'lucide:history' },
-      { to: '/collections', labelId: 'app.navCollections', icon: 'lucide:library' },
       { to: '/hunts', labelId: 'app.navHunts', icon: 'lucide:map' },
     ],
   },
