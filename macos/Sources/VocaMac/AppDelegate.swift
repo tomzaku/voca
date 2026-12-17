@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let google = GoogleSignIn()
   let selection = SelectionPopup()
   let reminder = PlanReminder()
+  let settings = SettingsWindow()
   private var status: NSStatusItem?
   private var keys: [HotKey] = []
   /// Whether Voca has a session, as last read from its pages.
@@ -45,7 +46,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     reminder.onStart = { [weak self] in self?.window.show(.practice) }
     reminder.anchor = { [weak self] in ChatHead.isShown ? self?.head.frame : nil }
     reminder.start()
-    Updater.shared.onChange = { [weak self] in self?.status?.menu?.update() }
+    settings.model.onBubble = { [weak self] on in self?.setBubble(on) }
+    settings.model.onPopup = { [weak self] on in self?.selection.set(on) }
+    settings.model.onReminder = { [weak self] on in self?.reminder.set(on) }
+    Updater.shared.onChange = { [weak self] in
+      self?.status?.menu?.update()
+      self?.settings.model.refresh()
+    }
+    Updater.shared.isBusy = { [weak self] in
+      // An open window may hold writing. A reminder still up comes back by itself.
+      self?.window.isOpen == true || self?.settings.isOpen == true
+    }
     Updater.shared.start()
     refreshSignedIn()
     NotificationCenter.default.addObserver(
@@ -62,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     window.applyTheme()
     selection.applyTheme()
     reminder.applyTheme()
+    settings.applyTheme()
     WebPages.shared.applyTheme()
   }
 
@@ -105,9 +117,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc func openModels() { window.showModels() }
 
   @objc func toggleBubble() {
-    ChatHead.isShown.toggle()
-    ChatHead.isShown ? head.show() : head.hide()
+    setBubble(!ChatHead.isShown)
   }
+
+  private func setBubble(_ on: Bool) {
+    ChatHead.isShown = on
+    on ? head.show() : head.hide()
+  }
+
+  @objc func openSettings() { settings.show() }
 
   @objc func toggleReminder() { reminder.toggle() }
   @objc func toggleSelectionPopup() { selection.toggle() }

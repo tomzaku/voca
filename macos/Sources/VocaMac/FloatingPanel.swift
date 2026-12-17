@@ -26,6 +26,9 @@ final class FloatingPanel: NSPanel {
   override var canBecomeKey: Bool { takesKeyboard }
   override var canBecomeMain: Bool { false }
 
+  /// ⌘W: these have no title bar's close button for AppKit to press.
+  override func performClose(_ sender: Any?) { cancelOperation(sender) }
+
   /// Escape anywhere in the window: its delegate decides (VocaWindow closes).
   override func cancelOperation(_ sender: Any?) {
     (delegate as? VocaWindow)?.cancelOperation(sender)

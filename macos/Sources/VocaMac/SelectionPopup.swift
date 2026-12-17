@@ -24,7 +24,7 @@ final class SelectionPopup {
   /// with text still selected in it isn't a new selection.
   private var offered: String?
 
-  private static var isOn: Bool {
+  static private(set) var isOn: Bool {
     get { UserDefaults.standard.object(forKey: onKey) as? Bool ?? true }
     set { UserDefaults.standard.set(newValue, forKey: onKey) }
   }
@@ -60,8 +60,10 @@ final class SelectionPopup {
   }
 
   /// Turned on without the permission, it asks for it.
-  func toggle() {
-    if isWorking {
+  func toggle() { set(!isWorking) }
+
+  func set(_ on: Bool) {
+    if !on {
       Self.isOn = false
       hide()
       monitors.forEach(NSEvent.removeMonitor)

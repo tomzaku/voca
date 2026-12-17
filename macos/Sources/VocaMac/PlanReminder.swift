@@ -39,7 +39,7 @@ final class PlanReminder {
   private var asked: (slot: String, at: Date)?
   private var showing: String?
 
-  static var isOn: Bool {
+  static private(set) var isOn: Bool {
     get { UserDefaults.standard.object(forKey: onKey) as? Bool ?? true }
     set { UserDefaults.standard.set(newValue, forKey: onKey) }
   }
@@ -76,9 +76,11 @@ final class PlanReminder {
     check()
   }
 
-  func toggle() {
-    Self.isOn.toggle()
-    if Self.isOn {
+  func toggle() { set(!Self.isOn) }
+
+  func set(_ on: Bool) {
+    Self.isOn = on
+    if on {
       check()
     } else {
       panel.orderOut(nil)

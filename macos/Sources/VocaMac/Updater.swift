@@ -3,7 +3,7 @@ import VocaCore
 
 /// Keeps the app current from its GitHub releases (release.sh builds them): checks on launch
 /// and every few hours, downloads a newer one quietly, and puts it in place of this one when the
-/// app quits, or at once from Settings' "Restart to update". Not in a development build.
+/// app quits or the Mac is idle, or at once from "Restart to Update". Not in a development build.
 @MainActor
 final class Updater {
   static let shared = Updater()
@@ -19,6 +19,9 @@ final class Updater {
 
   private(set) var state = State.idle { didSet { onChange?() } }
   var onChange: (() -> Void)?
+  /// Whether someone has a window open that restarting would close.
+  var isBusy: (() -> Bool)?
+  private(set) var lastChecked: Date?
 
   static let current =
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -28,9 +31,14 @@ final class Updater {
     string: "https://api.github.com/repos/tomzaku/homebrew-dreamer/releases?per_page=30")!
   private static let every: TimeInterval = 6 * 60 * 60
   private var timer: Timer?
+  /// How long the Mac goes untouched before an update goes in by itself. A menu bar app is hardly
+  /// ever quit, so waiting for that alone would leave it out of date for weeks.
+  private static let idle: TimeInterval = 10 * 60
+  private static let triedKey = "updateTried"
+  private var idleTimer: Timer?
 
-  /// On (the default): a downloaded update goes in when the app quits. Off: only from Settings'
-  /// "Restart to update"; it's still looked for and downloaded, so that's quick.
+  /// On (the default): a downloaded update goes in when the Mac is idle or the app quits. Off: only
+  /// from "Restart to Update"; it's still looked for and downloaded, so that's quick.
   static var automatic: Bool {
     get { UserDefaults.standard.object(forKey: "updateAutomatically") as? Bool ?? true }
     set { UserDefaults.standard.set(newValue, forKey: "updateAutomatically") }
@@ -45,6 +53,21 @@ final class Updater {
     timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { _ in
       Task { @MainActor in Updater.shared.check() }
     }
+    idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+      Task { @MainActor in Updater.shared.installIfIdle() }
+    }
+  }
+
+  private func installIfIdle() {
+    guard Self.automatic, case .ready(let version, _) = state, canReplace, isBusy?() != true,
+      // Once a version: if it didn't take, trying again would restart the app all night.
+      UserDefaults.standard.string(forKey: Self.triedKey) != version,
+      let anyInput = CGEventType(rawValue: ~0),
+      CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
+        >= Self.idle
+    else { return }
+    UserDefaults.standard.set(version, forKey: Self.triedKey)
+    restart()
   }
 
   func check() {
@@ -55,7 +78,9 @@ final class Updater {
     state = .checking
     Task {
       do {
-        guard let release = try await Self.newerRelease() else {
+        let newer = try await Self.newerRelease()
+        lastChecked = Date()
+        guard let release = newer else {
           state = .idle
           return
         }
@@ -77,7 +102,7 @@ final class Updater {
 
   /// Quitting with an update downloaded, updating automatically: it's in place next time.
   func installOnQuit() {
-    guard Self.automatic, case .ready(_, let app) = state else { return }
+    guard Self.automatic, canReplace, case .ready(_, let app) = state else { return }
     _ = install(app, reopen: false)
   }
 
@@ -129,12 +154,17 @@ final class Updater {
 
   // MARK: - Putting it in place
 
+  /// Whether this app's folder may be written to.
+  private var canReplace: Bool {
+    FileManager.default.isWritableFile(
+      atPath: Bundle.main.bundleURL.deletingLastPathComponent().path)
+  }
+
   /// Replaces this app once it has quit, by a small script that outlives it; keeps the old copy if
   /// the copy fails. False where this app can't be replaced (a folder it may not write to).
   private func install(_ app: URL, reopen: Bool) -> Bool {
     let target = Bundle.main.bundleURL
-    guard FileManager.default.isWritableFile(atPath: target.deletingLastPathComponent().path)
-    else {
+    guard canReplace else {
       NSWorkspace.shared.open(URL(string: "https://github.com/tomzaku/homebrew-dreamer/releases")!)
       return false
     }

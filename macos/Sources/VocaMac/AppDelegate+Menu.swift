@@ -19,6 +19,9 @@ extension AppDelegate {
     reminder.state = PlanReminder.isOn ? .on : .off
     menu.addItem(reminder)
     menu.addItem(themeItem())
+    let settings = item("Settings…", #selector(openSettings), key: ",")
+    settings.keyEquivalentModifierMask = .command
+    menu.addItem(settings)
     menu.addItem(.separator())
     menu.addItem(
       signedIn

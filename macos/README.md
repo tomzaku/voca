@@ -13,6 +13,9 @@ A menu-bar app with a bubble on the screen edge that opens Voca over any app, an
 - **Plan reminder**: at 8:00 and 14:00, if today's plan isn't finished, a message says what's left
   and stays until it's closed ("Remind Me of Today's Plan" in the menu bar turns it off). A Mac
   asleep at the time shows it on waking. `/widget?only=1&view=plan` works out the answer.
+- **Settings…** (menu bar): theme, bubble, popup, reminder, and updates. A new release is
+  downloaded quietly and installed when the Mac has been idle for 10 minutes or Voca quits, or
+  at once with Restart to Update.
 - **Download Speech Models…** (menu bar): Voca's on-device voice, speech recognition and
   pronunciation models, fetched once so practice works offline.
 
