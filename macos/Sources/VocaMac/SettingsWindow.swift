@@ -41,7 +41,7 @@ final class SettingsModel: ObservableObject {
     if lastChecked != Updater.shared.lastChecked { lastChecked = Updater.shared.lastChecked }
   }
 
-  func openAccessibility() {
+  static func openAccessibility() {
     NSWorkspace.shared.open(
       URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
   }

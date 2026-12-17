@@ -18,6 +18,7 @@ final class SelectionPopup {
 
   private let panel: FloatingPanel
   private var monitors: [Any] = []
+  private var watchesKeys = false
   private var pressedAt = NSPoint.zero
   private var work: Task<Void, Never>?
   /// The text last offered, until a plain click clears the selection: dragging a window about
@@ -44,19 +45,28 @@ final class SelectionPopup {
 
   func applyTheme() { panel.appearance = Theme.current.appearance }
 
-  func start() {
+  /// `asking`: whether to ask for the permission; the welcome window explains it first.
+  func start(asking: Bool = true) {
     guard Self.isOn, monitors.isEmpty else { return }
     // Once per version: an update loses the permission, and the popup would just stop.
     if UserDefaults.standard.string(forKey: Self.askedKey) != Updater.current {
       UserDefaults.standard.set(Updater.current, forKey: Self.askedKey)
-      _ = SelectionReader.canRead(prompt: true)
+      if asking { _ = SelectionReader.canRead(prompt: true) }
     }
     watch(.leftMouseDown) { [weak self] _ in
       self?.hide()
       self?.pressedAt = NSEvent.mouseLocation
     }
     watch(.leftMouseUp) { [weak self] event in self?.released(clicks: event.clickCount) }
-    watch([.keyDown, .scrollWheel, .rightMouseDown]) { [weak self] _ in self?.hide() }
+    watch([.scrollWheel, .rightMouseDown]) { [weak self] _ in self?.hide() }
+    watchKeys()
+  }
+
+  /// Other apps' keys reach only a watch set up with the permission already given.
+  private func watchKeys() {
+    guard !watchesKeys, SelectionReader.canRead(prompt: false) else { return }
+    watchesKeys = true
+    watch(.keyDown) { [weak self] _ in self?.hide() }
   }
 
   /// Turned on without the permission, it asks for it.
@@ -68,6 +78,7 @@ final class SelectionPopup {
       hide()
       monitors.forEach(NSEvent.removeMonitor)
       monitors = []
+      watchesKeys = false
     } else {
       Self.isOn = true
       _ = SelectionReader.canRead(prompt: true)
@@ -109,6 +120,7 @@ final class SelectionPopup {
 
   func show(_ text: String, at point: NSPoint) {
     let actions = SelectedText.actions(for: text)
+    watchKeys()
     guard !actions.isEmpty, let screen = NSScreen.containing(point) else { return }
     offered = text
     let pills = TabPills(

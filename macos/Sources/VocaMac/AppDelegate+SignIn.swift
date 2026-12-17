@@ -44,7 +44,8 @@ extension AppDelegate {
     // within it, and supabase-js would never read the session.
     let url = Config.page(
       "widget", ["only": "1", "tab": "search", "signin": UUID().uuidString], fragment: fragment)
-    window.show(.lookUp)
+    // The welcome window carries on with its other steps.
+    if !welcome.isOpen { window.show(.lookUp) }
     window.home.load(URLRequest(url: url))
     waitForSession(fragment, attempts: 40)
   }

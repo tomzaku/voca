@@ -19,6 +19,7 @@ extension AppDelegate {
     reminder.state = PlanReminder.isOn ? .on : .off
     menu.addItem(reminder)
     menu.addItem(themeItem())
+    menu.addItem(item("Welcome to Voca…", #selector(openWelcome)))
     let settings = item("Settings…", #selector(openSettings), key: ",")
     settings.keyEquivalentModifierMask = .command
     menu.addItem(settings)

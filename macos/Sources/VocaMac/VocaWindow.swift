@@ -83,7 +83,7 @@ final class VocaWindow: NSObject, NSWindowDelegate {
 
   /// The speech models list, in place of the tabs' pages.
   func showModels() {
-    let web = models ?? WebPages.shared.make()
+    let web = models ?? WebPages.shared.make(followsSession: false)
     if models == nil {
       web.load(URLRequest(url: Config.page("widget", ["only": "1", "view": "models"])))
       models = web

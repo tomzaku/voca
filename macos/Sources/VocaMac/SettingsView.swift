@@ -17,7 +17,7 @@ struct SettingsView: View {
         }
         if model.popup && !model.canRead {
           LabeledContent {
-            Button("Open System Settings") { model.openAccessibility() }
+            Button("Open System Settings") { SettingsModel.openAccessibility() }
           } label: {
             Label("Voca needs Accessibility permission to see what's selected.", systemImage: "exclamationmark.triangle")
               .foregroundStyle(.secondary)

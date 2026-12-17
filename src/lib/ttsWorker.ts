@@ -16,7 +16,7 @@ export type WorkerInMsg =
   | { type: 'generate'; id: number; text: string; voice: string; speed: number; phonemes?: string };
 
 export type WorkerOutMsg =
-  | { type: 'progress'; progress?: number; status?: string }
+  | { type: 'progress'; progress?: number; status?: string; file?: string }
   | { type: 'ready' }
   | { type: 'load-error'; error: string }
   | { type: 'generated'; id: number; blob: Blob }
@@ -35,8 +35,8 @@ function load(device: 'webgpu' | 'wasm', dtype: string): Promise<KokoroTTS> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     dtype: dtype as any,
     device,
-    progress_callback: (p: { progress?: number; status?: string }) => {
-      post({ type: 'progress', progress: p.progress, status: p.status });
+    progress_callback: (p: { progress?: number; status?: string; file?: string }) => {
+      post({ type: 'progress', progress: p.progress, status: p.status, file: p.file });
     },
   });
 

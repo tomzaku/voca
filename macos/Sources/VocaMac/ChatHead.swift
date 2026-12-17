@@ -27,6 +27,8 @@ final class ChatHead {
     set { UserDefaults.standard.set(newValue, forKey: shownKey) }
   }
 
+  static var hasBeenShown: Bool { UserDefaults.standard.string(forKey: originKey) != nil }
+
   init() {
     panel = FloatingPanel(
       contentRect: NSRect(x: 0, y: 0, width: Self.size, height: Self.size),

@@ -13,10 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let selection = SelectionPopup()
   let reminder = PlanReminder()
   let settings = SettingsWindow()
+  let welcome = WelcomeWindow()
   private var status: NSStatusItem?
   private var keys: [HotKey] = []
   /// Whether Voca has a session, as last read from its pages.
-  var signedIn = false
+  var signedIn = false { didSet { welcome.model.signedIn = signedIn } }
   private var systemLook: NSKeyValueObservation?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -30,12 +31,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     head.onClick = { [weak self] in self?.window.toggle() }
     head.menu = { [weak self] in self?.bubbleMenu() ?? NSMenu() }
+    // Asked before the bubble takes its place, which is how an older install is told apart.
+    let isNew = WelcomeWindow.isNew
     if ChatHead.isShown { head.show() }
 
     selection.onPick = { [weak self] action, text, point in
       self?.window.show(action == .lookUp ? .lookUp : .write, text: text, near: point)
     }
-    selection.start()
+    selection.start(asking: !isNew)
 
     WebPages.shared.onSignIn = { [weak self] in self?.signIn() }
     keys = [
@@ -56,9 +59,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     Updater.shared.isBusy = { [weak self] in
       // An open window may hold writing. A reminder still up comes back by itself.
       self?.window.isOpen == true || self?.settings.isOpen == true
+        || self?.welcome.isOpen == true
     }
     Updater.shared.start()
     refreshSignedIn()
+    welcome.model.onSignIn = { [weak self] in self?.signIn() }
+    welcome.model.onDone = { [weak self] in
+      self?.welcome.close()
+      self?.window.show(.lookUp)
+    }
+    if isNew { welcome.show() }
     NotificationCenter.default.addObserver(
       self, selector: #selector(themeChanged), name: Theme.didChange, object: nil)
     // With System chosen, macOS switching light and dark switches the pages too.
@@ -74,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     selection.applyTheme()
     reminder.applyTheme()
     settings.applyTheme()
+    welcome.applyTheme()
     WebPages.shared.applyTheme()
   }
 
@@ -125,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     on ? head.show() : head.hide()
   }
 
+  @objc func openWelcome() { welcome.show() }
   @objc func openSettings() { settings.show() }
 
   @objc func toggleReminder() { reminder.toggle() }

@@ -177,7 +177,7 @@ export function WidgetPage() {
         </>
       )}
 
-      {!loading && !user && (
+      {!loading && !user && view !== 'models' && (
         <button type="button" onClick={() => openInVoca('/login')} className={`self-start ${glass.link}`}>
           {intl.formatMessage({ id: 'widget.signIn' })}
         </button>

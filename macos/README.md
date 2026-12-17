@@ -19,6 +19,9 @@ A menu-bar app with a bubble on the screen edge that opens Voca over any app, an
 - **Download Speech Models…** (menu bar): Voca's on-device voice, speech recognition and
   pronunciation models, fetched once so practice works offline.
 
+A new install opens on a welcome window: sign in, Accessibility, and the speech models, each
+optional ("Welcome to Voca…" in the menu bar brings it back).
+
 Each tab is a Voca page (`/widget?only=1&tab=search`, `/widget?only=1&tab=improve`, `/widget`) in a web view.
 Pages talk to the app through `window.webkit.messageHandlers.voca` (`src/components/apps/macApp.ts`).
 

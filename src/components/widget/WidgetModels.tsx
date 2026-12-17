@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { getTranscriber } from '../../lib/whisperStt';
-import { loadVoiceModel } from '../../lib/tts';
+import { useTtsSettings } from '../../hooks/useTtsSettings';
+import { loadVoiceModel, voiceModelCached, voiceModelMb } from '../../lib/tts';
 import { canScorePronunciation, loadPronunciationModel, pronunciationModelCached } from '../../lib/pronunciation';
 import { PHONEME_MODEL_MB } from '../../lib/pronunciationModel';
 import { isModelCached } from '../../lib/modelCache';
 import { glass } from './widgetStyles';
 
 const WHISPER_ID = 'onnx-community/whisper-tiny.en';
+
+// The Mac app's welcome window says what these are for itself (`?intro=0`).
+const intro = new URLSearchParams(window.location.search).get('intro') !== '0';
 
 type Status = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -24,16 +28,7 @@ interface Model {
   cached: () => Promise<boolean>;
 }
 
-const MODELS: Model[] = [
-  {
-    id: 'voice',
-    icon: 'lucide:volume-2',
-    titleId: 'widget.models.voice',
-    hintId: 'widget.models.voiceHint',
-    size: 60,
-    load: () => loadVoiceModel(),
-    cached: async () => false,
-  },
+const OTHER_MODELS: Model[] = [
   {
     id: 'listen',
     icon: 'lucide:mic',
@@ -56,9 +51,30 @@ const MODELS: Model[] = [
     : []),
 ];
 
+/** The reading voice this device uses. Which one isn't settled until the graphics card has been
+ *  asked about, and a voice from the cloud or the system has nothing to download. */
+function useVoiceModel(): Model | null {
+  const engine = useTtsSettings((s) => s.engine);
+  const [size, setSize] = useState(0);
+  useEffect(() => {
+    let stale = false;
+    void voiceModelMb(engine).then((mb) => { if (!stale) setSize(mb); });
+    return () => { stale = true; };
+  }, [engine]);
+  return useMemo(() => (size ? {
+    id: `voice-${engine}`,
+    icon: 'lucide:volume-2',
+    titleId: 'widget.models.voice',
+    hintId: 'widget.models.voiceHint',
+    size,
+    load: loadVoiceModel,
+    cached: () => voiceModelCached(engine),
+  } : null), [engine, size]);
+}
+
 /**
  * Voca's on-device speech models, downloaded ahead of time: the Mac app's
- * Speech models window. Each is otherwise fetched the first time it's needed,
+ * Speech models window and its welcome. Each is otherwise fetched the first time it's needed,
  * mid-exercise; the web view keeps them like a browser does.
  */
 export function WidgetModels() {
@@ -67,13 +83,16 @@ export function WidgetModels() {
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [progress, setProgress] = useState<Record<string, number>>({});
 
+  const voice = useVoiceModel();
+  const models = useMemo(() => (voice ? [voice, ...OTHER_MODELS] : OTHER_MODELS), [voice]);
+
   useEffect(() => {
-    for (const model of MODELS) {
+    for (const model of models) {
       model.cached().then((on) => {
         if (on) setStatus((s) => ({ ...s, [model.id]: s[model.id] ?? 'ready' }));
       });
     }
-  }, []);
+  }, [models]);
 
   const download = (model: Model) => {
     setStatus((s) => ({ ...s, [model.id]: 'loading' }));
@@ -85,8 +104,8 @@ export function WidgetModels() {
 
   return (
     <div className="space-y-3">
-      <p className={glass.muted}>{t('widget.models.intro')}</p>
-      {MODELS.map((model) => {
+      {intro && <p className={glass.muted}>{t('widget.models.intro')}</p>}
+      {models.map((model) => {
         const state = status[model.id] ?? 'idle';
         const pct = progress[model.id];
         return (

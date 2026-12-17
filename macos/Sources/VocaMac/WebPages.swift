@@ -10,8 +10,10 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
   var onSignIn: (() -> Void)?
   var onPlan: ((PlanReport) -> Void)?
   private var pages: [WKWebView] = []
+  private var sessionPages: [WKWebView] = []
 
-  func make() -> WKWebView {
+  /// `followsSession`: reloaded when someone signs in or out.
+  func make(followsSession: Bool = true) -> WKWebView {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
     config.userContentController.add(self, name: "voca")
@@ -24,6 +26,7 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     web.setValue(false, forKey: "drawsBackground")
     web.allowsBackForwardNavigationGestures = false
     pages.append(web)
+    if followsSession { sessionPages.append(web) }
     return web
   }
 
@@ -44,9 +47,9 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     }
   }
 
-  /// Every page, after a sign-in or sign-out, so each reads the new session.
+  /// Every page that shows someone's own things, after a sign-in or sign-out, so each reads the new session.
   func reloadAll(except: WKWebView? = nil) {
-    for web in pages where web !== except { web.reload() }
+    for web in sessionPages where web !== except { web.reload() }
   }
 
   /// Hands `detail` to a page as a `voca-mac` window event (macApp.ts's onMacMessage).

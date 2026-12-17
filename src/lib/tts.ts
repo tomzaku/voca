@@ -3,6 +3,7 @@ import { bareIpa, kokoroPhonemes, splitIntoChunks } from './speechChunks';
 import { getTtsEngine, getTtsVoice, getTtsSpeed, getPiperVoice, getCloudVoice, demoteAutoEngine, PIPER_VOICES, type TtsEngine } from '../hooks/useTtsSettings';
 import { classifyDevice, readDeviceSignals, isSafariBrowser, hasWebGPU } from './deviceTier';
 import { KOKORO_MODEL_ID } from './ttsModel';
+import { isModelCached } from './modelCache';
 import type { SpeechVoice } from './speechApi';
 import { getClip, prefetchClip, warmClip, RECORDED, type Clip } from './speechCache';
 import type { WorkerInMsg, WorkerOutMsg } from './ttsWorker';
@@ -123,6 +124,10 @@ function startWorker(device: 'webgpu' | 'wasm', dtype: string): Promise<void> {
       const msg = e.data;
       switch (msg.type) {
         case 'progress':
+          // The model itself: its small config files each run to 100% too.
+          if (typeof msg.progress === 'number' && msg.file?.endsWith('.onnx')) {
+            for (const listener of voiceProgress) listener(msg.progress);
+          }
           if (typeof msg.progress === 'number' && msg.progress > 0 && msg.progress % 10 < 1) {
             toast.loading(t('settings.ttsLoadingProgress', { engine: 'Kokoro AI', percent: Math.round(msg.progress) }), { id: 'tts-loading' });
           }
@@ -211,16 +216,40 @@ export function preloadTts() {
   });
 }
 
-/** Downloads the chosen on-device voice now rather than on first use. False: the chosen voice
- *  (the cloud's, the system's) has nothing to download. */
-export async function loadVoiceModel(): Promise<boolean> {
+/** The voice model's own progress, 0..100, while loadVoiceModel waits on it. */
+const voiceProgress = new Set<(percent: number) => void>();
+
+/** What the chosen on-device voice downloads, in MB; 0 for a voice with nothing to download
+ *  (the cloud's, the system's). */
+export async function voiceModelMb(engine: TtsEngine): Promise<number> {
+  if (engine === 'piper') return 63;
+  if (engine !== 'kokoro' || kokoroUnavailable) return 0;
+  return (await hasWebGPU()) ? 326 : 92;
+}
+
+/** Whether `engine`'s voice was downloaded on this device already. */
+export async function voiceModelCached(engine: TtsEngine): Promise<boolean> {
+  if (engine === 'kokoro') return isModelCached(MODEL_ID);
+  if (engine !== 'piper') return false;
+  const { stored } = await import('@mintplex-labs/piper-tts-web');
+  return stored().then((voices) => voices.includes(getPiperVoice()), () => false);
+}
+
+/** Downloads the chosen on-device voice now rather than on first use. False: it has nothing to
+ *  download. */
+export async function loadVoiceModel(onProgress?: (percent: number) => void): Promise<boolean> {
   const engine = getTtsEngine();
   if (engine === 'kokoro' && !kokoroUnavailable) {
-    await getKokoroTTS();
+    if (onProgress) voiceProgress.add(onProgress);
+    try { await getKokoroTTS(); } finally { if (onProgress) voiceProgress.delete(onProgress); }
     return true;
   }
   if (engine === 'piper') {
-    await getPiperTTS();
+    // Loading Piper fetches only its code; the voice itself comes with the first thing it reads.
+    const [{ download }] = await Promise.all([import('@mintplex-labs/piper-tts-web'), getPiperTTS()]);
+    if (!(await voiceModelCached('piper'))) {
+      await download(getPiperVoice(), (p) => { if (p.total) onProgress?.((p.loaded / p.total) * 100); });
+    }
     return true;
   }
   return false;
