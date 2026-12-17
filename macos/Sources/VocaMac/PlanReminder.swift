@@ -18,8 +18,8 @@ struct PlanReport {
   }
 }
 
-/// A friendly message at 8:00 and 14:00 while today's plan isn't finished. It stays, over every
-/// app, until its close button is clicked.
+/// A friendly message at 8:00 and 14:00 while today's plan isn't finished: a speech bubble that
+/// pops out of Voca's bubble. It stays, over every app, until its close button is clicked.
 @MainActor
 final class PlanReminder {
   private static let onKey = "planReminder"
@@ -32,12 +32,18 @@ final class PlanReminder {
   var onStart: (() -> Void)?
   /// Where to sit beside: the bubble, when it's out.
   var anchor: (() -> NSRect?)?
+  /// The bubble hops as its message comes out.
+  var onAppear: (() -> Void)?
 
   private let panel: FloatingPanel
   private var page: WKWebView?
   private var timer: Timer?
   private var asked: (slot: String, at: Date)?
   private var showing: String?
+  private var icon: NSView?
+  private var waving: Timer?
+  /// Where in the message it grows from and shrinks back to: the tail's tip, or its top corner.
+  private var grow = NSPoint.zero
 
   static private(set) var isOn: Bool {
     get { UserDefaults.standard.object(forKey: onKey) as? Bool ?? true }
@@ -83,7 +89,7 @@ final class PlanReminder {
     if on {
       check()
     } else {
-      panel.orderOut(nil)
+      dismiss()
       showing = nil
       asked = nil
     }
@@ -112,7 +118,7 @@ final class PlanReminder {
   }
 
   @objc private func closeTapped() {
-    panel.orderOut(nil)
+    dismiss()
     settled = showing ?? settled
     showing = nil
   }
@@ -120,22 +126,72 @@ final class PlanReminder {
   // MARK: - The message
 
   private func show(_ report: PlanReport) {
-    let wasVisible = panel.isVisible
-    let content = makeContent(report)
-    panel.contentView = content
-    let size = content.fittingSize
-    var origin = panel.frame.origin
-    if !wasVisible { origin = place(size) }
-    panel.setFrame(NSRect(origin: origin, size: size), display: true)
+    let card = makeContent(report)
+    let size = card.fittingSize
+    let bubble = anchor?()
+    let full = NSSize(width: size.width + (bubble == nil ? 0 : BubbleGlass.tail), height: size.height)
+    let frame = NSRect(origin: panel.isVisible ? panel.frame.origin : place(full, by: bubble), size: full)
+    // The tail goes on the side facing the bubble, level with it.
+    let glass = BubbleGlass()
+    glass.side = bubble.map { $0.midX < frame.midX ? .left : .right } ?? .none
+    glass.tailY = bubble.map { $0.midY - frame.minY } ?? 0
+    card.frame = NSRect(origin: .zero, size: size)
+    card.autoresizingMask = [.width, .height]
+    glass.content.addSubview(card)
+    panel.contentView = BubbleGlass.holder(glass, size: full)
+    grow = switch glass.side {
+    case .left: NSPoint(x: 0, y: glass.tailY)
+    case .right: NSPoint(x: full.width, y: glass.tailY)
+    case .none: NSPoint(x: full.width, y: full.height)
+    }
+    if panel.isVisible { return panel.setFrame(frame, display: true) }
+    appear(at: frame)
+  }
+
+  /// Pops out of the bubble on a spring, then the icon waves; again now and then while it waits,
+  /// so a message left behind other work still catches the eye.
+  private func appear(at frame: NSRect) {
+    onAppear?()
+    panel.setFrame(frame, display: true)
+    panel.alphaValue = 1
     panel.orderFrontRegardless()
+    if let holder = panel.contentView {
+      Pop.open(holder, from: grow)
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.wave() }
+    }
+    waving?.invalidate()
+    let waving = Timer(timeInterval: 45, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.wave() }
+    }
+    RunLoop.main.add(waving, forMode: .common)
+    self.waving = waving
+  }
+
+  private func wave() {
+    if let icon { Motion.wave(icon) }
+  }
+
+  /// Back into the bubble it came from.
+  private func dismiss() {
+    waving?.invalidate()
+    waving = nil
+    guard panel.isVisible, let holder = panel.contentView else { return panel.orderOut(nil) }
+    Pop.close(holder, to: grow) { [weak self] in
+      // A new message may have taken its place meanwhile.
+      guard let self, self.panel.contentView === holder else { return }
+      self.panel.orderOut(nil)
+    }
   }
 
   /// Beside the bubble, as if it spoke; without one, the top corner, like a notification.
-  private func place(_ size: NSSize) -> NSPoint {
-    if let bubble = anchor?() {
+  private func place(_ size: NSSize, by bubble: NSRect?) -> NSPoint {
+    if let bubble {
       let middle = NSPoint(x: bubble.midX, y: bubble.midY)
       if let area = NSScreen.containing(middle)?.visibleFrame {
-        return Placement.beside(middle, size: size, in: area, gap: bubble.width / 2 + 6)
+        var origin = Placement.beside(middle, size: size, in: area, gap: bubble.width / 2 - 2)
+        // The tail sits a little below the top, so the bubble's middle is level with it.
+        origin.y = min(max(middle.y - size.height + 30, area.minY), area.maxY - size.height)
+        return origin
       }
     }
     let area = NSScreen.main?.visibleFrame ?? .zero
@@ -164,39 +220,41 @@ final class PlanReminder {
       target: self, action: #selector(closeTapped))
     close.isBordered = false
     close.contentTintColor = .secondaryLabelColor
-    let glass = Tint.glass(cornerRadius: 14)
+    let card = NSView()
+    icon.wantsLayer = true
+    self.icon = icon
     let startable = !report.done && !report.action.isEmpty
     for view in [icon, text, close] + (startable ? [start] : []) as [NSView] {
       view.translatesAutoresizingMaskIntoConstraints = false
-      glass.addSubview(view)
+      card.addSubview(view)
     }
     NSLayoutConstraint.activate([
-      glass.widthAnchor.constraint(equalToConstant: Self.width),
-      icon.topAnchor.constraint(equalTo: glass.topAnchor, constant: 12),
-      icon.leadingAnchor.constraint(equalTo: glass.leadingAnchor, constant: 12),
+      card.widthAnchor.constraint(equalToConstant: Self.width),
+      icon.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+      icon.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
       icon.widthAnchor.constraint(equalToConstant: 36),
       icon.heightAnchor.constraint(equalToConstant: 36),
-      text.topAnchor.constraint(equalTo: glass.topAnchor, constant: 14),
+      text.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
       text.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 10),
       text.trailingAnchor.constraint(equalTo: close.leadingAnchor, constant: -6),
-      glass.bottomAnchor.constraint(greaterThanOrEqualTo: icon.bottomAnchor, constant: 12),
-      close.topAnchor.constraint(equalTo: glass.topAnchor, constant: 8),
-      close.trailingAnchor.constraint(equalTo: glass.trailingAnchor, constant: -8),
+      card.bottomAnchor.constraint(greaterThanOrEqualTo: icon.bottomAnchor, constant: 12),
+      close.topAnchor.constraint(equalTo: card.topAnchor, constant: 8),
+      close.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
       close.widthAnchor.constraint(equalToConstant: 24),
       close.heightAnchor.constraint(equalToConstant: 24),
     ])
     if startable {
       NSLayoutConstraint.activate([
         start.topAnchor.constraint(equalTo: text.bottomAnchor, constant: 10),
-        start.trailingAnchor.constraint(equalTo: glass.trailingAnchor, constant: -12),
-        start.bottomAnchor.constraint(equalTo: glass.bottomAnchor, constant: -12),
+        start.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+        start.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
       ])
     } else {
-      text.bottomAnchor.constraint(equalTo: glass.bottomAnchor, constant: -14).isActive = true
+      text.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14).isActive = true
     }
     let textWidth = Self.width - 12 - 36 - 10 - 6 - 24 - 8
     for label in [title, body] { label.preferredMaxLayoutWidth = textWidth }
-    return glass
+    return card
   }
 }
 

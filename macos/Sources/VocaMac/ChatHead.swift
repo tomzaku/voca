@@ -39,11 +39,14 @@ final class ChatHead {
     // Above Voca's own window, which would otherwise cover it and take the click that closes it.
     panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
     view = HeadView(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size))
+    view.wantsLayer = true
     panel.contentView = view
     view.onDrop = { [weak self] in self?.snap() }
   }
 
   var frame: NSRect { panel.frame }
+  /// It was dragged somewhere new.
+  var onMoved: (() -> Void)?
 
   func show() {
     let saved = UserDefaults.standard.string(forKey: Self.originKey).map(NSPointFromString)
@@ -55,6 +58,9 @@ final class ChatHead {
 
   func hide() { panel.orderOut(nil) }
 
+  /// A hop, to say "this is me talking" as a message comes out of it.
+  func hop() { Motion.hop(view) }
+
   private func snap() {
     guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(frame) }) ?? .main
     else { return }
@@ -64,6 +70,8 @@ final class ChatHead {
     snapped.origin.y = min(max(frame.minY, area.minY + 8), area.maxY - frame.height - 8)
     panel.setFrame(snapped, display: true, animate: true)
     UserDefaults.standard.set(NSStringFromPoint(snapped.origin), forKey: Self.originKey)
+    // After the snap's animation, so what follows it goes to where it ends up.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.onMoved?() }
   }
 }
 

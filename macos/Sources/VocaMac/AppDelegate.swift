@@ -32,6 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     head.onClick = { [weak self] in self?.window.toggle() }
     head.menu = { [weak self] in self?.bubbleMenu() ?? NSMenu() }
+    head.onMoved = { [weak self] in self?.window.followBubble() }
+    window.anchor = { [weak self] in
+      ChatHead.isShown && self?.head.panel.isVisible == true ? self?.head.frame : nil
+    }
     // Asked before the bubble takes its place, which is how an older install is told apart.
     let isNew = WelcomeWindow.isNew
     if ChatHead.isShown { head.show() }
@@ -54,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     ]
     reminder.onStart = { [weak self] in self?.window.show(.practice) }
     reminder.anchor = { [weak self] in ChatHead.isShown ? self?.head.frame : nil }
+    reminder.onAppear = { [weak self] in if ChatHead.isShown { self?.head.hop() } }
     reminder.start()
     settings.model.onBubble = { [weak self] on in self?.setBubble(on) }
     settings.model.onPopup = { [weak self] on in self?.selection.set(on) }

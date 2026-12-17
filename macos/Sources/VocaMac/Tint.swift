@@ -23,10 +23,13 @@ final class Tint: NSView {
 
   private func recolor() {
     let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-    layer?.backgroundColor =
-      dark
-      ? NSColor(red: 0x0D / 255, green: 0x11 / 255, blue: 0x20 / 255, alpha: 0.62).cgColor
-      : NSColor.white.withAlphaComponent(0.45).cgColor
+    layer?.backgroundColor = Self.color(dark: dark).cgColor
+  }
+
+  static func color(dark: Bool) -> NSColor {
+    dark
+      ? NSColor(red: 0x0D / 255, green: 0x11 / 255, blue: 0x20 / 255, alpha: 0.62)
+      : NSColor.white.withAlphaComponent(0.45)
   }
 
   /// Voca's glass with this wash on it, light or dark with the window it's in.

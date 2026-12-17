@@ -12,7 +12,7 @@ A menu-bar app with a bubble on the screen edge that opens Voca over any app, an
   search box; a longer selection goes to Write.
 - **Write** (⌃⌥W): the selected text in Improve Writing (Pro).
 - **Practice** (⌃⌥P): the widget, with today's plan and its exercises.
-- **Plan reminder**: at 8:00 and 14:00, if today's plan isn't finished, a message says what's left
+- **Plan reminder**: at 8:00 and 14:00, if today's plan isn't finished, a speech bubble pops out of the bubble to say what's left
   and stays until it's closed ("Remind Me of Today's Plan" in the menu bar turns it off). A Mac
   asleep at the time shows it on waking. `/widget?only=1&view=plan` works out the answer.
 - **Settings…** (menu bar): theme, bubble, popup, reminder, and updates. A new release is
