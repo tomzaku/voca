@@ -121,7 +121,12 @@ private final class HeadView: NSView {
   }
 
   override func mouseUp(with event: NSEvent) {
-    if dragged { onDrop?() } else { onClick?() }
+    if dragged {
+      onDrop?()
+    } else {
+      onClick?()
+      Motion.shake(self)
+    }
     grab = nil
   }
 

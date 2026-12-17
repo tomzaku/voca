@@ -189,6 +189,15 @@ enum Motion {
     layer.add(turn, forKey: "wave")
   }
 
+  /// A shake: three quick swings side to side, dying out — "got your click".
+  static func shake(_ view: NSView) {
+    guard !isReduced, let layer = view.layer else { return }
+    let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
+    shake.values = [0, 4, -3.3, 2.4, -1.6, 0.8, 0]
+    shake.duration = 0.32
+    layer.add(shake, forKey: "shake")
+  }
+
   /// A hop: up, a little squash on landing, and a smaller second bounce.
   static func hop(_ view: NSView) {
     guard !isReduced, let layer = view.layer else { return }
