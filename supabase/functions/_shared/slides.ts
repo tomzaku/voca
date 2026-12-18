@@ -41,10 +41,30 @@ export interface SlideFlow {
   layout: SlideLayout;
 }
 
+/**
+ * Which of the list's words the deck presents: all of them, the ones the
+ * teacher picked (in the list's order), or a random handful. The random draw
+ * is kept, not redrawn on every open, so a reload mid-lesson doesn't reshuffle
+ * the class's slides; "new random set" draws again.
+ */
+export type SelectionMode = 'all' | 'pick' | 'random';
+export const SELECTION_MODES: SelectionMode[] = ['all', 'pick', 'random'];
+
+export interface SlideSelection {
+  mode: SelectionMode;
+  /** The teacher's picks, for `pick`. */
+  picked: string[];
+  /** How many words to draw, for `random`. */
+  count: number;
+  /** The current draw, in its random order. */
+  drawn: string[];
+}
+
 export interface SlideSetup {
   flow: SlideFlow;
   /** Per-word flows, keyed by the word as the collection lists it. */
   words: Record<string, SlideFlow>;
+  selection: SlideSelection;
 }
 
 /** What the deck did before it was configurable: word and picture, then the rest. */
@@ -63,11 +83,34 @@ export const DEFAULT_FLOW: SlideFlow = {
   layout: 'auto',
 };
 
-export const DEFAULT_SETUP: SlideSetup = { flow: DEFAULT_FLOW, words: {} };
+export const DEFAULT_SELECTION: SlideSelection = { mode: 'all', picked: [], count: 10, drawn: [] };
+
+export const DEFAULT_SETUP: SlideSetup = { flow: DEFAULT_FLOW, words: {}, selection: DEFAULT_SELECTION };
 
 /** Most per-word flows kept — more than any real deck customizes. */
 const MAX_WORD_FLOWS = 500;
 const MAX_WORD_KEY = 100;
+/** A collection's own word limit. */
+const MAX_SELECTED = 2000;
+
+const asWordList = (v: unknown): string[] => uniqueWords(
+  (Array.isArray(v) ? v : []).filter((w): w is string => typeof w === 'string' && !!w && w.length <= MAX_WORD_KEY),
+).slice(0, MAX_SELECTED);
+
+function uniqueWords(xs: string[]): string[] {
+  return [...new Set(xs)];
+}
+
+export function asSelection(v: unknown): SlideSelection {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const n = typeof o.count === 'number' && Number.isFinite(o.count) ? Math.round(o.count) : DEFAULT_SELECTION.count;
+  return {
+    mode: SELECTION_MODES.includes(o.mode as SelectionMode) ? o.mode as SelectionMode : 'all',
+    picked: asWordList(o.picked),
+    count: Math.min(MAX_SELECTED, Math.max(1, n)),
+    drawn: asWordList(o.drawn),
+  };
+}
 
 const clamp = (n: unknown, part: CountedPart): number => {
   const { min, max } = COUNT_LIMITS[part];
@@ -116,6 +159,6 @@ export function asSetup(v: unknown): SlideSetup {
   for (const key of Object.keys(w).slice(0, MAX_WORD_FLOWS)) {
     if (key && key.length <= MAX_WORD_KEY) words[key] = asFlow(w[key]);
   }
-  return { flow: o.flow ? asFlow(o.flow) : asFlow(DEFAULT_FLOW), words };
+  return { flow: o.flow ? asFlow(o.flow) : asFlow(DEFAULT_FLOW), words, selection: asSelection(o.selection) };
 }
 

@@ -5,8 +5,11 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import toast from 'react-hot-toast';
 import { generateWordData, warmWordData } from '../lib/wordService';
 import { fetchConceptChecks, fetchWordUsage, type ConceptCheck } from '../lib/wordApi';
-import { flowFor, flowSteps, type SlideFlow, type SlidePart, type SlideSetup } from '../lib/slideFlow';
+import {
+  drawIsCurrent, drawWords, flowFor, flowSteps, selectedWords, type SlideFlow, type SlidePart, type SlideSetup,
+} from '../lib/slideFlow';
 import { PART_ICONS, SlideFlowPanel } from './SlideFlowPanel';
+import { SlideWordsPanel } from './SlideWordsPanel';
 import { cssColorToHex, downloadSlides, type ExportMode } from '../lib/slidesExport';
 import { getMotherLanguage } from '../lib/languages';
 import { DOODLE_BATCH_MAX, DOODLE_SHEET_SIZE, doodleKey, fetchDoodles, lookUpDoodles } from '../lib/doodles';
@@ -599,11 +602,12 @@ function SlideSearch({ words, current, onPick, onClose }: {
  * presenter's to set, for the deck and for any one word.
  */
 export function CollectionSlides({
-  name, description, words, photo, suggestedTheme, linkTheme, onThemeChange, initialSlide = 0, onSlideChange, shareUrl, onClose,
+  name, description, words: listWords, photo, suggestedTheme, linkTheme, onThemeChange, initialSlide = 0, onSlideChange, shareUrl, onClose,
   initialSetup, onSetupChange, setupSavedTo,
 }: {
   name: string;
   description?: string | null;
+  /** The list as filtered on its page; the setup's selection picks from it. */
   words: string[];
   /** The collection's cover photo, which the Photo theme sits on. */
   photo?: string;
@@ -628,6 +632,15 @@ export function CollectionSlides({
   setupSavedTo: 'collection' | 'device';
 }) {
   const intl = useIntl();
+  const [setup, setSetup] = useState(initialSetup);
+  // The words presented: all of the list, the teacher's picks, or a random set.
+  const words = useMemo(() => selectedWords(setup.selection, listWords), [setup.selection, listWords]);
+  // A random set drawn for a different list (words added or filtered away
+  // since), or for a different count, is drawn again.
+  useEffect(() => {
+    if (setup.selection.mode !== 'random' || drawIsCurrent(setup.selection, listWords)) return;
+    setSetup((s) => ({ ...s, selection: { ...s.selection, drawn: drawWords(listWords, s.selection.count) } }));
+  }, [setup.selection, listWords]);
   // Slide 0 is the title, 1..n the words, n+1 the end.
   const [slide, setSlide] = useState(() => Math.min(Math.max(initialSlide, 0), words.length + 1));
   // The last press shown on a word's slide; Infinity shows it whole. The
@@ -635,7 +648,6 @@ export function CollectionSlides({
   // nothing to show can change after it opens.
   const [step, setStep] = useState(0);
   const [steps, setSteps] = useState(1);
-  const [setup, setSetup] = useState(initialSetup);
   const [flowScope, setFlowScope] = useState<'deck' | 'word'>('deck');
   const [revealFirst, setRevealFirst] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
@@ -648,8 +660,9 @@ export function CollectionSlides({
   }), []);
   const [themeId, setThemeId] = useState<SlideThemeId>(() => linkTheme ?? loadSlideTheme() ?? suggestedTheme ?? 'app');
   // One menu open at a time.
-  const [menu, setMenu] = useState<'search' | 'theme' | 'flow' | 'download' | 'options' | null>(null);
-  const toggleMenu = (m: 'search' | 'theme' | 'flow' | 'download' | 'options') => setMenu((cur) => (cur === m ? null : m));
+  type Menu = 'search' | 'words' | 'theme' | 'flow' | 'download' | 'options';
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const toggleMenu = (m: Menu) => setMenu((cur) => (cur === m ? null : m));
   const theme = slideTheme(themeId, !!photo);
   const themes = availableSlideThemes(!!photo);
   // Only a pick made here is remembered on the device; one that arrived in a
@@ -657,6 +670,19 @@ export function CollectionSlides({
   const pickTheme = (id: SlideThemeId) => { setThemeId(id); saveSlideTheme(id); onThemeChange?.(id); };
   const last = words.length + 1;
   const word = slide >= 1 && slide <= words.length ? words[slide - 1] : null;
+  // A new selection moves the deck: to the word on screen if it's still in
+  // it, otherwise the first word — the title stays the title.
+  const shownWord = useRef(word);
+  useEffect(() => { shownWord.current = word; });
+  const deckKey = words.join('\n');
+  const firstDeck = useRef(deckKey);
+  useEffect(() => {
+    if (deckKey === firstDeck.current) return;
+    firstDeck.current = deckKey;
+    const at = shownWord.current ? words.indexOf(shownWord.current) : -1;
+    setSlide((s) => (s === 0 ? 0 : at >= 0 ? at + 1 : 1));
+    setStep(0);
+  }, [deckKey, words]);
   const flow = word ? flowFor(setup, word) : setup.flow;
   const at = revealFirst ? Infinity : Math.min(step, steps - 1);
   const { isPro } = useIsPro();
@@ -865,6 +891,26 @@ export function CollectionSlides({
               current={slide - 1}
               onPick={(i) => { goTo(i + 1); setMenu(null); }}
               onClose={() => setMenu(null)}
+            />
+          )}
+        </div>
+        <div className="relative">
+          <button onClick={() => toggleMenu('words')} aria-expanded={menu === 'words'} className={chip(menu === 'words' || setup.selection.mode !== 'all')}
+            title={intl.formatMessage({ id: 'collections.wordsTitle' })}>
+            <Icon icon={setup.selection.mode === 'random' ? 'lucide:dices' : 'lucide:list-checks'} />
+            <span className="hidden sm:inline">
+              {setup.selection.mode === 'all'
+                ? <FormattedMessage id="collections.wordsButton" />
+                : <FormattedMessage id="collections.wordsButtonSome" values={{ n: words.length, total: listWords.length }} />}
+            </span>
+          </button>
+          {menu === 'words' && (
+            <SlideWordsPanel
+              words={listWords}
+              selection={setup.selection}
+              onChange={(selection) => setSetup((s) => ({ ...s, selection }))}
+              presented={words.length}
+              savedTo={setupSavedTo}
             />
           )}
         </div>
