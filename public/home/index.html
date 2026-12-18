@@ -186,6 +186,12 @@
   .plat p { margin: 0 0 18px; color: var(--text2); font-size: 15px; flex: 1; }
   .plat .note { margin: 12px 0 0; color: var(--muted); font-size: 13px; flex: none; }
   .plat .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Add-to-home-screen steps for the phone cards. */
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; flex: 1; }
+  .steps li { position: relative; padding-left: 32px; margin-bottom: 10px; color: var(--text2); font-size: 14.5px; line-height: 1.45; counter-increment: step; }
+  .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--hover); color: var(--cyan); font-weight: 900; font-size: 12px; display: grid; place-items: center; }
+  .steps b { color: var(--text); }
+  .steps .ic { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; vertical-align: -5px; }
   .code { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--text2); }
   .code code { flex: 1; overflow-x: auto; white-space: nowrap; }
   .copy { flex: none; background: var(--hover); color: var(--text); border: 0; border-radius: 8px; padding: 5px 10px; font: 700 12px Nunito, sans-serif; cursor: pointer; }
@@ -422,7 +428,7 @@
       <a class="btn btn-primary" href="/">▶ Start free in your browser</a>
       <a class="btn btn-ghost" href="#download">⬇ Download the app</a>
     </div>
-    <div class="platforms">Web · macOS · Windows · Linux</div>
+    <div class="platforms">Web · iPhone · Android · macOS · Windows · Linux</div>
 
     <div class="scenes" role="tablist" aria-label="Demos">
       <button class="scene-tab on" data-scene="lookup">🔍 Look up any word</button>
@@ -702,8 +708,32 @@
       <div class="plat" data-os="web">
         <div class="emoji">🌐</div>
         <h3>Web</h3>
-        <p>Nothing to install, and it works in any modern browser. On a phone, add it to your home screen to use it like an app.</p>
+        <p>Nothing to install, and it works in any modern browser. On a phone, add it to your home screen (see iPhone &amp; iPad or Android) and it opens full screen like an app.</p>
         <div class="row"><a class="btn btn-primary btn-sm" href="/">Open v.trile.site</a></div>
+      </div>
+
+      <div class="plat" data-os="ios">
+        <div class="emoji">📱</div>
+        <h3>iPhone &amp; iPad</h3>
+        <ol class="steps">
+          <li>Open <b>v.trile.site</b> in <b>Safari</b>.</li>
+          <li>Tap <b>Share</b> <span class="ic" aria-hidden="true">⬆︎</span> at the bottom of the screen (top right on iPad).</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b> <span class="ic" aria-hidden="true">＋</span>, then <b>Add</b>.</li>
+          <li>Open Voca from its icon on your home screen.</li>
+        </ol>
+        <p class="note">On iOS 16.4 or later, Chrome and Edge can do it from their Share menu too. Daily reminders work only when Voca is opened from the home screen.</p>
+      </div>
+
+      <div class="plat" data-os="android">
+        <div class="emoji">🤖</div>
+        <h3>Android</h3>
+        <ol class="steps">
+          <li>Open <b>v.trile.site</b> in <b>Chrome</b>.</li>
+          <li>Tap the menu <span class="ic" aria-hidden="true">⋮</span> at the top right.</li>
+          <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>), then <b>Install</b>.</li>
+          <li>Open Voca from your home screen or app drawer.</li>
+        </ol>
+        <p class="note">Chrome may offer “Install Voca” at the bottom of the page by itself. In Samsung Internet, tap ☰ → <b>Add page to</b> → <b>Home screen</b>.</p>
       </div>
 
       <div class="plat" data-os="mac">
@@ -820,7 +850,9 @@
 
   // Mark the visitor's platform and show shortcuts with their keys.
   const ua = navigator.userAgent;
-  const os = /Mac/.test(ua) && !/iPhone|iPad/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : 'web';
+  // iPadOS asks for desktop sites, so it says "Mac" — its touch screen gives it away.
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  const os = ios ? 'ios' : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : /Linux/.test(ua) ? 'linux' : 'web';
   document.querySelector(`.plat[data-os="${os}"]`)?.classList.add('mine');
   if (os !== 'mac') document.querySelectorAll('kbd.mod').forEach((k) => { k.textContent = 'Ctrl+Alt+' + k.textContent.slice(-1); });
 

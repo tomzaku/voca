@@ -1,7 +1,7 @@
 {
   "name": "voca",
   "private": true,
-  "version": "0.1.356",
+  "version": "0.1.357",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
@@ -71,6 +71,7 @@
     "onnxruntime-web": "1.18.0",
     "phaser": "^4.2.0",
     "phonemizer": "^1.2.1",
+    "pptxgenjs": "^4.0.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
