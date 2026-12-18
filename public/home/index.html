@@ -132,6 +132,34 @@
   .m-bub { position: absolute; top: 10px; padding: 3px 9px; border-radius: 10px; background: #fff; color: #111; font-size: 12px; font-weight: 800; white-space: nowrap; opacity: 0; transition: opacity .25s; }
   .m-bub.a { left: 12%; } .m-bub.b { right: 12%; } .m-bub.on { opacity: 1; }
   .m-duel { margin-top: 12px; font-weight: 800; opacity: 0; transition: opacity .3s; } .m-duel.on { opacity: 1; }
+  /* Pronunciation check: the word's letters over the sound each should make and the sound you made. */
+  .m-sp { display: flex; gap: 4px; align-items: stretch; }
+  .m-sp .lab, .m-sp .col { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; padding: 4px 6px; }
+  .m-sp .lab { padding-left: 0; text-align: right; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .m-sp .lab span, .m-sp .col span { height: 18px; line-height: 18px; }
+  .m-sp .lab span:first-child, .m-sp .col b { height: 26px; line-height: 26px; }
+  .m-sp .col { min-width: 34px; align-items: center; border-radius: 9px; border: 2px solid var(--hover); transition: border-color .25s, background .25s, transform .25s; }
+  .m-sp .col b { font-size: 22px; font-weight: 900; color: var(--text); }
+  .m-sp .col b s { text-decoration: none; opacity: .35; }
+  .m-sp .col span { font: 700 13px ui-monospace, Menlo, monospace; color: var(--text2); }
+  .m-sp .col span.said { font-weight: 800; opacity: 0; transition: opacity .25s; }
+  .m-sp .col.ok { border-color: rgba(74,222,155,.45); background: rgba(74,222,155,.1); }
+  .m-sp .col.ok span.said { color: var(--green); opacity: 1; }
+  .m-sp .col.bad { border-color: rgba(255,107,129,.55); background: rgba(255,107,129,.12); transform: translateY(-2px); }
+  .m-sp .col.bad span.said { color: #ff6b81; opacity: 1; }
+  .m-tip { margin-top: 8px; font-size: 12.5px; color: var(--text2); opacity: 0; transition: opacity .3s; }
+  .m-tip.on { opacity: 1; }
+  .m-tip b { color: #ff6b81; } .m-tip em { font-style: normal; font-weight: 800; color: var(--green); }
+  /* Mind map: a theme in the middle, its words branching out to every side. */
+  .m-mind { position: absolute; inset: 0; }
+  .m-mind svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .m-mind path { fill: none; stroke: var(--purple); stroke-width: 3; stroke-linecap: round; opacity: 0; transition: opacity .4s; }
+  .m-mind path.on { opacity: .6; }
+  .m-mind .root { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 6px 12px; border-radius: 12px; background: var(--purple); color: #fff; font-weight: 900; font-size: 14px; white-space: nowrap; }
+  .m-mind .leaf { position: absolute; padding: 4px 8px; border-radius: 10px; background: var(--hover); border: 2px solid rgba(160,120,255,.35); font-size: 12.5px; font-weight: 800; line-height: 1.25; white-space: nowrap; opacity: 0; transform: scale(.7); transition: opacity .25s, transform .3s cubic-bezier(.3,1.4,.5,1); }
+  .m-mind .leaf.on { opacity: 1; transform: none; }
+  .m-mind .leaf small { display: block; max-height: 0; overflow: hidden; font: 600 11px ui-monospace, Menlo, monospace; color: var(--muted); transition: max-height .3s; }
+  .m-mind.ipa .leaf small { max-height: 16px; }
   .m-duel b { color: var(--cyan); } .m-duel u { color: var(--purple); text-decoration: none; }
 
   /* IELTS band */
@@ -502,6 +530,18 @@
         <h3>Speaking &amp; pronunciation</h3>
         <p>Read aloud, check your sounds with the IPA chart and hear every word spoken. Speech runs on your device, so it works offline.</p>
         <a class="more" href="/speaking">Start speaking →</a>
+      </div>
+      <div class="card">
+        <div class="mini" data-demo="pron" aria-hidden="true"></div>
+        <h3>Pronunciation check</h3>
+        <p>Say a word and see, letter by letter, the sound it should make and the sound you actually made, with a tip to fix it.</p>
+        <a class="more" href="/speaking">Check my pronunciation →</a>
+      </div>
+      <div class="card">
+        <div class="mini" data-demo="mindmap" aria-hidden="true"></div>
+        <h3>Mind map of your words</h3>
+        <p>Turn the words you've saved into a mind map grouped by theme, with a picture, the meaning and the IPA on each word, so they're easier to remember. Pro.</p>
+        <a class="more" href="/history">Make a mind map →</a>
       </div>
       <div class="card">
         <div class="mini" data-demo="lookup" aria-hidden="true"></div>
@@ -1167,6 +1207,49 @@
         mic.classList.remove('on');
         q(box, '.m-score').textContent = '88%';
         await wait(2400);
+      },
+      async pron(box, wait) {
+        // [letters, should be, you said or '' if right] per group — as the app's check lays it out.
+        const WORDS = [
+          ['thought', [['th', 'θ', 's'], ['ough', 'ɔː', ''], ['t', 't', '']], '67%'],
+          ['ship', [['sh', 'ʃ', ''], ['i', 'ɪ', 'iː'], ['p', 'p', '']], '72%'],
+        ];
+        for (const [word, groups, score] of WORDS) {
+          const cols = groups.map(([l, should, said]) => `<div class="col"><b>${l}</b><span>/${should}/</span><span class="said">${said ? `/${said}/` : '✓'}</span></div>`).join('');
+          const [letters, should, said] = groups.find((g) => g[2]);
+          box.innerHTML = `<div class="m-row" style="margin:0 0 10px"><span class="m-mic">🎙️</span><span class="m-wave"><i></i><i></i><i></i><i></i><i></i></span><small style="color:var(--muted)">Say “${word}”</small><b class="m-score" style="color:var(--orange)"></b></div>`
+            + `<div class="m-sp"><div class="lab"><span>Letters</span><span>Should be</span><span>You said</span></div>${cols}</div>`
+            + `<div class="m-tip">“${letters}”: you said <b>/${said}/</b> — it should be <em>/${should}/</em></div>`;
+          const colEls = box.querySelectorAll('.m-sp .col'), mic = q(box, '.m-mic');
+          await wait(600);
+          mic.classList.add('on');
+          await wait(1000);
+          mic.classList.remove('on');
+          for (let i = 0; i < colEls.length; i++) { colEls[i].classList.add(groups[i][2] ? 'bad' : 'ok'); await wait(220); }
+          q(box, '.m-score').textContent = score;
+          q(box, '.m-tip').classList.add('on');
+          await wait(2800);
+        }
+      },
+      async mindmap(box, wait) {
+        // [emoji word, IPA, left %, top %] around the theme, like the app's poster.
+        const MAPS = [
+          ['✈️ Travel', [['🛂 passport', '/ˈpɑːs.pɔːt/', 3, 6], ['🧳 luggage', '/ˈlʌɡ.ɪdʒ/', 60, 4], ['🗺️ itinerary', '/aɪˈtɪn.ər.ər.i/', 2, 66], ['🏨 check in', '/tʃek ɪn/', 62, 68]]],
+          ['🍳 Cooking', [['🥄 stir', '/stɜːr/', 6, 6], ['🔥 simmer', '/ˈsɪm.ər/', 60, 4], ['🧂 season', '/ˈsiː.zən/', 4, 66], ['🔪 slice', '/slaɪs/', 64, 68]]],
+        ];
+        for (const [root, leaves] of MAPS) {
+          // Branches from the middle to each leaf's inner corner, in a 100×100 box.
+          const ends = [[24, 22], [76, 22], [24, 78], [76, 78]];
+          box.innerHTML = `<div class="m-mind"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${ends.map(([x, y]) => `<path vector-effect="non-scaling-stroke" d="M50 50 Q${(50 + x) / 2} ${y} ${x} ${y}"/>`).join('')}</svg>`
+            + leaves.map(([w, ipa, l, t]) => `<div class="leaf" style="left:${l}%;top:${t}%">${w}<small>${ipa}</small></div>`).join('')
+            + `<div class="root">${root}</div></div>`;
+          const map = q(box, '.m-mind'), paths = box.querySelectorAll('path'), leafEls = box.querySelectorAll('.leaf');
+          await wait(500);
+          for (let i = 0; i < leafEls.length; i++) { paths[i].classList.add('on'); await wait(250); leafEls[i].classList.add('on'); await wait(200); }
+          await wait(700);
+          map.classList.add('ipa');
+          await wait(2400);
+        }
       },
       async lookup(box, wait) {
         const WORDS = [
