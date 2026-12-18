@@ -7,6 +7,7 @@ import { generateWordData, warmWordData } from '../lib/wordService';
 import { fetchConceptChecks, fetchWordUsage, type ConceptCheck } from '../lib/wordApi';
 import { flowFor, flowSteps, type SlideFlow, type SlidePart, type SlideSetup } from '../lib/slideFlow';
 import { PART_ICONS, SlideFlowPanel } from './SlideFlowPanel';
+import { cssColorToHex, downloadSlides, type ExportMode } from '../lib/slidesExport';
 import { getMotherLanguage } from '../lib/languages';
 import { DOODLE_BATCH_MAX, DOODLE_SHEET_SIZE, doodleKey, fetchDoodles, lookUpDoodles } from '../lib/doodles';
 import { useIsPro } from '../hooks/useProStatus';
@@ -647,8 +648,8 @@ export function CollectionSlides({
   }), []);
   const [themeId, setThemeId] = useState<SlideThemeId>(() => linkTheme ?? loadSlideTheme() ?? suggestedTheme ?? 'app');
   // One menu open at a time.
-  const [menu, setMenu] = useState<'search' | 'theme' | 'flow' | 'options' | null>(null);
-  const toggleMenu = (m: 'search' | 'theme' | 'flow' | 'options') => setMenu((cur) => (cur === m ? null : m));
+  const [menu, setMenu] = useState<'search' | 'theme' | 'flow' | 'download' | 'options' | null>(null);
+  const toggleMenu = (m: 'search' | 'theme' | 'flow' | 'download' | 'options') => setMenu((cur) => (cur === m ? null : m));
   const theme = slideTheme(themeId, !!photo);
   const themes = availableSlideThemes(!!photo);
   // Only a pick made here is remembered on the device; one that arrived in a
@@ -699,6 +700,52 @@ export function CollectionSlides({
   const reportSlide = useRef(onSlideChange);
   useEffect(() => { reportSlide.current = onSlideChange; });
   useEffect(() => { reportSlide.current?.(slide); }, [slide]);
+
+  // The file is built from the setup and the theme on screen, colours read
+  // off the deck itself so a theme's look comes along whatever it's made of.
+  const deckRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const download = async (mode: ExportMode) => {
+    const root = deckRef.current;
+    if (!root || exporting) return;
+    setExporting(true);
+    setMenu(null);
+    const css = getComputedStyle(root);
+    const color = (v: string, fallback: string) => cssColorToHex(css.getPropertyValue(v), fallback);
+    const toastId = toast.loading(intl.formatMessage({ id: 'collections.slidesDownloadPreparing' }, { done: 0, total: words.length }));
+    try {
+      await downloadSlides({
+        name, description, words, setup, mode,
+        colors: {
+          bg: color('--color-bg-primary', 'FFFFFF'),
+          text: color('--color-text-primary', '1F2937'),
+          secondary: color('--color-text-secondary', '374151'),
+          muted: color('--color-text-muted', '6B7280'),
+          accent: color('--color-accent-cyan', '0891B2'),
+          accent2: color('--color-accent-purple', '7C3AED'),
+          card: color('--color-bg-card', 'F3F4F6'),
+        },
+        dark: theme.dark,
+        showExampleTranslations,
+        labels: {
+          synonyms: intl.formatMessage({ id: 'collections.flowPart.synonyms' }),
+          antonyms: intl.formatMessage({ id: 'collections.flowPart.antonyms' }),
+          ccq: intl.formatMessage({ id: 'collections.flowPart.ccq' }),
+          ccqNotes: intl.formatMessage({ id: 'collections.slidesDownloadCcqNotes' }),
+          wordCount: (count) => intl.formatMessage({ id: 'collections.wordCount' }, { count }),
+        },
+        onProgress: (done, total) => toast.loading(
+          intl.formatMessage({ id: 'collections.slidesDownloadPreparing' }, { done, total }), { id: toastId },
+        ),
+      });
+      toast.success(intl.formatMessage({ id: 'collections.slidesDownloaded' }), { id: toastId });
+    } catch (err) {
+      console.warn('[slides] download failed', err);
+      toast.error(intl.formatMessage({ id: 'collections.slidesDownloadFailed' }), { id: toastId });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const copyLink = async () => {
     if (!shareUrl) return;
@@ -784,6 +831,7 @@ export function CollectionSlides({
 
   return (
     <div
+      ref={deckRef}
       className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-bg-primary text-text-primary select-none"
       style={slideThemeStyle(theme, cover)}
       role="dialog"
@@ -835,6 +883,33 @@ export function CollectionSlides({
               onScope={setFlowScope}
               savedTo={setupSavedTo}
             />
+          )}
+        </div>
+        <div className="relative">
+          <button onClick={() => toggleMenu('download')} aria-expanded={menu === 'download'} disabled={exporting}
+            className={`${chip(menu === 'download')} disabled:opacity-50`}
+            title={intl.formatMessage({ id: 'collections.slidesDownload' })}>
+            <Icon icon={exporting ? 'lucide:loader-circle' : 'lucide:download'} className={exporting ? 'animate-spin' : ''} />
+          </button>
+          {menu === 'download' && (
+            <div data-deck-menu className="absolute right-0 top-full mt-2 z-10 w-72 rounded-xl border border-border bg-bg-card shadow-xl p-1.5 flex flex-col gap-0.5">
+              {(['word', 'click'] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => void download(m)}
+                  className="flex items-start gap-2.5 px-2 py-2 rounded-lg text-left hover:bg-bg-tertiary transition-colors"
+                >
+                  <Icon icon={m === 'word' ? 'lucide:file-text' : 'lucide:files'} className="text-base shrink-0 mt-0.5 text-accent-cyan" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-bold text-text-primary"><FormattedMessage id={`collections.slidesDownload.${m}`} /></span>
+                    <span className="block text-[11px] leading-snug text-text-muted"><FormattedMessage id={`collections.slidesDownloadHint.${m}`} /></span>
+                  </span>
+                </button>
+              ))}
+              <p className="px-2 pt-1.5 pb-1 mt-1 border-t border-border text-[11px] leading-snug text-text-muted">
+                <FormattedMessage id="collections.slidesDownloadNote" />
+              </p>
+            </div>
           )}
         </div>
         <div className="relative">
