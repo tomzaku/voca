@@ -27,6 +27,7 @@ import { encodeWord, decodeWord } from '../lib/wordCode';
 import { SimilarWords } from './SimilarWords';
 import { GuessView } from './flashcard/GuessView';
 import { RevealedView } from './flashcard/RevealedView';
+import { PreviewView } from './flashcard/PreviewView';
 import { HistoryStrip } from './flashcard/HistoryStrip';
 import { LoadErrorDialog } from './flashcard/LoadErrorDialog';
 import { StartPicker } from './flashcard/StartPicker';
@@ -34,6 +35,7 @@ import { TodayPlanBar } from './course/TodayPlanBar';
 import { useCardSpeech } from './flashcard/useCardSpeech';
 import { FULL_DEF_KEY } from './flashcard/constants';
 import type { AnswerVia, VocabularyWord } from '../types';
+import type { WordPreview } from '../lib/wordApi';
 import toast from 'react-hot-toast';
 
 // The flash card owns the word — loading it, remembering which ones came
@@ -105,6 +107,8 @@ export function FlashCard() {
 
   const [phase, setPhase] = useState<CardPhase>('loading');
   const [wordData, setWordData] = useState<VocabularyWord | null>(null);
+  // A searched word's finished fields while the rest is still being written.
+  const [preview, setPreview] = useState<WordPreview | null>(null);
   // The rejected search behind the 'unknown' phase, with what it likely meant.
   const [unknown, setUnknown] = useState<{ word: string; suggestions: string[] } | null>(null);
   // The failure behind the 'error' phase: what to tell the learner, and how to
@@ -211,6 +215,7 @@ export function FlashCard() {
     setSolved(false);
     roundMistakesRef.current = 0;
     setWordData(null);
+    setPreview(null);
     setUnknown(null);
     setLoadError(null);
 
@@ -292,11 +297,14 @@ export function FlashCard() {
     setSolved(false);
     roundMistakesRef.current = 0;
     setWordData(null);
+    setPreview(null);
     setUnknown(null);
     setLoadError(null);
     setIsGenerating(true);
     try {
-      const loaded = await generateWordData(word, ctrl.signal);
+      // Only a word shown outright: a preview would give a guess away.
+      const onPreview = reveal ? (p: WordPreview) => { if (p.definition) setPreview(p); } : undefined;
+      const loaded = await generateWordData(word, ctrl.signal, onPreview);
       const data = fromSearch ? keyBySearchResult(loaded) : loaded;
       // A newer load superseded this one while we awaited (e.g. the StrictMode
       // dev remount) — its result is already on screen, don't push a duplicate.
@@ -328,6 +336,7 @@ export function FlashCard() {
       setPhase('error');
     } finally {
       setIsGenerating(false);
+      if (!ctrl.signal.aborted) setPreview(null);
     }
   }, [pushWord, store, user?.id, stopSpeech]);
 
@@ -569,6 +578,8 @@ export function FlashCard() {
       {!needsStart && <TodayPlanBar />}
       {needsStart ? (
         <StartPicker onPick={handleStartPick} />
+      ) : phase === 'loading' && preview ? (
+        <PreviewView preview={preview} />
       ) : phase === 'loading' ? (
         <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
           <div className="w-12 h-12 rounded-full border-2 border-accent-cyan/30 border-t-accent-cyan animate-spin" />

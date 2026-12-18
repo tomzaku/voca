@@ -2,7 +2,7 @@
 // with NO AI call, which is why it lives apart from the always-generative `ai`
 // function.
 //
-//   POST /word        { word, learnLang, motherLang }  → { word, suggestions }
+//   POST /word        { word, learnLang, motherLang, stream? }  → { word, suggestions }
 //   GET  /word/usage  ?word=<English seed>             → { usage }
 //
 // POST /word is a read despite the verb: it predates the REST conversion and
@@ -15,6 +15,10 @@
 // way POST /word fills in a missing translation; a visitor gets what's there.
 // Only words already in word_cache have usage — 404 otherwise — so this can't
 // be used to generate notes for arbitrary strings.
+//
+// With `stream: true` the same answer comes as JSON lines, after a preview of
+// the fields written so far — see stream.ts. A word that needs generating
+// shows its meaning a second or two in instead of after the whole entry.
 //
 // One shape either way, as everywhere else:
 //
@@ -64,7 +68,7 @@
 // Generation costs tokens, so a visitor is throttled separately from users
 // (underAnonRateLimit: per hashed IP, plus a daily cap shared by all visitors);
 // running out of that answers 429 with a nudge to sign in. A visitor never gets
-// a fresh translate call for a cached word, though — see hitResponse.
+// a fresh translate call for a cached word, though — see hitReply.
 //
 // Storage lives in cache.ts / rejects.ts / family.ts / idioms.ts; prompts and
 // provider calls in generate.ts; shapes in types.ts, with sanitize.ts turning
@@ -92,12 +96,15 @@ import { fetchIdioms, storeIdioms } from './idioms.ts';
 import { generateWordData } from './generate.ts';
 import { asSeedWord, isVerdict } from './sanitize.ts';
 import { usageFor } from './usage.ts';
+import { storedExampleTranslations } from './exampleTranslations.ts';
+import { previewer, type Reply, streamReply } from './stream.ts';
+import type { WordData } from './types.ts';
 
 type Svc = ReturnType<typeof serviceClient>;
 type Auth = Awaited<ReturnType<typeof optionalUser>>;
 
-/** Build the 200 response for a word already in the cache: translation, family, idioms. */
-async function hitResponse(svc: Svc, auth: Auth, cached: CachedWord, learnLang: string, motherLang: string): Promise<Response> {
+/** The 200 reply for a word already in the cache: translation, family, idioms. */
+async function hitReply(svc: Svc, auth: Auth, cached: CachedWord, learnLang: string, motherLang: string): Promise<Reply> {
   // Null client for a visitor: they get the translations already stored,
   // never a fresh translate call (nobody to rate-limit).
   const userClient = auth.user ? auth.supabase : null;
@@ -109,7 +116,20 @@ async function hitResponse(svc: Svc, auth: Auth, cached: CachedWord, learnLang: 
     fetchSenses(svc, cached.word, motherLang),
   ]);
   const word = { ...cached.data, translation, exampleTranslations, wordFamily, idioms };
-  return jsonResponse(200, { word: { ...word, senses: allSenses(word, senses) }, suggestions: [] });
+  return { status: 200, body: { word: { ...word, senses: allSenses(word, senses) }, suggestions: [] } };
+}
+
+/**
+ * A cached word that's about to wait on a translate call (its first lookup in
+ * this mother tongue) is worth previewing: the stored content is ready now.
+ */
+function waitsOnTranslation(cached: CachedWord, auth: Auth, learnLang: string, motherLang: string): boolean {
+  if (!auth.user) return false;
+  const mother = motherLang.toLowerCase();
+  if (!cached.translations[mother]) return true;
+  const examples = cached.data.examples ?? [];
+  return examples.length > 0 && mother !== learnLang.toLowerCase()
+    && !storedExampleTranslations(cached.exampleTranslations, mother, examples);
 }
 
 /** GET /word/usage?word=… */
@@ -169,31 +189,54 @@ async function lookup(req: Request): Promise<Response> {
     return jsonResponse(400, { error: 'Invalid request parameters.' });
   }
 
+  const ask: Ask = { req, auth, word, learnLang, motherLang };
+  if (params.stream === true) return streamReply((onPreview) => resolve(ask, onPreview));
+  const { status, body } = await resolve(ask);
+  return jsonResponse(status, body);
+}
+
+interface Ask {
+  req: Request;
+  auth: Auth;
+  word: string;
+  learnLang: string;
+  motherLang: string;
+}
+
+async function resolve({ req, auth, word, learnLang, motherLang }: Ask, onPreview?: (word: WordData) => void): Promise<Reply> {
   const wordKey = word.toLowerCase();
   const learnKey = learnLang.toLowerCase();
   const svc = serviceClient();
   const t0 = Date.now();
   console.log(`[word] request word="${wordKey}" learn=${learnKey} mother=${motherLang} user=${auth.user?.id ?? 'anon'}`);
 
-  // ── 1. Known word? ──
+  const hit = (cached: CachedWord) => {
+    if (onPreview && waitsOnTranslation(cached, auth, learnLang, motherLang)) {
+      onPreview({ ...cached.data, translation: cached.translations[motherLang.toLowerCase()] });
+    }
+    return hitReply(svc, auth, cached, learnLang, motherLang);
+  };
+
+  // ── 1. Known word? ── (alone: it's the common case, and usually the only query)
   const cached = await readWord(svc, wordKey);
   if (cached) {
     console.log(`[word] cache HIT "${wordKey}" (${Date.now() - t0}ms)`);
-    return await hitResponse(svc, auth, cached, learnLang, motherLang);
+    return await hit(cached);
   }
 
-  // ── 1.5 Known under a different language — a prior cross-language search? ──
-  const byTranslation = await readByTranslation(svc, wordKey, motherLang, learnLang);
+  // ── 1.5 / 2. Known under a different language, or a known typo? ── Both at
+  // once; a translation hit still wins over a verdict, as when they ran in turn.
+  const [byTranslation, suggestions] = await Promise.all([
+    readByTranslation(svc, wordKey, motherLang, learnLang),
+    readReject(svc, wordKey, learnKey),
+  ]);
   if (byTranslation) {
     console.log(`[word] translation HIT "${wordKey}" -> "${byTranslation.word}" (${Date.now() - t0}ms, no AI call)`);
-    return await hitResponse(svc, auth, byTranslation, learnLang, motherLang);
+    return await hit(byTranslation);
   }
-
-  // ── 2. Known typo? ──
-  const suggestions = await readReject(svc, wordKey, learnKey);
   if (suggestions) {
     console.log(`[word] reject HIT "${wordKey}" (${Date.now() - t0}ms, no AI call)`);
-    return jsonResponse(200, { word: null, suggestions });
+    return { status: 200, body: { word: null, suggestions } };
   }
 
   // ── 3. None of the above — ask the AI, and remember whatever it says ──
@@ -201,26 +244,26 @@ async function lookup(req: Request): Promise<Response> {
   if (!auth.user) {
     if (!await underAnonRateLimit(svc, req)) {
       console.warn(`[word] rate-limited anon word="${wordKey}"`);
-      return jsonResponse(429, { error: "You've looked up a lot of new words — sign in to keep going, it's free." });
+      return { status: 429, body: { error: "You've looked up a lot of new words — sign in to keep going, it's free." } };
     }
   } else if (!await underRateLimit(auth.supabase)) {
     console.warn(`[word] rate-limited user=${auth.user.id} word="${wordKey}"`);
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
+    return { status: 429, body: { error: 'Too many requests — please slow down and try again shortly.' } };
   }
 
-  console.log(`[word] cache MISS "${wordKey}" — AI call: full generation`);
+  console.log(`[word] cache MISS "${wordKey}" — AI call: full generation${onPreview ? ' (streamed)' : ''}`);
   let result;
   try {
-    result = await generateWordData(word, learnLang, motherLang);
+    result = await generateWordData(word, learnLang, motherLang, onPreview && previewer(onPreview));
   } catch (err) {
     console.error(`[word] generation FAILED "${wordKey}" (${Date.now() - t0}ms):`, (err as Error).message);
-    return jsonResponse(502, { error: (err as Error).message || 'Failed to generate word data.' });
+    return { status: 502, body: { error: (err as Error).message || 'Failed to generate word data.' } };
   }
 
   if (isVerdict(result)) {
     storeReject(svc, wordKey, learnKey, result.suggestions);
     console.log(`[word] REJECTED "${wordKey}" (${Date.now() - t0}ms, suggestions=${result.suggestions.length})`);
-    return jsonResponse(200, { word: null, suggestions: result.suggestions });
+    return { status: 200, body: { word: null, suggestions: result.suggestions } };
   }
 
   // The model resolved which language "${word}" was in and settled on this
@@ -236,7 +279,7 @@ async function lookup(req: Request): Promise<Response> {
     // regeneration, and just record the language this search came in as.
     mergeTranslations(svc, resolvedKey, already.translations, buildTranslations(learnLang, motherLang, data));
     console.log(`[word] resolved "${wordKey}" -> "${resolvedKey}" (${Date.now() - t0}ms, already cached)`);
-    return await hitResponse(svc, auth, already, learnLang, motherLang);
+    return await hitReply(svc, auth, already, learnLang, motherLang);
   }
 
   const others = await knownSenses(svc, resolvedKey, otherSenses ?? []);
@@ -244,10 +287,13 @@ async function lookup(req: Request): Promise<Response> {
   storeFamily(svc, resolvedKey, data);
   storeIdioms(svc, resolvedKey, data);
   console.log(`[word] generated "${wordKey}" -> "${resolvedKey}" (${Date.now() - t0}ms, family=${data.wordFamily?.length ?? 0})`);
-  return jsonResponse(200, {
-    word: { ...data, exampleTranslations: data.exampleTranslations ?? [], senses: allSenses(data, others) },
-    suggestions: [],
-  });
+  return {
+    status: 200,
+    body: {
+      word: { ...data, exampleTranslations: data.exampleTranslations ?? [], senses: allSenses(data, others) },
+      suggestions: [],
+    },
+  };
 }
 
 if (import.meta.main) Deno.serve(handler);

@@ -1,4 +1,4 @@
-import { fetchWordData } from './wordApi';
+import { fetchWordData, type WordPreview } from './wordApi';
 import { getLearnLanguage, getMotherLanguage } from './languages';
 import { useVocabularyStore } from '../hooks/useVocabulary';
 import { useCollections } from '../hooks/useCollections';
@@ -197,6 +197,8 @@ export class UnknownWordError extends Error {
 export async function generateWordData(
   word: string,
   signal?: AbortSignal,
+  /** What's finished so far, while a word nobody has looked up yet is written. */
+  onPreview?: (preview: WordPreview) => void,
 ): Promise<VocabularyWord> {
   // Order mirrors the server: a word we hold data for is real, whatever an older
   // verdict says.
@@ -206,7 +208,7 @@ export async function generateWordData(
   const knownBad = getCachedReject(word);
   if (knownBad) throw new UnknownWordError(word, knownBad);
 
-  const load = sharedLoad(word);
+  const load = sharedLoad(word, onPreview && ((p) => { if (!signal?.aborted) onPreview(p); }));
   return signal ? untilAborted(load, signal) : load;
 }
 
@@ -224,6 +226,15 @@ export function warmWordData(word: string): void {
   void sharedLoad(word).catch(() => { /* the real caller reports it */ });
 }
 
+interface Load {
+  promise: Promise<VocabularyWord>;
+  /** The latest preview, for a caller that joins part way. */
+  preview?: WordPreview;
+  listeners: Set<(preview: WordPreview) => void>;
+}
+
+const inFlight = new Map<string, Load>();
+
 /**
  * One request per word (and per language pair — the cache key carries both),
  * shared by everyone who asks while it's running.
@@ -233,17 +244,29 @@ export function warmWordData(word: string): void {
  * lands in the cache. A caller's own signal drops it out of the wait instead —
  * see `untilAborted`.
  */
-const inFlight = new Map<string, Promise<VocabularyWord>>();
-
-function sharedLoad(word: string): Promise<VocabularyWord> {
+function sharedLoad(word: string, onPreview?: (preview: WordPreview) => void): Promise<VocabularyWord> {
   const key = cacheKey(word);
-  const running = inFlight.get(key);
-  if (running) return running;
-  const load = fetchAndCacheWord(word).finally(() => {
-    if (inFlight.get(key) === load) inFlight.delete(key);
-  });
-  inFlight.set(key, load);
-  return load;
+  let load = inFlight.get(key);
+  if (!load) {
+    const listeners = new Set<(preview: WordPreview) => void>();
+    // Always streamed: a caller who wants the preview may join after it started (a warm-up).
+    const entry: Load = {
+      listeners,
+      promise: fetchAndCacheWord(word, (preview) => {
+        entry.preview = preview;
+        listeners.forEach((listen) => listen(preview));
+      }).finally(() => {
+        if (inFlight.get(key) === entry) inFlight.delete(key);
+      }),
+    };
+    inFlight.set(key, entry);
+    load = entry;
+  }
+  if (!onPreview) return load.promise;
+  const { listeners, preview } = load;
+  if (preview) onPreview(preview);
+  listeners.add(onPreview);
+  return load.promise.finally(() => listeners.delete(onPreview));
 }
 
 /** A caller's view of a shared request: aborting stops this caller waiting. */
@@ -256,13 +279,16 @@ function untilAborted<T>(load: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
-async function fetchAndCacheWord(word: string): Promise<VocabularyWord> {
+async function fetchAndCacheWord(word: string, onPreview: (preview: WordPreview) => void): Promise<VocabularyWord> {
   const learnLang = getLearnLanguage();
   const motherLang = getMotherLanguage();
 
   // The `word` edge function is cache-first and returns a ready object (it does
   // the generate/validate/retry server-side), so there's nothing to parse here.
-  const result = await fetchWordData({ word, learnLang, motherLang });
+  // A preview's headword moves the same way the finished word's does, below.
+  const result = await fetchWordData({ word, learnLang, motherLang }, undefined, (preview) => {
+    onPreview(preview.word && preview.word !== word ? { ...preview, headword: preview.word, word } : { ...preview, word });
+  });
   // A null word is the server's verdict that this isn't a real word.
   if (!result.word) {
     cacheReject(word, result.suggestions);

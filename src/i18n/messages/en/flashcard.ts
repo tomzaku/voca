@@ -67,6 +67,7 @@ export default {
   'flashcard.savedToBookmarks': 'Saved to bookmarks!',
   'flashcard.greatMovingOn': 'Great! Moving on.',
   'flashcard.generating': 'Generating word data...',
+  'flashcard.writingRest': 'Writing the rest…',
   'flashcard.couldNotLoadWord': 'Couldn\'t load this word.',
   'flashcard.tryAgain': 'Try again',
   'flashcard.viewCompanion': 'View your companion',

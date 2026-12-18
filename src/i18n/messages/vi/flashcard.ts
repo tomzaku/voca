@@ -67,6 +67,7 @@ export default {
   'flashcard.savedToBookmarks': 'Đã lưu vào mục đánh dấu!',
   'flashcard.greatMovingOn': 'Tuyệt! Sang từ tiếp nhé.',
   'flashcard.generating': 'Đang tạo dữ liệu từ...',
+  'flashcard.writingRest': 'Đang viết phần còn lại…',
   'flashcard.couldNotLoadWord': 'Không tải được từ này.',
   'flashcard.tryAgain': 'Thử lại',
   'flashcard.viewCompanion': 'Xem bạn đồng hành',

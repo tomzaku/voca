@@ -2,6 +2,7 @@
 // This is the only module in the `word` function that spends tokens.
 
 import { callProvider, stripFences, type ChatMessage } from '../_shared/ai.ts';
+import { streamProvider } from '../_shared/aiStream.ts';
 import { asArray, asSenses, asSuggestions, isVerdict } from './sanitize.ts';
 import { asExampleTranslations, exampleTranslationsField, exampleTranslationsPrompt } from './exampleTranslations.ts';
 import { SENSES_RULE, sensesField } from './senses.ts';
@@ -22,7 +23,13 @@ const SYSTEM = 'You are a vocabulary tutor. Return ONLY valid JSON, no markdown,
  * model already has to settle all three to generate at all — see `seedWord`
  * in `buildPrompt` for how the response carries the language it resolved.
  */
-export async function generateWordData(word: string, learnLang: string, motherLang: string): Promise<Generated> {
+export async function generateWordData(
+  word: string,
+  learnLang: string,
+  motherLang: string,
+  /** The reply so far, each time it grows — when set, the provider is asked to stream. */
+  onText?: (soFar: string) => void,
+): Promise<Generated> {
   const prompt = buildPrompt(word, learnLang, motherLang);
   const messages: ChatMessage[] = [{ role: 'user', content: prompt }];
 
@@ -32,7 +39,9 @@ export async function generateWordData(word: string, learnLang: string, motherLa
       // Generous budget: the word JSON (examples, collocations, family, idioms
       // with examples, two phonetics, up to three other senses) can exceed
       // 1000 tokens and truncate into invalid JSON.
-      const raw = await callProvider(SYSTEM, messages, 3400);
+      const raw = onText
+        ? await streamProvider(SYSTEM, messages, 3400, onText)
+        : await callProvider(SYSTEM, messages, 3400);
       const data = JSON.parse(stripFences(raw)) as Generated;
 
       // A verdict is a complete answer — retrying only buys the same one.

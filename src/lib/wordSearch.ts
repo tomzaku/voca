@@ -5,6 +5,7 @@
 import { getLearnLanguage } from './languages';
 import { generateWordData, keyBySearchResult, recentCachedWords, UnknownWordError } from './wordService';
 import type { VocabularyWord } from '../types';
+import type { WordPreview } from './wordApi';
 
 /** Keep the whole phrase — phrasal verbs and idioms ("go on", "give up") are
  *  valid lookups; just lowercase and collapse stray whitespace. */
@@ -22,9 +23,13 @@ export type LookupResult =
  * 'unknown' with what the learner probably meant; anything else (offline,
  * network) throws.
  */
-export async function lookupWord(query: string, signal?: AbortSignal): Promise<LookupResult> {
+export async function lookupWord(
+  query: string,
+  signal?: AbortSignal,
+  onPreview?: (preview: WordPreview) => void,
+): Promise<LookupResult> {
   try {
-    return { kind: 'found', data: keyBySearchResult(await generateWordData(query, signal)) };
+    return { kind: 'found', data: keyBySearchResult(await generateWordData(query, signal, onPreview)) };
   } catch (err) {
     if (err instanceof UnknownWordError) return { kind: 'unknown', word: err.word, suggestions: err.suggestions };
     throw err;

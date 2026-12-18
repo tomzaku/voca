@@ -9,7 +9,7 @@ import { cachedWordData, generateWordData, UnknownWordError } from '../lib/wordS
 import { getMotherLanguage } from '../lib/languages';
 import { mergeSuggestions } from '../lib/spellSuggest';
 import { speakText, stopSpeaking } from '../lib/tts';
-import type { VocabularyWord } from '../types';
+import type { WordPreview } from '../lib/wordApi';
 
 /**
  * The mini popup behind every word chip — a synonym, a common phrase, a
@@ -66,7 +66,8 @@ function PeekCard({ word, anchor, onClose }: {
   };
   // A word already on this device paints on the first frame — no spinner for
   // something we can answer immediately.
-  const [data, setData] = useState<VocabularyWord | null>(() => cachedWordData(word));
+  // Or, for a word still being written, the part that's finished.
+  const [data, setData] = useState<WordPreview | null>(() => cachedWordData(word));
   const [suggestions, setSuggestions] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -94,7 +95,7 @@ function PeekCard({ word, anchor, onClose }: {
     if (cachedWordData(word)) return; // already shown from cache
     const controller = new AbortController();
     let live = true;
-    generateWordData(word, controller.signal)
+    generateWordData(word, controller.signal, (p) => { if (live && p.definition) setData(p); })
       .then((d) => { if (live) setData(d); })
       .catch((err: unknown) => {
         if (!live || (err as Error).name === 'AbortError') return;

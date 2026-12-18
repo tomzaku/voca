@@ -6,6 +6,7 @@ import { normalizeQuery } from '../../lib/wordSearch';
 import { recentCachedWords } from '../../lib/wordService';
 import { useWidgetLookup } from './useWidgetLookup';
 import { WidgetLookupWord } from './WidgetLookupWord';
+import { WidgetWordPreview } from './WidgetWordPreview';
 import { glass } from './widgetStyles';
 import { onMacMessage } from '../apps/macApp';
 
@@ -20,7 +21,7 @@ export function WidgetSearch() {
   const [input, setInput] = useState(firstWord ?? '');
   const [query, setQuery] = useState<string | null>(firstWord);
   const [recent] = useState(() => recentCachedWords(8).reverse());
-  const { result, failed, loading } = useWidgetLookup(query);
+  const { result, failed, loading, preview } = useWidgetLookup(query);
 
   const search = (text: string) => {
     const word = normalizeQuery(text);
@@ -76,7 +77,9 @@ export function WidgetSearch() {
         </div>
       )}
 
-      {loading && <p className={glass.muted}>{intl.formatMessage({ id: 'widget.loading' })}</p>}
+      {loading && (preview
+        ? <WidgetWordPreview preview={preview} />
+        : <p className={glass.muted}>{intl.formatMessage({ id: 'widget.loading' })}</p>)}
       {failed && <p className={glass.muted}>{intl.formatMessage({ id: 'widget.lookupFailed' }, { word: query })}</p>}
       {result?.kind === 'found' && <WidgetLookupWord key={result.data.word} data={result.data} onSearch={search} />}
       {result?.kind === 'unknown' && (

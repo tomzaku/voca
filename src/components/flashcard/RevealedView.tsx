@@ -403,7 +403,7 @@ const ACCENT_LABELS: { locale: string; label: string; flag: string }[] = [
 
 /** Per-accent pronunciations, keyed by locale. Accents that share the same IPA
  *  are combined (both flags, one transcription). */
-function PhoneticList({ wordData }: { wordData: VocabularyWord }) {
+export function PhoneticList({ wordData }: { wordData: Pick<VocabularyWord, 'phonetics'> }) {
   const map = wordData.phonetics ?? {};
   // Group accents by identical IPA, preserving the ACCENT_LABELS order.
   const groups: { ipa: string; accents: typeof ACCENT_LABELS }[] = [];

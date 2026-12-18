@@ -82,20 +82,16 @@ export async function readByTranslation(
   learnLang: string,
 ): Promise<CachedWord | null> {
   if (!svc) return null;
-
+  const find = async (lang: string | null) => {
+    if (!lang) return null;
+    const { data: row } = await svc.from('word_cache').select('*').eq(`translations->>${lang}`, term).maybeSingle();
+    return row ? mapRow(row) : null;
+  };
   const motherKey = safeLangKey(motherLang.toLowerCase());
-  if (motherKey) {
-    const { data: row } = await svc.from('word_cache').select('*').eq(`translations->>${motherKey}`, term).maybeSingle();
-    if (row) return mapRow(row);
-  }
-
   const learnKey = safeLangKey(learnLang.toLowerCase());
-  if (learnKey && learnKey !== motherKey) {
-    const { data: row } = await svc.from('word_cache').select('*').eq(`translations->>${learnKey}`, term).maybeSingle();
-    if (row) return mapRow(row);
-  }
-
-  return null;
+  // Both at once; the mother tongue still wins when each finds a row.
+  const [byMother, byLearn] = await Promise.all([find(motherKey), learnKey !== motherKey ? find(learnKey) : null]);
+  return byMother ?? byLearn;
 }
 
 /**
