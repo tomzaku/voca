@@ -58,17 +58,6 @@
   .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
   .platforms { margin-top: 26px; color: var(--muted); font-weight: 700; font-size: 14px; }
 
-  /* Demo card */
-  .demo { position: relative; max-width: 720px; margin: 56px auto 0; background: var(--card); border: 2px solid var(--border); border-radius: 24px; padding: 26px 28px; text-align: left; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .demo .bar { display: flex; gap: 7px; margin-bottom: 18px; }
-  .demo .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--hover); }
-  .demo p { margin: 0; font-size: 18px; color: var(--text2); }
-  .err { text-decoration: underline wavy #ff7a9c; text-underline-offset: 5px; color: var(--text); }
-  .fix { display: inline-block; margin-top: 18px; padding: 12px 16px; border-radius: 14px; background: rgba(74,222,155,.1); border: 1px solid rgba(74,222,155,.35); font-size: 16px; }
-  .fix b { color: var(--green); }
-  .bubble { position: absolute; right: -18px; bottom: -22px; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #3a2a8f, #160f3a); border: 3px solid var(--cyan); display: grid; place-items: center; box-shadow: 0 10px 30px rgba(61,217,240,.35); animation: bob 3s ease-in-out infinite; }
-  .bubble img { width: 40px; height: 40px; border-radius: 10px; }
-  @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
 
   /* Sections */
   section { padding: 84px 0; }
@@ -133,6 +122,191 @@
   footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
   footer a:hover { color: var(--text); }
+  /* ── Live demo: Voca over another app ─────────────────────────── */
+  .scenes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 52px 0 18px; }
+  .scene-tab { background: var(--card); color: var(--text2); border: 2px solid transparent; border-radius: 999px; padding: 8px 16px; font: 800 14px Nunito, sans-serif; cursor: pointer; }
+  .scene-tab:hover { color: var(--text); }
+  .scene-tab.on { border-color: var(--cyan); color: var(--text); }
+  .stage-wrap { position: relative; max-width: 960px; margin: 0 auto; aspect-ratio: 960 / 560; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.08); text-align: left; }
+  .stage { position: absolute; left: 0; top: 0; width: 960px; height: 560px; transform-origin: 0 0; transform: scale(var(--s, 1)); overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; color: #1d1d1f;
+    background: radial-gradient(circle at 20% 15%, #f7a8c9 0, transparent 40%), radial-gradient(circle at 85% 80%, #8fb3ff 0, transparent 45%), linear-gradient(135deg, #b39cf0, #6e8ee8); }
+  .menubar { height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 14px; background: rgba(255,255,255,.35); backdrop-filter: blur(20px); font-size: 13px; font-weight: 500; }
+  .menubar b { font-weight: 700; }
+  .menubar .right { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+  .menubar img { width: 15px; height: 15px; border-radius: 4px; }
+  .win { position: absolute; left: 70px; top: 62px; width: 600px; height: 430px; background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(20,20,60,.3); overflow: hidden; opacity: 0; transform: scale(.98); transition: opacity .35s, transform .35s; }
+  .win.on { opacity: 1; transform: none; }
+  .win .tb { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #f3f3f5; border-bottom: 1px solid #e4e4e8; font-size: 13px; font-weight: 600; color: #555; }
+  .win .tb i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .win .tb i:nth-child(2) { background: #febc2e; } .win .tb i:nth-child(3) { background: #28c840; margin-right: 10px; }
+  .chat { padding: 18px 22px; display: grid; gap: 16px; font-size: 15px; line-height: 1.5; }
+  .msg { display: grid; grid-template-columns: 36px 1fr; gap: 12px; }
+  .av { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
+  .msg .who { font-weight: 700; font-size: 14px; } .msg .who small { font-weight: 400; color: #999; margin-left: 6px; }
+  .mail { padding: 0 24px; font-size: 15px; line-height: 1.6; }
+  .mail .f { display: flex; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; color: #888; font-size: 14px; } .mail .f span { color: #222; }
+  .mail .bodytext { padding-top: 16px; }
+  .mark { background-image: linear-gradient(#b3d4ff, #b3d4ff); background-repeat: no-repeat; background-size: 0% 100%; transition: background-size .55s ease; border-radius: 2px; }
+  .mark.sel { background-size: 100% 100%; }
+  .head { position: absolute; right: 14px; top: 236px; width: 48px; height: 48px; border-radius: 50%; background: #000; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; display: grid; place-items: center; cursor: pointer; }
+  .head img { width: 56px; height: 56px; }
+  .head.wiggle { animation: wiggle .5s ease-in-out 3; }
+  @keyframes wiggle { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+  .glass { background: rgba(255,255,255,.72); backdrop-filter: saturate(180%) blur(24px); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 12px 34px rgba(30,30,70,.28); }
+  .popup { position: absolute; display: flex; gap: 2px; padding: 4px; border-radius: 18px; opacity: 0; transform: translateY(-4px) scale(.96); transition: opacity .2s, transform .2s; pointer-events: none; }
+  .popup.on { opacity: 1; transform: none; }
+  .popup span { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; color: rgba(38,35,87,.75); }
+  .popup span.hot { background: rgba(38,35,87,.1); color: #262357; }
+  .panel { position: absolute; right: 80px; width: 340px; border-radius: 18px; padding: 12px; opacity: 0; transform-origin: right center; transform: scale(.85); transition: opacity .25s, transform .3s cubic-bezier(.3,1.4,.5,1); pointer-events: none; }
+  .panel.on, .remind.on { opacity: 1; transform: none; pointer-events: auto; }
+  .panel::after, .remind::after { content: ""; position: absolute; right: -7px; top: var(--tail, 50%); width: 14px; height: 14px; background: rgba(255,255,255,.72); border-right: 1px solid rgba(0,0,0,.08); border-top: 1px solid rgba(0,0,0,.08); transform: translateY(-50%) rotate(45deg); }
+  .pills { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(38,35,87,.06); margin-bottom: 12px; }
+  .pills span { flex: 1; text-align: center; padding: 5px 0; border-radius: 11px; font-size: 12.5px; font-weight: 600; color: rgba(38,35,87,.6); }
+  .pills span.on { background: #fff; color: #262357; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .vw { display: none; font-size: 14px; line-height: 1.5; } .vw.on { display: block; }
+  .vw .word { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 800; color: #262357; }
+  .say { border: 0; background: #ede9ff; color: #5b47d6; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+  .vw .meta { color: #777; font-size: 13px; margin: 2px 0 10px; }
+  .lvl { background: #fff1d6; color: #b26a00; border-radius: 6px; padding: 1px 6px; font-weight: 700; font-size: 11px; }
+  .vw .ex { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #b9a2ff; background: rgba(185,162,255,.12); border-radius: 0 8px 8px 0; font-style: italic; }
+  .vw .chips { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+  .vw .chips span { background: rgba(38,35,87,.07); padding: 3px 9px; border-radius: 99px; }
+  .vw .acts { display: flex; gap: 8px; margin-top: 12px; }
+  .vw .acts span { padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; background: rgba(38,35,87,.08); color: #262357; }
+  .vw .acts span.pri { background: #262357; color: #fff; }
+  del { color: #d33a5c; text-decoration-thickness: 2px; } ins { color: #138a52; text-decoration: none; font-weight: 700; background: #dff7ea; border-radius: 3px; padding: 0 2px; }
+  .improved { min-height: 63px; }
+  .caret { display: none; width: 7px; height: 15px; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: #262357; animation: blink .8s steps(2) infinite; }
+  .caret.on { display: inline-block; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #wWhy, .vw .acts { transition: opacity .4s; }
+  .vw.streaming #wWhy, .vw.streaming .acts { opacity: 0; }
+  .why { margin-top: 10px; display: grid; gap: 6px; font-size: 12.5px; color: #555; }
+  .why div { background: rgba(38,35,87,.05); border-radius: 8px; padding: 6px 9px; }
+  .why b { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #5b47d6; margin-right: 6px; }
+  .plan { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13.5px; }
+  .plan div { display: flex; gap: 8px; align-items: center; }
+  .plan i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #c8c4e6; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #fff; flex: none; transition: background .3s, border-color .3s; }
+  .plan i.done { background: #2fbf7a; border-color: #2fbf7a; }
+  .quiz { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .quiz p { margin: 0 0 8px; font-weight: 600; font-size: 13.5px; }
+  .opts { display: grid; gap: 6px; }
+  .opts span { padding: 7px 10px; border-radius: 9px; border: 1.5px solid #e2e0f0; font-size: 13.5px; transition: background .2s, border-color .2s; }
+  .opts span.right { background: #dff7ea; border-color: #2fbf7a; font-weight: 700; }
+  .remind { position: absolute; right: 80px; width: 300px; border-radius: 18px; padding: 14px 16px; opacity: 0; transform-origin: right center; transform: scale(.85); transition: opacity .25s, transform .3s cubic-bezier(.3,1.4,.5,1); }
+  .remind h5 { margin: 0 0 4px; font-size: 13.5px; } .remind p { margin: 0 0 12px; font-size: 13px; color: #666; }
+  .remind .x { position: absolute; right: 12px; top: 10px; color: #999; font-size: 13px; }
+  .keycap { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%) scale(.9); display: flex; gap: 8px; opacity: 0; transition: opacity .25s, transform .25s; }
+  .keycap.on { opacity: 1; transform: translateX(-50%); }
+  .keycap span { min-width: 46px; padding: 8px 12px; text-align: center; border-radius: 10px; background: rgba(20,20,40,.75); color: #fff; font-size: 20px; font-weight: 600; backdrop-filter: blur(10px); border-bottom: 3px solid rgba(0,0,0,.4); }
+  .cursor { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 20; transition: transform .75s cubic-bezier(.45,.05,.3,1); pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  .cursor::after { content: ""; position: absolute; left: -9px; top: -9px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(91,71,214,.8); opacity: 0; }
+  .cursor.click::after { animation: ping .45s ease-out; }
+  @keyframes ping { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.6); } }
+  .caption { text-align: center; color: var(--text2); font-weight: 700; margin-top: 16px; min-height: 26px; }
+  .caption kbd { font: 800 13px Nunito, sans-serif; background: var(--hover); border-bottom: 3px solid var(--border); padding: 2px 8px; border-radius: 7px; margin: 0 2px; }
+
+  /* ── Browser extension preview ───────────────────────────────── */
+  .browser { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); color: #222; font-family: -apple-system, "Segoe UI", sans-serif; position: relative; }
+  .browser .top { background: #e9e9ee; padding: 10px 12px 0; }
+  .browser .tabs { display: flex; gap: 6px; align-items: flex-end; }
+  .browser .tabs i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; margin: 0 3px 12px 0; } .browser .tabs i:nth-child(2) { background: #febc2e; } .browser .tabs i:nth-child(3) { background: #28c840; margin-right: 12px; }
+  .browser .tab { background: #fff; border-radius: 9px 9px 0 0; padding: 7px 16px; font-size: 12.5px; font-weight: 600; }
+  .browser .url { background: #fff; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #e5e5ea; font-size: 13px; color: #666; }
+  .browser .url .bar { flex: 1; background: #f1f1f4; border-radius: 99px; padding: 5px 14px; }
+  .ext-ico { width: 26px; height: 26px; border-radius: 7px; position: relative; box-shadow: 0 0 0 2px #3dd9f0; }
+  .ext-ico img { width: 100%; height: 100%; border-radius: 7px; }
+  .article { padding: 26px 34px 34px; font-family: Georgia, serif; font-size: 16.5px; line-height: 1.7; position: relative; min-height: 300px; }
+  .article h4 { font-family: -apple-system, sans-serif; font-size: 24px; margin: 0 0 12px; line-height: 1.25; }
+  .article .mark { background-size: 100% 100%; }
+  .ext-card { position: absolute; width: 300px; border-radius: 16px; padding: 14px; font-family: -apple-system, sans-serif; font-size: 14px; line-height: 1.45; animation: rise .5s .3s both cubic-bezier(.3,1.4,.5,1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.95); } }
+  .preview-tag { position: absolute; top: 12px; right: 14px; background: var(--orange); color: #2b1600; font: 900 12px Nunito, sans-serif; padding: 4px 10px; border-radius: 99px; z-index: 2; }
+
+  /* ── Mini game ───────────────────────────────────────────────── */
+  .game { max-width: 620px; margin: 0 auto; background: var(--card); border: 2px solid var(--border); border-radius: 26px; padding: 30px; text-align: center; }
+  .game .round { color: var(--muted); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .game .clue { font-size: 22px; font-weight: 800; margin: 10px 0 22px; min-height: 66px; }
+  .game .choices { display: grid; gap: 10px; }
+  .game button.choice { background: var(--bg2); color: var(--text); border: 2px solid var(--border); border-radius: 16px; padding: 14px; font: 800 18px Nunito, sans-serif; cursor: pointer; transition: transform .1s, background .2s, border-color .2s; }
+  .game button.choice:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--cyan); }
+  .game button.choice.ok { background: rgba(74,222,155,.18); border-color: var(--green); }
+  .game button.choice.no { background: rgba(255,122,156,.15); border-color: #ff7a9c; animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .game .after { min-height: 54px; margin-top: 18px; color: var(--text2); }
+  .game .after i { color: var(--muted); }
+  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  .dots b { width: 10px; height: 10px; border-radius: 50%; background: var(--hover); } .dots b.ok { background: var(--green); } .dots b.no { background: #ff7a9c; }
+  @media (max-width: 860px) { .ext-grid { grid-template-columns: 1fr !important; } }
+  /* ── Huế: play and talk with friends ─────────────────────────── */
+  .hue { position: relative; max-width: 1040px; margin: 0 auto 40px; aspect-ratio: 16 / 8; border-radius: 22px; overflow: hidden; border: 2px solid var(--border); box-shadow: 0 30px 80px rgba(0,0,0,.5);
+    background: url(/game/maps/hue-detail-1-1-over.png), url(/game/maps/hue-detail-1-1-ground.png); background-size: 130%; background-position: 40% 62%; image-rendering: pixelated; }
+  .hue::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,17,32,.05), rgba(13,17,32,.25)); pointer-events: none; }
+  .live { position: absolute; left: 16px; top: 16px; z-index: 3; display: flex; align-items: center; gap: 8px; background: rgba(13,17,32,.78); color: #fff; padding: 6px 12px; border-radius: 99px; font-weight: 800; font-size: 13px; }
+  .live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(74,222,155,.7); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(74,222,155,0); } }
+  .pl { position: absolute; z-index: 2; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+  .spr { width: 60px; height: 60px; background: url(/game/characters/villagers.png) no-repeat; background-size: 1071px 441px; image-rendering: pixelated; animation: idle 1.2s steps(9) infinite; }
+  @keyframes idle { from { background-position-x: 0; } to { background-position-x: -567px; } }
+  .tagname { margin-top: -4px; background: rgba(13,17,32,.8); color: #fff; font-weight: 800; font-size: 12px; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+  .tagname.me { background: var(--cyan); color: #06222a; }
+  .say-b { position: absolute; bottom: calc(100% + 4px); left: 50%; background: #fff; color: #1d1d2f; font-weight: 700; font-size: 13px; padding: 7px 11px; border-radius: 14px; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.3); opacity: 0; transform: translate(-50%, 6px) scale(.9); animation: talk 16s infinite; animation-delay: var(--d); }
+  .say-b::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+  @keyframes talk { 0%, 2% { opacity: 0; transform: translate(-50%, 6px) scale(.9); } 4%, 22% { opacity: 1; transform: translate(-50%, 0) scale(1); } 25%, 100% { opacity: 0; transform: translate(-50%, -4px) scale(.95); } }
+  .emote { position: absolute; bottom: 100%; left: 50%; font-size: 24px; opacity: 0; animation: float 16s infinite; animation-delay: var(--d); }
+  @keyframes float { 0% { opacity: 0; transform: translate(-50%, 0); } 3% { opacity: 1; } 12% { opacity: 0; transform: translate(-50%, -40px); } 100% { opacity: 0; } }
+  .call { position: absolute; right: 16px; bottom: 16px; z-index: 3; width: min(320px, 44%); background: rgba(21,27,48,.9); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; color: var(--text); }
+  .call .top { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .call .top small { margin-left: auto; color: var(--green); font-weight: 800; }
+  .call .av2 { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--hover); flex: none; }
+  .call .av2 .spr { width: 34px; height: 34px; background-size: 607px 250px; animation: none; background-position: 0 -107px; }
+  .bars { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+  .bars i { width: 4px; border-radius: 2px; background: var(--cyan); animation: lvl .9s ease-in-out infinite; } .bars i:nth-child(2) { animation-delay: .15s; } .bars i:nth-child(3) { animation-delay: .3s; } .bars i:nth-child(4) { animation-delay: .45s; }
+  @keyframes lvl { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+  .call .role { margin: 10px 0 6px; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .call .line { background: var(--bg); border-radius: 12px; padding: 9px 11px; font-size: 14px; }
+  .call .line b { color: var(--cyan); }
+  .call .cc { margin-top: 8px; font-size: 12.5px; color: var(--text2); } .call .cc span { background: rgba(255,213,79,.15); color: var(--yellow); border-radius: 5px; padding: 0 5px; font-weight: 800; font-size: 11px; margin-right: 6px; }
+  .call .btns { display: flex; gap: 8px; margin-top: 10px; }
+  .call .btns span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; font-weight: 800; font-size: 13px; background: var(--hover); }
+  .call .btns span.end { background: #e2445f; }
+  .talk { display: grid; grid-template-columns: 1fr 460px; gap: 48px; align-items: center; margin: 64px 0 56px; }
+  @media (max-width: 900px) { .talk { grid-template-columns: 1fr; } }
+  .talk h3 { font-size: 26px; margin: 0 0 10px; line-height: 1.25; }
+  .talk ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+  .talk ol.steps li { counter-increment: s; display: flex; gap: 12px; color: var(--text2); }
+  .talk ol.steps li::before { content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--border); display: grid; place-items: center; font-weight: 900; font-size: 13px; color: var(--cyan); }
+  .tc { width: 100%; max-width: 460px; justify-self: center; background: rgba(21,27,48,.9); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 24px; padding: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  .tc .top { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 17px; }
+  .tc .top b { flex: 1; min-width: 0; }
+  .tc .top small { color: var(--green); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tc .av { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: var(--hover); flex: none; display: grid; place-items: center; }
+  .tc .av .spr { width: 48px; height: 48px; background-size: 857px 353px; animation: none; background-position: 0 -151px; }
+  .tc .bars.off i { animation: none; height: 4px; background: var(--muted); }
+  .tc .role { margin: 16px 0 0; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .tc .sit { margin: 0 0 8px; font-size: 12px; color: var(--muted); opacity: .8; line-height: 1.4; }
+  .tc ol { list-style: none; margin: 0 -4px; padding: 0 4px; max-height: 210px; overflow: hidden; display: grid; gap: 4px; mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 12px), transparent); }
+  .tc li { padding: 4px 16px; font-size: 14px; line-height: 1.4; color: var(--muted); transition: all .3s; }
+  .tc li.done { opacity: .5; }
+  .tc li.now { background: var(--bg); border-radius: 16px; padding: 12px 16px; font-size: 16px; color: var(--text); }
+  .tc li b { margin-right: 6px; font-weight: 800; }
+  .tc li b.me { color: var(--cyan); } .tc li b.them { color: var(--purple); }
+  .tc .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .tc .chip { border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 800; border: 1px solid transparent; transition: all .2s; }
+  .tc .chip.pri { background: var(--cyan); color: var(--bg); }
+  .tc .chip.wait { background: var(--hover); color: var(--muted); }
+  .tc .chip.ghost { border-color: var(--border); color: var(--text2); }
+  .tc .chip.press { transform: scale(.94); filter: brightness(1.2); }
+  .tc .cc { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: baseline; margin-top: 16px; font-size: 14px; color: var(--text2); line-height: 1.4; }
+  .tc .cc .tag { background: rgba(255,213,79,.15); color: var(--yellow); border-radius: 6px; padding: 0 6px; font-weight: 800; font-size: 11px; }
+  .tc .cc i { color: var(--muted); }
+  .tc .cc u { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .tc .end { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .tc .end span { text-align: center; padding: 12px; border-radius: 16px; font-weight: 800; font-size: 15px; background: var(--hover); transition: all .2s; }
+  .tc .end span.muted { background: rgba(226,68,95,.2); color: #ff8aa0; }
+  .tc .end span.hang { background: #e2445f; color: #fff; }
+  .games2 { display: flex; flex-wrap: wrap; gap: 10px; }
+  .games2 span { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 8px 14px; font-weight: 800; }
+  @media (max-width: 720px) { .hue { aspect-ratio: 4 / 3; } }
 </style>
 </head>
 <body>
@@ -142,6 +316,8 @@
     <a class="brand" href="#top"><img src="/icon.svg" alt="">Voca</a>
     <div class="links">
       <a href="#features">Features</a>
+      <a href="#world">Play together</a>
+      <a href="#play">Try it</a>
       <a href="#ielts">IELTS</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
@@ -161,12 +337,80 @@
     </div>
     <div class="platforms">Web · macOS · Windows · Linux</div>
 
-    <div class="demo" aria-hidden="true">
-      <div class="bar"><i></i><i></i><i></i></div>
-      <p>Yesterday I <span class="err">recieve</span> an email that <span class="err">explain</span> the new <span class="err">polices</span> for remote work.</p>
-      <div class="fix">✏️ <b>Improved:</b> Yesterday I <b>received</b> an email that <b>explained</b> the new <b>policies</b> for remote work.</div>
-      <div class="bubble"><img src="/icon.svg" alt=""></div>
+    <div class="scenes" role="tablist" aria-label="Demos">
+      <button class="scene-tab on" data-scene="lookup">🔍 Look up any word</button>
+      <button class="scene-tab" data-scene="improve">✏️ Fix your writing</button>
+      <button class="scene-tab" data-scene="practice">🃏 Practise in a minute</button>
+      <button class="scene-tab" data-scene="reminder">⏰ Daily reminder</button>
     </div>
+    <div class="stage-wrap" id="stageWrap" aria-label="Voca working over other apps on a Mac">
+      <div class="stage" id="stage">
+        <div class="menubar"><b></b><b>Chat</b><span>File</span><span>Edit</span><span>View</span><span>Window</span>
+          <div class="right"><img src="/icon.svg" alt=""><span>🔋</span><span id="clock">Thu 10:24</span></div></div>
+
+        <div class="win" data-win="chat">
+          <div class="tb"><i></i><i></i><i></i># design-team</div>
+          <div class="chat">
+            <div class="msg"><div class="av" style="background:#e0679b">A</div><div><div class="who">Anna<small>9:41</small></div>Thanks for the <span class="mark" id="tWord">meticulous</span> review of the onboarding flow! Every edge case is covered.</div></div>
+            <div class="msg"><div class="av" style="background:#4c8bf5">K</div><div><div class="who">Kenji<small>9:44</small></div>Agreed. Let's ship it on Friday and collect feedback from the first users.</div></div>
+            <div class="msg"><div class="av" style="background:#2fbf7a">M</div><div><div class="who">Minh<small>9:52</small></div>I'll write the release notes this afternoon 👍</div></div>
+          </div>
+        </div>
+
+        <div class="win" data-win="mail">
+          <div class="tb"><i></i><i></i><i></i>New Message</div>
+          <div class="mail">
+            <div class="f">To: <span>team@company.com</span></div>
+            <div class="f">Subject: <span>Weekly report</span></div>
+            <div class="bodytext">Hi team,<br><br><span class="mark" id="tPassage">I has finish the report and attach it here. Let me know if their is any issue.</span><br><br>Best,<br>Minh</div>
+          </div>
+        </div>
+
+        <div class="popup glass" id="popup"><span data-act="lookup">🔍 Look up</span><span data-act="improve">✎ Improve</span></div>
+
+        <div class="panel glass" id="panel">
+          <div class="pills"><span data-tab="lookup">Look up</span><span data-tab="write">Write</span><span data-tab="practice">Practice</span></div>
+          <div class="vw" data-view="lookup">
+            <div class="word">meticulous <button class="say" type="button" data-say="meticulous" aria-label="Hear it">🔊</button></div>
+            <div class="meta">/məˈtɪk.jə.ləs/ · adjective · <span class="lvl">C1</span></div>
+            Showing great attention to detail; very careful and precise.
+            <div class="ex">“She kept meticulous notes on every test.”</div>
+            <div class="chips"><span>careful</span><span>thorough</span><span>precise</span></div>
+            <div class="acts"><span class="pri">＋ Save word</span><span>Practise it</span></div>
+          </div>
+          <div class="vw" data-view="write">
+            <div class="improved"><span id="wText">I <del>has finish</del> <ins>have finished</ins> the report and <del>attach</del> <ins>attached</ins> it here. Let me know if <del>their</del> <ins>there</ins> is any issue.</span><i class="caret" id="wCaret"></i></div>
+            <div class="why" id="wWhy">
+              <div><b>Grammar</b>“have finished”: the present perfect needs have + past participle.</div>
+              <div><b>Vocabulary</b>“there is” for something that exists; “their” means “belonging to them”.</div>
+            </div>
+            <div class="acts"><span class="pri" id="copyBtn">Copy</span><span>Edit</span></div>
+          </div>
+          <div class="vw" data-view="practice">
+            <div class="plan">
+              <div><i class="done">✓</i>Learn 5 new words</div>
+              <div><i class="done">✓</i>Review 8 words</div>
+              <div><i id="quizDot"></i>Quick quiz</div>
+              <div><i></i>Say 5 words aloud</div>
+            </div>
+            <div class="quiz"><p>Which word means “showing great attention to detail”?</p>
+              <div class="opts"><span>reluctant</span><span id="rightOpt">meticulous</span><span>casual</span></div></div>
+          </div>
+        </div>
+
+        <div class="remind glass" id="remind">
+          <span class="x">✕</span>
+          <h5>Today's plan isn't finished</h5>
+          <p>Left: a quick quiz and saying 5 words aloud.</p>
+          <div class="vw on" style="display:block"><div class="acts" style="margin:0"><span class="pri" id="remindGo">Practise now</span></div></div>
+        </div>
+
+        <div class="head" id="head"><img src="/icon.svg" alt=""></div>
+        <div class="keycap" id="keycap"><span class="k1">⌃</span><span class="k2">⌥</span><span>P</span></div>
+        <svg class="cursor" id="cursor" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 2 L4 18 L8.5 13.8 L11.5 20.5 L14 19.4 L11.1 12.8 L17 12.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <p class="caption" id="caption"></p>
   </div>
 </header>
 
@@ -212,6 +456,108 @@
         <p>Take a level test and get a plan for today. Voca reminds you at 8:00 and 14:00 if you haven't finished it.</p>
         <a class="more" href="/plan">See my plan →</a>
       </div>
+      <div class="card">
+        <div class="icon" style="background:rgba(122,167,255,.14)">🏯</div>
+        <h3>Play with friends</h3>
+        <p>Walk around Huế with other learners. Chat, call a friend to practise speaking, and play word games for two.</p>
+        <a class="more" href="#world">See how →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="world">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Play together</div>
+      <h2>Meet friends in Huế and practise for real</h2>
+      <p class="sub">Walk your character around Vietnam's old imperial city. Chat with the players around you, call a friend to practise speaking, and challenge them to a word game.</p>
+    </div>
+
+    <div class="hue" aria-label="Players chatting and talking in Voca's Huế world">
+      <span class="live">Players online now</span>
+      <div class="pl" style="left:31%;top:66%">
+        <span class="emote" style="--d:9s">👋</span>
+        <span class="say-b" style="--d:3s">Sure! Calling you now 📞</span>
+        <div class="spr" style="background-position-y:-315px"></div><span class="tagname me">You</span>
+      </div>
+      <div class="pl" style="left:43%;top:63%">
+        <span class="say-b" style="--d:0s">Hi! Want to practise speaking?</span>
+        <div class="spr" style="background-position-y:-189px;animation-delay:-.4s"></div><span class="tagname">Linh</span>
+      </div>
+      <div class="pl" style="left:66%;top:40%">
+        <span class="say-b" style="--d:6.5s">Anyone up for Word Duel? ⚔️</span>
+        <div class="spr" style="background-position-y:-378px;animation-delay:-.8s"></div><span class="tagname">Kenji</span>
+      </div>
+      <div class="pl" style="left:58%;top:86%">
+        <span class="say-b" style="--d:9.5s">Me! Let's play 🙋</span>
+        <div class="spr" style="background-position-y:-126px;animation-delay:-.2s"></div><span class="tagname">Ana</span>
+      </div>
+      <div class="pl" style="left:16%;top:42%">
+        <span class="say-b" style="--d:12.5s">Good game! Add me as a friend 🤝</span>
+        <div class="spr" style="background-position-y:-252px;animation-delay:-.6s"></div><span class="tagname">Tom</span>
+      </div>
+
+    </div>
+
+
+    <div class="talk">
+      <div>
+        <div class="eyebrow">Practise speaking</div>
+        <h3>Call a friend and read a real conversation together</h3>
+        <p style="color:var(--text2);margin:0">Tap another player in Huế and choose <b>Practise speaking</b>. Voca opens a voice call and gives you both the same everyday dialogue, each with your own part.</p>
+        <ol class="steps">
+          <li><span>The line to read is in the box, so you both always know <b>whose turn</b> it is.</span></li>
+          <li><span>Say your line, then tap <b>Said it</b> to pass it on. Stuck? Try another dialogue any time.</span></li>
+          <li><span><b>Live captions</b> show what each of you said, so a word lost on a bad line can still be read.</span></li>
+        </ol>
+      </div>
+      <div class="tc" id="tc" aria-label="Voca's practise-speaking call, playing a sample dialogue">
+        <div class="top"><span class="av"><span class="spr"></span></span><b>Talking with Linh</b><small id="tcTime">02:10</small><span class="bars" id="tcBars"><i></i><i></i><i></i><i></i></span></div>
+        <p class="role">Ordering Coffee to Take Away · You are the Customer</p>
+        <p class="sit">A quick morning order at a coffee shop counter.</p>
+        <ol id="tcLines"></ol>
+        <div class="acts"><span class="chip pri" id="tcNext">Said it — next line</span><span class="chip ghost">Another dialogue</span></div>
+        <div class="cc">
+          <span class="tag">CC</span><span><b>Linh:</b> <span id="tcTheirs"><i>…</i></span></span>
+          <span></span><span><b>You:</b> <span id="tcMine"><i>…</i></span><u>Stop captions</u></span>
+        </div>
+        <div class="end"><span id="tcMute">Mute</span><span class="hang">Hang up</span></div>
+      </div>
+    </div>
+
+    <div class="split" style="align-items:start">
+      <ul class="checks">
+        <li><span><b>Chat with players nearby</b>, or send a friend a private message they'll see even when they're away</span></li>
+        <li><span><b>Voice call a friend</b> and read a dialogue together, taking turns. What you both say is captioned, so you never miss a word</span></li>
+        <li><span><b>Add friends</b>, see who's in Huế now, and wave, dance or clap at each other</span></li>
+        <li><span><b>Keepers around the city</b> teach a skill each: listening, speaking, writing and vocabulary</span></li>
+      </ul>
+      <div>
+        <h3 style="margin:0 0 14px;font-size:20px">Games for two</h3>
+        <div class="games2">
+          <span>⚔️ Word Duel</span><span>🔗 Word Chain</span><span>⭕ Word Caro</span><span>🃏 Memory Match</span><span>🚢 Sea Battle</span><span>♟️ Chess</span><span>🎱 Pool</span><span>🌾 Ô ăn quan</span><span>♠️ Poker</span>
+        </div>
+        <p style="color:var(--text2);margin:16px 0 22px">Plus solo games all over the city: type races, fishing, the street piano and more.</p>
+        <a class="btn btn-primary" href="/world">Enter Huế</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="play" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Try it now</div>
+      <h2>Guess the word</h2>
+      <p class="sub">One of Voca's games: read the clue and pick the word. Turn your sound on.</p>
+    </div>
+    <div class="game" id="game">
+      <div class="round" id="gRound"></div>
+      <div class="clue" id="gClue"></div>
+      <div class="choices" id="gChoices"></div>
+      <div class="after" id="gAfter"></div>
+      <div class="dots" id="gDots"></div>
     </div>
   </div>
 </section>
@@ -292,7 +638,7 @@
         <div class="emoji">🧩</div>
         <h3>Browser extension <span class="tag">Coming soon</span></h3>
         <p>Look up words and check your writing in Chrome and Edge without leaving the page.</p>
-        <div class="row"><span class="btn btn-ghost btn-sm" aria-disabled="true">Not available yet</span></div>
+        <div class="row"><a class="btn btn-ghost btn-sm" href="#extension">See the preview</a></div>
       </div>
     </div>
 
@@ -302,6 +648,40 @@
       <div class="key"><kbd class="mod">⌃⌥L</kbd><p><b>Look up</b>: the selected word, at once</p></div>
       <div class="key"><kbd class="mod">⌃⌥W</kbd><p><b>Write</b>: improve the selected text</p></div>
       <div class="key"><kbd class="mod">⌃⌥P</kbd><p><b>Practice</b>: today's plan and exercises</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="extension">
+  <div class="wrap">
+    <div class="split ext-grid" style="grid-template-columns:1fr 1.2fr">
+      <div>
+        <div class="eyebrow">Browser extension · coming soon</div>
+        <h2>Learn while you read the web</h2>
+        <p class="sub" style="margin-bottom:24px">Select a word on any page to see what it means, hear it and save it. Improve what you write in emails and forms in Chrome and Edge, without opening another tab.</p>
+        <ul class="checks">
+          <li>Meaning, pronunciation and an example, next to the word</li>
+          <li>One click saves it to your review list</li>
+          <li>Fix spelling and grammar in any text box</li>
+        </ul>
+      </div>
+      <div class="browser" aria-label="Preview of the Voca browser extension">
+        <span class="preview-tag">Preview</span>
+        <div class="top"><div class="tabs"><i></i><i></i><i></i><span class="tab">The science of habits</span></div></div>
+        <div class="url"><span>←</span><span>→</span><span class="bar">news.example.com/science/habits</span><span class="ext-ico"><img src="/icon.svg" alt=""></span></div>
+        <div class="article">
+          <h4>Why small habits are so hard to break</h4>
+          Researchers say that habits form when a behaviour becomes <span class="mark">ubiquitous</span> in our daily routine. Once a cue appears, the brain runs the habit almost automatically, which is why…
+          <div class="ext-card glass" style="left:120px;top:150px">
+            <div class="vw on" style="display:block">
+              <div class="word" style="font-size:20px">ubiquitous <button class="say" type="button" data-say="ubiquitous" aria-label="Hear it">🔊</button></div>
+              <div class="meta">/juːˈbɪk.wɪ.təs/ · adjective · <span class="lvl">C1</span></div>
+              Found everywhere; very common.
+              <div class="acts"><span class="pri">＋ Save word</span><span>More</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -350,6 +730,319 @@
     b.textContent = 'Copied!';
     setTimeout(() => { b.textContent = 'Copy'; }, 1500);
   }));
+  // ── The live demo: four short scenes of Voca over other apps, played in turn ──
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage'), wrap = $('stageWrap'), cursor = $('cursor');
+    const mac = os === 'mac';
+    const fit = () => stage.style.setProperty('--s', wrap.clientWidth / 960);
+    new ResizeObserver(fit).observe(wrap);
+    fit();
+    if (!mac) { document.querySelector('#keycap .k1').textContent = 'Ctrl'; document.querySelector('#keycap .k2').textContent = 'Alt'; }
+    const keys = (k) => mac ? `<kbd>⌃⌥${k}</kbd>` : `<kbd>Ctrl+Alt+${k}</kbd>`;
+
+    /** Where an element is, in the stage's own unscaled pixels. */
+    const at = (el) => {
+      const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / 960;
+      return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
+    };
+    const moveTo = (x, y) => { cursor.style.transform = `translate(${x}px, ${y}px)`; };
+    const moveOver = (el) => { const p = at(el); moveTo(p.x + p.w / 2 - 4, p.y + p.h / 2 - 2); };
+    const click = () => { cursor.classList.remove('click'); void cursor.offsetWidth; cursor.classList.add('click'); };
+
+    let run = 0;
+    const wait = (id) => (ms) => new Promise((ok, stop) => setTimeout(() => (id === run ? ok() : stop()), ms));
+
+    const popup = $('popup'), panel = $('panel'), remind = $('remind');
+    const passage = $('tPassage'), original = passage.innerHTML;
+    const reset = (win) => {
+      document.querySelectorAll('.win').forEach((w) => w.classList.toggle('on', w.dataset.win === win));
+      [popup, panel, remind, $('keycap')].forEach((el) => el.classList.remove('on'));
+      document.querySelectorAll('.mark.sel, .popup .hot, .opts .right').forEach((el) => el.classList.remove('sel', 'hot', 'right'));
+      passage.innerHTML = original;
+      $('quizDot').classList.remove('done');
+      $('quizDot').textContent = '';
+      $('clock').textContent = 'Thu 10:24';
+      $('head').classList.remove('wiggle');
+    };
+    const showPopup = (target, acts) => {
+      popup.querySelectorAll('span').forEach((b) => { b.style.display = acts.includes(b.dataset.act) ? '' : 'none'; });
+      const p = at(target);
+      popup.style.left = `${p.x}px`;
+      popup.style.top = `${p.y + p.h + 8}px`;
+      popup.classList.add('on');
+    };
+    /** A speech bubble pointing at the bubble on the screen edge. */
+    const beside = (el) => {
+      const h = at($('head')), mid = h.y + h.h / 2, height = el.offsetHeight;
+      const top = Math.min(Math.max(34, mid - height / 2), 560 - height - 10);
+      el.style.top = `${top}px`;
+      el.style.setProperty('--tail', `${mid - top}px`);
+      el.classList.add('on');
+    };
+    /** The improved writing as it streams: kept words, struck-out ones, and new ones. */
+    const WRITE_STREAM = [
+      ['keep', 'I'], ['del', 'has finish'], ['ins', 'have finished'], ['keep', 'the report and'], ['del', 'attach'], ['ins', 'attached'],
+      ['keep', 'it here. Let me know if'], ['del', 'their'], ['ins', 'there'], ['keep', 'is any issue.'],
+    ];
+    const openPanel = (tab) => {
+      panel.querySelectorAll('.pills span').forEach((p) => p.classList.toggle('on', p.dataset.tab === tab));
+      panel.querySelectorAll('.vw').forEach((v) => v.classList.toggle('on', v.dataset.view === tab));
+      beside(panel);
+    };
+    const caption = (html) => { $('caption').innerHTML = html; };
+
+    const scenes = {
+      async lookup(w) {
+        reset('chat');
+        caption(`Select a word in any app, then click <b>Look up</b> or press ${keys('L')}`);
+        moveTo(520, 470);
+        await w(500);
+        const word = $('tWord'), p = at(word);
+        moveTo(p.x - 2, p.y + 4);
+        await w(900);
+        word.classList.add('sel');
+        moveTo(p.x + p.w, p.y + 4);
+        await w(700);
+        showPopup(word, ['lookup', 'improve']);
+        await w(700);
+        const btn = popup.querySelector('[data-act="lookup"]');
+        btn.classList.add('hot');
+        moveOver(btn);
+        await w(850);
+        click();
+        await w(250);
+        popup.classList.remove('on');
+        openPanel('lookup');
+        await w(600);
+        moveOver(panel.querySelector('.say'));
+        await w(5000);
+      },
+      async improve(w) {
+        reset('mail');
+        caption(`Select what you wrote and click <b>Improve</b>, or press ${keys('W')}`);
+        moveTo(520, 470);
+        await w(500);
+        const r = passage.getClientRects(), s = stage.getBoundingClientRect(), k = s.width / 960;
+        moveTo((r[0].left - s.left) / k - 2, (r[0].top - s.top) / k + 4);
+        await w(900);
+        passage.classList.add('sel');
+        const last = r[r.length - 1];
+        moveTo((last.right - s.left) / k, (last.top - s.top) / k + 4);
+        await w(800);
+        showPopup(passage, ['improve']);
+        await w(700);
+        const btn = popup.querySelector('[data-act="improve"]');
+        btn.classList.add('hot');
+        moveOver(btn);
+        await w(850);
+        click();
+        await w(250);
+        popup.classList.remove('on');
+        openPanel('write');
+        // The answer streams in: kept words and new ones word by word, the struck-out ones as they're reached.
+        const view = panel.querySelector('[data-view="write"]'), out = $('wText');
+        view.classList.add('streaming');
+        $('wCaret').classList.add('on');
+        out.innerHTML = '';
+        for (const [kind, text] of WRITE_STREAM) {
+          if (kind === 'del') { out.insertAdjacentHTML('beforeend', `<del>${text}</del> `); await w(120); continue; }
+          const holder = kind === 'ins' ? out.appendChild(document.createElement('ins')) : null;
+          for (const word of text.split(' ')) {
+            if (holder) holder.textContent += (holder.textContent ? ' ' : '') + word;
+            else out.insertAdjacentText('beforeend', `${word} `);
+            await w(85);
+          }
+          if (holder) out.insertAdjacentText('beforeend', ' ');
+        }
+        $('wCaret').classList.remove('on');
+        view.classList.remove('streaming');
+        await w(2600);
+        // Copy, and the changes stay in view: nothing is swapped in behind your back.
+        moveOver($('copyBtn'));
+        await w(900);
+        click();
+        $('copyBtn').textContent = 'Copied ✓';
+        await w(2200);
+        $('copyBtn').textContent = 'Copy';
+      },
+      async practice(w) {
+        reset('chat');
+        caption(`Five spare minutes? Press ${keys('P')} for today's plan and a quick quiz`);
+        moveTo(520, 470);
+        await w(700);
+        $('keycap').classList.add('on');
+        await w(1100);
+        $('keycap').classList.remove('on');
+        openPanel('practice');
+        await w(1600);
+        moveOver($('rightOpt'));
+        await w(1000);
+        click();
+        $('rightOpt').classList.add('right');
+        await w(500);
+        $('quizDot').classList.add('done');
+        $('quizDot').textContent = '✓';
+        await w(3200);
+      },
+      async reminder(w) {
+        reset('mail');
+        caption('At 8:00 and 14:00, Voca reminds you if today\'s plan isn\'t finished');
+        moveTo(300, 470);
+        await w(800);
+        $('clock').textContent = 'Thu 14:00';
+        $('head').classList.add('wiggle');
+        await w(700);
+        beside(remind);
+        await w(1800);
+        moveOver($('remindGo'));
+        await w(1000);
+        click();
+        await w(250);
+        remind.classList.remove('on');
+        openPanel('practice');
+        await w(3500);
+      },
+    };
+    const order = Object.keys(scenes);
+    const tabs = document.querySelectorAll('.scene-tab');
+    const play = async (name) => {
+      const id = ++run;
+      tabs.forEach((t) => t.classList.toggle('on', t.dataset.scene === name));
+      try {
+        await scenes[name](wait(id));
+        play(order[(order.indexOf(name) + 1) % order.length]);
+      } catch { /* another scene took over */ }
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => play(t.dataset.scene)));
+    // Only plays once it's in view, so the first scene isn't over before anyone sees it.
+    let started = false;
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; play('lookup'); } }, { threshold: 0.3 }).observe(wrap);
+  })();
+
+  // Real pronunciation, with the browser's own voice.
+  const speak = (word) => {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-US';
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-say]');
+    if (b) speak(b.dataset.say);
+  });
+
+  // ── Guess the word ──
+  (() => {
+    const rounds = [
+      { clue: 'Feeling extremely happy and excited.', words: ['exhausted', 'elated', 'anxious'], answer: 'elated', ex: '“She was elated when she got the job.”' },
+      { clue: 'To delay doing something you should do.', words: ['persevere', 'anticipate', 'procrastinate'], answer: 'procrastinate', ex: '“I always procrastinate before exams.”' },
+      { clue: 'Lucky to find something good without looking for it.', words: ['serendipitous', 'deliberate', 'inevitable'], answer: 'serendipitous', ex: '“Our meeting was completely serendipitous.”' },
+    ];
+    const $ = (id) => document.getElementById(id);
+    let i = 0;
+    const results = [];
+    const dots = () => { $('gDots').innerHTML = rounds.map((_, k) => `<b class="${results[k] ?? ''}"></b>`).join(''); };
+    const show = () => {
+      const r = rounds[i];
+      $('gRound').textContent = `Word ${i + 1} of ${rounds.length}`;
+      $('gClue').textContent = r.clue;
+      $('gAfter').innerHTML = '';
+      $('gChoices').innerHTML = '';
+      r.words.forEach((word) => {
+        const b = document.createElement('button');
+        b.className = 'choice';
+        b.textContent = word;
+        b.addEventListener('click', () => pick(b, word));
+        $('gChoices').appendChild(b);
+      });
+      dots();
+    };
+    const pick = (button, word) => {
+      const r = rounds[i];
+      const right = word === r.answer;
+      $('gChoices').querySelectorAll('button').forEach((b) => {
+        b.disabled = true;
+        if (b.textContent === r.answer) b.classList.add('ok');
+      });
+      if (!right) button.classList.add('no');
+      results[i] = right ? 'ok' : 'no';
+      speak(r.answer);
+      dots();
+      const last = i === rounds.length - 1;
+      $('gAfter').innerHTML = `${right ? '🎉 Nice!' : `It's <b>${r.answer}</b>.`} <i>${r.ex}</i><br>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px" id="gNext">${last ? 'See my score' : 'Next word →'}</button>`;
+      $('gNext').addEventListener('click', last ? done : () => { i += 1; show(); });
+    };
+    const done = () => {
+      const score = results.filter((r) => r === 'ok').length;
+      $('gRound').textContent = 'Done';
+      $('gClue').textContent = `You got ${score} of ${rounds.length}${score === rounds.length ? '. Perfect!' : '.'}`;
+      $('gChoices').innerHTML = '';
+      $('gAfter').innerHTML = `<a class="btn btn-primary" href="/">Play more in Voca</a>
+        <button class="btn btn-ghost" id="gAgain" style="margin-left:8px">Play again</button>`;
+      $('gAgain').addEventListener('click', () => { i = 0; results.length = 0; show(); });
+    };
+    show();
+  })();
+
+  // ── The practise-speaking call: a dialogue read in turns, captioned as it's said ──
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const box = $('tc'); if (!box) return;
+    const LINES = [
+      ['them', 'Hi there! What can I get for you?'],
+      ['me', 'Morning. Could I get a large iced latte, please?'],
+      ['them', 'Sure. Any milk preference? We have oat, almond, and regular.'],
+      ['me', 'Oat milk, please. And could you make it less sweet?'],
+      ['them', 'No problem. Is that for here or to take away?'],
+      ['me', 'To take away, please.'],
+    ];
+    const list = $('tcLines'), next = $('tcNext'), theirs = $('tcTheirs'), mine = $('tcMine');
+    list.innerHTML = LINES.map(([who, t]) => `<li><b class="${who}">${who === 'me' ? 'You' : 'Linh'}:</b>${t}</li>`).join('');
+    const items = [...list.children];
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const show = (at) => {
+      items.forEach((li, i) => { li.className = i === at ? 'now' : i < at ? 'done' : ''; });
+      // Scroll the list itself, never the page.
+      const li = items[at]; if (li) list.scrollTo({ top: Math.max(0, li.offsetTop - list.offsetTop - 40), behavior: 'smooth' });
+      const mineNow = LINES[at]?.[0] === 'me';
+      next.className = 'chip ' + (at >= LINES.length || mineNow ? 'pri' : 'wait');
+      next.textContent = at >= LINES.length ? 'Read it again' : mineNow ? 'Said it — next line' : 'Linh\'s line…';
+    };
+    const say = async (el, text) => {
+      const words = text.split(' ');
+      for (let i = 1; i <= words.length; i++) { el.textContent = `“${words.slice(0, i).join(' ')}${i < words.length ? '' : '”'}`; await sleep(170); }
+    };
+    let secs = 130;
+    const tick = () => { secs++; $('tcTime').textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`; };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { show(1); theirs.textContent = `“${LINES[0][1]}”`; return; }
+    const run = async () => {
+      setInterval(tick, 1000);
+      for (;;) {
+        theirs.innerHTML = mine.innerHTML = '<i>…</i>';
+        for (let at = 0; at < LINES.length; at++) {
+          show(at); await sleep(700);
+          const [who, text] = LINES[at];
+          await say(who === 'me' ? mine : theirs, text);
+          await sleep(500);
+          if (who === 'me') { next.classList.add('press'); await sleep(220); next.classList.remove('press'); }
+          else await sleep(300);
+        }
+        show(LINES.length); await sleep(1200);
+        // A moment on mute, then back to the start.
+        $('tcMute').classList.add('muted'); $('tcMute').textContent = 'Unmute'; $('tcBars').classList.add('off');
+        await sleep(1600);
+        $('tcMute').classList.remove('muted'); $('tcMute').textContent = 'Mute'; $('tcBars').classList.remove('off');
+        next.classList.add('press'); await sleep(220); next.classList.remove('press');
+      }
+    };
+    let started = false;
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; run(); } }, { threshold: 0.4 }).observe(box);
+  })();
 </script>
 </body>
 </html>
