@@ -2,6 +2,23 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Connect, Plugin } from 'vite'
+
+// The landing page is a plain file in public/home. GitHub Pages serves it at
+// /home and /home/, but Vite's dev and preview servers hand any path without a
+// file to the app, so they get the same rewrite here.
+const landingPage = (): Plugin => {
+  const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
+    const [path, query] = (req.url ?? '').split(/\?(.*)/s);
+    if (path === '/home' || path === '/home/') req.url = `/home/index.html${query ? `?${query}` : ''}`;
+    next();
+  };
+  return {
+    name: 'landing-page',
+    configureServer: (server) => { server.middlewares.use(rewrite); },
+    configurePreviewServer: (server) => { server.middlewares.use(rewrite); },
+  };
+};
 
 export default defineConfig(() => ({
   define: {
@@ -15,6 +32,7 @@ export default defineConfig(() => ({
   // lazy-imports phonemizer — a split chunk, which the default 'iife' can't do.
   worker: { format: 'es' as const },
   plugins: [
+    landingPage(),
     react(),
     tailwindcss(),
     VitePWA({
