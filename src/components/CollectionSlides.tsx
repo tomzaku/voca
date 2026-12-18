@@ -208,6 +208,11 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
   }, [word]);
 
   const on = (p: SlidePart) => flow.items.some((it) => it.part === p && it.on);
+  // Whether the slide has a picture is settled at the first press: a doodle
+  // that arrives after that would add a press in front of the ones already
+  // taken and push what's on screen back out of sight.
+  const [pictureAtFirstPress, setPictureAtFirstPress] = useState<boolean | null>(null);
+  if (step > 0 && pictureAtFirstPress === null) setPictureAtFirstPress(!!doodle);
   const wantCcq = on('ccq');
   const seed = data?.word;
   // Fetched as soon as the word is known, not when the step opens: a word
@@ -243,7 +248,7 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
   // know yet, and guessing "empty" would let a press skip past it.
   const has = (p: SlidePart): boolean => {
     if (p === 'word') return true;
-    if (p === 'picture') return !!doodle;
+    if (p === 'picture') return !!doodle && pictureAtFirstPress !== false;
     if (failed) return false;
     if (!data) return true;
     switch (p) {
@@ -263,6 +268,20 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
   const shows = (p: SlidePart) => visible.includes(p);
   const wordShown = shows('word');
   const more = at < steps.length - 1;
+
+  // A press reveals at the bottom of the slide, which on a long one is below
+  // the fold — bring it up, so the class sees what was just revealed.
+  // Only on a step forward: a slide stepped back to opens whole, from its top.
+  const endRef = useRef<HTMLDivElement>(null);
+  const forward = useRef(false);
+  const lastStep = useRef(step);
+  useEffect(() => {
+    forward.current = step !== Infinity && step > lastStep.current;
+    lastStep.current = step;
+  }, [step]);
+  useEffect(() => {
+    if (forward.current) endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [at, ccqs]);
 
   const spoken = useRef(false);
   useEffect(() => {
@@ -406,6 +425,7 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
       ) : more ? (
         <p className="text-sm text-text-muted"><FormattedMessage id="collections.slidesTapToReveal" /></p>
       ) : null}
+      <div ref={endRef} aria-hidden />
     </div>
   );
 }
@@ -840,7 +860,7 @@ export function CollectionSlides({
       {/* Clicking the stage advances, like a clicker — buttons inside it
           (speak the word, an example) stop that themselves. */}
       <div
-        className="relative flex-1 min-h-0 overflow-y-auto flex items-center px-6 py-8 cursor-pointer"
+        className="relative flex-1 min-h-0 overflow-y-auto flex flex-col px-6 py-8 cursor-pointer"
         onClick={(e) => {
           // A click away from an open menu only closes it.
           if (menu) { setMenu(null); return; }
@@ -853,7 +873,10 @@ export function CollectionSlides({
         {/* Everything on a slide at 80%: the type and the doodle were sized
             for a projector across a room and crowded a laptop's screen. One
             zoom rather than every size by hand, so they keep their proportions. */}
-        <div className="relative w-full" style={{ zoom: 0.8 }}>
+        {/* `my-auto`, not `items-center` on the stage: a slide taller than the
+            screen (every part of a word revealed) then scrolls, where centring
+            would push its top and bottom out of reach. */}
+        <div className="relative w-full my-auto" style={{ zoom: 0.8 }}>
           {slide === 0 ? (
             <div className="relative w-full max-w-3xl mx-auto text-center flex flex-col items-center gap-4">
               <Icon icon="lucide:presentation" className="text-5xl text-accent-cyan" />
