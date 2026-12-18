@@ -5,7 +5,7 @@ import { getLearnLanguage } from '../../lib/languages';
 import { canScorePronunciation, pronunciationModelCached } from '../../lib/pronunciation';
 import { PHONEME_MODEL_MB } from '../../lib/pronunciationModel';
 import type { VocabularyWord } from '../../types';
-import { LevelMeter, PhoneTile, PlayButton } from '../pronunciation/parts';
+import { LevelMeter, PlayButton, SpelledResult } from '../pronunciation/parts';
 import { TEXT, VERDICT_ID, tone } from '../pronunciation/styles';
 
 /** Say the word on the card: Voca's own sound-by-sound check, small enough for the widget. */
@@ -67,10 +67,8 @@ function SayIt({ ipas, word }: { ipas: string[]; word: string }) {
       </div>
       {done && (
         <div className="animate-fade-in">
-          <div className="flex flex-wrap gap-1" role="list" aria-label={t('pron.sounds')}>
-            {/* Tiles only: the coaching links into Voca's IPA chart, which needs the full app. */}
-            {result.phones.map((p, i) => <PhoneTile key={i} phone={p} active={false} onClick={() => {}} />)}
-          </div>
+          {/* No coaching: it links into Voca's IPA chart, which needs the full app. */}
+          <SpelledResult word={word} phones={result.phones} active={null} onPick={() => {}} />
           {recordingUrl && <PlayButton url={recordingUrl} />}
         </div>
       )}

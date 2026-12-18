@@ -4,7 +4,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import type { SentenceScoreState } from '../../hooks/useSentenceScore';
 import type { SentenceScore, SentenceWord } from '../../lib/phonemeScore';
 import { MAX_SENTENCE_SECONDS } from '../../lib/pronunciation';
-import { Coaching, PhoneTile, ScoreRing } from './parts';
+import { Coaching, ScoreRing, SpelledResult } from './parts';
+import { lettersFor } from '../../lib/spellSounds';
 import { TEXT, VERDICT_ID, tone } from './styles';
 
 // A spoken sentence, scored: the score ring and how much of it was said, then
@@ -63,6 +64,8 @@ function Result({ result, onHearWord }: { result: SentenceScore; onHearWord: (wo
   const word = picked !== null ? result.words[picked] : null;
   const weakPhone = word?.phones.reduce((w, p, i) => (p.score < word.phones[w].score ? i : w), 0) ?? 0;
   const phone = word ? word.phones[phoneIdx ?? weakPhone] : null;
+  /** The word as written, without the sentence's punctuation. */
+  const bare = word ? word.text.replace(/[^\p{L}\p{N}'’-]/gu, '') : '';
   const pick = (i: number) => { setPicked(i); setPhoneIdx(null); };
 
   return (
@@ -102,10 +105,10 @@ function Result({ result, onHearWord }: { result: SentenceScore; onHearWord: (wo
       {word && (
         <div className="mt-3 rounded-xl border border-border bg-bg-tertiary/50 p-3 animate-fade-in">
           <div className="flex items-center gap-2 mb-2">
-            <span className="font-display font-bold text-text-primary">{word.text.replace(/[^\p{L}\p{N}'’-]/gu, '')}</span>
+            <span className="font-display font-bold text-text-primary">{bare}</span>
             <span className={`text-xs font-bold ${TEXT[word.status]}`}>{word.score}</span>
             <button
-              onClick={() => onHearWord(word.text.replace(/[^\p{L}\p{N}'’-]/gu, ''))}
+              onClick={() => onHearWord(bare)}
               className="ml-auto w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-accent-cyan hover:bg-bg-hover/60 cursor-pointer"
               aria-label={intl.formatMessage({ id: 'pron.hearIt' })}
               title={intl.formatMessage({ id: 'pron.hearIt' })}
@@ -113,12 +116,15 @@ function Result({ result, onHearWord }: { result: SentenceScore; onHearWord: (wo
               <Icon icon="lucide:volume-2" width={15} />
             </button>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {word.phones.map((p, i) => (
-              <PhoneTile key={i} phone={p} active={phone === p} onClick={() => setPhoneIdx(i)} />
-            ))}
-          </div>
-          {phone && (phoneIdx !== null || phone.status !== 'good') && <Coaching key={`${picked}-${phone.ipa}`} phone={phone} />}
+          <SpelledResult
+            word={bare}
+            phones={word.phones}
+            active={phone && (phoneIdx !== null || phone.status !== 'good') ? word.phones.indexOf(phone) : null}
+            onPick={setPhoneIdx}
+          />
+          {phone && (phoneIdx !== null || phone.status !== 'good') && (
+            <Coaching key={`${picked}-${phone.ipa}`} phone={phone} word={bare} letters={lettersFor(bare, word.phones.map((p) => p.ipa), word.phones.indexOf(phone))} />
+          )}
         </div>
       )}
     </>

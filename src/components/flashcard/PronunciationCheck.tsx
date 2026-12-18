@@ -4,7 +4,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { usePronunciationCheck } from '../../hooks/usePronunciationCheck';
 import { pronunciationModelCached } from '../../lib/pronunciation';
 import { PHONEME_MODEL_MB } from '../../lib/pronunciationModel';
-import { Coaching, LevelMeter, PhoneTile, PlayButton, ScoreRing } from '../pronunciation/parts';
+import { Coaching, LevelMeter, PlayButton, ScoreRing, SpelledResult } from '../pronunciation/parts';
+import { lettersFor } from '../../lib/spellSounds';
 import { TEXT, VERDICT_ID, tone } from '../pronunciation/styles';
 
 // "Say it" on the word card: one try at the word, scored sound by sound on the
@@ -12,8 +13,9 @@ import { TEXT, VERDICT_ID, tone } from '../pronunciation/styles';
 // something to show:
 //
 //   the mic        — big, with a live level meter, so you can see you're heard
-//   the result     — a score ring and a tile per sound, coloured by how it came
-//                    out, with what was heard instead on the ones that missed
+//   the result     — a score ring, then the word's letters with the sound
+//                    each should make and the sound you made there, and a
+//                    line per miss ("th": you said /s/ — it should be /θ/)
 //   the coaching   — for the sound you pick (the weakest, to start): the mouth
 //                    diagram with your sound outlined over the target, and the
 //                    IPA chart's own "how to" and tip for it
@@ -123,18 +125,18 @@ export function PronunciationCheck({ ipas, word, onHear }: {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5" role="list" aria-label={intl.formatMessage({ id: 'pron.sounds' })}>
-            {result.phones.map((p, i) => (
-              <PhoneTile
-                key={i}
-                phone={p}
-                active={showCoach && focus === p}
-                onClick={() => setPicked({ result, index: i })}
-              />
-            ))}
+          <div className="mt-3">
+            <SpelledResult
+              word={word}
+              phones={result.phones}
+              active={showCoach ? (pickedIndex ?? weakest) : null}
+              onPick={(i) => setPicked({ result, index: i })}
+            />
           </div>
 
-          {showCoach && focus && <Coaching key={focus.ipa} phone={focus} />}
+          {showCoach && focus && (
+            <Coaching key={focus.ipa} phone={focus} word={word} letters={lettersFor(word, result.phones.map((p) => p.ipa), pickedIndex ?? weakest)} />
+          )}
         </div>
       )}
     </div>
