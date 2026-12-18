@@ -105,3 +105,7 @@ export function assignVoices(speakers: string[], pool: readonly string[]): Recor
   }
   return voice;
 }
+
+/** Sentences checked before today's dictation counts as done — dictation keeps
+ *  no record of a session, so the page and the widget card share this bar. */
+export const DICTATION_SESSION = 3;

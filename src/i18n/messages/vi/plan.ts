@@ -67,7 +67,7 @@ export default {
   'plan.done.cheer1': 'Làm tốt lắm!',
   'plan.done.cheer2': 'Giỏi quá!',
   'plan.done.words': 'Bạn đã học xong {goal} từ hôm nay.',
-  'plan.done.say': 'Bạn đã nói to {n} từ.',
+  'plan.done.task': 'Bạn đã hoàn thành {task}.',
   'plan.done.progress': 'Đã xong {done}/{total} việc hôm nay — sang việc tiếp theo, hay học tiếp?',
   'plan.done.all': 'Đã xong toàn bộ lộ trình hôm nay!',
   'plan.done.keepGoing': 'Học tiếp',

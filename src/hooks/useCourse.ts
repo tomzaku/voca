@@ -21,6 +21,7 @@ import { localDateString } from './useStreak';
 const KEY = 'voca.course';
 const LOG_KEY = 'voca.planLog';
 const SAID_KEY = 'voca.saidToday';
+const CHEERED_KEY = 'voca.planCheered';
 /** Days of ticks kept locally — the calendar fetches anything older. */
 const LOCAL_DAYS = 60;
 
@@ -59,6 +60,15 @@ function loadSaid(): { saidOn: string; said: string[] } {
   return { saidOn, said: [] };
 }
 
+/** Tasks already cheered today, so a second session of one doesn't cheer again. */
+function loadCheered(day: string): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHEERED_KEY) ?? 'null');
+    if (v?.day === day && Array.isArray(v.keys)) return v.keys.filter((k: unknown) => typeof k === 'string');
+  } catch { /* private mode */ }
+  return [];
+}
+
 /** Mirror the recent part of the log; older days live on the server. */
 function storeLog(log: Log) {
   const cutoff = addDays(localDateString(), -LOCAL_DAYS);
@@ -73,6 +83,15 @@ interface CourseState {
   log: Log;
   /** Tick a task for today. */
   markDone: (key: string) => void;
+  /**
+   * A session of `key` was just finished — a dictation run, a scored essay.
+   * Ticks it and, the first time today, asks TaskDoneCard to cheer. Off-plan
+   * tasks are ignored, so pages can call it without checking the plan.
+   */
+  finishTask: (key: string) => void;
+  /** The task TaskDoneCard is cheering, until it's closed. */
+  cheer: string | null;
+  clearCheer: () => void;
   /** Words said at SAY_PASS or better on `saidOn` (today, until midnight passes), lower-cased. */
   said: string[];
   saidOn: string;
@@ -108,6 +127,20 @@ export const useCourse = create<CourseState>((set, get) => ({
     void markPlanTask(day, key);
   },
 
+  cheer: null,
+  clearCheer: () => set({ cheer: null }),
+
+  finishTask: (key) => {
+    const course = get().course;
+    const day = localDateString();
+    if (!course || !tasksFor(course, useDailyGoal.getState().goal, day).some((t) => t.key === key)) return;
+    get().markDone(key);
+    const cheered = loadCheered(day);
+    if (cheered.includes(key)) return;
+    try { localStorage.setItem(CHEERED_KEY, JSON.stringify({ day, keys: [...cheered, key] })); } catch { /* private mode */ }
+    set({ cheer: key });
+  },
+
   recordSaid: (word, score) => {
     const w = word.trim().toLowerCase();
     if (!w || score < SAY_PASS) return;
@@ -119,7 +152,7 @@ export const useCourse = create<CourseState>((set, get) => ({
     try { localStorage.setItem(SAID_KEY, JSON.stringify({ day, words: said })); } catch { /* private mode */ }
     const course = get().course;
     const task = course && tasksFor(course, useDailyGoal.getState().goal, day).find((t) => t.key === SAY_KEY);
-    if (task && said.length >= (task.count ?? 1)) get().markDone(SAY_KEY);
+    if (task && said.length >= (task.count ?? 1)) get().finishTask(SAY_KEY);
   },
 
   ensureDays: async (from, to) => {
@@ -157,3 +190,6 @@ export const useCourse = create<CourseState>((set, get) => ({
     await get().ensureDays(addDays(day, -LOCAL_DAYS), day);
   },
 }));
+
+/** For pages that finish a session: tick and cheer `key` if it's on today's plan. */
+export const finishPlanTask = (key: string) => useCourse.getState().finishTask(key);

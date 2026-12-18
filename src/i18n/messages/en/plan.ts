@@ -67,7 +67,7 @@ export default {
   'plan.done.cheer1': 'Well done!',
   'plan.done.cheer2': 'Nice work!',
   'plan.done.words': 'You’ve finished today’s {goal} words.',
-  'plan.done.say': 'You’ve said {n} words aloud.',
+  'plan.done.task': 'You’ve finished {task}.',
   'plan.done.progress': '{done} of {total} of today’s tasks done — on to the next, or keep going?',
   'plan.done.all': 'That’s everything on today’s plan!',
   'plan.done.keepGoing': 'Keep going',

@@ -16,6 +16,7 @@ import { Icon } from '@iconify/react';
 import { splitSentences } from '../lib/listeningRules';
 import { phonemizeWords, type IpaAccent, type WordIpa } from '../lib/sentenceIpa';
 import { addRecentRead, loadRecentReads, removeRecentRead, saveRecentReads, type RecentRead } from '../lib/readAloudRecents';
+import { finishPlanTask } from '../hooks/useCourse';
 
 type Tab = 'conversation' | 'dialogue' | 'ielts' | 'read' | 'video';
 
@@ -407,7 +408,7 @@ export function ReadAloudTab() {
 
   // Where Play starts: the sentence playing, or the one it stopped on.
   const [at, setAt] = useState(0);
-  const player = useScriptPlayer(lines, null, () => setAt(0));
+  const player = useScriptPlayer(lines, null, () => { setAt(0); finishPlanTask('read-aloud'); });
   if (player.index >= 0 && player.index !== at) setAt(player.index);
 
   // A new voice is a new script, which stops the player; pick up again in

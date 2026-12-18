@@ -16,6 +16,7 @@ import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import { speakText, stopSpeaking } from '../lib/tts';
 import { Overview, TopicNav, TopicPickerButton, TopicSheet, Bar } from './TopicBrowser';
+import { finishPlanTask } from '../hooks/useCourse';
 
 // "Short Conversation" — a big bank of everyday questions, organised so a
 // learner can see what they've covered: topics grouped in a sidebar (a bottom
@@ -189,7 +190,7 @@ function QuestionBody({ q, done, onNext }: { q: SpeakingQuestion; done: boolean;
   // by itself once you've recorded an answer, ready to compare.
   const [showSample, setShowSample] = useState(false);
   // The sample on screen is the script, should the learner read it aloud.
-  const rec = useAnswerRecorder(() => { markPracticed(q.id); setShowSample(true); }, showSample ? answer.answer : undefined);
+  const rec = useAnswerRecorder(() => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); }, showSample ? answer.answer : undefined);
 
   return (
     <div className="border-t border-border animate-fade-in">

@@ -8,6 +8,7 @@ import { ApiError } from '../lib/api';
 import { saveIeltsSubmission } from '../lib/ieltsSubmissionsApi';
 import { parseIeltsScoreResult, type IeltsScoreResult } from '../lib/ieltsScoreResult';
 import type { IeltsWritingQuestion } from '../data/ieltsWriting';
+import { finishPlanTask } from './useCourse';
 
 // Scoring an IELTS essay, headless — the Writing page's IELTS tab and the
 // world's exam hall both mark through this. It's a paid Pro action: a locked
@@ -60,6 +61,7 @@ export function useIeltsWritingScore() {
       const parsed = parseIeltsScoreResult(text);
       if (!parsed) { toast.error(intl.formatMessage({ id: 'writing.ieltsParseFailed' })); return; }
       setResult(parsed);
+      finishPlanTask('ielts-writing');
       try {
         await saveIeltsSubmission({ questionId: question.id, essay: essay.trim(), ...parsed });
       } catch {

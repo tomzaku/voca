@@ -19,6 +19,7 @@ import { speakText, stopSpeaking } from '../lib/tts';
 import { type SampleLevel, type VideoSample, VIDEO_SAMPLES } from '../data/videoSamples';
 import { playCorrect, playWrong } from '../lib/sfx';
 import { KARAOKE_HIT, karaokeQueue, type KaraokeSummary, type KaraokeTake, scoreAlong, summarize, turnLimitMs } from '../lib/karaoke';
+import { finishPlanTask } from '../hooks/useCourse';
 
 // Video shadowing: paste a YouTube link — a song, a film scene, a talk — and
 // practise it a caption line at a time. A line plays and the video pauses at
@@ -371,6 +372,7 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
     const newBest = whole && (best === null || summary.score > best);
     if (newBest) saveBest(source.id, summary.score);
     setRun({ ...r, result: { summary, best, newBest } });
+    finishPlanTask('shadowing');
   }, [player, recorder, setRun, source.id]);
 
   /** Play the line at `pos` in the run; when it ends, the turn to sing starts. */

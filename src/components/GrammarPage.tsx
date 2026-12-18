@@ -25,6 +25,7 @@ import { speakText, stopSpeaking } from '../lib/tts';
 import { playCorrect, playWin, playWrong } from '../lib/sfx';
 import { COVER_GLASS, COVER_PRIMARY, CoverChip } from './CollectionCover';
 import { Overview, TopicNav, TopicPickerButton, TopicSheet, type TopicRow } from './TopicBrowser';
+import { finishPlanTask } from '../hooks/useCourse';
 
 // The Grammar course: lessons in a suggested order, each one rule → examples
 // → a round of drills. Every lesson is open — the order is a path, not a gate
@@ -860,6 +861,7 @@ function LessonView({ lesson, mode, onOpen, onCourse }: {
         lesson={lesson}
         onFinish={(r) => {
           recordAttempt(lesson.id, r.filter(Boolean).length, r.length);
+          finishPlanTask('grammar');
           setResults(r);
           setStep('result');
           window.scrollTo({ top: 0 });

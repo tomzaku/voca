@@ -8,6 +8,7 @@ import { CONV_VOICE_A, CONV_VOICE_B } from '../lib/tts';
 import { PracticeButton } from './PracticeButton';
 import { PlayerBar, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines, useListOpen, ListRail } from './scriptPractice';
 import { useScriptPlayer, type Mode, type Speaker } from '../hooks/useScriptPlayer';
+import { finishPlanTask } from '../hooks/useCourse';
 
 // "Daily Dialogue" — short scripted exchanges, read like a chat. A list of
 // dialogues (sidebar on desktop, its own screen on mobile) beside one open
@@ -131,6 +132,7 @@ function DialogueView({ dialogue, onBack, onNext }: {
     endRun();
     markPracticed(dialogue.id);
     toast.success(intl.formatMessage({ id: 'conversation.rolePlayComplete' }));
+    finishPlanTask('dialogue');
   }, [mode, dialogue.id, markPracticed, intl, endRun]);
 
   const [shadow, setShadow] = useShadowing();

@@ -3,15 +3,12 @@ import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { dictationSentences, type DictationSentence } from '../../data/englishListening';
 import { useCourse } from '../../hooks/useCourse';
-import { gradeDictation } from '../../lib/listeningRules';
+import { DICTATION_SESSION, gradeDictation } from '../../lib/listeningRules';
 import { playCorrect, playWrong } from '../../lib/sfx';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { glass } from './widgetStyles';
 import { usePlanTick } from './usePlanTick';
 
-/** Sentences checked before today's dictation counts as done — the page keeps
- *  no record of a session, so the card sets its own small bar. */
-export const DICTATION_SESSION = 3;
 
 type Level = DictationSentence['level'];
 const LEVEL_OF: Record<string, Level> = {

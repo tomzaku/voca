@@ -6,20 +6,20 @@ import toast from 'react-hot-toast';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { SAY_KEY, taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
+import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
 import { playWin } from '../../lib/sfx';
 
 /** The day the words goal was last celebrated, so a reload doesn't cheer again. */
 const GOAL_MET_KEY = 'voca.goalMetDay';
 
-type Finished = { kind: 'words'; goal: number } | { kind: 'say'; n: number };
+type Finished = { kind: 'words'; goal: number } | { kind: 'task'; key: string };
 
 /**
  * "Well done — 1 of 3 done today": the moment a plan task is finished, a card
  * that cheers, shows how far through today's plan the learner is, and offers
- * the next task or to keep going with this one. Only for tasks finished by
- * doing them — the day's words and saying words aloud. Skill sessions tick on
- * arrival (PlanTracker), and cheering as a page opens would be odd.
+ * the next task or to keep going with this one. The day's words are watched
+ * here; every other task cheers when its page says a session is finished
+ * (useCourse.finishTask) — not on arrival, which is when PlanTracker ticks it.
  *
  * Without a course there's no plan to place it in, so the words goal gets the
  * plain toast it always had. Mounted once in the app shell.
@@ -28,7 +28,6 @@ export function TaskDoneCard() {
   const intl = useIntl();
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
-  const said = useCourse((s) => s.said);
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
   const [finished, setFinished] = useState<Finished | null>(null);
@@ -52,17 +51,15 @@ export function TaskDoneCard() {
     else toast.success(intl.formatMessage({ id: 'flashcard.goalMet' }, { goal }), { icon: '🎯', duration: 4000 });
   }, [words, goal, today, course, intl]);
 
-  // Saying words: when a word said just now is the one that ticks the task.
-  // Keyed on `said` growing, so a tick synced from another device stays quiet.
-  const sayDone = (log[today] ?? []).includes(SAY_KEY);
-  const prevSay = useRef({ count: said.length, done: sayDone });
+  // Any other task: a page reported a finished session (useCourse.finishTask).
+  const cheer = useCourse((s) => s.cheer);
+  const clearCheer = useCourse((s) => s.clearCheer);
   useEffect(() => {
-    const before = prevSay.current;
-    prevSay.current = { count: said.length, done: sayDone };
-    if (before.done || !sayDone || said.length <= before.count) return;
+    if (!cheer) return;
+    clearCheer();
     playWin();
-    setFinished({ kind: 'say', n: said.length });
-  }, [said.length, sayDone]);
+    setFinished({ kind: 'task', key: cheer });
+  }, [cheer, clearCheer]);
 
   useEffect(() => {
     if (!finished) return;
@@ -81,7 +78,8 @@ export function TaskDoneCard() {
   // The words come first, then the skill sessions in the plan's order.
   const next: PlanTask | 'words' | undefined = !wordsDone ? 'words' : tasks.find((t) => !doneKeys.has(t.key));
   const close = () => setFinished(null);
-  const cheer = `plan.done.cheer${(done + total) % 3}`;
+  const cheerId = `plan.done.cheer${(done + total) % 3}`;
+  const task = finished.kind === 'task' ? tasks.find((t) => t.key === finished.key) : undefined;
 
   return (
     <div
@@ -99,12 +97,12 @@ export function TaskDoneCard() {
           <Icon icon={next ? 'lucide:party-popper' : 'lucide:trophy'} className="text-3xl" />
         </span>
         <h2 id="task-done-title" className="text-2xl font-display font-extrabold text-text-primary">
-          <FormattedMessage id={cheer} />
+          <FormattedMessage id={cheerId} />
         </h2>
         <p className="mt-1 text-sm text-text-muted">
           {finished.kind === 'words'
             ? <FormattedMessage id="plan.done.words" values={{ goal: finished.goal }} />
-            : <FormattedMessage id="plan.done.say" values={{ n: finished.n }} />}
+            : task && <FormattedMessage id="plan.done.task" values={{ task: <b className="text-text-primary"><FormattedMessage id={task.labelId} values={taskValues(task)} /></b> }} />}
         </p>
 
         <div className="mt-5">

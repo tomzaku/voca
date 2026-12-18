@@ -8,6 +8,7 @@ import { PracticeButton } from './PracticeButton';
 import { PlayerBar, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines, useListOpen, ListRail } from './scriptPractice';
 import { useScriptPlayer, type Mode, type ScriptLine } from '../hooks/useScriptPlayer';
 import { IELTS_TURN_SECONDS, parseCueCard } from '../lib/speakingRules';
+import { finishPlanTask } from '../hooks/useCourse';
 
 // "IELTS Speaking" — model exam conversations, read like a chat. A list grouped
 // by exam part beside one open conversation, which can be listened to or taken
@@ -217,6 +218,7 @@ function ConversationView({ conv, onBack, onNext }: {
     endRun();
     markPracticed(conv.id);
     toast.success(intl.formatMessage({ id: 'speaking.ieltsMockComplete' }));
+    finishPlanTask('ielts-speaking');
   }, [mode, conv.id, markPracticed, intl, endRun]);
 
   const [shadow, setShadow] = useShadowing();

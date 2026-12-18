@@ -10,12 +10,13 @@ import { Icon } from '@iconify/react';
 import { useComprehensionProgress, useIeltsListeningProgress } from '../hooks/useListeningProgress';
 import { LEVEL_CHIPS, LEVEL_CLASS } from '../lib/listeningLevels';
 import { ListeningBank, type BankChip, type BankLabels } from './ListeningBank';
-import { assignVoices, gradeDictation, scoreAnswers } from '../lib/listeningRules';
+import { assignVoices, DICTATION_SESSION, gradeDictation, scoreAnswers } from '../lib/listeningRules';
 import { ReadAloud } from './ReadAloud';
 import { PodcastTab } from './PodcastTab';
 import { ReadAloudVoice, PlaySequence } from './EnglishSpeakingPage';
 import { speakText, stopSpeaking, preloadTts, RECORDING_VOICES } from '../lib/tts';
 import { playCorrect, playWrong } from '../lib/sfx';
+import { finishPlanTask } from '../hooks/useCourse';
 
 type Tab = 'podcast' | 'comprehension' | 'dictation' | 'ielts';
 
@@ -215,7 +216,7 @@ function ComprehensionTab() {
         </>
       )}
       body={(c, { markDone }) => (
-        <ComprehensionBody key={c.id} clip={c} onChecked={(correct) => markDone({ correct, total: c.questions.length })} />
+        <ComprehensionBody key={c.id} clip={c} onChecked={(correct) => { markDone({ correct, total: c.questions.length }); finishPlanTask('comprehension'); }} />
       )}
     />
   );
@@ -289,6 +290,8 @@ function DictationTab() {
     stopSpeaking();
     setChecked(true);
     setSession((s) => ({ attempted: s.attempted + 1, correct: s.correct + (passed ? 1 : 0) }));
+    // A session is DICTATION_SESSION sentences, as in the widget.
+    if (session.attempted + 1 === DICTATION_SESSION) finishPlanTask('dictation');
     (passed ? playCorrect : playWrong)();
   };
 
@@ -583,7 +586,7 @@ function IeltsListeningTab() {
         </>
       )}
       body={(s, { markDone }) => (
-        <IeltsBody key={s.id} s={s} onChecked={(correct) => markDone({ correct, total: s.questions.length })} />
+        <IeltsBody key={s.id} s={s} onChecked={(correct) => { markDone({ correct, total: s.questions.length }); finishPlanTask('ielts-listening'); }} />
       )}
     />
   );

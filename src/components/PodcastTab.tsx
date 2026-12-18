@@ -7,6 +7,7 @@ import { PodcastScript } from './PodcastScript';
 import { PracticeButton } from './PracticeButton';
 import { ListeningBank, type BankLabels } from './ListeningBank';
 import { LEVEL_CHIPS, LEVEL_CLASS } from '../lib/listeningLevels';
+import { finishPlanTask } from '../hooks/useCourse';
 
 // Listening → Podcasts. An episode counts as listened once it plays to the
 // end, or when ticked by hand. The layout is ListeningBank's.
@@ -55,7 +56,7 @@ export function PodcastTab() {
       body={(p, { done, markDone }) => (
         <>
           <p className="px-3 sm:px-5 py-3 bg-bg-tertiary/50 text-xs text-text-secondary leading-relaxed">{p.description}</p>
-          <PodcastScript key={p.id} id={p.id} script={p.script} onFinish={() => { if (!done) markDone(); }} />
+          <PodcastScript key={p.id} id={p.id} script={p.script} onFinish={() => { if (!done) markDone(); finishPlanTask('podcast'); }} />
 
           {p.vocabulary && p.vocabulary.length > 0 && (
             <div className="px-3 sm:px-5 py-3 bg-accent-cyan/5 border-t border-accent-cyan/10">

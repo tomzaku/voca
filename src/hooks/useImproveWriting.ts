@@ -7,6 +7,7 @@ import { useWritingPrefs, WRITING_CORRECTION_CATEGORIES } from './useWritingPref
 import type { AnyWritingTemplate } from './useWritingTemplates';
 import { ApiError } from '../lib/api';
 import { improveWriting, type ImproveWritingResult } from '../lib/improveWritingApi';
+import { finishPlanTask } from './useCourse';
 
 // Revising a text with a template, headless — Improve Writing on the Writing
 // page and the world's scribe at Văn Miếu both go through this. A paid Pro
@@ -53,6 +54,7 @@ export function useImproveWriting() {
       );
       setResult(res);
       setSourceText(submitted);
+      finishPlanTask('improve-writing');
     } catch (err) {
       if (err instanceof ApiError) toast.error(err.message);
       else if ((err as Error).name !== 'AbortError') toast.error(intl.formatMessage({ id: 'writing.aiUnreachable' }));
