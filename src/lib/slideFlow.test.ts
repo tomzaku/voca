@@ -34,6 +34,9 @@ describe('asFlow / asSetup', () => {
     expect(f.items.map((i) => i.part).sort()).toEqual([...DEFAULT_FLOW.items.map((i) => i.part)].sort());
     expect(f.items[0]).toEqual({ part: 'word', on: true, withPrev: false });
     expect(f.counts).toEqual({ examples: 1, synonyms: 10, antonyms: 3, ccq: 3 });
+    expect(f.layout).toBe('auto');
+    expect(asFlow({ items: [{ part: 'word', on: true }], layout: 'split' }).layout).toBe('split');
+    expect(asFlow({ items: [{ part: 'word', on: true }], layout: 'grid' }).layout).toBe('auto');
   });
 
   it('falls back to the default for junk, and uses a word’s own flow over the deck’s', () => {

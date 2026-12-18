@@ -277,4 +277,11 @@ export default {
   'collections.flowPart.antonyms': 'Antonyms',
   'collections.flowPart.ccq': 'Concept check questions',
   'collections.ccqReveal': 'click for the answer',
+  'collections.flowLayout': 'Layout',
+  'collections.flowLayout.auto': 'Auto',
+  'collections.flowLayout.stack': 'Stacked',
+  'collections.flowLayout.split': 'Side by side',
+  'collections.flowLayoutHint.auto': 'One column, switching to side by side when a slide gets too long for the screen.',
+  'collections.flowLayoutHint.stack': 'Everything in one column — long slides scroll.',
+  'collections.flowLayoutHint.split': 'Picture and word on the left, everything else on the right.',
 } satisfies Catalog;

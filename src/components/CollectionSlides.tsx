@@ -107,10 +107,16 @@ function useDeckDoodles(words: string[], index: number, isPro: boolean): Record<
  * start and nothing shifts as letters land. Under reduced motion it's simply
  * the word.
  */
-function TypedWord({ text, after }: { text: string; after?: ReactNode }) {
+function TypedWord({ text, after, instant = false }: {
+  text: string;
+  after?: ReactNode;
+  /** Already typed once — the slide changed layout and moved it. Read at mount only. */
+  instant?: boolean;
+}) {
+  const [skip] = useState(instant);
   const examples = useMemo(() => [text], [text]);
-  const typed = useTypedExample(examples, true, { once: true, typeMs: 75 });
-  if (typed === null && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <>{text}{after}</>;
+  const typed = useTypedExample(examples, !skip, { once: true, typeMs: 75 });
+  if (skip || (typed === null && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return <>{text}{after}</>;
   const done = typed === text;
   return (
     <>
@@ -283,6 +289,31 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
     if (forward.current) endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [at, ccqs]);
 
+  // Side by side when the flow says so, or — on `auto` — once the slide stops
+  // fitting the stage. Never back again on the same slide: unsplitting would
+  // only overflow again, and the slide would flicker between the two.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [overflowed, setOverflowed] = useState(false);
+  const HEAD: SlidePart[] = ['picture', 'word'];
+  const head = visible.filter((p) => HEAD.includes(p));
+  const body = visible.filter((p) => !HEAD.includes(p));
+  const split = body.length > 0 && (flow.layout === 'split' || (flow.layout === 'auto' && overflowed));
+  const watchFit = flow.layout === 'auto' && !overflowed && body.length > 0;
+  useEffect(() => {
+    const root = rootRef.current;
+    const stage = root?.closest('[data-stage]');
+    if (!watchFit || !root || !stage) return;
+    // On the slide's own size, so a doodle or the questions arriving late count too.
+    const check = () => { if (stage.scrollHeight > stage.clientHeight + 4) setOverflowed(true); };
+    const ro = new ResizeObserver(check);
+    ro.observe(root);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [watchFit]);
+  // The word types itself out once; moved into a column, it's simply there.
+  const typedOnce = useRef(false);
+  useEffect(() => { if (wordShown) typedOnce.current = true; }, [wordShown]);
+
   const spoken = useRef(false);
   useEffect(() => {
     if (wordShown && autoSpeak && !spoken.current) {
@@ -330,7 +361,7 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
               }}
             >
               <span className="relative isolate">
-                <TypedWord text={headword} after={accent} />
+                <TypedWord text={headword} after={accent} instant={typedOnce.current} />
               </span>
               <Icon icon="lucide:volume-2" className="text-3xl sm:text-4xl text-text-muted group-hover:text-accent-cyan shrink-0" />
             </button>
@@ -410,13 +441,30 @@ function WordSlide({ word, step, flow, onSteps, autoSpeak, doodle, inkFilter, th
   };
 
   const waiting = !data && !failed && visible.some((p) => p !== 'word' && p !== 'picture');
+  // Until the word is up, something stands where it will be — a
+  // picture-first slide is otherwise a doodle floating on nothing.
+  const placeholder = !wordShown && (
+    <span aria-hidden className="font-display font-extrabold text-5xl sm:text-7xl text-text-muted/40 tracking-[0.3em]">? ? ?</span>
+  );
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col items-center text-center gap-5">
-      {visible.map(block)}
-      {/* Until the word is up, something stands where it will be — a
-          picture-first slide is otherwise a doodle floating on nothing. */}
-      {!wordShown && (
-        <span aria-hidden className="font-display font-extrabold text-5xl sm:text-7xl text-text-muted/40 tracking-[0.3em]">? ? ?</span>
+    <div ref={rootRef} className={`w-full mx-auto flex flex-col items-center text-center gap-5 ${split ? 'max-w-6xl' : 'max-w-4xl'}`}>
+      {split ? (
+        // Two columns only where there's room for them; a narrow screen stacks
+        // the picture and word above the rest.
+        <div className="w-full flex flex-col items-center gap-5 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12 lg:items-center">
+          <div className="w-full flex flex-col items-center gap-5">
+            {head.map(block)}
+            {placeholder}
+          </div>
+          <div className="w-full flex flex-col items-center gap-5">
+            {body.map(block)}
+          </div>
+        </div>
+      ) : (
+        <>
+          {visible.map(block)}
+          {placeholder}
+        </>
       )}
       {failed ? (
         <p className="text-text-muted"><FormattedMessage id="word.couldNotLoad" values={{ word }} /></p>
@@ -860,6 +908,7 @@ export function CollectionSlides({
       {/* Clicking the stage advances, like a clicker — buttons inside it
           (speak the word, an example) stop that themselves. */}
       <div
+        data-stage
         className="relative flex-1 min-h-0 overflow-y-auto flex flex-col px-6 py-8 cursor-pointer"
         onClick={(e) => {
           // A click away from an open menu only closes it.

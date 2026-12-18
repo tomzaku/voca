@@ -277,4 +277,11 @@ export default {
   'collections.flowPart.antonyms': 'Từ trái nghĩa',
   'collections.flowPart.ccq': 'Câu hỏi kiểm tra hiểu',
   'collections.ccqReveal': 'bấm để xem đáp án',
+  'collections.flowLayout': 'Bố cục',
+  'collections.flowLayout.auto': 'Tự động',
+  'collections.flowLayout.stack': 'Một cột',
+  'collections.flowLayout.split': 'Hai cột',
+  'collections.flowLayoutHint.auto': 'Một cột, tự chuyển sang hai cột khi trang quá dài so với màn hình.',
+  'collections.flowLayoutHint.stack': 'Tất cả trong một cột — trang dài sẽ cuộn.',
+  'collections.flowLayoutHint.split': 'Hình và từ bên trái, các phần còn lại bên phải.',
 } satisfies Record<keyof typeof en, string>;

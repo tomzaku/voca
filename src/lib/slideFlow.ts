@@ -36,9 +36,19 @@ export const COUNT_LIMITS: Record<CountedPart, { min: number; max: number }> = {
   ccq: { min: 1, max: 5 },
 };
 
+/**
+ * How a slide is laid out. `stack` is one column; `split` puts the picture and
+ * the word on the left and everything else on the right, for a slide with too
+ * much to fit one column on a projector; `auto` stacks until the slide no
+ * longer fits the screen, then splits. On a narrow screen every slide stacks.
+ */
+export type SlideLayout = 'auto' | 'stack' | 'split';
+export const SLIDE_LAYOUTS: SlideLayout[] = ['auto', 'stack', 'split'];
+
 export interface SlideFlow {
   items: FlowItem[];
   counts: Record<CountedPart, number>;
+  layout: SlideLayout;
 }
 
 export interface SlideSetup {
@@ -60,6 +70,7 @@ export const DEFAULT_FLOW: SlideFlow = {
     { part: 'ccq', on: false, withPrev: false },
   ],
   counts: { examples: 2, synonyms: 5, antonyms: 3, ccq: 3 },
+  layout: 'auto',
 };
 
 export const DEFAULT_SETUP: SlideSetup = { flow: DEFAULT_FLOW, words: {} };
@@ -125,7 +136,8 @@ export function asFlow(v: unknown): SlideFlow {
     seen.add(part);
     items.push({ part, on: part === 'word' || r.on === true, withPrev: r.withPrev === true });
   }
-  if (!items.length) return { items: DEFAULT_FLOW.items.map((i) => ({ ...i })), counts: { ...DEFAULT_FLOW.counts } };
+  const layout: SlideLayout = SLIDE_LAYOUTS.includes(o.layout as SlideLayout) ? o.layout as SlideLayout : 'auto';
+  if (!items.length) return { items: DEFAULT_FLOW.items.map((i) => ({ ...i })), counts: { ...DEFAULT_FLOW.counts }, layout };
   for (const part of SLIDE_PARTS) {
     if (!seen.has(part)) items.push({ part, on: part === 'word', withPrev: true });
   }
@@ -138,6 +150,7 @@ export function asFlow(v: unknown): SlideFlow {
       antonyms: clamp(c.antonyms, 'antonyms'),
       ccq: clamp(c.ccq, 'ccq'),
     },
+    layout,
   };
 }
 

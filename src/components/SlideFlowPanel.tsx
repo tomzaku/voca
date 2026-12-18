@@ -1,8 +1,15 @@
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
-  COUNT_LIMITS, FLOW_PRESETS, type CountedPart, type FlowItem, type SlideFlow, type SlidePart, type SlideSetup,
+  COUNT_LIMITS, FLOW_PRESETS, SLIDE_LAYOUTS, type CountedPart, type FlowItem, type SlideFlow, type SlideLayout, type SlidePart,
+  type SlideSetup,
 } from '../lib/slideFlow';
+
+const LAYOUT_ICONS: Record<SlideLayout, string> = {
+  auto: 'lucide:wand-sparkles',
+  stack: 'lucide:rows-3',
+  split: 'lucide:columns-2',
+};
 
 export const PART_ICONS: Record<SlidePart, string> = {
   picture: 'lucide:image',
@@ -150,6 +157,26 @@ export function SlideFlowPanel({ setup, onChange, word, scope, onScope, savedTo 
             );
           })}
         </div>
+
+        <p className="px-1 mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-text-muted">
+          <FormattedMessage id="collections.flowLayout" />
+        </p>
+        <div className="flex gap-1 p-1 rounded-lg bg-bg-tertiary">
+          {SLIDE_LAYOUTS.map((l) => (
+            <button
+              key={l}
+              onClick={() => write({ ...flow, layout: l })}
+              aria-pressed={flow.layout === l}
+              className={tab(flow.layout === l)}
+            >
+              <Icon icon={LAYOUT_ICONS[l]} className="shrink-0" />
+              <FormattedMessage id={`collections.flowLayout.${l}`} />
+            </button>
+          ))}
+        </div>
+        <p className="px-1 mt-1 mb-3 text-[11px] leading-snug text-text-muted">
+          <FormattedMessage id={`collections.flowLayoutHint.${flow.layout}`} />
+        </p>
 
         <p className="px-1 mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-text-muted">
           <FormattedMessage id="collections.flowOrder" />
