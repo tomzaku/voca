@@ -75,6 +75,65 @@
   .card .more { display: inline-block; margin-top: 16px; font-weight: 800; color: var(--cyan); }
   .card .more:hover { text-decoration: underline; }
 
+  /* Feature cards: each one's little demo, looping while it's on screen. */
+  .mini { position: relative; height: 172px; margin: -12px -12px 20px; padding: 14px 16px; border-radius: 14px; background: var(--bg); overflow: hidden; font-size: 14px; line-height: 1.45; }
+  .mini .m-lab { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .mini .m-lab em { font-style: normal; color: var(--green); }
+  .mini p.m-clue { margin: 0 0 12px; }
+  .m-tiles { display: flex; flex-wrap: wrap; gap: 4px; }
+  .m-tiles i { width: 20px; height: 26px; border-radius: 6px; background: var(--hover); display: grid; place-items: center; font: 800 14px Nunito, sans-serif; color: var(--text); transition: background .2s, transform .2s, color .2s; }
+  .m-tiles i.on { background: var(--border); transform: translateY(-2px); }
+  .m-tiles.right i { background: rgba(74,222,155,.22); color: var(--green); transform: none; }
+  .m-ok { min-height: 20px; margin-top: 10px; font-weight: 800; color: var(--green); }
+  .mini p.m-text { margin: 0; font-size: 15px; color: var(--text); }
+  .mini u { text-decoration: underline wavy var(--orange); text-underline-offset: 4px; }
+  .mini del { color: #ff6b81; text-decoration-thickness: 2px; }
+  .mini ins { padding: 0 3px; border-radius: 4px; background: rgba(74,222,155,.15); color: var(--green); font-weight: 800; text-decoration: none; }
+  .m-why { margin-top: 12px; font-size: 12px; color: var(--muted); opacity: 0; transition: opacity .3s; }
+  .m-why.on { opacity: 1; }
+  .m-bar { display: grid; grid-template-columns: 96px 1fr 30px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; color: var(--text2); }
+  .m-bar b { height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden; }
+  .m-bar b i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--yellow); transition: width .6s ease; }
+  .m-bar em { font-style: normal; font-weight: 800; text-align: right; }
+  .m-band { margin-top: 10px; font-weight: 800; }
+  .m-band strong { margin-left: 6px; font-size: 22px; color: var(--yellow); }
+  .mini .m-text span { transition: color .25s; }
+  .mini .m-text span.ok { color: var(--green); }
+  .mini .m-text span.bad { color: #ff6b81; text-decoration: underline dotted; }
+  .m-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .m-mic { width: 36px; height: 36px; border-radius: 50%; background: var(--hover); display: grid; place-items: center; font-size: 16px; transition: background .2s; }
+  .m-mic.on { background: #e2445f; animation: m-pulse 1s infinite; }
+  @keyframes m-pulse { 50% { box-shadow: 0 0 0 8px rgba(226,68,95,.18); } }
+  .m-wave { display: flex; align-items: center; gap: 3px; height: 24px; }
+  .m-wave i { width: 4px; height: 6px; border-radius: 2px; background: var(--pink); }
+  .m-mic.on + .m-wave i { animation: m-wave .7s infinite ease-in-out; }
+  .m-wave i:nth-child(2) { animation-delay: .1s !important; } .m-wave i:nth-child(3) { animation-delay: .25s !important; }
+  .m-wave i:nth-child(4) { animation-delay: .05s !important; } .m-wave i:nth-child(5) { animation-delay: .3s !important; }
+  @keyframes m-wave { 50% { height: 22px; } }
+  .m-score { margin-left: auto; font-size: 24px; font-weight: 900; color: var(--green); }
+  .m-sel { border-radius: 4px; background: linear-gradient(rgba(122,167,255,.45), rgba(122,167,255,.45)) no-repeat 0 0 / 0 100%; transition: background-size .5s; }
+  .m-sel.on { background-size: 100% 100%; }
+  .m-pop, .m-toast { position: absolute; border: 1px solid var(--border); background: var(--card); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+  .m-pop { left: 16px; right: 16px; bottom: 12px; padding: 10px 12px; border-radius: 12px; }
+  .m-pop.on, .m-toast.on { opacity: 1; transform: none; }
+  .m-pop b { font-size: 18px; }
+  .m-pop small { margin-left: 6px; color: var(--muted); }
+  .mini .m-pop p { margin: 2px 0 0; font-size: 13px; }
+  .m-task { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--text2); transition: color .2s; }
+  .m-task i { width: 16px; height: 16px; border: 2px solid var(--border); border-radius: 5px; display: grid; place-items: center; font: 900 10px Nunito, sans-serif; color: var(--bg); transition: background .2s, border-color .2s; }
+  .m-task.done { color: var(--muted); text-decoration: line-through; }
+  .m-task.done i { background: var(--green); border-color: var(--green); }
+  .m-task.done i::after { content: '✓'; }
+  .m-toast { right: 12px; bottom: 10px; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; }
+  .m-map { position: relative; height: 100px; border-radius: 12px; background: repeating-linear-gradient(45deg, #1d3829 0 12px, #213f2e 12px 24px); }
+  .m-av { position: absolute; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; color: var(--bg); transition: left 1.2s ease; }
+  .m-av.a { left: 8%; background: var(--cyan); } .m-av.b { left: calc(92% - 30px); background: var(--purple); }
+  .near .m-av.a { left: 32%; } .near .m-av.b { left: calc(68% - 30px); }
+  .m-bub { position: absolute; top: 10px; padding: 3px 9px; border-radius: 10px; background: #fff; color: #111; font-size: 12px; font-weight: 800; white-space: nowrap; opacity: 0; transition: opacity .25s; }
+  .m-bub.a { left: 12%; } .m-bub.b { right: 12%; } .m-bub.on { opacity: 1; }
+  .m-duel { margin-top: 12px; font-weight: 800; opacity: 0; transition: opacity .3s; } .m-duel.on { opacity: 1; }
+  .m-duel b { color: var(--cyan); } .m-duel u { color: var(--purple); text-decoration: none; }
+
   /* IELTS band */
   .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
   @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
@@ -421,43 +480,43 @@
     <p class="sub">Short, playful exercises and a daily plan to keep you going, plus tools that help with the English you write every day.</p>
     <div class="grid">
       <div class="card">
-        <div class="icon" style="background:rgba(61,217,240,.14)">🃏</div>
+        <div class="mini" data-demo="games" aria-hidden="true"></div>
         <h3>Vocabulary games</h3>
         <p>Guess words from clues, drag words into short stories, test your spelling and review saved words before you forget them.</p>
         <a class="more" href="/">Play now →</a>
       </div>
       <div class="card">
-        <div class="icon" style="background:rgba(74,222,155,.14)">✏️</div>
+        <div class="mini" data-demo="check" aria-hidden="true"></div>
         <h3>Spelling &amp; grammar check</h3>
         <p>Paste or select any text and Voca fixes spelling, grammar and word choice, and explains each change so you learn from it.</p>
         <a class="more" href="/writing/improve">Check my writing →</a>
       </div>
       <div class="card">
-        <div class="icon" style="background:rgba(255,213,79,.14)">🎓</div>
+        <div class="mini" data-demo="ielts" aria-hidden="true"></div>
         <h3>IELTS practice</h3>
         <p>Write Task 1 and Task 2 answers or answer speaking questions, and get a band estimate for each criterion.</p>
         <a class="more" href="#ielts">Learn more →</a>
       </div>
       <div class="card">
-        <div class="icon" style="background:rgba(255,133,207,.14)">🎙️</div>
+        <div class="mini" data-demo="speak" aria-hidden="true"></div>
         <h3>Speaking &amp; pronunciation</h3>
         <p>Read aloud, check your sounds with the IPA chart and hear every word spoken. Speech runs on your device, so it works offline.</p>
         <a class="more" href="/speaking">Start speaking →</a>
       </div>
       <div class="card">
-        <div class="icon" style="background:rgba(185,162,255,.14)">🔍</div>
+        <div class="mini" data-demo="lookup" aria-hidden="true"></div>
         <h3>Look up from any app</h3>
         <p>Select a word in any app to see its meaning, pronunciation and examples, without switching windows.</p>
         <a class="more" href="#download">Get the desktop app →</a>
       </div>
       <div class="card">
-        <div class="icon" style="background:rgba(255,169,77,.14)">📅</div>
+        <div class="mini" data-demo="plan" aria-hidden="true"></div>
         <h3>A daily plan</h3>
         <p>Take a level test and get a plan for today. Voca reminds you at 8:00 and 14:00 if you haven't finished it.</p>
         <a class="more" href="/plan">See my plan →</a>
       </div>
       <div class="card">
-        <div class="icon" style="background:rgba(122,167,255,.14)">🏯</div>
+        <div class="mini" data-demo="friends" aria-hidden="true"></div>
         <h3>Play with friends</h3>
         <p>Walk around Huế with other learners. Chat, call a friend to practise speaking, and play word games for two.</p>
         <a class="more" href="#world">See how →</a>
@@ -517,7 +576,7 @@
         <p class="role">Ordering Coffee to Take Away · You are the Customer</p>
         <p class="sit">A quick morning order at a coffee shop counter.</p>
         <ol id="tcLines"></ol>
-        <div class="acts"><span class="chip pri" id="tcNext">Said it — next line</span><span class="chip ghost">Another dialogue</span></div>
+        <div class="acts"><span class="chip pri" id="tcNext">Said it — next line</span><span class="chip ghost">Back to topics</span></div>
         <div class="cc">
           <span class="tag">CC</span><span><b>Linh:</b> <span id="tcTheirs"><i>…</i></span></span>
           <span></span><span><b>You:</b> <span id="tcMine"><i>…</i></span><u>Stop captions</u></span>
@@ -1042,6 +1101,127 @@
     };
     let started = false;
     new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; run(); } }, { threshold: 0.4 }).observe(box);
+  })();
+
+  // The feature cards' demos. Each plays in a loop while its card is on screen and waits while
+  // it isn't; with reduced motion each shows its last frame and stays still.
+  (() => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (box, sel) => box.querySelector(sel);
+    const DEMOS = {
+      async games(box, wait) {
+        const WORDS = [['Very careful about every detail', 'meticulous'], ['Not willing to do something', 'reluctant'], ['Lasting only a short time', 'brief']];
+        for (const [clue, word] of WORDS) {
+          box.innerHTML = `<div class="m-lab">Guess the word</div><p class="m-clue">${clue}</p><div class="m-tiles">${[...word].map(() => '<i></i>').join('')}</div><div class="m-ok"></div>`;
+          const tiles = box.querySelectorAll('.m-tiles i');
+          await wait(800);
+          for (let i = 0; i < word.length; i++) { tiles[i].textContent = word[i]; tiles[i].classList.add('on'); await wait(140); }
+          q(box, '.m-tiles').classList.add('right');
+          q(box, '.m-ok').textContent = '✓ Right! +10 XP';
+          await wait(1600);
+        }
+      },
+      async check(box, wait) {
+        const TEXTS = [
+          [['She '], ["don't", "doesn't"], [' like '], ['go', 'going'], [' to the gym.']],
+          [['I '], ['am agree', 'agree'], [' with '], ['you', 'your'], [' opinion.']],
+        ];
+        for (const segs of TEXTS) {
+          box.innerHTML = '<div class="m-lab">✎ Improve</div><p class="m-text"></p><div class="m-why">2 fixes · grammar · tap any change to see why</div>';
+          const p = q(box, '.m-text');
+          p.innerHTML = segs.map((s) => (s.length > 1 ? `<u>${s[0]}</u>` : s[0])).join('');
+          await wait(1400);
+          p.innerHTML = '';
+          for (const s of segs) {
+            if (s.length > 1) {
+              p.insertAdjacentHTML('beforeend', `<del>${s[0]}</del> `); await wait(250);
+              p.insertAdjacentHTML('beforeend', `<ins>${s[1]}</ins>`); await wait(250);
+            } else for (const w of s[0].split(/(?= )/)) { p.insertAdjacentText('beforeend', w); await wait(110); }
+          }
+          q(box, '.m-why').classList.add('on');
+          await wait(2200);
+        }
+      },
+      async ielts(box, wait) {
+        const CRIT = [['Task response', 6.5], ['Coherence', 7], ['Vocabulary', 6.5], ['Grammar', 7]];
+        box.innerHTML = `<div class="m-lab">Writing Task 2 · band estimate</div>${CRIT.map(([n]) => `<div class="m-bar"><span>${n}</span><b><i></i></b><em>–</em></div>`).join('')}<div class="m-band">Overall<strong>–</strong></div>`;
+        await wait(700);
+        const bars = box.querySelectorAll('.m-bar');
+        for (let i = 0; i < CRIT.length; i++) {
+          q(bars[i], 'i').style.width = `${(CRIT[i][1] / 9) * 100}%`;
+          await wait(450);
+          q(bars[i], 'em').textContent = CRIT[i][1].toFixed(1);
+        }
+        await wait(400);
+        q(box, '.m-band strong').textContent = '7.0';
+        await wait(2400);
+      },
+      async speak(box, wait) {
+        const WORDS = 'Could I get a large iced latte, please?'.split(' ');
+        box.innerHTML = `<div class="m-lab">Read aloud</div><p class="m-text">${WORDS.map((w) => `<span>${w}</span>`).join(' ')}</p><div class="m-row"><span class="m-mic">🎙️</span><span class="m-wave"><i></i><i></i><i></i><i></i><i></i></span><b class="m-score"></b></div>`;
+        const spans = box.querySelectorAll('.m-text span'), mic = q(box, '.m-mic');
+        await wait(700);
+        mic.classList.add('on');
+        for (let i = 0; i < spans.length; i++) { await wait(330); spans[i].classList.add(i === 5 ? 'bad' : 'ok'); }
+        await wait(300);
+        mic.classList.remove('on');
+        q(box, '.m-score').textContent = '88%';
+        await wait(2400);
+      },
+      async lookup(box, wait) {
+        const WORDS = [
+          ['Thanks for the ', 'meticulous', ' review of the onboarding flow!', '/məˈtɪk.jə.ləs/', 'Very careful about every small detail.'],
+          ['The launch date is still ', 'tentative', ' until legal signs off.', '/ˈten.tə.tɪv/', 'Not certain or fixed yet.'],
+        ];
+        for (const [before, word, after, ipa, meaning] of WORDS) {
+          box.innerHTML = `<p class="m-text">${before}<span class="m-sel">${word}</span>${after}</p><div class="m-pop"><b>${word}</b> 🔊<small>${ipa} · adjective</small><p>${meaning}</p></div>`;
+          await wait(900);
+          q(box, '.m-sel').classList.add('on');
+          await wait(700);
+          q(box, '.m-pop').classList.add('on');
+          await wait(2600);
+        }
+      },
+      async plan(box, wait) {
+        const TASKS = ['Learn 5 new words', 'Quick quiz', 'Say 3 words aloud', 'Read a short story'];
+        box.innerHTML = `<div class="m-lab">Today's plan <em>0/4</em></div>${TASKS.map((t) => `<div class="m-task"><i></i>${t}</div>`).join('')}<div class="m-toast"></div>`;
+        const tasks = box.querySelectorAll('.m-task'), count = q(box, '.m-lab em'), toast = q(box, '.m-toast');
+        const tick = async (i) => { tasks[i].classList.add('done'); count.textContent = `${i + 1}/4`; await wait(650); };
+        await wait(700);
+        for (let i = 0; i < 3; i++) await tick(i);
+        toast.textContent = '⏰ 14:00 · one task left today'; toast.classList.add('on');
+        await wait(1800);
+        toast.classList.remove('on');
+        await wait(300);
+        await tick(3);
+        toast.textContent = '🎉 Done for today!'; toast.classList.add('on');
+        await wait(2200);
+      },
+      async friends(box, wait) {
+        box.innerHTML = '<div class="m-map"><span class="m-av a">M</span><span class="m-av b">L</span><span class="m-bub a"></span><span class="m-bub b"></span></div><div class="m-duel"></div>';
+        const map = q(box, '.m-map'), [a, b] = box.querySelectorAll('.m-bub'), duel = q(box, '.m-duel');
+        await wait(600);
+        map.classList.add('near');
+        await wait(1400);
+        a.textContent = 'Hi Linh! Word Duel? ⚔️'; a.classList.add('on');
+        await wait(1200);
+        b.textContent = "Let's go! 👋"; b.classList.add('on');
+        await wait(1100);
+        duel.innerHTML = 'Word Duel · <b>You 3</b> : <u>2 Linh</u> 🏆'; duel.classList.add('on');
+        await wait(2400);
+      },
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('.mini').forEach((box) => {
+      const demo = DEMOS[box.dataset.demo];
+      if (!demo) return;
+      if (still) { demo(box, async () => {}); return; }
+      let seen = false, wake = null;
+      const visible = () => (seen ? Promise.resolve() : new Promise((r) => { wake = r; }));
+      const wait = async (ms) => { await sleep(ms); await visible(); };
+      new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wake) { wake(); wake = null; } }, { threshold: 0.3 }).observe(box);
+      (async () => { for (;;) { await visible(); await demo(box, wait); } })();
+    });
   })();
 </script>
 </body>
