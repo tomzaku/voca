@@ -40,7 +40,7 @@ export function jsonResponse(status: number, body: unknown): Response {
 // a provider what our server runs on. An empty value replaces it (Deno has no
 // way to omit the header); the providers accept it. Doodles' image calls in
 // doodles/sheet.ts do the same.
-const NO_USER_AGENT = { 'user-agent': '' } as const;
+export const NO_USER_AGENT = { 'user-agent': '' } as const;
 
 const PROVIDER = (Deno.env.get('AI_PROVIDER') ?? 'google') as Provider;
 
@@ -57,6 +57,13 @@ const DEFAULT_MODEL: Record<Provider, string> = {
   perplexity: 'sonar',
   google: 'gemini-2.5-flash',
 };
+
+/** The configured provider, its key and model, as every call reads them. */
+export function providerSetup(maxTokens: number) {
+  const apiKey = Deno.env.get(KEY_ENV[PROVIDER]) ?? '';
+  if (!apiKey) throw new Error(`Server is missing the ${PROVIDER} API key.`);
+  return { provider: PROVIDER, apiKey, model: Deno.env.get('AI_MODEL') || DEFAULT_MODEL[PROVIDER], max: Math.min(maxTokens, 4000) };
+}
 
 // ─── Auth / clients ─────────────────────────────────────────────────
 
@@ -160,10 +167,7 @@ export async function underAnonRateLimit(svc: SupabaseClient | null, req: Reques
 
 /** Call the configured AI provider. Throws on missing key or provider error. */
 export async function callProvider(system: string, messages: ChatMessage[], maxTokens: number): Promise<string> {
-  const apiKey = Deno.env.get(KEY_ENV[PROVIDER]) ?? '';
-  if (!apiKey) throw new Error(`Server is missing the ${PROVIDER} API key.`);
-  const model = Deno.env.get('AI_MODEL') || DEFAULT_MODEL[PROVIDER];
-  const max = Math.min(maxTokens, 4000);
+  const { apiKey, model, max } = providerSetup(maxTokens);
   console.log(`[ai] provider=${PROVIDER} model=${model} maxTokens=${max}`);
   const text = PROVIDER === 'anthropic'
     ? await callAnthropic(apiKey, model, system, messages, max)
@@ -201,7 +205,7 @@ async function callAnthropic(
   return text || 'No response received.';
 }
 
-function endpointFor(provider: Provider): string {
+export function endpointFor(provider: Provider): string {
   switch (provider) {
     case 'openai':
       return 'https://api.openai.com/v1/chat/completions';

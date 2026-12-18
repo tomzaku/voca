@@ -20,8 +20,8 @@ enum Tab: Int, CaseIterable {
     }
   }
 
-  /// `text`: a word to look up, or writing to improve.
-  func url(text: String? = nil) -> URL {
+  /// `text`: a word to look up, or writing to improve; `editable`: it can be replaced where it was.
+  func url(text: String? = nil, editable: Bool = false) -> URL {
     switch self {
     case .lookUp:
       var query = ["only": "1", "tab": "search"]
@@ -32,6 +32,7 @@ enum Tab: Int, CaseIterable {
       if let text {
         query["text"] = text
         query["autoAnswer"] = "true"
+        if editable { query["editable"] = "1" }
       }
       return Config.page("widget", query)
     case .practice:

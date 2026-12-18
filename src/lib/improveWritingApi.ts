@@ -21,7 +21,7 @@
 // identical) that broken markers leaked into the UI; a diff computed here
 // can't come out malformed the way model-generated syntax can.
 
-import { request } from './api';
+import { ApiError, request } from './api';
 import { AI_TIMEOUT_MS } from './aiProviders';
 import type { LearningCategory } from './learningCategories';
 
@@ -52,10 +52,22 @@ type RawImproveWritingResponse = ImproveWritingResult;
  */
 export async function improveWriting(
   params: { instructions: string; text: string; categories: string[]; optionCount: 1 | 2 },
-  opts: { signal?: AbortSignal } = {},
+  opts: { signal?: AbortSignal; onText?: (soFar: string) => void } = {},
 ): Promise<ImproveWritingResult> {
-  return request.post<RawImproveWritingResponse>('/ai-improve-writing', params, {
+  const { onText } = opts;
+  const res = await request.post<RawImproveWritingResponse | StreamLine>('/ai-improve-writing', onText ? { ...params, stream: true } : params, {
     signal: opts.signal,
     timeout: AI_TIMEOUT_MS,
+    onLine: onText && ((line) => { const l = line as StreamLine; if (l.type === 'text') onText(l.text); }),
   });
+  // A server from before streaming answers in one piece, as without `onText`.
+  if (!('type' in res)) return res;
+  if (res.type === 'done') return { options: res.options };
+  throw new ApiError(502, res.type === 'error' ? res.error : 'The answer stopped part way.');
 }
+
+/** One line of a streamed answer (`stream: true`). */
+type StreamLine =
+  | { type: 'text'; text: string }
+  | { type: 'done'; options: ImproveWritingOption[] }
+  | { type: 'error'; error: string };

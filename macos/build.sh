@@ -37,6 +37,14 @@ cp "$BIN" "$APP/Contents/MacOS/VocaMac"
 cp icon/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 sed -e "s|__APP_URL__|$APP_URL|" -e "s|__SUPABASE_URL__|$SUPABASE_URL|" \
   -e "s|__VERSION__|$VERSION|g" Info.plist > "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+# Signed with a lasting identity when there is one, so macOS keeps the Accessibility permission
+# from one build to the next; an ad-hoc signature is a new app to it every time.
+IDENTITY="${VOCA_SIGN_IDENTITY:-Voca Dev}"
+if security find-identity -p codesigning | grep -q "\"$IDENTITY\""; then
+  codesign --force --sign "$IDENTITY" "$APP"
+else
+  echo "No \"$IDENTITY\" signing identity: signing ad hoc, so Accessibility must be granted again." >&2
+  codesign --force --sign - "$APP"
+fi
 
 echo "Built $(pwd)/$APP → $APP_URL"

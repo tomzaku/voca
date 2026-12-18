@@ -21,6 +21,7 @@
 // The flag sits at the call site on purpose: whether a failure is survivable is
 // a fact about that call, not about the client.
 
+import { readLines } from './readLines';
 import { supabase } from './supabase';
 import { t } from '../i18n';
 import { useNetworkDebug, truncateBody } from './networkDebug';
@@ -82,6 +83,11 @@ export interface Options {
    * signed-out call fails here instead of wasting a round trip on a 401.
    */
   allowAnon?: boolean;
+  /**
+   * For a route that can answer in JSON lines (application/x-ndjson): each line as it arrives.
+   * The call then resolves to the last line. A plain JSON answer is returned as usual.
+   */
+  onLine?: (line: unknown) => void;
 }
 
 // One refresh at a time, shared by every caller. On resume several requests
@@ -204,7 +210,8 @@ async function send<T>(method: Method, path: string, body: unknown, opts: Option
 
     // Parsed before the status check: an error body carries the message worth
     // showing, and a 204 or an HTML error page must not blow up here.
-    const data = await response.json().catch(() => null);
+    const lines = response.ok && opts.onLine && response.headers.get('content-type')?.includes('ndjson');
+    const data = lines ? await readLines(response, opts.onLine!) : await response.json().catch(() => null);
     if (!response.ok) {
       // A session was on hand but the server still says unauthenticated: the
       // access token most likely expired while the app was backgrounded,

@@ -40,13 +40,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let isNew = WelcomeWindow.isNew
     if ChatHead.isShown { head.show() }
 
-    selection.onPick = { [weak self] action, text, point in
-      self?.window.show(action == .lookUp ? .lookUp : .write, text: text, near: point)
+    selection.onPick = { [weak self] action, text, _ in
+      SelectionReplacer.remember()
+      self?.bringBubble()
+      self?.window.show(action == .lookUp ? .lookUp : .write, text: text)
     }
     selection.start(asking: !isNew)
 
     WebPages.shared.onSignIn = { [weak self] in self?.signIn() }
     WebPages.shared.onOpenVoca = { [weak self] url in self?.main.show(url) }
+    WebPages.shared.onReplace = { [weak self] text in
+      self?.window.hideNow()
+      SelectionReplacer.replace(with: text)
+    }
     window.onExpand = { [weak self] in
       self?.window.close()
       self?.main.show()
@@ -122,8 +128,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   /// A word or phrase is looked up; a longer selection goes to Write; nothing opens Look up.
   @objc func lookUpSelection() {
     selection.hide()
+    SelectionReplacer.remember()
     SelectionReader.read { [weak self] text in
       guard let self else { return }
+      self.bringBubble()
       guard let text else { return self.window.show(.lookUp) }
       self.window.show(SelectedText.isWord(text) ? .lookUp : .write, text: text)
     }
@@ -131,7 +139,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   @objc func improveSelection() {
     selection.hide()
-    SelectionReader.read { [weak self] text in self?.window.show(.write, text: text) }
+    SelectionReplacer.remember()
+    SelectionReader.read { [weak self] text in
+      self?.bringBubble()
+      self?.window.show(.write, text: text)
+    }
   }
 
   @objc func openMain() { main.show() }
@@ -142,6 +154,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   @objc func toggleBubble() {
     setBubble(!ChatHead.isShown)
+  }
+
+  /// Looking up or improving opens from the bubble, so it's brought out first if it's away.
+  private func bringBubble() {
+    if !ChatHead.isShown || !head.panel.isVisible { setBubble(true) }
   }
 
   private func setBubble(_ on: Bool) {

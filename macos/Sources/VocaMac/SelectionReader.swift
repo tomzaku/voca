@@ -75,6 +75,25 @@ enum SelectionReader {
     return (value as! AXUIElement)
   }
 
+  /// Whether the focused element of the app in front takes typing: a text field, a text area, a
+  /// web page's input or editable area. Where the app doesn't say, it's taken as not.
+  static func focusIsEditable() -> Bool {
+    guard canRead(prompt: false), let front = NSWorkspace.shared.frontmostApplication,
+      front != .current
+    else { return false }
+    let app = AXUIElementCreateApplication(front.processIdentifier)
+    guard let focused = element(app, kAXFocusedUIElementAttribute) else { return false }
+    if value(focused, kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole { return false }
+    var settable: DarwinBoolean = false
+    if AXUIElementIsAttributeSettable(focused, kAXValueAttribute as CFString, &settable) == .success,
+      settable.boolValue
+    {
+      return true
+    }
+    let role = value(focused, kAXRoleAttribute) as? String
+    return role == kAXTextFieldRole || role == kAXTextAreaRole || role == kAXComboBoxRole
+  }
+
   private static func fromAccessibility() -> String? {
     let system = AXUIElementCreateSystemWide()
     var focused: CFTypeRef?
@@ -95,33 +114,48 @@ enum SelectionReader {
   private static func copyThroughClipboard(_ completion: @escaping (String?) -> Void) {
     let board = NSPasteboard.general
     let before = board.changeCount
-    let saved = board.pasteboardItems?.map { item in
-      item.types.reduce(into: [NSPasteboard.PasteboardType: Data]()) { all, type in
-        all[type] = item.data(forType: type)
-      }
-    } ?? []
-    pressCopy()
+    let saved = Clipboard.save()
+    press(key: 8)  // C
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
       guard board.changeCount != before else { return completion(nil) }
       let text = SelectedText.cleaned(board.string(forType: .string))
-      board.clearContents()
-      board.writeObjects(
-        saved.map { types in
-          let item = NSPasteboardItem()
-          for (type, data) in types { item.setData(data, forType: type) }
-          return item
-        })
+      Clipboard.restore(saved)
       completion(text)
     }
   }
 
-  private static func pressCopy() {
+  /// ⌘ and `key` pressed in the app in front.
+  static func press(key: CGKeyCode) {
     let source = CGEventSource(stateID: .combinedSessionState)
-    let c: CGKeyCode = 8
     for down in [true, false] {
-      let event = CGEvent(keyboardEventSource: source, virtualKey: c, keyDown: down)
+      let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
       event?.flags = .maskCommand
       event?.post(tap: .cghidEventTap)
     }
+  }
+}
+
+/// What's on the clipboard, kept while Voca borrows it and put back after.
+@MainActor
+enum Clipboard {
+  typealias Saved = [[NSPasteboard.PasteboardType: Data]]
+
+  static func save() -> Saved {
+    NSPasteboard.general.pasteboardItems?.map { item in
+      item.types.reduce(into: [NSPasteboard.PasteboardType: Data]()) { all, type in
+        all[type] = item.data(forType: type)
+      }
+    } ?? []
+  }
+
+  static func restore(_ saved: Saved) {
+    let board = NSPasteboard.general
+    board.clearContents()
+    board.writeObjects(
+      saved.map { types in
+        let item = NSPasteboardItem()
+        for (type, data) in types { item.setData(data, forType: type) }
+        return item
+      })
   }
 }

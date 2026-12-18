@@ -96,15 +96,17 @@ final class VocaWindow: NSObject, NSWindowDelegate {
   /// Opens on `tab`; `text` loads it fresh on that word or writing. A closed window opens beside
   /// the selection at `near`, or else the bubble; an open one stays where it is.
   func show(_ tab: Tab, text: String? = nil, near point: NSPoint? = nil) {
+    let editable = text != nil && SelectionReplacer.editable
     if !isOpen { place(near: point) }
     self.tab = tab
     Tab.saved = tab
     pills.selected = tab.rawValue
     let fresh = pages[tab] == nil
-    let web = page(tab, text: text)
+    let web = page(tab, text: text, editable: editable)
     if let text, !fresh {
       // An open page takes a new word or writing in place.
-      WebPages.shared.send(["type": tab == .lookUp ? "look-up" : "improve", "text": text], to: web)
+      WebPages.shared.send(
+        ["type": tab == .lookUp ? "look-up" : "improve", "text": text, "editable": editable], to: web)
     }
     bringIn(web)
   }
@@ -123,10 +125,10 @@ final class VocaWindow: NSObject, NSWindowDelegate {
   /// The page every sign-in is handed to, loaded without showing the window.
   var home: WKWebView { page(.lookUp) }
 
-  private func page(_ tab: Tab, text: String? = nil) -> WKWebView {
+  private func page(_ tab: Tab, text: String? = nil, editable: Bool = false) -> WKWebView {
     if let web = pages[tab] { return web }
     let web = WebPages.shared.make()
-    web.load(URLRequest(url: tab.url(text: text)))
+    web.load(URLRequest(url: tab.url(text: text, editable: editable)))
     pages[tab] = web
     return web
   }
@@ -222,6 +224,14 @@ final class VocaWindow: NSObject, NSWindowDelegate {
     }
     // Only the size: its own place stays where it was left.
     card = glass.side == .none ? frame : NSRect(origin: card.origin, size: frame.size)
+  }
+
+  /// Gone at once, keyboard and all: before Voca types into another app, nothing of it may still
+  /// take the keys while it shrinks.
+  func hideNow() {
+    closing = false
+    panel.resignKey()
+    panel.orderOut(nil)
   }
 
   func toggle() { isOpen ? close() : show(tab) }

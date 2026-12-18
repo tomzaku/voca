@@ -78,15 +78,23 @@ function launch() {
 
   // MARK: - Shortcuts
 
+  /** Looking up or improving opens from the bubble, so it's brought out first if it's away. */
+  function bringBubble() {
+    if (!bubble.isShown()) setBubble(true);
+  }
+
   /** A word or phrase is looked up; a longer selection goes to Write; nothing opens Look up. */
   async function lookUpSelection() {
     const text = await selection.read();
+    bringBubble();
     if (!text) return panel.show('lookUp');
     panel.show(core.isWord(text) ? 'lookUp' : 'write', text);
   }
 
   async function improveSelection() {
-    panel.show('write', (await selection.read()) ?? undefined);
+    const text = await selection.read();
+    bringBubble();
+    panel.show('write', text ?? undefined);
   }
 
   const shortcuts = [

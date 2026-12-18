@@ -11,6 +11,8 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
   var onPlan: ((PlanReport) -> Void)?
   /// One of Voca's own pages, asked for from another.
   var onOpenVoca: ((URL) -> Void)?
+  /// Improved writing to put back in place of the selection it came from.
+  var onReplace: ((String) -> Void)?
   private var pages: [WKWebView] = []
   private var sessionPages: [WKWebView] = []
 
@@ -20,6 +22,7 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     config.websiteDataStore = .default()
     config.userContentController.add(self, name: "voca")
     config.userContentController.addUserScript(Self.themeScript())
+    if Config.appURL.host == "localhost" { config.userContentController.addUserScript(Self.consoleScript()) }
     config.preferences.isElementFullscreenEnabled = wholeApp
     config.mediaTypesRequiringUserActionForPlayback = []
     let web = WKWebView(frame: .zero, configuration: config)
@@ -47,6 +50,24 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
       source: """
         try { localStorage.setItem('voca-theme', '\(Theme.shownName)') } catch {}
         window.print = () => window.webkit.messageHandlers.voca.postMessage({ type: 'print' });
+        """,
+      injectionTime: .atDocumentStart, forMainFrameOnly: true)
+  }
+
+  /// Development only: a page's warnings and errors in the app's log, where there's no console.
+  private static func consoleScript() -> WKUserScript {
+    WKUserScript(
+      source: """
+        for (const level of ['warn', 'error']) {
+          const original = console[level].bind(console);
+          console[level] = (...args) => {
+            original(...args);
+            try {
+              const text = args.map((a) => a instanceof Error ? a.message : typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
+              window.webkit.messageHandlers.voca.postMessage({ type: 'log', level, text: text.slice(0, 500) });
+            } catch {}
+          };
+        }
         """,
       injectionTime: .atDocumentStart, forMainFrameOnly: true)
   }
@@ -98,6 +119,10 @@ final class WebPages: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         Theme.current = theme
       }
     case "print": message.webView.map(printPage)
+    case "log": log.notice("page \(body["level"] as? String ?? "", privacy: .public): \(body["text"] as? String ?? "", privacy: .public)")
+    case "replace":
+      log.notice("Replace: asked by the page")
+      if let text = body["text"] as? String, !text.isEmpty { onReplace?(text) }
     default: break
     }
   }

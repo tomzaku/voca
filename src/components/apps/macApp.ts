@@ -12,12 +12,14 @@ export type ToMac =
   /** Voca's own light or dark switch was used: the app's windows follow. */
   | { type: 'theme'; theme: 'light' | 'dark' }
   /** Where today's plan stands, for the app's reminder to show as it's written. */
-  | { type: 'plan-today'; done: boolean; title: string; body: string; action: string };
+  | { type: 'plan-today'; done: boolean; title: string; body: string; action: string }
+  /** Improved writing, to put back where it was selected (Mac app only: see canReplace). */
+  | { type: 'replace'; text: string };
 
 export type FromMac =
   | { type: 'look-up'; text: string }
   /** Writing to improve straight away. */
-  | { type: 'improve'; text: string }
+  | { type: 'improve'; text: string; editable?: boolean }
   /** The window's theme changed (the app's Theme menu, or macOS's own with System chosen). */
   | { type: 'theme'; theme: 'light' | 'dark' };
 
@@ -35,6 +37,10 @@ const handler = (): Handler | undefined => {
 };
 
 export const isInMacApp = (): boolean => !!handler();
+
+/** Only the Mac app can paste writing back into the app it was selected in. */
+export const canReplace = (): boolean =>
+  !!(window as unknown as { webkit?: { messageHandlers?: { voca?: Handler } } }).webkit?.messageHandlers?.voca;
 
 export function tellMac(message: ToMac): void {
   handler()?.postMessage(message);

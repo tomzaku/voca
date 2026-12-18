@@ -6,8 +6,11 @@
 // and server-owned, so the client still can't set what the model is told to
 // be, only what it's asked to do.
 //
-//   POST /ai-improve-writing { instructions, text, categories?, optionCount? }
+//   POST /ai-improve-writing { instructions, text, categories?, optionCount?, stream? }
 //     → { options: [{ text, corrections: WritingCorrection[] }, …] }   Pro
+//   With `stream: true` the answer comes as JSON lines (application/x-ndjson):
+//     { type: 'text', text }  the first option's text so far, again each time it grows
+//     { type: 'done', options }  or  { type: 'error', error }  last
 //
 // `categories` (subset of grammar/vocabulary/rephrase, default: all) trims
 // which correction categories the model is asked for. `optionCount` (1 or 2,
@@ -48,6 +51,8 @@ import {
   stripFences,
   underRateLimit,
 } from '../_shared/ai.ts';
+import { streamProvider } from '../_shared/aiStream.ts';
+import { partialText } from '../_shared/partialJson.ts';
 
 /** The correction taxonomy — matches the "learnings" categories English Practice already uses. */
 const CORRECTION_CATEGORIES = ['grammar', 'vocabulary', 'rephrase'] as const;
@@ -165,6 +170,28 @@ ${correctionsSpec}`,
   };
 }
 
+/** The answer as it's written: the revised text each time it grows, then the parsed options. */
+function streamed(built: BuiltRequest, maxOptions: number): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (line: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+      let shown = '';
+      try {
+        const raw = await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
+          const text = partialText(soFar);
+          if (text && text !== shown) { shown = text; send({ type: 'text', text }); }
+        });
+        send({ type: 'done', options: parseModelReply(raw, maxOptions) });
+      } catch (err) {
+        send({ type: 'error', error: (err as Error).message || 'AI provider error.' });
+      }
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } });
+}
+
 /** Exported for supabase/functions/_local/serve.ts — see progress/index.ts. */
 export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -199,6 +226,8 @@ export default async function handler(req: Request): Promise<Response> {
   // simple, rather than threading it back out through `BuiltRequest` (shared
   // by every `ai-*` function's `build`, which otherwise doesn't need it).
   const maxOptions = params.optionCount === 1 ? 1 : 2;
+
+  if (params.stream === true) return streamed(built, maxOptions);
 
   try {
     const raw = await callProvider(built.system, built.messages, built.maxTokens);

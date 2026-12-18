@@ -27,6 +27,8 @@ export function useWidgetImprove() {
   // The text the option belongs to: the box may be edited afterwards.
   const [source, setSource] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // The improved text while it's still being written; null once it's done.
+  const [draft, setDraft] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -43,6 +45,8 @@ export function useWidgetImprove() {
     abortRef.current = controller;
     setLoading(true);
     setError(null);
+    setDraft(null);
+    setSource(submitted);
     try {
       // One option: the card only has room to show one.
       const res = await improveWriting(
@@ -52,19 +56,18 @@ export function useWidgetImprove() {
           categories: WRITING_CORRECTION_CATEGORIES.filter((c) => visibleCategories[c]),
           optionCount: 1,
         },
-        { signal: controller.signal },
+        { signal: controller.signal, onText: (soFar) => { if (abortRef.current === controller) setDraft(soFar); } },
       );
       if (abortRef.current !== controller) return;
       const first = res.options[0];
       if (!first) { setError(intl.formatMessage({ id: 'writing.aiUnreachable' })); return; }
       setOption(first);
-      setSource(submitted);
       onDone();
     } catch (err) {
       if (controller.signal.aborted || (err as Error).name === 'AbortError') return;
       setError(err instanceof ApiError ? err.message : intl.formatMessage({ id: 'writing.aiUnreachable' }));
     } finally {
-      if (abortRef.current === controller) setLoading(false);
+      if (abortRef.current === controller) { setLoading(false); setDraft(null); }
     }
   };
 
@@ -73,6 +76,7 @@ export function useWidgetImprove() {
     abortRef.current?.abort();
     abortRef.current = null;
     setLoading(false);
+    setDraft(null);
     setOption(null);
     setError(null);
   };
@@ -80,5 +84,5 @@ export function useWidgetImprove() {
   // Only the kinds of change the learner chose to see, as on the page.
   const corrections = option?.corrections.filter((c) => visibleCategories[c.category as WritingCorrectionCategory]) ?? [];
 
-  return { submit, reset, option, source, corrections, error, loading, ready, signedOut, locked };
+  return { submit, reset, option, draft, source, corrections, error, loading, ready, signedOut, locked };
 }

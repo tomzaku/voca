@@ -3,28 +3,23 @@ import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { allTemplates, useWritingTemplates, type AnyWritingTemplate } from '../../hooks/useWritingTemplates';
-import { diffOption } from '../../lib/textDiff';
-import { onMacMessage } from '../apps/macApp';
+import { canReplace, onMacMessage, tellMac } from '../apps/macApp';
 import { copyText } from './copyText';
+import { ImproveChanges } from './ImproveChanges';
+import { ImproveMore } from './ImproveMore';
 import { MAX_TEXT, useWidgetImprove } from './useWidgetImprove';
 import { openInVoca } from './widgetBridge';
 import { WidgetCorrections } from './WidgetCorrections';
 import { glass, noScrollbar } from './widgetStyles';
 
-/** The improved text with what's new lit and what's gone struck through. */
-function Changes({ original, revised }: { original: string; revised: string }) {
-  const parts = useMemo(() => diffOption(original, revised), [original, revised]);
-  return parts.map((part, i) => (
-    part.removed ? <span key={i} className="text-white/45 line-through">{part.value}</span>
-      : part.added ? <span key={i} className="rounded px-0.5 bg-accent-green/20 text-accent-green">{part.value}</span>
-      : <span key={i}>{part.value}</span>
-  ));
-}
-
 /** `?text=` fills the box and `&autoAnswer=true` improves it at once, as on /writing/improve. */
 function fromUrl() {
   const params = new URLSearchParams(window.location.search);
-  return { text: (params.get('text') ?? '').slice(0, MAX_TEXT), auto: params.get('autoAnswer') === 'true' };
+  return {
+    text: (params.get('text') ?? '').slice(0, MAX_TEXT),
+    auto: params.get('autoAnswer') === 'true',
+    editable: params.get('editable') === '1',
+  };
 }
 
 /** So reloading the page doesn't pay for the same answer again. */
@@ -32,6 +27,7 @@ function forgetUrlText() {
   const url = new URL(window.location.href);
   url.searchParams.delete('text');
   url.searchParams.delete('autoAnswer');
+  url.searchParams.delete('editable');
   window.history.replaceState(window.history.state, '', url);
 }
 
@@ -52,8 +48,11 @@ export function WidgetImprove() {
   // Text handed to us to improve straight away, once we know who's asking.
   const [handed, setHanded] = useState(() => { const { text: first, auto } = fromUrl(); return auto && first ? first : null; });
   const [plain, setPlain] = useState(false);
+  // Text selected in a text box in another app can be put back there (the Mac app only).
+  const [fromSelection, setFromSelection] = useState(() => fromUrl().auto && fromUrl().editable);
   const [copied, setCopied] = useState(false);
-  const { submit, reset, option, source, corrections, error, loading, ready, signedOut, locked } = useWidgetImprove();
+  const { submit, reset, option, draft, source, corrections, error, loading, ready, signedOut, locked } = useWidgetImprove();
+  const shown = draft ?? option?.text;
 
   useEffect(() => {
     // The built-in and cached templates stand in when this fails.
@@ -66,6 +65,7 @@ export function WidgetImprove() {
     reset();
     setText(next);
     setHanded(next);
+    setFromSelection(message.editable === true);
   }));
 
   useEffect(() => {
@@ -90,7 +90,10 @@ export function WidgetImprove() {
     if (option && next.id !== templateId) void submit(source, next);
   };
 
-  const clear = () => { reset(); setText(''); };
+  const clear = () => { reset(); setText(''); setFromSelection(false); };
+  const replace = () => { if (option) tellMac({ type: 'replace', text: option.text }); };
+  const primary = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[13px] font-bold bg-white text-bg-primary hover:opacity-90 cursor-pointer';
+  const secondary = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[13px] font-bold bg-white/[0.1] hover:bg-white/[0.16] cursor-pointer';
 
   const openPage = () => openInVoca(
     `/writing/improve?${new URLSearchParams({ template: template.id, ...(text.trim() ? { text: text.trim() } : {}) })}`,
@@ -115,27 +118,13 @@ export function WidgetImprove() {
         ))}
       </div>
 
-      {option ? (
-        <div className={`flex-1 min-h-0 overflow-y-auto space-y-3 ${loading ? 'opacity-50' : ''}`}>
-          <div className={`px-2.5 py-2 ${glass.field}`}>
-            <div className="flex items-center gap-1 mb-1">
-              <p className={`flex-1 ${glass.heading}`}>{t('widget.writing.improved')}</p>
-              <button
-                type="button"
-                aria-pressed={!plain}
-                onClick={() => setPlain(!plain)}
-                title={t('widget.improve.showChanges')}
-                aria-label={t('widget.improve.showChanges')}
-                className={`${glass.tool} ${plain ? '' : 'bg-white/[0.14]'}`}
-              >
-                <Icon icon="lucide:diff" width={14} />
-              </button>
-            </div>
-            <p className="text-[13px] leading-relaxed whitespace-pre-wrap select-text">
-              {plain ? option.text : <Changes original={source} revised={option.text} />}
-            </p>
-          </div>
-          <WidgetCorrections corrections={corrections} />
+      {shown ? (
+        <div className={`flex-1 min-h-0 overflow-y-auto space-y-3 ${loading && draft === null ? 'opacity-50' : ''}`}>
+          <p className="text-[15px] leading-relaxed whitespace-pre-wrap select-text">
+            {plain ? shown : <ImproveChanges original={source} revised={shown} live={draft !== null} />}
+            {draft !== null && <span className="inline-block w-1.5 h-4 ml-0.5 align-middle rounded-sm bg-white/70 animate-pulse" />}
+          </p>
+          {draft === null && <WidgetCorrections corrections={corrections} />}
         </div>
       ) : (
         <textarea
@@ -157,15 +146,21 @@ export function WidgetImprove() {
       <div className="shrink-0 flex items-center gap-2">
         {option && !loading ? (
           <>
+            {fromSelection && canReplace() && (
+              <button type="button" onClick={replace} className={primary}>
+                <Icon icon="lucide:replace" width={14} /> {t('widget.improve.replace')}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void copyText(option.text).then(setCopied)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 ${glass.pill}`}
+              className={fromSelection && canReplace() ? secondary : primary}
             >
               <Icon icon={copied ? 'lucide:check' : 'lucide:copy'} width={14} />
               {t(copied ? 'writing.copied' : 'writing.copy')}
             </button>
-            <button type="button" onClick={reset} className={glass.link}>{t('writing.edit')}</button>
+            <span className="flex-1" />
+            <ImproveMore plain={plain} onTogglePlain={() => setPlain(!plain)} onEdit={reset} onOpen={openPage} />
           </>
         ) : (
           <button
@@ -178,11 +173,15 @@ export function WidgetImprove() {
             {t(loading ? 'writing.improving' : 'writing.improve')}
           </button>
         )}
-        {text && !loading && (
+        {text && !loading && !option && (
           <button type="button" onClick={clear} className={glass.link}>{t('widget.clear')}</button>
         )}
-        <span className="flex-1" />
-        <button type="button" onClick={openPage} className={glass.link}>{t('widget.openWord')}</button>
+        {!option && (
+          <>
+            <span className="flex-1" />
+            <button type="button" onClick={openPage} className={glass.link}>{t('widget.openWord')}</button>
+          </>
+        )}
       </div>
     </div>
   );
