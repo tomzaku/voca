@@ -4,7 +4,7 @@
 //   GET    /collections            → { mine, joined }
 //   POST   /collections            → { collection }   { name, words }
 //   GET    /collections/:id        → { collection, owner }   a shared link's target / detail page — open to signed-out visitors
-//   PATCH  /collections/:id        → { collection }   { name?, words?, isPublic? }
+//   PATCH  /collections/:id        → { collection }   { name?, words?, isPublic?, slides? }
 //   DELETE /collections/:id        → { ok }
 //   POST   /collections/:id/join   → { ok }           counts you as a learner
 //   GET    /collections/:id/members → { members }     per-member progress, most words known first
@@ -20,11 +20,16 @@
 // from the session, never the body, so a caller can't create a list owned by
 // someone else.
 //
+// `slides` is how the collection's deck unfolds (see src/lib/slideFlow.ts):
+// null until the owner sets one up, sanitized before it's stored, and `null`
+// in a PATCH puts the default back.
+//
 // Deploy: `supabase functions deploy collections`
 
 import { corsHeaders, jsonResponse, optionalUser, requireUser, serviceClient } from '../_shared/ai.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { accountName } from '../_shared/accountName.ts';
+import { asSetup } from '../_shared/slides.ts';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_NAME = 80;
@@ -40,6 +45,7 @@ function toCollection(r: Record<string, unknown>) {
     words: (r.words as string[]) ?? [],
     isPublic: Boolean(r.is_public),
     memberCount: (r.member_count as number | null) ?? 0,
+    slides: r.slides ? asSetup(r.slides) : null,
   };
 }
 
@@ -215,6 +221,7 @@ export default async function handler(req: Request): Promise<Response> {
       if ('name' in b) patch.name = readName(b.name);
       if ('words' in b) patch.words = readWords(b.words);
       if ('isPublic' in b) patch.is_public = b.isPublic === true;
+      if ('slides' in b) patch.slides = b.slides === null ? null : asSetup(b.slides);
       const { data, error } = await db
         .from('collections')
         .update(patch)

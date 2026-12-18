@@ -1,0 +1,108 @@
+// A collection's slide setup (the `slides` column) — sanitized here before
+// it's stored, so a client can't park arbitrary JSON on a collection.
+//
+// A copy of the shape and rules in src/lib/slideFlow.ts, which says what the
+// setup means. Change one, change the other.
+
+export type SlidePart =
+  | 'picture' | 'word' | 'meaning' | 'translation'
+  | 'examples' | 'synonyms' | 'antonyms' | 'ccq';
+
+export const SLIDE_PARTS: SlidePart[] = ['picture', 'word', 'meaning', 'translation', 'examples', 'synonyms', 'antonyms', 'ccq'];
+
+export interface FlowItem {
+  part: SlidePart;
+  on: boolean;
+  /** Opens on the same press as the part above it. */
+  withPrev: boolean;
+}
+
+/** The list parts, and how many of each a slide shows. */
+export type CountedPart = 'examples' | 'synonyms' | 'antonyms' | 'ccq';
+export const COUNT_LIMITS: Record<CountedPart, { min: number; max: number }> = {
+  examples: { min: 1, max: 5 },
+  synonyms: { min: 1, max: 10 },
+  antonyms: { min: 1, max: 8 },
+  ccq: { min: 1, max: 5 },
+};
+
+export interface SlideFlow {
+  items: FlowItem[];
+  counts: Record<CountedPart, number>;
+}
+
+export interface SlideSetup {
+  flow: SlideFlow;
+  /** Per-word flows, keyed by the word as the collection lists it. */
+  words: Record<string, SlideFlow>;
+}
+
+/** What the deck did before it was configurable: word and picture, then the rest. */
+export const DEFAULT_FLOW: SlideFlow = {
+  items: [
+    { part: 'picture', on: true, withPrev: false },
+    { part: 'word', on: true, withPrev: true },
+    { part: 'meaning', on: true, withPrev: false },
+    { part: 'translation', on: true, withPrev: true },
+    { part: 'examples', on: true, withPrev: true },
+    { part: 'synonyms', on: true, withPrev: true },
+    { part: 'antonyms', on: false, withPrev: true },
+    { part: 'ccq', on: false, withPrev: false },
+  ],
+  counts: { examples: 2, synonyms: 5, antonyms: 3, ccq: 3 },
+};
+
+export const DEFAULT_SETUP: SlideSetup = { flow: DEFAULT_FLOW, words: {} };
+
+/** Most per-word flows kept — more than any real deck customizes. */
+const MAX_WORD_FLOWS = 500;
+const MAX_WORD_KEY = 100;
+
+const clamp = (n: unknown, part: CountedPart): number => {
+  const { min, max } = COUNT_LIMITS[part];
+  const v = typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : DEFAULT_FLOW.counts[part];
+  return Math.min(max, Math.max(min, v));
+};
+
+/**
+ * Anything → a whole flow. Every part appears exactly once (a missing one is
+ * added, off, at the end; a repeat or an unknown one is dropped), and the word
+ * is always on — it's the slide.
+ */
+export function asFlow(v: unknown): SlideFlow {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const seen = new Set<SlidePart>();
+  const items: FlowItem[] = [];
+  for (const raw of Array.isArray(o.items) ? o.items : []) {
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const part = r.part as SlidePart;
+    if (!SLIDE_PARTS.includes(part) || seen.has(part)) continue;
+    seen.add(part);
+    items.push({ part, on: part === 'word' || r.on === true, withPrev: r.withPrev === true });
+  }
+  if (!items.length) return { items: DEFAULT_FLOW.items.map((i) => ({ ...i })), counts: { ...DEFAULT_FLOW.counts } };
+  for (const part of SLIDE_PARTS) {
+    if (!seen.has(part)) items.push({ part, on: part === 'word', withPrev: true });
+  }
+  const c = (o.counts && typeof o.counts === 'object' ? o.counts : {}) as Record<string, unknown>;
+  return {
+    items,
+    counts: {
+      examples: clamp(c.examples, 'examples'),
+      synonyms: clamp(c.synonyms, 'synonyms'),
+      antonyms: clamp(c.antonyms, 'antonyms'),
+      ccq: clamp(c.ccq, 'ccq'),
+    },
+  };
+}
+
+export function asSetup(v: unknown): SlideSetup {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const words: Record<string, SlideFlow> = {};
+  const w = (o.words && typeof o.words === 'object' && !Array.isArray(o.words) ? o.words : {}) as Record<string, unknown>;
+  for (const key of Object.keys(w).slice(0, MAX_WORD_FLOWS)) {
+    if (key && key.length <= MAX_WORD_KEY) words[key] = asFlow(w[key]);
+  }
+  return { flow: o.flow ? asFlow(o.flow) : asFlow(DEFAULT_FLOW), words };
+}
+

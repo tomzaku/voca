@@ -11,6 +11,7 @@ import {
 } from '../lib/collectionsApi';
 import { fetchSettings, saveSettings } from '../lib/settingsApi';
 import type { VocabularyWord } from '../types';
+import type { SlideSetup } from '../lib/slideFlow';
 
 const KEY = 'voca-collection';
 const USER_KEY = 'voca-user-collections';
@@ -110,6 +111,8 @@ interface CollectionsState {
   refreshJoined: () => Promise<void>;
   createCollection: (name: string, words: string[]) => Promise<UserCollection>;
   updateCollection: (id: string, name: string, words: string[]) => Promise<void>;
+  /** Save how a list you own is presented as slides; null puts the default back. */
+  saveSlideSetup: (id: string, slides: SlideSetup | null) => Promise<void>;
   deleteCollection: (id: string) => Promise<void>;
   /** Make a collection public (idempotent) and return its share URL. */
   shareCollection: (id: string) => Promise<string>;
@@ -193,6 +196,13 @@ export const useCollections = create<CollectionsState>((set, get) => ({
   updateCollection: async (id, name, words) => {
     await apiUpdateCollection(id, { name, words });
     const mine = get().mine.map((c) => (c.id === id ? { ...c, name, words } : c));
+    set({ mine });
+    saveUserCache(mine, get().shared, get().joinedIds);
+  },
+
+  saveSlideSetup: async (id, slides) => {
+    await apiUpdateCollection(id, { slides });
+    const mine = get().mine.map((c) => (c.id === id ? { ...c, slides } : c));
     set({ mine });
     saveUserCache(mine, get().shared, get().joinedIds);
   },

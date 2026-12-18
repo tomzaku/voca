@@ -4,6 +4,7 @@
 //
 //   POST /word        { word, learnLang, motherLang, stream? }  → { word, suggestions }
 //   GET  /word/usage  ?word=<English seed>             → { usage }
+//   GET  /word/ccq    ?word=<English seed>             → { questions }
 //
 // POST /word is a read despite the verb: it predates the REST conversion and
 // its clients, and the body is what it has always taken.
@@ -15,6 +16,10 @@
 // way POST /word fills in a missing translation; a visitor gets what's there.
 // Only words already in word_cache have usage — 404 otherwise — so this can't
 // be used to generate notes for arbitrary strings.
+//
+// /ccq is concept check questions for a teacher's slides (see ccq.ts) — the
+// same rules as /usage: stored once per word, generated for a signed-in
+// caller, [] for a visitor when nothing's stored.
 //
 // With `stream: true` the same answer comes as JSON lines, after a preview of
 // the fields written so far — see stream.ts. A word that needs generating
@@ -96,6 +101,7 @@ import { fetchIdioms, storeIdioms } from './idioms.ts';
 import { generateWordData } from './generate.ts';
 import { asSeedWord, isVerdict } from './sanitize.ts';
 import { usageFor } from './usage.ts';
+import { ccqFor } from './ccq.ts';
 import { storedExampleTranslations } from './exampleTranslations.ts';
 import { previewer, type Reply, streamReply } from './stream.ts';
 import type { WordData } from './types.ts';
@@ -142,6 +148,16 @@ async function usage(url: URL, auth: Auth): Promise<Response> {
   return jsonResponse(200, { usage: await usageFor(svc, auth.user ? auth.supabase : null, cached) });
 }
 
+/** GET /word/ccq?word=… */
+async function ccq(url: URL, auth: Auth): Promise<Response> {
+  const word = (url.searchParams.get('word') ?? '').trim().toLowerCase();
+  if (!word || word.length > 100) return jsonResponse(400, { error: 'word is required (max 100 characters).' });
+  const svc = serviceClient();
+  const cached = await readWord(svc, word);
+  if (!cached) return jsonResponse(404, { error: 'Unknown word.' });
+  return jsonResponse(200, { questions: await ccqFor(svc, auth.user ? auth.supabase : null, cached) });
+}
+
 /** The path under the function's own name — see progress/index.ts. */
 function subPath(url: URL): string {
   const parts = url.pathname.split('/').filter(Boolean);
@@ -159,6 +175,14 @@ export default async function handler(req: Request): Promise<Response> {
       return await usage(url, await optionalUser(req));
     } catch (err) {
       console.error('[word] usage', err);
+      return jsonResponse(500, { error: 'Something went wrong.' });
+    }
+  }
+  if (req.method === 'GET' && path === '/ccq') {
+    try {
+      return await ccq(url, await optionalUser(req));
+    } catch (err) {
+      console.error('[word] ccq', err);
       return jsonResponse(500, { error: 'Something went wrong.' });
     }
   }

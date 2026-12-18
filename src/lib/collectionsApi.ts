@@ -16,6 +16,7 @@
 // or rename that silently didn't happen is worse than an error message.
 
 import { ApiError, request } from './api';
+import type { SlideSetup } from './slideFlow';
 
 export interface Collection {
   id: string;
@@ -25,6 +26,8 @@ export interface Collection {
   words: string[];
   isPublic: boolean;
   memberCount: number;
+  /** How the deck unfolds, as the owner set it up; null for the default. */
+  slides?: SlideSetup | null;
 }
 
 /** One member of a shared collection, with how far through it they are. */
@@ -73,7 +76,7 @@ export async function createCollection(name: string, words: string[]): Promise<C
  */
 export async function updateCollection(
   id: string,
-  patch: { name?: string; words?: string[]; isPublic?: boolean },
+  patch: { name?: string; words?: string[]; isPublic?: boolean; slides?: SlideSetup | null },
 ): Promise<Collection> {
   const { collection } = await request.patch<{ collection: Collection }>(`/collections/${id}`, patch);
   return collection;

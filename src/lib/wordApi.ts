@@ -74,3 +74,17 @@ export async function fetchWordUsage(word: string, signal?: AbortSignal): Promis
   });
   return res?.usage ?? null;
 }
+
+/** A concept check question and the answer the teacher expects. */
+export interface ConceptCheck { question: string; answer: string }
+
+/**
+ * Concept check questions for a word, by its English seed — a slide-deck step
+ * a teacher can turn on. Quiet and [] on failure: the slide is whole without them.
+ */
+export async function fetchConceptChecks(word: string, signal?: AbortSignal): Promise<ConceptCheck[]> {
+  const res = await request.get<{ questions: ConceptCheck[] }>('/word/ccq', {
+    params: { word }, signal, timeout: TIMEOUT_MS, allowAnon: true, quiet: true,
+  });
+  return res?.questions ?? [];
+}

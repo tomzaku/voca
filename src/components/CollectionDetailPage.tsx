@@ -31,6 +31,7 @@ import { AddFriendButton } from './AddFriendButton';
 import { useFriendStatuses } from '../hooks/useFriendStatuses';
 import { LoadWordDetails } from './WordDetails';
 import { CollectionSlides } from './CollectionSlides';
+import { asSetup, loadLocalSetup, saveLocalSetup } from '../lib/slideFlow';
 import { COVER_GLASS, COVER_PRIMARY, CollectionCover, CoverChip } from './CollectionCover';
 import { asSlideThemeId, suggestedSlideTheme } from '../lib/slideThemes';
 
@@ -578,6 +579,9 @@ export function CollectionDetail({ id, onClose, present = false }: { id: string;
   // a teacher can present just part of a long list.
   if (present) {
     const slideParam = Number(searchParams.get('slide'));
+    // The owner's flow is kept on the list, so a shared deck unfolds the way
+    // they set it up; anyone else's tweaks stay on their own device, over it.
+    const ownSetup = !system && isOwner;
     const themeParam = asSlideThemeId(searchParams.get('theme'));
     // One writer for the deck's params, so a slide change and a theme pick
     // landing together don't overwrite each other.
@@ -599,6 +603,14 @@ export function CollectionDetail({ id, onClose, present = false }: { id: string;
         onSlideChange={(n) => setParam('slide', n > 0 ? String(n) : null)}
         shareUrl={collectionShareUrl(id, presentPath(id, { filter, q: query }))}
         onClose={() => navigate(`/collections/${encodeURIComponent(id)}`)}
+        initialSetup={ownSetup ? asSetup(col?.slides) : (loadLocalSetup(id) ?? asSetup(col?.slides))}
+        setupSavedTo={ownSetup ? 'collection' : 'device'}
+        onSetupChange={(setup) => {
+          if (!ownSetup) { saveLocalSetup(id, setup); return; }
+          useCollections.getState().saveSlideSetup(id, setup).catch((err: Error) => {
+            toast.error(err.message || intl.formatMessage({ id: 'collections.flowCouldNotSave' }));
+          });
+        }}
       />
     );
   }
