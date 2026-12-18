@@ -63,4 +63,13 @@ export default {
   'plan.bar.allDone': 'Today’s plan is done — nice work!',
   'plan.bar.noPlan': 'No plan yet — see what to do each day',
   'plan.bar.pickPlan': 'Pick a plan',
+  'plan.done.cheer0': 'Awesome!',
+  'plan.done.cheer1': 'Well done!',
+  'plan.done.cheer2': 'Nice work!',
+  'plan.done.words': 'You’ve finished today’s {goal} words.',
+  'plan.done.say': 'You’ve said {n} words aloud.',
+  'plan.done.progress': '{done} of {total} of today’s tasks done — on to the next, or keep going?',
+  'plan.done.all': 'That’s everything on today’s plan!',
+  'plan.done.keepGoing': 'Keep going',
+  'plan.done.seePlan': 'See your plan',
 } satisfies Catalog;

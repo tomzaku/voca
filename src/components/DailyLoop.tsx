@@ -1,23 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import toast from 'react-hot-toast';
 import { useAuth } from '../hooks/useAuth';
-import { useDailyGoal, useWordsToday } from '../hooks/useDailyGoal';
-import { localDateString } from '../hooks/useStreak';
+import { useWordsToday } from '../hooks/useDailyGoal';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { fetchSettings } from '../lib/settingsApi';
 import { formatTime, fromTimeInputValue, pushConfigured, toTimeInputValue } from '../lib/push';
 import { supabase } from '../lib/supabase';
-import { playWin } from '../lib/sfx';
 
-// The two nudges that turn one session into a habit, mounted once in the app
-// shell so they fire wherever the answer that triggers them was given:
-//   - a toast the moment today's reviews reach the daily goal
-//   - after the first few words, an offer to send a daily reminder — asked
-//     when the learner has just felt the app work, rather than buried in
-//     Profile where nobody goes looking for it.
+// A nudge that turns one session into a habit, mounted once in the app shell
+// so it fires wherever the answer that triggers it was given: after the first
+// few words, an offer to send a daily reminder — asked when the learner has
+// just felt the app work, rather than buried in Profile where nobody goes
+// looking for it. (The cheer for reaching the goal is course/TaskDoneCard.)
 
 /** Words reviewed today before the reminder offer appears. */
 const PROMPT_AFTER = 5;
@@ -27,7 +24,6 @@ const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 const DEFAULT_TIME = 20 * 60;
 
 const PROMPT_KEY = 'voca.reminderPrompt';
-const GOAL_MET_KEY = 'voca.goalMetDay';
 
 type PromptMemo = { done: true } | { snoozedUntil: number };
 
@@ -50,7 +46,6 @@ function promptSuppressed(): boolean {
 
 export function DailyLoop() {
   const wordsToday = useWordsToday();
-  useGoalCelebration(wordsToday);
 
   const { user, loading } = useAuth();
   const inWorld = useLocation().pathname === '/world';
@@ -66,27 +61,6 @@ export function DailyLoop() {
   return user
     ? <ReminderOffer userId={user.id} onClose={close} />
     : <SignInForReminders onClose={close} />;
-}
-
-/** Toast once, the moment today's count crosses the goal. */
-function useGoalCelebration(wordsToday: number) {
-  const intl = useIntl();
-  const goal = useDailyGoal((s) => s.goal);
-  const prev = useRef(wordsToday);
-  useEffect(() => {
-    const before = prev.current;
-    prev.current = wordsToday;
-    // A jump of more than a couple is progress arriving from another device at
-    // sign-in, not an answer given just now — nothing to celebrate here.
-    if (before >= goal || wordsToday < goal || wordsToday - before > 2) return;
-    const today = localDateString();
-    try {
-      if (localStorage.getItem(GOAL_MET_KEY) === today) return;
-      localStorage.setItem(GOAL_MET_KEY, today);
-    } catch { /* private mode: celebrate anyway */ }
-    playWin();
-    toast.success(intl.formatMessage({ id: 'flashcard.goalMet' }, { goal }), { icon: '🎯', duration: 4000 });
-  }, [wordsToday, goal, intl]);
 }
 
 function PromptCard({ children }: { children: ReactNode }) {

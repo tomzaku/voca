@@ -63,4 +63,13 @@ export default {
   'plan.bar.allDone': 'Đã xong lộ trình hôm nay — giỏi lắm!',
   'plan.bar.noPlan': 'Chưa có lộ trình học mỗi ngày',
   'plan.bar.pickPlan': 'Chọn lộ trình',
+  'plan.done.cheer0': 'Tuyệt vời!',
+  'plan.done.cheer1': 'Làm tốt lắm!',
+  'plan.done.cheer2': 'Giỏi quá!',
+  'plan.done.words': 'Bạn đã học xong {goal} từ hôm nay.',
+  'plan.done.say': 'Bạn đã nói to {n} từ.',
+  'plan.done.progress': 'Đã xong {done}/{total} việc hôm nay — sang việc tiếp theo, hay học tiếp?',
+  'plan.done.all': 'Đã xong toàn bộ lộ trình hôm nay!',
+  'plan.done.keepGoing': 'Học tiếp',
+  'plan.done.seePlan': 'Xem lộ trình',
 } satisfies Record<keyof typeof en, string>;

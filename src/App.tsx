@@ -11,6 +11,7 @@ import { LoginGate } from './components/LoginGate';
 import { WordPeek } from './components/WordPeek';
 import { DailyLoop } from './components/DailyLoop';
 import { PlanTracker } from './components/course/PlanTracker';
+import { TaskDoneCard } from './components/course/TaskDoneCard';
 import { isWidgetPath } from './components/widget/widgetBridge';
 import { isAppPath } from './components/apps/appsBridge';
 import { AppToaster } from './components/AppToaster';
@@ -81,6 +82,7 @@ function Shell({ children }: { children: ReactNode }) {
       </main>
       <DailyLoop />
       <PlanTracker />
+      <TaskDoneCard />
     </div>
   );
 }
