@@ -5,7 +5,7 @@ import { getLearnLanguage, getMotherLanguage } from '../../lib/languages';
 import { normalizeQuery } from '../../lib/wordSearch';
 import { recentCachedWords } from '../../lib/wordService';
 import { useWidgetLookup } from './useWidgetLookup';
-import { WidgetWordCard } from './WidgetWordCard';
+import { WidgetLookupWord } from './WidgetLookupWord';
 import { glass } from './widgetStyles';
 import { onMacMessage } from '../apps/macApp';
 
@@ -78,7 +78,7 @@ export function WidgetSearch() {
 
       {loading && <p className={glass.muted}>{intl.formatMessage({ id: 'widget.loading' })}</p>}
       {failed && <p className={glass.muted}>{intl.formatMessage({ id: 'widget.lookupFailed' }, { word: query })}</p>}
-      {result?.kind === 'found' && <WidgetWordCard data={result.data} />}
+      {result?.kind === 'found' && <WidgetLookupWord key={result.data.word} data={result.data} onSearch={search} />}
       {result?.kind === 'unknown' && (
         <div className={`space-y-1.5 ${glass.muted}`}>
           <p>{intl.formatMessage({ id: 'widget.notAWord' }, { word: result.word })}</p>
