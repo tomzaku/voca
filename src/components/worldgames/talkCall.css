@@ -1,0 +1,8 @@
+.call-bars { display: flex; align-items: flex-end; gap: 3px; height: 20px; }
+.call-bars i { width: 4px; height: 5px; border-radius: 2px; background: var(--color-text-muted); opacity: 0.5; }
+.call-bars-live i { background: var(--color-accent-cyan); opacity: 1; animation: call-level 0.9s ease-in-out infinite; }
+.call-bars-live i:nth-child(2) { animation-delay: 0.15s; }
+.call-bars-live i:nth-child(3) { animation-delay: 0.3s; }
+.call-bars-live i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes call-level { 0%, 100% { height: 5px; } 50% { height: 20px; } }
+@media (prefers-reduced-motion: reduce) { .call-bars-live i { animation: none; height: 12px; } }

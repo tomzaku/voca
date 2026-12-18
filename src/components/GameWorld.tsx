@@ -39,6 +39,8 @@ import { useFestive } from '../hooks/useFestive';
 import { RIDES, type Ride } from '../game/vehicles';
 import { REACTIONS, REACTION_ICONS, REACTION_MS, type Gift, type Reaction } from '../game/reactions';
 import { LookSprite } from './worldgames/LookSprite';
+import { PeerCard } from './worldgames/PeerCard';
+import { AskingCard, InviteCard } from './worldgames/MatchInviteCards';
 import { WorldLoading } from './worldgames/WorldLoading';
 import { WorldIntro, type IntroStop } from './worldgames/WorldIntro';
 import { WorldGuestName } from './worldgames/WorldGuestName';
@@ -244,9 +246,6 @@ function WorldCard({ emoji, icon, color = 'var(--px-gold)', title, subtitle, chi
   );
 }
 
-/** Each thing two players can do together, by its mark. */
-const MATCH_ICONS: Record<MatchGame, PixelIconName> = { duel: 'sword', race: 'train', talk: 'mic', caro: 'grid', caro7: 'grid', chain: 'link', oan: 'stones', poker: 'cards', chess: 'knight', memory: 'memory', tienlen: 'fan', sea: 'ship', pool: 'eightball', rooftop: 'flag', swarm: 'bolt', guard: 'gate' };
-
 /** The world's keys, for the "?" card — keep in step with the handlers. */
 const KEY_ROWS: [string[], string][] = [
   [['W', 'A', 'S', 'D'], 'world.keys.walk'],
@@ -260,16 +259,6 @@ const KEY_ROWS: [string[], string][] = [
   [['Esc'], 'world.keys.close'],
   [['?'], 'world.keys.help'],
 ];
-
-/** One group on a player's card: a small heading over its buttons. */
-function PeerSection({ title, children }: { title: ReactNode; children: ReactNode }) {
-  return (
-    <div className="mb-2">
-      <p className="px-title !text-[11px] text-[var(--px-muted)] mb-1">{title}</p>
-      <div className="grid grid-cols-2 gap-1.5">{children}</div>
-    </div>
-  );
-}
 
 /** Set once the welcome (WorldIntro) has been seen or skipped on this device. */
 const INTRO_SEEN = 'voca-world-intro-seen';
@@ -1367,117 +1356,22 @@ export function GameWorld({
           (a call with a dialogue to follow), play, or just say hi. Blocking is
           hidden for now (rarely used); the connection still honours a block
           list. ── */}
-      {/* A guest on either side: you can wave and go to them, no more. */}
-      {!panel && peerCard && (!user || isGuest(peerCard.id)) && (
-        <WorldCard icon="person" title={peerCard.name} subtitle={<FormattedMessage id="world.livePeer" />}>
-          <p className="text-[13px] text-[var(--px-muted)] mb-2"><FormattedMessage id={user ? 'world.peerIsGuest' : 'world.guestPeer'} /></p>
-          <div className="grid grid-cols-2 gap-1.5">
-            <PixelButton tone="paper" onClick={() => { react('wave'); setPeerCard(null); }} className="!px-2 !py-2 !text-[13px]">
-              <span style={{ color: REACTION_ICONS.wave.color }}><PixelIcon rows={REACTION_ICONS.wave.rows} size={2} /></span> <FormattedMessage id="world.liveWave" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => goToPeer(peerCard.id)} className="!px-2 !py-2 !text-[13px]">
-              <PixelIcon name="compass" size={2} /> <FormattedMessage id="world.liveGoTo" /> <Kbd>G</Kbd>
-            </PixelButton>
-          </div>
-          {!user && (
-            <PixelButton tone="gold" block onClick={() => void signInWithGoogle()} className="!py-2 !text-[13px] mt-1.5">
-              <FormattedMessage id="world.liveSignInShort" />
-            </PixelButton>
-          )}
-          <PixelButton tone="paper" block onClick={() => setPeerCard(null)} className="!py-2 !text-[13px] mt-1.5">
-            <FormattedMessage id="world.busNotNow" /> <Kbd>Esc</Kbd>
-          </PixelButton>
-        </WorldCard>
-      )}
-      {!panel && peerCard && user && !isGuest(peerCard.id) && (
-        <WorldCard icon="person" title={peerCard.name} subtitle={<FormattedMessage id="world.livePeer" />}>
-          <div className="grid grid-cols-2 gap-1.5 mb-2">
-            <PixelButton tone="gold" onClick={() => messagePeer(peerCard.id, peerCard.name)} className="!px-2 !py-2 !text-[13px]">
-              <PixelIcon name="mail" size={2} /> <FormattedMessage id="world.dmShort" /> <Kbd>M</Kbd>
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => goToPeer(peerCard.id)} className="!px-2 !py-2 !text-[13px]">
-              <PixelIcon name="compass" size={2} /> <FormattedMessage id="world.liveGoTo" /> <Kbd>G</Kbd>
-            </PixelButton>
-            {peerFriend && peerFriend !== 'you' && (
-              <PixelButton
-                tone={peerFriend === 'received' ? 'jade' : 'paper'}
-                onClick={() => void befriend(peerCard.id, peerCard.name)}
-                disabled={peerFriend === 'friends' || peerFriend === 'sent'}
-                className="!px-2 !py-2 !text-[13px] col-span-2"
-              >
-                <PixelIcon name="people" size={2} />
-                <FormattedMessage id={`world.friend.${peerFriend}`} />
-              </PixelButton>
-            )}
-          </div>
-          <PeerSection title={<FormattedMessage id="world.peerLearn" />}>
-            <PixelButton tone="gold" onClick={() => askToPlay(peerCard.id, peerCard.name, 'talk')} className="!px-3 !py-2 !text-[13px] col-span-2 !justify-start text-left">
-              <PixelIcon name="mic" size={2} />
-              <span className="flex flex-col leading-tight">
-                <FormattedMessage id="world.talkInvite" />
-                <span className="!font-normal text-[11px] opacity-75 normal-case tracking-normal"><FormattedMessage id="world.talkInviteHint" /></span>
-              </span>
-            </PixelButton>
-          </PeerSection>
-          <PeerSection title={<FormattedMessage id="world.peerPlay" />}>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'duel')} className="!px-2 !text-[13px]">
-              <PixelIcon name="sword" size={2} /> <FormattedMessage id="world.duelTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'race')} className="!px-2 !text-[13px]">
-              <PixelIcon name="train" size={2} /> <FormattedMessage id="world.raceTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'caro')} className="!px-2 !text-[13px]">
-              <PixelIcon name="grid" size={2} /> <FormattedMessage id="world.caroTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'caro7')} className="!px-2 !text-[13px]">
-              <PixelIcon name="grid" size={2} /> <FormattedMessage id="world.caroBigTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'memory')} className="!px-2 !text-[13px]">
-              <PixelIcon name="memory" size={2} /> <FormattedMessage id="world.memoryTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'tienlen')} className="!px-2 !text-[13px]">
-              <PixelIcon name="fan" size={2} /> <FormattedMessage id="world.tlTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'chain')} className="!px-2 !text-[13px]">
-              <PixelIcon name="link" size={2} /> <FormattedMessage id="world.chainTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'oan')} className="!px-2 !text-[13px]">
-              <PixelIcon name="stones" size={2} /> <FormattedMessage id="world.oanTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'poker')} className="!px-2 !text-[13px]">
-              <PixelIcon name="cards" size={2} /> <FormattedMessage id="world.pokerTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'chess')} className="!px-2 !text-[13px]">
-              <PixelIcon name="knight" size={2} /> <FormattedMessage id="world.chessTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'sea')} className="!px-2 !text-[13px]">
-              <PixelIcon name="ship" size={2} /> <FormattedMessage id="world.seaTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'pool')} className="!px-2 !text-[13px]">
-              <PixelIcon name="eightball" size={2} /> <FormattedMessage id="world.poolTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'rooftop')} className="!px-2 !text-[13px]">
-              <PixelIcon name="flag" size={2} /> <FormattedMessage id="world.rooftopTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'swarm')} className="!px-2 !text-[13px]">
-              <PixelIcon name="bolt" size={2} /> <FormattedMessage id="world.swarmTitle" />
-            </PixelButton>
-            <PixelButton tone="jade" onClick={() => askToPlay(peerCard.id, peerCard.name, 'guard')} className="!px-2 !text-[13px]">
-              <PixelIcon name="gate" size={2} /> <FormattedMessage id="world.guardTitle" />
-            </PixelButton>
-          </PeerSection>
-          <PeerSection title={<FormattedMessage id="world.peerHi" />}>
-            <PixelButton tone="paper" onClick={() => { react('wave'); setPeerCard(null); }} className="!px-2 !text-[13px]">
-              <span style={{ color: REACTION_ICONS.wave.color }}><PixelIcon rows={REACTION_ICONS.wave.rows} size={2} /></span> <FormattedMessage id="world.liveWave" />
-            </PixelButton>
-            <PixelButton tone="paper" onClick={() => { give(peerCard.id, 'flower'); setPeerCard(null); }} className="!px-2 !text-[13px]">
-              <span style={{ color: REACTION_ICONS.flower.color }}><PixelIcon rows={REACTION_ICONS.flower.rows} size={2} /></span> <FormattedMessage id="world.giveFlower" /> <Kbd>F</Kbd>
-            </PixelButton>
-          </PeerSection>
-          <PixelButton tone="paper" block onClick={() => setPeerCard(null)} className="!py-2 !text-[13px] mt-1">
-            <FormattedMessage id="world.busNotNow" /> <Kbd>Esc</Kbd>
-          </PixelButton>
-        </WorldCard>
+      {/* A guest on either side sees everything, but can only wave and go to them. */}
+      {!panel && peerCard && (
+        <PeerCard
+          name={peerCard.name}
+          look={liveRef.current?.peer(peerCard.id)?.look ?? DEFAULT_LOOK}
+          friend={peerFriend}
+          guest={!user || isGuest(peerCard.id) ? <FormattedMessage id={user ? 'world.peerIsGuest' : 'world.guestPeer'} /> : undefined}
+          onSignIn={user ? undefined : () => void signInWithGoogle()}
+          onMessage={() => messagePeer(peerCard.id, peerCard.name)}
+          onGoTo={() => goToPeer(peerCard.id)}
+          onBefriend={() => void befriend(peerCard.id, peerCard.name)}
+          onAsk={(game) => askToPlay(peerCard.id, peerCard.name, game)}
+          onWave={() => { react('wave'); setPeerCard(null); }}
+          onFlower={() => { give(peerCard.id, 'flower'); setPeerCard(null); }}
+          onClose={() => setPeerCard(null)}
+        />
       )}
 
       {/* A gift for you: who it's from, for a moment. */}
@@ -1507,17 +1401,10 @@ export function GameWorld({
 
       {/* ── Games with another player: asking, being asked, and playing. ── */}
       {!panel && asking && !match && (
-        <WorldCard emoji="⏳" title={asking.name} subtitle={<FormattedMessage id="world.liveAsking" values={{ game: asking.game }} />}>
-          <PixelButton tone="paper" block onClick={cancelAsking}><FormattedMessage id="world.liveCancel" /> <Kbd>Esc</Kbd></PixelButton>
-        </WorldCard>
+        <AskingCard name={asking.name} look={liveRef.current?.peer(asking.to)?.look ?? DEFAULT_LOOK} game={asking.game} onCancel={cancelAsking} />
       )}
       {!panel && invite && !match && (
-        <WorldCard icon={MATCH_ICONS[invite.game]} title={invite.name} subtitle={<FormattedMessage id="world.liveInvite" values={{ game: invite.game }} />}>
-          <div className="grid grid-cols-2 gap-1.5">
-            <PixelButton tone="jade" onClick={() => answerInvite(true)} className="!text-[13px]"><FormattedMessage id="world.play" /> <Kbd>Y</Kbd></PixelButton>
-            <PixelButton tone="paper" onClick={() => answerInvite(false)} className="!text-[13px]"><FormattedMessage id="world.busNotNow" /> <Kbd>N</Kbd></PixelButton>
-          </div>
-        </WorldCard>
+        <InviteCard name={invite.name} look={liveRef.current?.peer(invite.from)?.look ?? DEFAULT_LOOK} game={invite.game} onAnswer={answerInvite} />
       )}
       {link?.game === 'duel' && <WordDuel key={link.id} link={link} onClose={endMatch} />}
       {link?.game === 'race' && <TypeRace key={link.id} versus={link} onClose={endMatch} />}

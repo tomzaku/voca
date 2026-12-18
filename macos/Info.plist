@@ -24,6 +24,8 @@
   <true/>
   <key>NSMicrophoneUsageDescription</key>
   <string>Voca listens to you in speaking and pronunciation practice.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Voca writes out what you say as captions in calls and speaking practice.</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSAppTransportSecurity</key>

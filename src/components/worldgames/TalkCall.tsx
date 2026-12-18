@@ -1,108 +1,67 @@
 import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { dialogues, type Dialogue } from '../../data/englishDialogues';
-import { useCompanion } from '../../hooks/useCompanion';
 import { useMatch } from '../../hooks/useMatch';
-import { DEFAULT_LOOK } from '../../game/wardrobe';
 import { VoiceCall, isSignal, type CallState, type Signal } from '../../lib/voiceCall';
-import { FATAL_ERRORS, joinResults, liveRecognition, type LiveRecognition } from '../../lib/liveSpeech';
 import type { MatchLink } from '../../lib/worldLive';
-import { LookSprite } from './LookSprite';
-import { PixelButton, PixelIcon, PixelLoader } from './pixel';
+import { CallCaptions } from './CallCaptions';
+import { CallScoreboard } from './CallScoreboard';
+import { DialogueLines } from './DialogueLines';
+import { TalkCallHeader } from './TalkCallHeader';
+import { TalkLobby } from './TalkLobby';
+import { byId, other, parseSetup, pickDialogue, type Script, type TalkSetup } from './talkSetup';
+import { clip, useCallCaptions } from './useCallCaptions';
+import { useLineScores } from './useLineScores';
 
 // Talking with another player in Huế: a voice call between the two of you
-// (lib/voiceCall), and a sample dialogue to follow if you'd like something
-// to say — the host reads one part, the guest the other, and whoever's line
-// it is moves it on. Either of you can pick another, or just talk.
-// While connected, what each of you says is captioned on both screens
-// (the browser's speech recognition, where it has one), so a word missed on
-// a bad line can still be read.
-
-type Script = { id: string; at: number };
-
-const EASY = dialogues.filter((d) => d.level === 'Easy');
-const pick = (not?: string) => {
-  const pool = EASY.length > 1 ? EASY.filter((d) => d.id !== not) : dialogues;
-  return pool[Math.floor(Math.random() * pool.length)].id;
-};
-const byId = (id: unknown): Dialogue | undefined => dialogues.find((d) => d.id === id);
-/** Longest caption sent: recognition sessions can run on for a while. */
-const CAPTION_MAX = 280;
-const clip = (t: string) => (t.length > CAPTION_MAX ? '…' + t.slice(-CAPTION_MAX) : t);
-
-/** Live captions of your own voice while `on`, each one also handed to
- *  `share`. Recognition sessions end on their own after a pause, so a new one
- *  starts while still wanted; a fatal error (no permission, no support) stops
- *  trying. Interim words are sent at most every 400ms — the link is a
- *  broadcast channel, not a data channel. */
-function useCaptions(on: boolean, share: (text: string) => void) {
-  const [mine, setMine] = useState('');
-  const shareRef = useRef(share);
-  shareRef.current = share;
-  const supported = liveRecognition() !== null;
-
-  useEffect(() => {
-    const Rec = liveRecognition();
-    if (!on || !Rec) return;
-    let alive = true, rec: LiveRecognition | null = null, lastSent = 0, pending = '';
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const flush = () => { timer = undefined; lastSent = Date.now(); shareRef.current(pending); };
-    const send = (text: string, final: boolean) => {
-      pending = text;
-      if (final || Date.now() - lastSent > 400) { clearTimeout(timer); flush(); }
-      else if (!timer) timer = setTimeout(flush, 400 - (Date.now() - lastSent));
-    };
-    const begin = () => {
-      if (!alive) return;
-      rec = new Rec();
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.lang = 'en-US';
-      rec.onresult = (e) => {
-        const text = clip(joinResults(e.results));
-        const last = e.results[e.results.length - 1];
-        setMine(text);
-        send(text, !!last?.isFinal);
-      };
-      rec.onerror = (e) => { if (FATAL_ERRORS.has(e.error)) alive = false; };
-      rec.onend = () => { if (alive) setTimeout(begin, 250); };
-      try { rec.start(); } catch { alive = false; }
-    };
-    begin();
-    return () => { alive = false; clearTimeout(timer); rec?.abort(); };
-  }, [on]);
-
-  return { mine, supported };
-}
-
-const parseStart = (raw: unknown): Script | null => {
-  const r = raw as { id?: unknown } | null;
-  return r && byId(r.id) ? { id: String(r.id), at: 0 } : null;
-};
+// (lib/voiceCall), and a dialogue to read together. First a lobby: the host
+// picks the dialogue, either can swap parts, each can practise their part
+// alone, and once both are ready the reading starts — whoever's line it is
+// moves it on, and every line is scored from the live captions.
 
 export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => void }) {
-  const look = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
   const [state, setState] = useState<CallState>('mic');
   const [muted, setMuted] = useState(false);
-  const [script, setScript] = useState<Script | null>(null);
+  const [setup, setSetup] = useState<TalkSetup | null>(null);
+  const [ready, setReady] = useState({ me: false, them: false });
+  const [practising, setPractising] = useState(false);
+  const [script, setScriptOnly] = useState<Script | null>(null);
+  // Each time a dialogue starts (or starts over), its scores start again.
+  const [round, setRound] = useState(0);
+  const setScript = (s: Script) => { if (s.at === 0) setRound((r) => r + 1); setScriptOnly(s); };
+  const dialogue = script ? byId(script.id) : undefined;
+  const hostRole = setup?.hostRole ?? 'a';
+  const mine = link.host ? hostRole : other(hostRole);
+  const scores = useLineScores(dialogue, script, round, mine);
   const callRef = useRef<VoiceCall | null>(null);
   /** A description that came before the call was set up, handed to it then. */
   const early = useRef<Signal | null>(null);
   const [peerNoMic, setPeerNoMic] = useState(false);
   const [theirs, setTheirs] = useState('');
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [since, setSince] = useState<number | null>(null);
 
-  const { start, left } = useMatch<Script>(
+  const share = (s: Script) => { setScript(s); link.send({ kind: 'script', id: s.id, at: s.at }); };
+  const toLobby = () => { setScriptOnly(null); setReady({ me: false, them: false }); };
+  // The host starts the reading the moment both are ready.
+  const go = () => { if (setup) { share({ id: setup.id, at: 0 }); setReady({ me: false, them: false }); } };
+
+  const { start, left } = useMatch<TalkSetup>(
     link,
-    async () => ({ id: pick(), at: 0 }),
-    parseStart,
+    async () => ({ id: pickDialogue(), hostRole: 'a' }),
+    parseSetup,
     (d) => {
       if (isSignal(d)) { if (callRef.current) void callRef.current.receive(d); else early.current = d; }
       else if (d.kind === 'nomic') setPeerNoMic(true);
-      else if (d.kind === 'said' && typeof d.text === 'string') setTheirs(clip(d.text));
+      else if (d.kind === 'said' && typeof d.text === 'string') { setTheirs(clip(d.text)); scores.hear('them', clip(d.text)); }
       else if (d.kind === 'script' && byId(d.id) && Number.isInteger(d.at)) setScript({ id: String(d.id), at: Number(d.at) });
+      else if (d.kind === 'setup') { const next = parseSetup(d); if (next) { setSetup(next); toLobby(); } }
+      else if (d.kind === 'lobby') toLobby();
+      else if (d.kind === 'lobbyReady') {
+        setReady((r) => ({ ...r, them: d.on === true }));
+        if (link.host && d.on === true && ready.me) go();
+      }
     },
-    (s) => setScript(s),
+    (s) => setSetup(s),
   );
 
   // The call starts once the match has: both sides are listening by then.
@@ -110,6 +69,7 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
     if (!start) return;
     const call = new VoiceCall(link.host, (s) => link.send(s), (st) => {
       setState(st);
+      if (st === 'connected') setSince((at) => at ?? Date.now());
       if (st === 'micDenied') link.send({ kind: 'nomic' });
     });
     callRef.current = call;
@@ -119,108 +79,94 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
   }, [start, link]);
   useEffect(() => { if (left) callRef.current?.close(); }, [left]);
 
-  const dialogue = script ? byId(script.id) : undefined;
-  const mine: 'a' | 'b' = link.host ? 'a' : 'b';
   const name = link.peer.name;
-  const share = (s: Script) => { setScript(s); link.send({ kind: 'script', id: s.id, at: s.at }); };
+  const changeSetup = (next: TalkSetup) => { setSetup(next); toLobby(); link.send({ kind: 'setup', ...next }); };
+  const backToLobby = () => { toLobby(); link.send({ kind: 'lobby' }); };
+  const toggleReady = (on: boolean) => {
+    setReady((r) => ({ ...r, me: on }));
+    link.send({ kind: 'lobbyReady', on });
+    if (link.host && on && ready.them) go();
+  };
   const line = dialogue && script && script.at < dialogue.lines.length ? dialogue.lines[script.at] : null;
   const myTurn = line?.speaker === mine;
 
-  // Keep the line being read in view.
-  const listRef = useRef<HTMLOListElement>(null);
-  useEffect(() => { listRef.current?.querySelector('[data-now="true"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [script?.at, script?.id]);
-
-  const listening = captionsOn && !muted && !left && state === 'connected';
-  const { mine: said, supported: canCaption } = useCaptions(listening, (text) => link.send({ kind: 'said', text }));
+  const listening = captionsOn && !muted && !left && state === 'connected' && !(practising && !script);
+  const { mine: said, supported: canCaption } = useCallCaptions(listening, (text) => { link.send({ kind: 'said', text }); scores.hear('me', text); });
+  const finished = !!dialogue && !!script && script.at >= dialogue.lines.length;
+  const countOf = (s: 'a' | 'b') => dialogue?.lines.filter((l) => l.speaker === s).length ?? 0;
 
   const toggleMute = () => { const m = !muted; setMuted(m); callRef.current?.setMuted(m); };
 
+  const status = left ? <FormattedMessage id="world.duelLeft" values={{ name }} />
+    : !start ? <FormattedMessage id="world.duelWaiting" values={{ name }} />
+    : peerNoMic && state !== 'connected' ? <FormattedMessage id="world.talk.peerNoMic" values={{ name }} />
+    : state === 'connected' ? null
+    : <FormattedMessage id={`world.talk.${state}`} values={{ name }} />;
+  const bad = state === 'failed' || state === 'micDenied';
+  const button = 'rounded-2xl py-3 text-[15px] font-extrabold transition-colors disabled:opacity-50';
+  const small = 'rounded-xl px-3 py-2 text-[13px] font-extrabold transition-colors';
+
   return (
-    <div className="px absolute inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
-      <div className="px-notch px-frame w-full max-w-[560px] p-4 px-in-up max-h-[92%] flex flex-col">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="mic" size={2} /> <FormattedMessage id="world.talkTitle" values={{ name }} /></p>
-          <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)] mt-1">
-            <FormattedMessage id="world.talkHangUp" />
-          </button>
-        </div>
+    <div className="absolute inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
+      <div className="px-in-up w-full max-w-[460px] max-h-[92%] flex flex-col p-5 rounded-3xl border border-border bg-bg-secondary/90 backdrop-blur-xl shadow-2xl text-text-primary">
+        <TalkCallHeader name={name} look={link.peer.look} since={left ? null : since} live={state === 'connected' && !muted && !left} />
 
-        {/* The two of you, the call's state, and the mic. */}
-        <div className="px-inset px-notch p-2 mb-3 flex items-center gap-3">
-          <LookSprite look={look} scale={2} />
-          <LookSprite look={link.peer.look} scale={2} />
-          <p className="flex-1 min-w-0 text-[13px] leading-snug" style={{ color: state === 'connected' ? 'var(--px-jade)' : state === 'failed' || state === 'micDenied' ? 'var(--px-bad)' : 'var(--px-muted)' }}>
-            {left ? <FormattedMessage id="world.duelLeft" values={{ name }} /> : !start ? <FormattedMessage id="world.duelWaiting" values={{ name }} /> : peerNoMic && state !== 'connected' ? <FormattedMessage id="world.talk.peerNoMic" values={{ name }} /> : <FormattedMessage id={`world.talk.${state}`} values={{ name }} />}
-          </p>
-          <PixelButton tone={muted ? 'bad' : 'paper'} onClick={toggleMute} disabled={state !== 'connected' && state !== 'connecting'} className="!px-3 !py-0 !h-[2.4rem] !text-[13px] shrink-0">
-            <PixelIcon name="mic" size={2} /> <FormattedMessage id={muted ? 'world.talkUnmute' : 'world.talkMute'} />
-          </PixelButton>
-        </div>
-
-        {/* Live captions: the last thing each of you said, as text. */}
-        {start && !left && (state === 'connected' || said || theirs) && (
-          <div className="px-inset px-notch p-2 mb-3 space-y-1 text-[14px] leading-snug">
-            <p className="flex items-baseline gap-1.5 min-w-0">
-              <span className="px-title !text-[11px] shrink-0 text-[var(--px-sky)]">{name}</span>
-              <span className={`min-w-0 break-words ${theirs ? '' : 'text-[var(--px-muted)] italic'}`}>{theirs || '…'}</span>
-            </p>
-            <p className="flex items-baseline gap-1.5 min-w-0">
-              <span className="px-title !text-[11px] shrink-0 text-[var(--px-gold)]"><FormattedMessage id="world.duelYou" /></span>
-              <span className={`min-w-0 flex-1 break-words ${said && listening ? '' : 'text-[var(--px-muted)] italic'}`}>
-                {!canCaption ? <FormattedMessage id="world.talkCaptionsUnsupported" /> : said || (listening ? '…' : <FormattedMessage id="world.talkCaptionsOff" />)}
-              </span>
-              {canCaption && (
-                <button onClick={() => setCaptionsOn((c) => !c)} className="px-title !text-[11px] shrink-0 text-[var(--px-muted)] hover:text-[var(--px-text)]">
-                  <FormattedMessage id={captionsOn ? 'world.talkCaptionsHide' : 'world.talkCaptionsShow'} />
-                </button>
-              )}
-            </p>
-          </div>
+        {status && (
+          <p className={`mt-3 text-[13px] font-bold leading-snug ${bad ? 'text-accent-red' : 'text-text-muted'}`}>{status}</p>
         )}
 
-        {!start && !left && <PixelLoader label={<FormattedMessage id="world.duelWaiting" values={{ name }} />} />}
+        {setup && !script && !left && (
+          <TalkLobby setup={setup} host={link.host} name={name} ready={ready}
+            practising={practising} onPractise={setPractising} onSetup={changeSetup} onReady={toggleReady} />
+        )}
 
-        {/* The sample dialogue: your lines lit, the one being read marked. */}
+        {/* The dialogue: the line being read in a box, the rest around it. */}
         {dialogue && script && !left && (
           <>
-            <div className="flex items-baseline justify-between gap-2 mb-1">
-              <p className="px-title !text-[14px] truncate">{dialogue.title}</p>
-              <p className="text-[12px] text-[var(--px-muted)] shrink-0">
-                <FormattedMessage id="world.talkYouAre" values={{ role: dialogue.speakers[mine] }} />
-              </p>
-            </div>
-            <p className="text-[12px] text-[var(--px-muted)] mb-2 leading-snug">{dialogue.situation}</p>
-            <ol ref={listRef} className="px-inset px-notch p-2 space-y-1.5 overflow-y-auto min-h-0 flex-1 mb-3">
-              {dialogue.lines.map((l, i) => {
-                const now = i === script.at, done = i < script.at, me = l.speaker === mine;
-                return (
-                  <li key={i} data-now={now} className={`text-[14px] leading-snug px-2 py-1 ${now ? 'bg-[var(--px-gold)]/20 outline outline-2 outline-[var(--px-gold)]' : ''} ${done ? 'opacity-45' : ''}`}>
-                    <span className="px-title !text-[11px] mr-1.5" style={{ color: me ? 'var(--px-gold)' : 'var(--px-sky)' }}>
-                      {me ? <FormattedMessage id="world.duelYou" /> : name} · {dialogue.speakers[l.speaker]}
-                    </span>
-                    {l.text}
-                  </li>
-                );
-              })}
-            </ol>
-            <div className="grid grid-cols-2 gap-1.5">
+            <p className="mt-4 text-[14px] font-bold text-text-muted truncate">
+              {dialogue.title} · <FormattedMessage id="world.talkYouAre" values={{ role: dialogue.speakers[mine] }} />
+            </p>
+            <p className="text-[12px] text-text-muted/80 leading-snug mb-2">{dialogue.situation}</p>
+            <DialogueLines dialogue={dialogue} at={script.at} mine={mine} name={name} scoreAt={scores.scoreAt} />
+            {finished && (
+              <CallScoreboard name={name} me={scores.me} them={scores.them} myCount={countOf(mine)} theirCount={countOf(mine === 'a' ? 'b' : 'a')} />
+            )}
+            <div className="flex flex-wrap gap-2 mt-3">
               {line ? (
-                <PixelButton tone={myTurn ? 'jade' : 'paper'} disabled={!myTurn} onClick={() => share({ ...script, at: script.at + 1 })} className="!text-[13px] !px-2">
+                <button disabled={!myTurn} onClick={() => share({ ...script, at: script.at + 1 })}
+                  className={`${small} ${myTurn ? 'bg-accent-cyan text-bg-primary hover:brightness-110' : 'bg-bg-hover text-text-muted'}`}>
                   <FormattedMessage id={myTurn ? 'world.talkSaidIt' : 'world.talkTheirTurn'} values={{ name }} />
-                </PixelButton>
+                </button>
               ) : (
-                <PixelButton tone="jade" onClick={() => share({ ...script, at: 0 })} className="!text-[13px] !px-2">
-                  <PixelIcon name="retry" size={2} /> <FormattedMessage id="world.talkAgain" />
-                </PixelButton>
+                <button onClick={() => share({ ...script, at: 0 })} className={`${small} bg-accent-cyan text-bg-primary hover:brightness-110`}>
+                  <FormattedMessage id="world.talkAgain" />
+                </button>
               )}
-              <PixelButton tone="paper" onClick={() => share({ id: pick(script.id), at: 0 })} className="!text-[13px] !px-2">
-                <FormattedMessage id="world.talkAnother" />
-              </PixelButton>
+              <button onClick={backToLobby} className={`${small} border border-border text-text-secondary hover:bg-bg-hover`}>
+                <FormattedMessage id="world.talkBackToTopics" />
+              </button>
             </div>
           </>
         )}
 
-        {left && <PixelButton tone="jade" block onClick={onClose}><FormattedMessage id="world.duelDone" /></PixelButton>}
+        {start && !left && (state === 'connected' || said || theirs) && (
+          <CallCaptions name={name} theirs={theirs} said={said} listening={listening} canCaption={canCaption}
+            captionsOn={captionsOn} onToggle={() => setCaptionsOn((c) => !c)} />
+        )}
+
+        {left ? (
+          <button onClick={onClose} className={`${button} mt-5 bg-accent-cyan text-bg-primary`}><FormattedMessage id="world.duelDone" /></button>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 mt-5">
+            <button onClick={toggleMute} disabled={state !== 'connected' && state !== 'connecting'}
+              className={`${button} ${muted ? 'bg-accent-red/20 text-accent-red' : 'bg-bg-hover hover:brightness-110'}`}>
+              <FormattedMessage id={muted ? 'world.talkUnmute' : 'world.talkMute'} />
+            </button>
+            <button onClick={onClose} className={`${button} bg-[#e2445f] text-white hover:brightness-110`}>
+              <FormattedMessage id="world.talkHangUp" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
