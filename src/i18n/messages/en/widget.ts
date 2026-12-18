@@ -110,4 +110,10 @@ export default {
   'widget.models.loading': 'Downloading…',
   'widget.models.ready': 'Ready',
   'widget.models.retry': 'Try again',
+  'widget.cheer.title': 'Well done — {what} ✓',
+  'widget.cheer.words': '{goal} words',
+  'widget.cheer.progress': '{done} of {total} done today · next, or keep going?',
+  'widget.cheer.allDone': 'That’s today’s plan done!',
+  'widget.cheer.nextWords': 'Words',
+  'widget.cheer.keepGoing': 'Keep going',
 } satisfies Catalog;

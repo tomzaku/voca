@@ -7,6 +7,8 @@ import { glass, noScrollbar } from './widgetStyles';
 import { useFrameSize } from './useFrameSize';
 import { WidgetPlan, usePlanToday } from './WidgetPlan';
 import { WidgetPlanDone } from './WidgetPlanDone';
+import { WidgetCheer } from './WidgetCheer';
+import { usePlanCheer } from '../../hooks/usePlanCheer';
 import { WidgetPlanSetup } from './WidgetPlanSetup';
 import { useCourse } from '../../hooks/useCourse';
 import { WIDGET_TABS, tabById, useShownTabs, type TabId } from './widgetTabs';
@@ -53,6 +55,8 @@ export function WidgetPage() {
   const [engaged, setEngaged] = useState(false);
   const showDone = allDone && !engaged;
   const openTab = (id: TabId) => { setEngaged(true); setTab(id); };
+  // A task just finished: a cheer in place of the plan strip, until closed.
+  const [finished, closeCheer] = usePlanCheer();
   // …and the card around it can shrink to fit while it's showing that: the
   // page drops its full height, so its own height is what it needs.
   const root = useRef<HTMLDivElement>(null);
@@ -102,7 +106,9 @@ export function WidgetPage() {
         </div>
       ) : (
         <>
-          {!showDone && <WidgetPlan onOpenTab={openTab} onSetup={() => setLater(false)} oneLine={short} />}
+          {!showDone && (finished && course
+            ? <WidgetCheer finished={finished} onClose={closeCheer} onOpenTab={openTab} />
+            : <WidgetPlan onOpenTab={openTab} onSetup={() => setLater(false)} oneLine={short} />)}
 
           <div className="relative flex items-center gap-1">
             <nav className="inline-flex min-w-0 overflow-x-auto p-0.5 rounded-full bg-white/[0.08]" style={noScrollbar}>

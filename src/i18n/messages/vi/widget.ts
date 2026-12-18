@@ -109,4 +109,10 @@ export default {
   'widget.models.loading': 'Đang tải…',
   'widget.models.ready': 'Sẵn sàng',
   'widget.models.retry': 'Thử lại',
+  'widget.cheer.title': 'Làm tốt lắm — {what} ✓',
+  'widget.cheer.words': '{goal} từ',
+  'widget.cheer.progress': 'Xong {done}/{total} hôm nay · việc tiếp theo, hay học tiếp?',
+  'widget.cheer.allDone': 'Đã xong lộ trình hôm nay!',
+  'widget.cheer.nextWords': 'Từ vựng',
+  'widget.cheer.keepGoing': 'Học tiếp',
 } satisfies Record<keyof typeof en, string>;

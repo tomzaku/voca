@@ -24,6 +24,23 @@ export function usePlanToday() {
 }
 
 /**
+ * Starts a plan task from the card: in the widget tab that does it (showing
+ * it even if it's hidden), or in Voca — where reaching the page is the tick,
+ * the same rule as PlanTracker.
+ */
+export function useOpenTask(onOpenTab: (tab: TabId) => void) {
+  const markDone = useCourse((s) => s.markDone);
+  return (task: PlanTask) => {
+    // Said on the word card, which is the word tab; ticked only by a good try.
+    if (task.byResult) return onOpenTab('word');
+    const tab = tabForTask(task.key);
+    if (tab) return onOpenTab(tab.id);
+    markDone(task.key);
+    openInVoca(taskHref(task));
+  };
+}
+
+/**
  * What's left of today's plan, at the top of the card: the word goal and the
  * day's skill sessions. A task one of the widget's tabs does switches to that
  * tab (showing it even if it's hidden); the rest opens in Voca, which is also
@@ -37,17 +54,8 @@ export function WidgetPlan({ onOpenTab, onSetup, oneLine = false }: {
   oneLine?: boolean;
 }) {
   const intl = useIntl();
-  const markDone = useCourse((s) => s.markDone);
   const { course, goal, words, tasks, ticked, wordsDone, doneCount, total, allDone } = usePlanToday();
-
-  const open = (task: PlanTask) => {
-    // Said on the word card, which is the word tab; ticked only by a good try.
-    if (task.byResult) return onOpenTab('word');
-    const tab = tabForTask(task.key);
-    if (tab) return onOpenTab(tab.id);
-    markDone(task.key);
-    openInVoca(taskHref(task));
-  };
+  const open = useOpenTask(onOpenTab);
 
   const chip = (key: string, done: boolean, icon: string, label: string, title: string, onClick: () => void, external = false) => (
     <button

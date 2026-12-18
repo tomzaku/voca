@@ -1,0 +1,53 @@
+// The moment a plan task is finished, for whatever cheers it: the app's
+// TaskDoneCard and the new-tab widget's WidgetCheer. Two sources:
+//   - today's words, watched here: once a day, as the count crosses the goal
+//   - every other task, which its page reports through useCourse.finishTask
+// Each mounted surface consumes the cheer; the app and the widget are separate
+// pages, so they never compete for one.
+
+import { useCallback, useEffect, useState } from 'react';
+import { useCourse } from './useCourse';
+import { countReviewedOn, useDailyGoal } from './useDailyGoal';
+import { useVocabularyStore } from './useVocabulary';
+import { localDateString } from './useStreak';
+
+/** The day the words goal was last celebrated, so a reload doesn't cheer again. */
+const GOAL_MET_KEY = 'voca.goalMetDay';
+
+export type Finished = { kind: 'words'; goal: number } | { kind: 'task'; key: string };
+
+export function usePlanCheer(): [Finished | null, () => void] {
+  const [finished, setFinished] = useState<Finished | null>(null);
+
+  // Subscriptions, not effects on rendered values: both are events — an
+  // answer given, a session reported — and a store callback is where they land.
+  useEffect(() => {
+    const wordsNow = () => countReviewedOn(useVocabularyStore.getState().progress, localDateString());
+    let before = wordsNow();
+    const offWords = useVocabularyStore.subscribe(() => {
+      const words = wordsNow();
+      const prev = before;
+      before = words;
+      const goal = useDailyGoal.getState().goal;
+      // A jump of more than a couple is progress arriving from another device at
+      // sign-in, not an answer given just now — nothing to celebrate here.
+      if (prev >= goal || words < goal || words - prev > 2) return;
+      const today = localDateString();
+      try {
+        if (localStorage.getItem(GOAL_MET_KEY) === today) return;
+        localStorage.setItem(GOAL_MET_KEY, today);
+      } catch { /* private mode: celebrate anyway */ }
+      setFinished({ kind: 'words', goal });
+    });
+    const offTasks = useCourse.subscribe((s) => {
+      if (!s.cheer) return;
+      const key = s.cheer;
+      s.clearCheer();
+      setFinished({ kind: 'task', key });
+    });
+    return () => { offWords(); offTasks(); };
+  }, []);
+
+  const close = useCallback(() => setFinished(null), []);
+  return [finished, close];
+}

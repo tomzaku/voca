@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -6,20 +6,16 @@ import toast from 'react-hot-toast';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
+import { usePlanCheer } from '../../hooks/usePlanCheer';
 import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
 import { playWin } from '../../lib/sfx';
-
-/** The day the words goal was last celebrated, so a reload doesn't cheer again. */
-const GOAL_MET_KEY = 'voca.goalMetDay';
-
-type Finished = { kind: 'words'; goal: number } | { kind: 'task'; key: string };
 
 /**
  * "Well done — 1 of 3 done today": the moment a plan task is finished, a card
  * that cheers, shows how far through today's plan the learner is, and offers
- * the next task or to keep going with this one. The day's words are watched
- * here; every other task cheers when its page says a session is finished
- * (useCourse.finishTask) — not on arrival, which is when PlanTracker ticks it.
+ * the next task or to keep going with this one. When to cheer is usePlanCheer:
+ * the words goal, or a page saying a session is finished — not arriving on
+ * the page, which is when PlanTracker ticks it.
  *
  * Without a course there's no plan to place it in, so the words goal gets the
  * plain toast it always had. Mounted once in the app shell.
@@ -30,43 +26,26 @@ export function TaskDoneCard() {
   const log = useCourse((s) => s.log);
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
-  const [finished, setFinished] = useState<Finished | null>(null);
+  const [finished, close] = usePlanCheer();
 
   const today = localDateString();
 
-  // Today's words: once, the moment the count crosses the goal.
-  const prevWords = useRef(words);
+  // Without a plan there's nothing to place the words goal in: the plain toast.
   useEffect(() => {
-    const before = prevWords.current;
-    prevWords.current = words;
-    // A jump of more than a couple is progress arriving from another device at
-    // sign-in, not an answer given just now — nothing to celebrate here.
-    if (before >= goal || words < goal || words - before > 2) return;
-    try {
-      if (localStorage.getItem(GOAL_MET_KEY) === today) return;
-      localStorage.setItem(GOAL_MET_KEY, today);
-    } catch { /* private mode: celebrate anyway */ }
+    if (!finished) return;
     playWin();
-    if (course) setFinished({ kind: 'words', goal });
-    else toast.success(intl.formatMessage({ id: 'flashcard.goalMet' }, { goal }), { icon: '🎯', duration: 4000 });
-  }, [words, goal, today, course, intl]);
-
-  // Any other task: a page reported a finished session (useCourse.finishTask).
-  const cheer = useCourse((s) => s.cheer);
-  const clearCheer = useCourse((s) => s.clearCheer);
-  useEffect(() => {
-    if (!cheer) return;
-    clearCheer();
-    playWin();
-    setFinished({ kind: 'task', key: cheer });
-  }, [cheer, clearCheer]);
+    if (course) return;
+    if (finished.kind === 'words') toast.success(intl.formatMessage({ id: 'flashcard.goalMet' }, { goal: finished.goal }), { icon: '🎯', duration: 4000 });
+    close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
 
   useEffect(() => {
     if (!finished) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFinished(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [finished]);
+  }, [finished, close]);
 
   if (!finished || !course) return null;
 
@@ -77,7 +56,6 @@ export function TaskDoneCard() {
   const total = 1 + tasks.length;
   // The words come first, then the skill sessions in the plan's order.
   const next: PlanTask | 'words' | undefined = !wordsDone ? 'words' : tasks.find((t) => !doneKeys.has(t.key));
-  const close = () => setFinished(null);
   const cheerId = `plan.done.cheer${(done + total) % 3}`;
   const task = finished.kind === 'task' ? tasks.find((t) => t.key === finished.key) : undefined;
 
@@ -154,16 +132,14 @@ export function TaskDoneCard() {
 const CONFETTI_COLORS = ['#22d3ee', '#34e39b', '#ff9f43', '#b98bff', '#ffd23f', '#ff6ec7', '#ff5c8a'];
 
 function Confetti() {
-  const pieces = useMemo(
-    () => Array.from({ length: 24 }, () => ({
-      dx: `${(Math.random() * 2 - 1) * 180}px`,
-      dy: `${40 + Math.random() * 140}px`,
-      rot: `${(Math.random() * 2 - 1) * 540}deg`,
-      delay: `${Math.random() * 0.12}s`,
-      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
-    })),
-    [],
-  );
+  // Random once, in the initializer — not on every render.
+  const [pieces] = useState(() => Array.from({ length: 24 }, () => ({
+    dx: `${(Math.random() * 2 - 1) * 180}px`,
+    dy: `${40 + Math.random() * 140}px`,
+    rot: `${(Math.random() * 2 - 1) * 540}deg`,
+    delay: `${Math.random() * 0.12}s`,
+    color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+  })));
   return (
     <div className="absolute inset-x-0 -top-1/4 bottom-0 pointer-events-none overflow-hidden motion-reduce:hidden">
       {pieces.map((p, i) => (
