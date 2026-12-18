@@ -65,7 +65,8 @@ export default defineConfig(() => ({
         // Transformers, ONNX Runtime, Piper) load on demand, so keep them out
         // of the precache to keep install small and preserve lazy loading.
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        globIgnores: ['**/kokoro*', '**/transformers*', '**/ort*', '**/piper*', '**/voices_static*', '**/ttsWorker*'],
+        // home/ is the landing page: always from the network, never a stale copy.
+        globIgnores: ['home/**', '**/kokoro*', '**/transformers*', '**/ort*', '**/piper*', '**/voices_static*', '**/ttsWorker*'],
         // Every chunk must fit, or it isn't available offline. Pages are
         // lazy routes (src/App.tsx) so the learning content in src/data/*
         // rides with the page that uses it; the main chunk is ~1.6 MB and the

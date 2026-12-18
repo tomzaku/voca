@@ -61,6 +61,11 @@ registerRoute(
       clearTimeout(timer);
     }
     return precachedShell(options);
+  }, {
+    // The landing page (public/home) is its own document, not a route of the
+    // app: answering /home with the shell showed the app instead of it to
+    // anyone who had opened Voca before.
+    denylist: [/^\/home(\/|$)/],
   }),
 );
 
