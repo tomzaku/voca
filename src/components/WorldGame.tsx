@@ -26,6 +26,7 @@ import { accountName } from '../lib/accountName';
 import { DEFAULT_LOOK, type Look } from '../game/wardrobe';
 import { KEEPERS } from './worldgames/keepers';
 import { KeeperMenu, KeeperTalk } from './worldgames/KeeperTalk';
+import { recordPlay } from './worldgames/menuMemory';
 import { CollectionsHall } from './worldgames/CollectionsHall';
 import { WorldLoading } from './worldgames/WorldLoading';
 import { HuntHud, HuntWindow } from './worldgames/HuntHud';
@@ -82,7 +83,9 @@ export function WorldGame() {
   // one of its activities. Null = just the map.
   // A learner's first time in the world begins at the tailor's.
   // `mode`: which of an activity's modes is showing (its first if unset).
-  const [open, setOpen] = useState<{ skill: WorldSkill; activity: WorldActivity | null; mode?: string } | null>(
+  // `from`: on the menu, the activity you've just come back from — its
+  // cursor starts there rather than on the keeper's suggestion.
+  const [open, setOpen] = useState<{ skill: WorldSkill; activity: WorldActivity | null; mode?: string; from?: string } | null>(
     // …unless they've come for a treasure hunt, which shouldn't wait on a fitting.
     () => (useCompanion.getState().dress === null && !huntCode ? findActivity('wardrobe') : null),
   );
@@ -108,16 +111,18 @@ export function WorldGame() {
     if (found) { setHall(null); setOpen(found); setTalk(null); }
   };
 
-  // Answers given in the activity open now, for the keeper's recap.
+  // Answers given in the activity open now, for the keeper's recap — and, on
+  // leaving it, for its line on the menu (played, best round).
   const tally = useRef<Recap>({ right: 0, total: 0 });
   const activityId = open?.activity?.id;
   useEffect(() => {
     if (!activityId) return;
     tally.current = { right: 0, total: 0, from: activityId };
-    return onAnswerEvent((e) => {
+    const off = onAnswerEvent((e) => {
       if (e.kind === 'correct') tally.current = { ...tally.current, right: tally.current.right + 1, total: tally.current.total + 1 };
       else if (e.kind === 'wrong') tally.current = { ...tally.current, total: tally.current.total + 1 };
     });
+    return () => { off(); recordPlay(activityId, tally.current); };
   }, [activityId]);
 
   // The tailor's: what the buddy wears (null until the first visit, which is
@@ -236,7 +241,7 @@ export function WorldGame() {
     const def = findActivity(activity.id)?.activity;
     return {
       // Like a page's back: straight to the menu you came from.
-      back: () => { if (open) { setOpen({ skill: open.skill, activity: null }); setTalk(null); } },
+      back: () => { if (open) { setOpen({ skill: open.skill, activity: null, from: open.activity?.id }); setTalk(null); } },
       modes: (def?.modes ?? []).map((m) => ({ id: m.id, label: intl.formatMessage({ id: m.nameId }), icon: m.icon })),
       current: def ? modeOf(def, mode)?.id : undefined,
       setMode: (id) => { if (open) setOpen({ ...open, mode: id }); },
@@ -306,6 +311,7 @@ export function WorldGame() {
                     key={open.skill.id}
                     keeper={KEEPERS[open.skill.id]}
                     skill={open.skill}
+                    start={open.from}
                     onPick={(activity) => setOpen({ skill: open.skill, activity })}
                     // Collections names the list you're studying, and asks
                     // for one until you've picked.

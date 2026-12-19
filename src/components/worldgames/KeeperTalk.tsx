@@ -6,6 +6,7 @@ import type { VillagerLook } from '../../game/textures';
 import { KEEPER_DRESS, keeperSpriteRow } from '../../game/keeperLooks';
 import type { KeeperDef } from './keeper';
 import { KeeperDialog } from './KeeperDialog';
+import { findActivity } from './registry';
 import { SkillMenu } from './SkillMenu';
 
 // A skill's keeper, talking (their advice in a message box) or, once you've
@@ -41,13 +42,17 @@ export function KeeperTalk({ keeper, look, recap, onAction, onOther }: {
 }
 
 /** The skill's menu, with the keeper's notes on its cards — and any the
- *  world adds (the collection you're studying). */
-export function KeeperMenu({ keeper, skill, onPick, extraBadges = {} }: {
+ *  world adds (the collection you're studying) — and what they'd do next
+ *  marked as their suggestion. `start`: the activity you've just left. */
+export function KeeperMenu({ keeper, skill, onPick, start, extraBadges = {} }: {
   keeper: KeeperDef;
   skill: WorldSkill;
   onPick: (a: WorldActivity) => void;
+  start?: string;
   extraBadges?: Record<string, ReactNode>;
 }) {
   const badges = keeper.useBadges();
-  return <SkillMenu skill={skill} badges={{ ...badges, ...extraBadges }} onPick={onPick} />;
+  // The advice may name one of an activity's modes; the menu lists activities.
+  const suggested = findActivity(keeper.useAdvice().action)?.activity.id;
+  return <SkillMenu skill={skill} badges={{ ...badges, ...extraBadges }} suggested={suggested} start={start} onPick={onPick} />;
 }

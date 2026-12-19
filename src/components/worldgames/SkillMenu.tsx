@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import type { ActivityKind, WorldActivity, WorldSkill } from '../../game/features';
 import { playSelect } from '../../lib/sfx';
 import { HudCenter, PixelButton, PixelIcon, type PixelIconName } from './pixel';
+import { loadMenuMemory, starsFor, type ActivityRecord } from './menuMemory';
 import { OnlineStatus } from './OnlineStatus';
 
 // What a skill's keeper offers, laid out like a game's menu: every activity in
@@ -16,6 +17,11 @@ import { OnlineStatus } from './OnlineStatus';
 // It's drawn as a court edict on old paper (HudCenter scroll): the skill's
 // name as the edict's title under its red seal, each line of the menu in ink
 // with its number in a small seal, the chosen line marked in vermilion.
+//
+// Each line says where you stand: the keeper's note ("265 due"), your stars
+// from the best round on this device, or New if you've never opened it. The
+// cursor starts on the activity you've just come back from, or else on the
+// keeper's suggestion, which is marked.
 //
 // Keys: every option has its number key, in reading order; ↑↓ move, Enter
 // plays. A click or tap plays at once — on a phone there's no hover to read the
@@ -37,17 +43,25 @@ function Mark({ a, size }: { a: WorldActivity; size: number }) {
     : <span className="leading-none" style={{ fontSize: size * 8 }}>{a.emoji}</span>;
 }
 
-export function SkillMenu({ skill, onPick, badges = {} }: {
+export function SkillMenu({ skill, onPick, badges = {}, suggested, start }: {
   skill: WorldSkill;
   onPick: (a: WorldActivity) => void;
   /** Where you stand in an activity ("265 due"), shown on its row and in the panel. */
   badges?: Record<string, ReactNode>;
+  /** The activity the keeper would pick next. */
+  suggested?: string;
+  /** Where the cursor starts: the activity you've just left. */
+  start?: string;
 }) {
   const intl = useIntl();
   const kinds = KINDS.filter(({ kind }) => skill.activities.some((a) => a.kind === kind));
   // Reading order = number keys = ↑↓ order: Learn first, then Practice, then Tools.
   const ordered = kinds.flatMap(({ kind }) => skill.activities.filter((a) => a.kind === kind));
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState(() => {
+    const at = (id?: string) => (id ? ordered.findIndex((a) => a.id === id) : -1);
+    return Math.max(0, at(start) >= 0 ? at(start) : at(suggested));
+  });
+  const [memory] = useState(loadMenuMemory);
   const current = ordered[Math.min(sel, ordered.length - 1)];
 
   const pick = (a: WorldActivity) => { playSelect(); onPick(a); };
@@ -114,14 +128,15 @@ export function SkillMenu({ skill, onPick, badges = {} }: {
                         <span className="px-seal w-5 h-5 text-[12px] shrink-0">{n + 1}</span>
                         <span className="w-5 flex justify-center shrink-0 text-[var(--px-muted)]"><Mark a={a} size={2} /></span>
                         <span className="min-w-0 flex-1">
-                          <span className="block px-edict text-[16px] leading-tight">{intl.formatMessage({ id: a.nameId })}</span>
+                          <span className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-edict text-[16px] leading-tight">{intl.formatMessage({ id: a.nameId })}</span>
+                            {a.id === suggested && <SuggestedMark />}
+                          </span>
                           {/* No hover on a phone, so its row says what the panel would. */}
                           <span className="sm:hidden block text-[13px] text-[var(--px-muted)] leading-snug">{intl.formatMessage({ id: a.blurbId })}</span>
                           <span className="sm:hidden block px-edict !font-normal italic text-[12px] text-[var(--seal)]">{a.place}</span>
                         </span>
-                        {badges[a.id] && (
-                          <span className="px-edict-badge shrink-0 px-1.5 py-0.5 text-[12px] leading-none">{badges[a.id]}</span>
-                        )}
+                        <Standing badge={badges[a.id]} record={memory[a.id]} />
                       </button>
                     </div>
                   );
@@ -137,12 +152,14 @@ export function SkillMenu({ skill, onPick, badges = {} }: {
             <div className="min-w-0 pr-12">
               <p className="px-title !text-[11px]" style={{ color: color(current.kind) }}><FormattedMessage id={`world.kind${KIND_KEY[current.kind]}`} /></p>
               <p className="px-edict text-[21px] leading-tight">{intl.formatMessage({ id: current.nameId })}</p>
+              {current.id === suggested && <span className="inline-block mt-1"><SuggestedMark /></span>}
             </div>
             <p className="text-[15px] leading-snug">{intl.formatMessage({ id: current.blurbId })}</p>
             <p className="px-edict !font-normal italic text-[14px] text-[var(--seal)] flex items-center gap-1.5"><PixelIcon name="gate" size={2} /> {current.place}</p>
             {badges[current.id] && (
               <span className="self-start px-edict-badge px-2 py-1 text-[13px] leading-none">{badges[current.id]}</span>
             )}
+            <PlayRecord record={memory[current.id]} />
             <PixelButton tone="red" className="mt-2 self-start px-menu-play" onClick={() => pick(current)}>
               <PixelIcon name="play" size={2} /> <FormattedMessage id="world.play" />
             </PixelButton>
@@ -155,5 +172,58 @@ export function SkillMenu({ skill, onPick, badges = {} }: {
         <span><kbd className="px-menu-key">↵</kbd> <FormattedMessage id="world.play" /></span>
       </p>
     </HudCenter>
+  );
+}
+
+/** The keeper's pick, as a small red stamp. */
+function SuggestedMark() {
+  return (
+    <span className="px-seal px-1.5 py-[3px] text-[11px] leading-none tracking-wide uppercase">
+      <FormattedMessage id="world.menuSuggested" />
+    </span>
+  );
+}
+
+/** Three stars, inked in for each one earned. */
+function Stars({ count }: { count: number }) {
+  const intl = useIntl();
+  return (
+    <span className="flex gap-px" role="img" aria-label={intl.formatMessage({ id: 'world.menuStars' }, { count })}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={i < count ? 'text-[var(--seal)]' : 'text-[var(--px-muted)] opacity-30'}><PixelIcon name="star" size={2} /></span>
+      ))}
+    </span>
+  );
+}
+
+/** A line's right side: the keeper's note, your stars, or New. */
+function Standing({ badge, record }: { badge?: ReactNode; record?: ActivityRecord }) {
+  const stars = starsFor(record?.best);
+  return (
+    <span className="shrink-0 flex flex-col items-end gap-1">
+      {badge && <span className="px-edict-badge px-1.5 py-0.5 text-[12px] leading-none">{badge}</span>}
+      {stars > 0 && <Stars count={stars} />}
+      {!badge && !record && (
+        <span className="px-edict-badge px-1.5 py-0.5 text-[11px] leading-none uppercase"><FormattedMessage id="world.menuNew" /></span>
+      )}
+    </span>
+  );
+}
+
+/** In the panel: best round, how often, how long ago. */
+function PlayRecord({ record }: { record?: ActivityRecord }) {
+  const intl = useIntl();
+  if (!record) return <p className="px-edict !font-normal italic text-[13px] text-[var(--px-muted)]"><FormattedMessage id="world.menuNotTried" /></p>;
+  const days = Math.round((record.lastAt - Date.now()) / 86_400_000);
+  const parts = [
+    record.best && intl.formatMessage({ id: 'world.menuBest' }, { ...record.best }),
+    intl.formatMessage({ id: 'world.menuPlays' }, { count: record.plays }),
+    intl.formatRelativeTime(days, 'day', { numeric: 'auto' }),
+  ].filter(Boolean);
+  return (
+    <p className="flex items-center gap-2 text-[13px] text-[var(--px-muted)]">
+      {record.best && <Stars count={starsFor(record.best)} />}
+      <span>{parts.join(' · ')}</span>
+    </p>
   );
 }
