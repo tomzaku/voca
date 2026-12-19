@@ -33,11 +33,11 @@ export const ROOMS: Record<string, RoomDef> = {
     keeper: { x: 64, y: 156 }, buddy: { x: 316, y: 164 },
     edge: 0x221810, place: 'tangThuLau',
   },
-  // Cô Ba's chè stall in the Đông Ba market hall.
+  // Cô Ba's chè stall, by the cải lương stage on the walking street.
   speaking: {
     id: 'speaking', url: 'game/rooms/speaking.png', w: 384, h: 192,
     keeper: { x: 72, y: 158 }, buddy: { x: 312, y: 160 },
-    edge: 0x2a1a12, place: 'dongBa',
+    edge: 0x2a1a12, place: 'walkingStreet',
   },
   // Duyệt Thị Đường, the royal theatre: the stage, its drums, the stools below.
   listening: {

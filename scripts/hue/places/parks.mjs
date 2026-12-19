@@ -14,10 +14,7 @@ import { PARK_PATHS, ROADS, roadHit } from '../roads.mjs';
 
 /** Its names on the map (see meta.mjs). */
 export const LABELS = [
-  { text: 'Cầu bán nguyệt', x: 41, y: 53.2, place: 'banNguyet' },
-  { text: 'Đài phun nước', x: 72, y: 63.4, place: 'phunNuoc' },
-  { text: 'Phố đi bộ', x: 63, y: 65.4, place: 'walkingStreet' },
-  { text: 'Cầu đi bộ gỗ lim', x: 61.5, y: 62.6, place: 'goLim' },
+  { text: 'Phố đi bộ', x: 67, y: 65.4, place: 'walkingStreet' },
 ];
 
 const BLOOMS = [[236, 150, 178], [250, 214, 110], [190, 150, 220], [240, 240, 236], [230, 90, 80]];

@@ -6,6 +6,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'ielts-speaking', skill: 'speaking', kind: 'practice', key: 'IeltsSpeaking',
-  emoji: '🎓', icon: 'cap', place: 'Chợ Đông Ba', order: 32,
+  emoji: '🎓', icon: 'cap', place: 'Phố đi bộ', order: 32,
   Screen: () => createElement(RolePlay, { source: 'ielts' }),
 });

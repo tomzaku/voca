@@ -41,6 +41,10 @@ import { RIDES, type Ride } from '../game/vehicles';
 // Changing how you get about (the ride button and B) is hidden for now:
 // everyone walks. Flip this back on to bring the bicycle and xích lô back.
 const RIDE_SWITCH = false;
+
+// Huế's most famous places tell their story by themselves the first time you
+// reach one in a visit; every other place waits for its ⓘ.
+const FAMOUS_PLACES = new Set(['ngoMon', 'thaiHoa', 'thienMu', 'truongTien', 'khaiDinh', 'tuDuc', 'minhMang']);
 import { REACTIONS, REACTION_ICONS, REACTION_MS, type Gift, type Reaction } from '../game/reactions';
 import { LookSprite } from './worldgames/LookSprite';
 import { PeerCard } from './worldgames/PeerCard';
@@ -341,9 +345,9 @@ export function GameWorld({
 
   const [nearestId, setNearestId] = useState<string | null>(null);
   const nearestFeature = features.find((f) => featureNodeId(f) === nearestId) ?? null;
-  // The story of the place you're at, as a toast — only when asked for, from
-  // the ⓘ on the room's skill bar or, in the city, on the top bar while you
-  // stand at a keeper or a landmark (`n` restarts its clock).
+  // The story of the place you're at, as a toast: from the ⓘ on the room's
+  // skill bar or, in the city, on the top bar while you stand at a keeper or
+  // a landmark — and by itself at the famous few (`n` restarts its clock).
   const [placeToast, setPlaceToast] = useState<{ id: string; n: number } | null>(null);
   const [nearPlace, setNearPlace] = useState<string | null>(null);
   const [landmarkPlace, setLandmarkPlace] = useState<string | null>(null);
@@ -598,10 +602,15 @@ export function GameWorld({
       const feature = id?.startsWith(FEATURE_ID_PREFIX) ? id.slice(FEATURE_ID_PREFIX.length) : null;
       setNearPlace((feature && (ROOMS[feature]?.place ?? KEEPER_PLACES[feature])) || null);
     };
-    // So does a named place, while you're there.
+    // So does a named place, while you're there; a famous one shows it once.
+    const shownFamous = new Set<string>();
     const onLandmark = (id: string | null) => {
       onLandmarkRef.current?.(id);
       setLandmarkPlace(id);
+      if (id && FAMOUS_PLACES.has(id) && !shownFamous.has(id)) {
+        shownFamous.add(id);
+        setPlaceToast((t) => ({ id, n: (t?.n ?? 0) + 1 }));
+      }
     };
     const onMoved = (p: { x: number; y: number; areaIndex: number; facing?: Facing; moving?: boolean }) => {
       lastPos.current = p;
@@ -961,7 +970,7 @@ export function GameWorld({
       // P: open the keeper you're standing by, or play the game that's here.
       if (k === 'p' && !paused && !intro && !focusOpen && !memorial && !personCard && !busRide && busTicket === null) {
         if (nearestFeature) { onOpenFeature(nearestFeature); return true; }
-        if (playHere === 'cailuong') { onOpenActivity('dialogue'); return true; }
+        if (playHere === 'cailuong') { const f = features.find((x) => x.id === 'speaking'); if (f) onOpenFeature(f); return true; }
         if (playHere && playHere !== 'train') { setPlaying(playHere); return true; }
       }
       return false;
@@ -1617,10 +1626,10 @@ export function GameWorld({
           title={<FormattedMessage id={`world.${playHere}Title`} />}
           subtitle={<FormattedMessage id={`world.${playHere}Blurb`} />}
         >
-          {/* The stage is a signpost: speaking is practised in one place, the
-              speaking room at Đông Ba, so the role-play isn't found twice. */}
+          {/* The stage is where speaking lives: it opens the speaking room,
+              the same as Cô Ba beside it. */}
           {playHere === 'cailuong' ? (
-            <PixelButton tone="gold" block onClick={() => onOpenActivity('dialogue')}><FormattedMessage id="world.cailuongGo" /> <Kbd>P</Kbd></PixelButton>
+            <PixelButton tone="gold" block onClick={() => { const f = features.find((x) => x.id === 'speaking'); if (f) onOpenFeature(f); }}><FormattedMessage id="world.cailuongGo" /> <Kbd>P</Kbd></PixelButton>
           ) : (
             <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
           )}

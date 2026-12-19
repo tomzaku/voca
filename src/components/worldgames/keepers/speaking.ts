@@ -4,7 +4,7 @@ import { isPracticed, useSpeakingProgress } from '../../../hooks/useSpeakingProg
 import { speakingAdvice } from '../../../lib/keeperAdvice';
 import { defineKeeper } from '../keeper';
 
-// Cô Ba, who sells chè at Đông Ba market.
+// Cô Ba, who sells chè by the cải lương stage on the walking street.
 
 function useLeft() {
   const progress = useSpeakingProgress((s) => s.questions);

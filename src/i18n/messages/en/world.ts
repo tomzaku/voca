@@ -71,7 +71,7 @@ export default {
   'world.focusToday': '{minutes, plural, one {# minute} other {# minutes}} today',
   'world.play': 'Play',
   'world.cailuongTitle': 'Cải lương stage',
-  'world.cailuongBlurb': 'The troupe rehearses at Chợ Đông Ba — every speaking practice is in one place there: dialogues, IELTS, shadowing and calls with friends.',
+  'world.cailuongBlurb': 'Every speaking practice is here, with Cô Ba: dialogues, IELTS, shadowing and calls with friends.',
   'world.cailuongGo': 'Go to speaking practice',
   'world.fortuneTitle': 'Xin xăm',
   'world.fortuneBlurb': 'Shake the cup of fortune sticks and read what today holds — with a word for the day.',

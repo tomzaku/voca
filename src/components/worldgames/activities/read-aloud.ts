@@ -5,6 +5,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'read-aloud', skill: 'speaking', kind: 'tool', key: 'ReadAloud',
-  emoji: '📖', icon: 'book', place: 'Chợ Đông Ba', order: 60,
+  emoji: '📖', icon: 'book', place: 'Phố đi bộ', order: 60,
   Screen: ReadAloudTool,
 });

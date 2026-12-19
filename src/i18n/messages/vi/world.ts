@@ -69,7 +69,7 @@ export default {
   'world.focusToday': '{minutes} phút hôm nay',
   'world.play': 'Chơi',
   'world.cailuongTitle': 'Sân khấu cải lương',
-  'world.cailuongBlurb': 'Gánh hát tập ở Chợ Đông Ba — mọi bài luyện nói đều ở một chỗ: hội thoại, IELTS, nói đuổi và gọi cùng bạn bè.',
+  'world.cailuongBlurb': 'Mọi bài luyện nói đều ở đây, cùng cô Ba: hội thoại, IELTS, nói đuổi và gọi cùng bạn bè.',
   'world.cailuongGo': 'Tới khu luyện nói',
   'world.fortuneTitle': 'Xin xăm',
   'world.fortuneBlurb': 'Lắc ống xăm và xem hôm nay ra sao — kèm một từ vựng cho ngày mới.',
