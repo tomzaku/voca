@@ -59,8 +59,10 @@ const PLAYER_SCALE = 1.3;
 const BUS_SPEED = 520;   // the bus, px/s
 const REACH = 110;      // distance at which a building "opens"
 const PLACE_REACH = 170; // a named place lights up, and tells its story, from a little further
-/** A place name at rest — there but quiet — and lit, once you're there. */
-const LABEL_REST = 0.55;
+/** A place name at rest — hidden, so the map stays clear — and lit, once
+ *  you're there. A label without a place to tell keeps a quiet sign. */
+const LABEL_REST = 0;
+const SIGN_REST = 0.55;
 const LABEL_LIT = '#f0c050';
 const SCALE = 2;        // 16px Sunnyside art drawn 2× → 32px on-screen tiles
 const SAMPAN_KEY = 'ambient-sampan';
@@ -912,10 +914,12 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.labels = [];
+    // Over the roofs, so a lit name is never under the building it names.
+    const names = this.add.container(0, 0).setDepth(DEPTH_OVER + 0.05);
     for (const l of this.meta.labels) {
       if (l.hidden) continue;   // names the area without a sign on the map
-      // Place names as a game's map writes them: outlined, no box, and quiet
-      // until you're there.
+      // Place names as a game's map writes them: outlined, no box, and only
+      // there once you're near.
       const text = this.add
         .text(l.x, l.y, l.place ? t(`places.${l.place}`) : l.text, {
           fontFamily: FONT,
@@ -927,8 +931,8 @@ export class WorldScene extends Phaser.Scene {
           resolution: this.args.dpr,
         })
         .setOrigin(0, 0.5)
-        .setAlpha(LABEL_REST);
-      layer.add(text);
+        .setAlpha(l.place ? LABEL_REST : SIGN_REST);
+      names.add(text);
       this.labels.push({ text, theme: l.theme, place: l.place });
     }
 
