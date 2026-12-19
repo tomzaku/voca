@@ -52,6 +52,11 @@ describe('activity registry', () => {
     expect(listening.map((a) => a.id)).toEqual(expect.arrayContaining(['podcast', 'dictation']));
     expect(listening.filter((a) => a.place !== 'Thuyền rồng').map((a) => a.id)).toEqual([]);
   });
+  it('keeps every writing activity, grammar included, at Văn Miếu', () => {
+    const writing = ACTIVITIES.filter((a) => a.skill === 'writing');
+    expect(writing.map((a) => a.id)).toEqual(expect.arrayContaining(['grammar', 'improve']));
+    expect(writing.filter((a) => a.place !== 'Văn Miếu').map((a) => a.id)).toEqual([]);
+  });
   it('keeps every vocabulary activity, collections included, at Tàng Thư Lâu', () => {
     const vocabulary = ACTIVITIES.filter((a) => a.skill === 'vocabulary');
     expect(vocabulary.map((a) => a.id)).toEqual(expect.arrayContaining(['learn', 'review', 'collections']));

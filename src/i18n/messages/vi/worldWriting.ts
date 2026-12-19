@@ -16,6 +16,8 @@ export default {
   'world.actSteleBlurb': 'Viết một câu với từ bạn đang học',
   'world.actIeltsWriting': 'IELTS Writing',
   'world.actIeltsWritingBlurb': 'Viết Task 1 hoặc 2 có tính giờ, nhận band điểm',
+  'world.actGrammar': 'Bài học ngữ pháp',
+  'world.actGrammarBlurb': 'Quy tắc, ví dụ rồi bài luyện — từ A1 đến C2',
   'world.actImprove': 'Cải thiện bài viết',
   'world.actImproveBlurb': 'Trau chuốt bất kỳ đoạn văn nào theo mẫu',
   'world.scribeWorking': 'Thầy đồ đang sửa…',

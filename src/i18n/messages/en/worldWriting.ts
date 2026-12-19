@@ -18,6 +18,8 @@ export default {
   'world.actSteleBlurb': 'Write a sentence with a word you’re learning',
   'world.actIeltsWriting': 'IELTS Writing',
   'world.actIeltsWritingBlurb': 'Write a Task 1 or 2 against the clock, get a band',
+  'world.actGrammar': 'Grammar lessons',
+  'world.actGrammarBlurb': 'A rule, its examples, then drills — A1 to C2',
   'world.actImprove': 'Improve writing',
   'world.actImproveBlurb': 'Any text, polished with a template',
   'world.scribeWorking': 'The scribe is revising…',

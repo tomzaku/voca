@@ -5,6 +5,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'ielts-writing', skill: 'writing', kind: 'practice', key: 'IeltsWriting',
-  emoji: '🎓', icon: 'cap', place: 'Quốc Học', order: 20,
+  emoji: '🎓', icon: 'cap', place: 'Văn Miếu', order: 20,
   Screen: IeltsWriting,
 });

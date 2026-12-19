@@ -1,0 +1,252 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FormattedMessage } from 'react-intl';
+import { GRAMMAR_LESSONS, GRAMMAR_LEVELS, bareWord, drillAnswer, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
+import { isCompleted, useGrammarProgress } from '../../hooks/useGrammarProgress';
+import { useLocale } from '../../i18n/locale';
+import { PASS_SCORE } from '../../lib/grammarApi';
+import { playCorrect, playWin, playWrong } from '../../lib/sfx';
+import { speakText } from '../../lib/tts';
+import { HudCenter, PixelButton, PixelIcon } from './pixel';
+
+// Grammar with Thầy Đồ at Văn Miếu: the app's Grammar course (data/grammar),
+// one lesson at a time — the rule, its examples, then the drills — saved to
+// the same progress as the Grammar page (useGrammarProgress), so a lesson
+// passed here is passed there.
+
+type Step = { at: 'list' } | { at: 'learn'; lesson: GrammarLesson } | { at: 'practice'; lesson: GrammarLesson } | { at: 'result'; lesson: GrammarLesson; results: boolean[] };
+
+function useTr() {
+  const locale = useLocale((s) => s.locale);
+  return (t: Text) => t[locale] ?? t.en;
+}
+
+/** `**part**` → that part in gold, the rest plain. */
+function Marked({ text }: { text: string }) {
+  return <>{text.split(/(\*\*[^*]+\*\*)/).map((p, i) => (p.startsWith('**') ? <b key={i} className="text-[var(--px-gold)]">{p.slice(2, -2)}</b> : p))}</>;
+}
+
+export function GrammarHall() {
+  const [step, setStep] = useState<Step>({ at: 'list' });
+  if (step.at === 'learn') return <Learn lesson={step.lesson} onPractice={() => setStep({ at: 'practice', lesson: step.lesson })} onBack={() => setStep({ at: 'list' })} />;
+  if (step.at === 'practice') return <Practice lesson={step.lesson} onDone={(results) => setStep({ at: 'result', lesson: step.lesson, results })} />;
+  if (step.at === 'result') {
+    const n = GRAMMAR_LESSONS.indexOf(step.lesson), next = GRAMMAR_LESSONS[n + 1];
+    return <Result lesson={step.lesson} results={step.results} onRetry={() => setStep({ at: 'practice', lesson: step.lesson })} onNext={next ? () => setStep({ at: 'learn', lesson: next }) : null} onList={() => setStep({ at: 'list' })} />;
+  }
+  return <List onOpen={(lesson) => setStep({ at: 'learn', lesson })} />;
+}
+
+function List({ onOpen }: { onOpen: (l: GrammarLesson) => void }) {
+  const tr = useTr();
+  const records = useGrammarProgress((s) => s.records);
+  const upNext = GRAMMAR_LESSONS.find((l) => !isCompleted(records[l.id]));
+  const done = GRAMMAR_LESSONS.filter((l) => isCompleted(records[l.id])).length;
+  return (
+    <HudCenter wide>
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <p className="px-title !text-[18px] text-[var(--px-gold)]"><FormattedMessage id="grammar.title" /></p>
+        <span className="text-[13px] text-[var(--px-muted)] px-num"><FormattedMessage id="grammar.progress" values={{ done, total: GRAMMAR_LESSONS.length }} /></span>
+      </div>
+      {upNext && (
+        <button type="button" onClick={() => onOpen(upNext)} className="px-inset px-notch w-full text-left p-3 mb-4 flex items-center gap-3 hover:brightness-110">
+          <span className="text-[var(--px-gold)] shrink-0"><PixelIcon name="sword" size={2} /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block px-title !text-[11px] text-[var(--px-accent)]"><FormattedMessage id="grammar.upNextTag" /> · {upNext.level}</span>
+            <span className="block font-bold truncate">{tr(upNext.title)}</span>
+            <span className="block text-[13px] text-[var(--px-muted)] truncate">{tr(upNext.summary)}</span>
+          </span>
+          <span className="px-title !text-[13px] text-[var(--px-gold)] shrink-0">▶ <FormattedMessage id="grammar.start" /></span>
+        </button>
+      )}
+      {GRAMMAR_LEVELS.map(({ level }) => {
+        const lessons = GRAMMAR_LESSONS.filter((l) => l.level === level);
+        if (!lessons.length) return null;
+        const passed = lessons.filter((l) => isCompleted(records[l.id])).length;
+        return (
+          <div key={level} className="mb-3">
+            <div className="flex justify-between px-title !text-[12px] text-[var(--px-muted)] mb-1.5">
+              <span>{level}</span>
+              <span className="px-num"><FormattedMessage id="grammar.levelDone" values={{ done: passed, total: lessons.length }} /></span>
+            </div>
+            <div className="flex flex-col gap-1">
+              {lessons.map((l) => {
+                const ok = isCompleted(records[l.id]);
+                return (
+                  <button key={l.id} type="button" onClick={() => onOpen(l)} className="px-notch px-frame text-left px-3 py-1.5 flex items-center gap-2.5 hover:brightness-110">
+                    <span className={`w-4 shrink-0 text-center ${ok ? 'text-[var(--px-good)]' : 'text-[var(--px-muted)]'}`}>{ok ? '✓' : '·'}</span>
+                    <span className="flex-1 min-w-0 truncate font-semibold text-[14px]">{tr(l.title)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </HudCenter>
+  );
+}
+
+function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mb-3">
+      <p className="px-title !text-[12px] text-[var(--px-muted)] mb-1">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPractice: () => void; onBack: () => void }) {
+  const tr = useTr();
+  return (
+    <HudCenter wide>
+      <p className="px-title !text-[11px] text-[var(--px-accent)]">{lesson.level}</p>
+      <p className="px-title !text-[19px] text-[var(--px-gold)] mb-3 leading-tight">{tr(lesson.title)}</p>
+      <Section title={<FormattedMessage id="grammar.form" />}>
+        <div className="flex flex-wrap gap-1.5">
+          {lesson.pattern.map((p) => <span key={p} className="px-inset px-notch px-2 py-1 text-[13px] font-bold text-[var(--px-gold)]">{p}</span>)}
+        </div>
+      </Section>
+      <Section title={<FormattedMessage id="grammar.rule" />}>
+        <p className="text-[14px] leading-snug">{tr(lesson.rule)}</p>
+      </Section>
+      <Section title={<FormattedMessage id="grammar.examples" />}>
+        <ul className="space-y-1">
+          {lesson.examples.map((e) => (
+            <li key={e} className="flex items-start gap-2 text-[15px]">
+              <button type="button" aria-label="listen" onClick={() => void speakText(e.replace(/\*\*/g, '')).catch(() => {})} className="text-[var(--px-sky)] shrink-0 mt-0.5"><PixelIcon name="speaker" size={2} /></button>
+              <span><Marked text={e} /></span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title={<FormattedMessage id="grammar.viNoteTitle" />}>
+        <p className="text-[13px] leading-snug text-[var(--px-muted)]">{tr(lesson.viNote)}</p>
+      </Section>
+      <div className="flex gap-2 mt-4">
+        <PixelButton tone="paper" onClick={onBack}><FormattedMessage id="grammar.allLessons" /></PixelButton>
+        <PixelButton tone="gold" block onClick={onPractice}>▶ <FormattedMessage id="grammar.practice" values={{ count: lesson.drills.length }} /></PixelButton>
+      </div>
+    </HudCenter>
+  );
+}
+
+const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+
+function Practice({ lesson, onDone }: { lesson: GrammarLesson; onDone: (results: boolean[]) => void }) {
+  const [i, setI] = useState(0);
+  const [results, setResults] = useState<boolean[]>([]);
+  const drill = lesson.drills[i];
+  const answered = results.length > i;
+  const grade = (ok: boolean) => {
+    if (answered) return;
+    if (ok) playCorrect(); else playWrong();
+    setResults((r) => [...r, ok]);
+  };
+  const next = () => (i + 1 < lesson.drills.length ? setI(i + 1) : onDone(results));
+  const label = drill.kind === 'choice' ? 'grammar.drillChoice' : drill.kind === 'error' ? 'grammar.drillError' : 'grammar.drillOrder';
+  return (
+    <HudCenter wide>
+      <div className="flex justify-between px-title !text-[12px] text-[var(--px-muted)] mb-3">
+        <span><FormattedMessage id={label} /></span>
+        <span className="px-num">{i + 1} / {lesson.drills.length}</span>
+      </div>
+      <DrillView key={i} drill={drill} answered={answered} grade={grade} />
+      {answered && (
+        <div className="mt-4">
+          <p className={`font-bold text-[14px] mb-2 ${results[i] ? 'text-[var(--px-good)]' : 'text-[var(--px-bad)]'}`}>
+            {results[i] ? <FormattedMessage id="grammar.correct" /> : <><FormattedMessage id="grammar.notQuite" /> <span className="text-[var(--px-text)]">{drillAnswer(drill)}</span></>}
+          </p>
+          <PixelButton tone="gold" block onClick={next}>
+            <FormattedMessage id={i + 1 < lesson.drills.length ? 'grammar.next' : 'grammar.seeResult'} />
+          </PixelButton>
+        </div>
+      )}
+    </HudCenter>
+  );
+}
+
+function DrillView({ drill, answered, grade }: { drill: Drill; answered: boolean; grade: (ok: boolean) => void }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const [built, setBuilt] = useState<number[]>([]);
+  const pool = useMemo(() => (drill.kind === 'order' ? shuffle(drill.chunks.map((c, k) => ({ c, k }))) : []), [drill]);
+
+  if (drill.kind === 'choice') {
+    const [before, after] = drill.prompt.split('___');
+    return (
+      <>
+        <p className="text-[19px] font-bold text-center mb-4">
+          {before}<span className="inline-block min-w-16 border-b-2 border-[var(--px-gold)] text-[var(--px-gold)]">{picked !== null ? drill.options[picked] : '\u00a0'}</span>{after}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          {drill.options.map((o, k) => (
+            <PixelButton key={o} size="sm" tone={answered ? (k === drill.answer ? 'good' : k === picked ? 'bad' : 'paper') : 'paper'} disabled={answered} onClick={() => { setPicked(k); grade(k === drill.answer); }}>
+              {k + 1}. {o}
+            </PixelButton>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  if (drill.kind === 'error') {
+    const words = drill.sentence.split(' ');
+    return (
+      <p className="text-[19px] font-bold text-center leading-loose">
+        {words.map((w, k) => {
+          const wrong = bareWord(w) === drill.wrong;
+          const state = answered ? (wrong ? 'text-[var(--px-bad)] line-through' : k === picked ? 'text-[var(--px-muted)]' : '') : 'hover:text-[var(--px-gold)]';
+          return (
+            <button key={k} type="button" disabled={answered} onClick={() => { setPicked(k); grade(wrong); }} className={`mx-1 ${state}`}>{w}</button>
+          );
+        })}
+      </p>
+    );
+  }
+
+  const placed = new Set(built);
+  const check = () => grade(built.map((k) => drill.chunks[k]).join(' ') === drill.chunks.join(' '));
+  return (
+    <>
+      <div className="px-inset px-notch min-h-12 p-2 mb-3 flex flex-wrap gap-1.5">
+        {built.map((k) => (
+          <button key={k} type="button" disabled={answered} onClick={() => setBuilt((b) => b.filter((x) => x !== k))} className="px-notch px-frame px-2.5 py-1 font-bold text-[15px]">{drill.chunks[k]}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-1.5 mb-3">
+        {pool.filter(({ k }) => !placed.has(k)).map(({ c, k }) => (
+          <button key={k} type="button" disabled={answered} onClick={() => setBuilt((b) => [...b, k])} className="px-notch px-frame px-2.5 py-1 font-bold text-[15px] hover:brightness-110">{c}</button>
+        ))}
+      </div>
+      {!answered && <PixelButton tone="sky" block disabled={built.length < drill.chunks.length} onClick={check}><FormattedMessage id="grammar.check" /></PixelButton>}
+    </>
+  );
+}
+
+function Result({ lesson, results, onRetry, onNext, onList }: { lesson: GrammarLesson; results: boolean[]; onRetry: () => void; onNext: (() => void) | null; onList: () => void }) {
+  const tr = useTr();
+  const recordAttempt = useGrammarProgress((s) => s.recordAttempt);
+  const correct = results.filter(Boolean).length;
+  const pass = (correct / results.length) * 100 >= PASS_SCORE;
+  // Saved once, as the result first shows.
+  const saved = useRef(false);
+  useEffect(() => {
+    if (saved.current) return;
+    saved.current = true;
+    recordAttempt(lesson.id, correct, results.length);
+    if (pass) playWin();
+  }, [recordAttempt, lesson.id, correct, results.length, pass]);
+  return (
+    <HudCenter>
+      <p className="px-title !text-[12px] text-[var(--px-muted)] text-center">{tr(lesson.title)}</p>
+      <p className={`px-title !text-[40px] text-center my-2 px-num ${pass ? 'text-[var(--px-good)]' : 'text-[var(--px-gold)]'}`}>{correct} / {results.length}</p>
+      <p className="text-center font-bold mb-4">
+        {pass ? <FormattedMessage id="grammar.passed" /> : <FormattedMessage id="grammar.notPassed" values={{ pass: PASS_SCORE }} />}
+      </p>
+      <div className="flex flex-col gap-2">
+        {pass && onNext && <PixelButton tone="gold" block onClick={onNext}>▶ <FormattedMessage id="grammar.nextLesson" /></PixelButton>}
+        {!pass && <PixelButton tone="gold" block onClick={onRetry}><FormattedMessage id="grammar.tryAgain" /></PixelButton>}
+        <PixelButton tone="paper" block onClick={onList}><FormattedMessage id="grammar.backToCourse" /></PixelButton>
+      </div>
+    </HudCenter>
+  );
+}
