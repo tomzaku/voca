@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Makes Voca.xcodeproj for the iOS app, and builds it for the Simulator when Xcode is installed.
 #   ./build.sh        the live app (v.trile.site) and the Supabase project in ../.env
-#   ./build.sh dev    the local app (npm run dev, port 5173), which the Simulator reaches as
-#                     localhost. A real iPhone needs VOCA_APP_URL=http://<this Mac's IP>:5173/.
+#   ./build.sh dev    the local app (npm run dev:phone) at this Mac's address on the network,
+#                     which the Simulator and an iPhone on the same Wi-Fi both reach.
 # VOCA_APP_URL / VOCA_SUPABASE_URL override either; VOCA_VERSION sets the version and
 # VOCA_TEAM_ID the Apple developer team that signs it for a device.
 # Then open Voca.xcodeproj in Xcode to run it on a device or archive it for TestFlight.
@@ -10,7 +10,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "${1:-prod}" = dev ]; then
-  APP_URL="${VOCA_APP_URL:-http://localhost:5173/}"
+  # Over HTTPS, for the microphone: dev:phone's certificate is self-signed, and debug builds
+  # trust it on a local address.
+  IP="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo localhost)"
+  APP_URL="${VOCA_APP_URL:-https://$IP:5173/}"
 else
   APP_URL="${VOCA_APP_URL:-https://v.trile.site/}"
 fi

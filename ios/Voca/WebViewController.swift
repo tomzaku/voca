@@ -182,6 +182,29 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
     decisionHandler(origin.host == Config.appURL.host ? .grant : .prompt)
   }
 
+  /// Debug builds trust `npm run dev:phone`'s self-signed certificate, and only on a local
+  /// address: the microphone needs HTTPS, and there's no real certificate for a LAN IP.
+  func webView(
+    _ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
+    completionHandler: @escaping @MainActor (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+  ) {
+    #if DEBUG
+      let space = challenge.protectionSpace
+      if space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+        space.host == Config.appURL.host, Self.isLocalAddress(space.host),
+        let trust = space.serverTrust
+      {
+        return completionHandler(.useCredential, URLCredential(trust: trust))
+      }
+    #endif
+    completionHandler(.performDefaultHandling, nil)
+  }
+
+  private static func isLocalAddress(_ host: String) -> Bool {
+    host == "localhost" || host.hasSuffix(".local") || host.hasPrefix("192.168.")
+      || host.hasPrefix("10.") || host.hasPrefix("172.")
+  }
+
   // MARK: - When things go wrong
 
   /// iOS ends a web view's process when memory runs short (the speech models are large), which

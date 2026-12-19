@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import type { Connect, Plugin } from 'vite'
 
 // The landing page is a plain file in public/home. GitHub Pages serves it at
@@ -31,7 +32,12 @@ export default defineConfig(() => ({
   // Workers are started with { type: 'module' }, and pronunciationWorker
   // lazy-imports phonemizer — a split chunk, which the default 'iife' can't do.
   worker: { format: 'es' as const },
+  // `npm run dev:phone`: served over HTTPS on the local network, for the iOS app on a real
+  // iPhone (ios/build.sh dev). The microphone needs a secure context, which plain http on a
+  // LAN address isn't; the app's debug build trusts this self-signed certificate.
+  ...(process.env.VOCA_HTTPS ? { server: { host: true } } : {}),
   plugins: [
+    ...(process.env.VOCA_HTTPS ? [basicSsl()] : []),
     landingPage(),
     react(),
     tailwindcss(),

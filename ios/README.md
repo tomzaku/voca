@@ -28,13 +28,27 @@ isn't in git.
 
 ```sh
 ./build.sh        # the live app (v.trile.site), built for the Simulator
-./build.sh dev    # the local app (npm run dev) at localhost:5173, which the Simulator reaches
+./build.sh dev    # the local app (npm run dev:phone) at this Mac's network address
 open Voca.xcodeproj
 ```
 
+### Testing fast on an iPhone
+
+The app is the web app, so a web change needs no rebuild: point a debug build at the dev server
+once, and every save reloads on the phone.
+
+1. `npm run dev:phone`: Vite over HTTPS on the network (the microphone needs HTTPS; the debug
+   build trusts its self-signed certificate on a local address only).
+2. `ios/build.sh dev`, then ⌘R in Xcode with the iPhone picked. The phone must be on the same
+   Wi-Fi. Allow "find devices on your local network" when iOS asks.
+3. Edit `src/`: the phone updates as the browser does. ⌘R again only after changing Swift.
+
+Xcode's Window → Devices and Simulators → "Connect via network" drops the cable after the first
+run. Safari's Develop menu → the iPhone → Voca opens the page's inspector (debug builds).
+
 From Xcode, pick a Simulator or a plugged-in iPhone and press Run. A real iPhone needs an Apple
-developer team (`VOCA_TEAM_ID=… ./build.sh`, or set it under Signing & Capabilities) and, for
-`dev`, the Mac's address instead of localhost: `VOCA_APP_URL=http://192.168.1.20:5173/ ./build.sh dev`.
+developer team (`VOCA_TEAM_ID=… ./build.sh`, or set it under Signing & Capabilities); a free
+Apple ID works, with the app lasting 7 days between runs.
 
 For TestFlight: Product → Archive in Xcode, then Distribute App. The version is the date, and the
 build number is the minute it was built, so each archive goes up.
