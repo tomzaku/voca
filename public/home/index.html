@@ -327,7 +327,7 @@
   footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
   footer a:hover { color: var(--text); }
   /* ── Live demo: Voca over another app ─────────────────────────── */
-  .scenes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 52px 0 18px; }
+  .scenes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 0 18px; }
   .scene-tab { background: var(--card); color: var(--text2); border: 2px solid transparent; border-radius: 999px; padding: 8px 16px; font: 800 14px Nunito, sans-serif; cursor: pointer; }
   .scene-tab:hover { color: var(--text); }
   .scene-tab.on { border-color: var(--cyan); color: var(--text); }
@@ -715,9 +715,9 @@
     <a class="brand" href="#top"><img src="/icon.svg" alt="">Voca</a>
     <div class="links">
       <a href="#features">Features</a>
-      <a href="#world">Play together</a>
-      <a href="#play">Try it</a>
       <a href="#ielts">IELTS</a>
+      <a href="#world">Play together</a>
+      <a href="#desktop">Desktop</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
       <a class="btn btn-primary btn-sm" href="/">Open Voca</a>
@@ -736,80 +736,6 @@
     </div>
     <div class="platforms">Web · iPhone · Android · macOS · Windows · Linux</div>
 
-    <div class="scenes" role="tablist" aria-label="Demos">
-      <button class="scene-tab on" data-scene="lookup">🔍 Look up any word</button>
-      <button class="scene-tab" data-scene="improve">✏️ Fix your writing</button>
-      <button class="scene-tab" data-scene="practice">🃏 Practise in a minute</button>
-      <button class="scene-tab" data-scene="reminder">⏰ Daily reminder</button>
-    </div>
-    <div class="stage-wrap" id="stageWrap" aria-label="Voca working over other apps on a Mac">
-      <div class="stage" id="stage">
-        <div class="menubar"><b></b><b>Chat</b><span>File</span><span>Edit</span><span>View</span><span>Window</span>
-          <div class="right"><img src="/icon.svg" alt=""><span>🔋</span><span id="clock">Thu 10:24</span></div></div>
-
-        <div class="win" data-win="chat">
-          <div class="tb"><i></i><i></i><i></i># design-team</div>
-          <div class="chat">
-            <div class="msg"><div class="av" style="background:#e0679b">A</div><div><div class="who">Anna<small>9:41</small></div>Thanks for the <span class="mark" id="tWord">meticulous</span> review of the onboarding flow! Every edge case is covered.</div></div>
-            <div class="msg"><div class="av" style="background:#4c8bf5">K</div><div><div class="who">Kenji<small>9:44</small></div>Agreed. Let's ship it on Friday and collect feedback from the first users.</div></div>
-            <div class="msg"><div class="av" style="background:#2fbf7a">M</div><div><div class="who">Minh<small>9:52</small></div>I'll write the release notes this afternoon 👍</div></div>
-          </div>
-        </div>
-
-        <div class="win" data-win="mail">
-          <div class="tb"><i></i><i></i><i></i>New Message</div>
-          <div class="mail">
-            <div class="f">To: <span>team@company.com</span></div>
-            <div class="f">Subject: <span>Weekly report</span></div>
-            <div class="bodytext">Hi team,<br><br><span class="mark" id="tPassage">I has finish the report and attach it here. Let me know if their is any issue.</span><br><br>Best,<br>Minh</div>
-          </div>
-        </div>
-
-        <div class="popup glass" id="popup"><span data-act="lookup">🔍 Look up</span><span data-act="improve">✎ Improve</span></div>
-
-        <div class="panel glass" id="panel">
-          <div class="pills"><span data-tab="lookup">Look up</span><span data-tab="write">Write</span><span data-tab="practice">Practice</span></div>
-          <div class="vw" data-view="lookup">
-            <div class="word">meticulous <button class="say" type="button" data-say="meticulous" aria-label="Hear it">🔊</button></div>
-            <div class="meta">/məˈtɪk.jə.ləs/ · adjective · <span class="lvl">C1</span></div>
-            Showing great attention to detail; very careful and precise.
-            <div class="ex">“She kept meticulous notes on every test.”</div>
-            <div class="chips"><span>careful</span><span>thorough</span><span>precise</span></div>
-            <div class="acts"><span class="pri">＋ Save word</span><span>Practise it</span></div>
-          </div>
-          <div class="vw" data-view="write">
-            <div class="improved"><span id="wText">I <del>has finish</del> <ins>have finished</ins> the report and <del>attach</del> <ins>attached</ins> it here. Let me know if <del>their</del> <ins>there</ins> is any issue.</span><i class="caret" id="wCaret"></i></div>
-            <div class="why" id="wWhy">
-              <div><b>Grammar</b>“have finished”: the present perfect needs have + past participle.</div>
-              <div><b>Vocabulary</b>“there is” for something that exists; “their” means “belonging to them”.</div>
-            </div>
-            <div class="acts"><span class="pri" id="copyBtn">Copy</span><span>Edit</span></div>
-          </div>
-          <div class="vw" data-view="practice">
-            <div class="plan">
-              <div><i class="done">✓</i>Learn 5 new words</div>
-              <div><i class="done">✓</i>Review 8 words</div>
-              <div><i id="quizDot"></i>Quick quiz</div>
-              <div><i></i>Say 5 words aloud</div>
-            </div>
-            <div class="quiz"><p>Which word means “showing great attention to detail”?</p>
-              <div class="opts"><span>reluctant</span><span id="rightOpt">meticulous</span><span>casual</span></div></div>
-          </div>
-        </div>
-
-        <div class="remind glass" id="remind">
-          <span class="x">✕</span>
-          <h5>Today's plan isn't finished</h5>
-          <p>Left: a quick quiz and saying 5 words aloud.</p>
-          <div class="vw on" style="display:block"><div class="acts" style="margin:0"><span class="pri" id="remindGo">Practise now</span></div></div>
-        </div>
-
-        <div class="head" id="head"><img src="/icon.svg" alt=""></div>
-        <div class="keycap" id="keycap"><span class="k1">⌃</span><span class="k2">⌥</span><span>P</span></div>
-        <svg class="cursor" id="cursor" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 2 L4 18 L8.5 13.8 L11.5 20.5 L14 19.4 L11.1 12.8 L17 12.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
-      </div>
-    </div>
-    <p class="caption" id="caption"></p>
   </div>
 </header>
 
@@ -859,7 +785,7 @@
         <div class="mini" data-demo="lookup" aria-hidden="true"></div>
         <h3>Look up from any app</h3>
         <p>Select a word in any app to see its meaning, pronunciation and examples, without switching windows.</p>
-        <a class="more" href="#download">Get the desktop app →</a>
+        <a class="more" href="#desktop">See it work →</a>
       </div>
       <div class="card">
         <div class="mini" data-demo="plan" aria-hidden="true"></div>
@@ -872,6 +798,36 @@
         <h3>Play with friends</h3>
         <p>Walk around Huế with other learners. Chat, call a friend to practise speaking, and play word games for two.</p>
         <a class="more" href="#world">See how →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ielts" style="background:var(--bg2)">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">IELTS</div>
+      <h2>Practise for the band score you need</h2>
+      <p class="sub" style="margin-bottom:28px">Get feedback on every answer, scored against the criteria IELTS examiners use.</p>
+      <ul class="checks">
+        <li>Writing Task 1 and Task 2, with a band estimate for each criterion (Pro)</li>
+        <li>Suggestions that show exactly what to change to score higher</li>
+        <li>Speaking practice: answer out loud and get feedback</li>
+        <li>Task 1 questions come with real charts and tables to describe</li>
+      </ul>
+      <div class="cta" style="justify-content:flex-start">
+        <a class="btn btn-primary" href="/writing/ielts">Try IELTS Writing</a>
+        <a class="btn btn-ghost" href="/speaking">IELTS Speaking</a>
+      </div>
+    </div>
+    <div class="band" aria-hidden="true">
+      <h4>Writing Task 2 · estimated band</h4>
+      <div class="score">7.0</div>
+      <div class="crit">
+        <div>Task Response <span>7.0</span><div class="meter"><span style="width:78%;background:var(--cyan)"></span></div></div>
+        <div>Coherence &amp; Cohesion <span>7.5</span><div class="meter"><span style="width:83%;background:var(--purple)"></span></div></div>
+        <div>Lexical Resource <span>6.5</span><div class="meter"><span style="width:72%;background:var(--pink)"></span></div></div>
+        <div>Grammatical Range &amp; Accuracy <span>7.0</span><div class="meter"><span style="width:78%;background:var(--green)"></span></div></div>
       </div>
     </div>
   </div>
@@ -1113,32 +1069,89 @@
   </div>
 </section>
 
-<section id="ielts" style="background:var(--bg2)">
-  <div class="wrap split">
-    <div>
-      <div class="eyebrow">IELTS</div>
-      <h2>Practise for the band score you need</h2>
-      <p class="sub" style="margin-bottom:28px">Get feedback on every answer, scored against the criteria IELTS examiners use.</p>
-      <ul class="checks">
-        <li>Writing Task 1 and Task 2, with a band estimate for each criterion (Pro)</li>
-        <li>Suggestions that show exactly what to change to score higher</li>
-        <li>Speaking practice: answer out loud and get feedback</li>
-        <li>Task 1 questions come with real charts and tables to describe</li>
-      </ul>
-      <div class="cta" style="justify-content:flex-start">
-        <a class="btn btn-primary" href="/writing/ielts">Try IELTS Writing</a>
-        <a class="btn btn-ghost" href="/speaking">IELTS Speaking</a>
+<section id="desktop">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Desktop app</div>
+      <h2>Voca over every app on your computer</h2>
+      <p class="sub">Look up a word, fix what you write and practise without switching windows. On Mac, Windows and Linux.</p>
+    </div>
+    <div style="text-align:center">
+    <div class="scenes" role="tablist" aria-label="Demos">
+      <button class="scene-tab on" data-scene="lookup">🔍 Look up any word</button>
+      <button class="scene-tab" data-scene="improve">✏️ Fix your writing</button>
+      <button class="scene-tab" data-scene="practice">🃏 Practise in a minute</button>
+      <button class="scene-tab" data-scene="reminder">⏰ Daily reminder</button>
+    </div>
+    <div class="stage-wrap" id="stageWrap" aria-label="Voca working over other apps on a Mac">
+      <div class="stage" id="stage">
+        <div class="menubar"><b></b><b>Chat</b><span>File</span><span>Edit</span><span>View</span><span>Window</span>
+          <div class="right"><img src="/icon.svg" alt=""><span>🔋</span><span id="clock">Thu 10:24</span></div></div>
+
+        <div class="win" data-win="chat">
+          <div class="tb"><i></i><i></i><i></i># design-team</div>
+          <div class="chat">
+            <div class="msg"><div class="av" style="background:#e0679b">A</div><div><div class="who">Anna<small>9:41</small></div>Thanks for the <span class="mark" id="tWord">meticulous</span> review of the onboarding flow! Every edge case is covered.</div></div>
+            <div class="msg"><div class="av" style="background:#4c8bf5">K</div><div><div class="who">Kenji<small>9:44</small></div>Agreed. Let's ship it on Friday and collect feedback from the first users.</div></div>
+            <div class="msg"><div class="av" style="background:#2fbf7a">M</div><div><div class="who">Minh<small>9:52</small></div>I'll write the release notes this afternoon 👍</div></div>
+          </div>
+        </div>
+
+        <div class="win" data-win="mail">
+          <div class="tb"><i></i><i></i><i></i>New Message</div>
+          <div class="mail">
+            <div class="f">To: <span>team@company.com</span></div>
+            <div class="f">Subject: <span>Weekly report</span></div>
+            <div class="bodytext">Hi team,<br><br><span class="mark" id="tPassage">I has finish the report and attach it here. Let me know if their is any issue.</span><br><br>Best,<br>Minh</div>
+          </div>
+        </div>
+
+        <div class="popup glass" id="popup"><span data-act="lookup">🔍 Look up</span><span data-act="improve">✎ Improve</span></div>
+
+        <div class="panel glass" id="panel">
+          <div class="pills"><span data-tab="lookup">Look up</span><span data-tab="write">Write</span><span data-tab="practice">Practice</span></div>
+          <div class="vw" data-view="lookup">
+            <div class="word">meticulous <button class="say" type="button" data-say="meticulous" aria-label="Hear it">🔊</button></div>
+            <div class="meta">/məˈtɪk.jə.ləs/ · adjective · <span class="lvl">C1</span></div>
+            Showing great attention to detail; very careful and precise.
+            <div class="ex">“She kept meticulous notes on every test.”</div>
+            <div class="chips"><span>careful</span><span>thorough</span><span>precise</span></div>
+            <div class="acts"><span class="pri">＋ Save word</span><span>Practise it</span></div>
+          </div>
+          <div class="vw" data-view="write">
+            <div class="improved"><span id="wText">I <del>has finish</del> <ins>have finished</ins> the report and <del>attach</del> <ins>attached</ins> it here. Let me know if <del>their</del> <ins>there</ins> is any issue.</span><i class="caret" id="wCaret"></i></div>
+            <div class="why" id="wWhy">
+              <div><b>Grammar</b>“have finished”: the present perfect needs have + past participle.</div>
+              <div><b>Vocabulary</b>“there is” for something that exists; “their” means “belonging to them”.</div>
+            </div>
+            <div class="acts"><span class="pri" id="copyBtn">Copy</span><span>Edit</span></div>
+          </div>
+          <div class="vw" data-view="practice">
+            <div class="plan">
+              <div><i class="done">✓</i>Learn 5 new words</div>
+              <div><i class="done">✓</i>Review 8 words</div>
+              <div><i id="quizDot"></i>Quick quiz</div>
+              <div><i></i>Say 5 words aloud</div>
+            </div>
+            <div class="quiz"><p>Which word means “showing great attention to detail”?</p>
+              <div class="opts"><span>reluctant</span><span id="rightOpt">meticulous</span><span>casual</span></div></div>
+          </div>
+        </div>
+
+        <div class="remind glass" id="remind">
+          <span class="x">✕</span>
+          <h5>Today's plan isn't finished</h5>
+          <p>Left: a quick quiz and saying 5 words aloud.</p>
+          <div class="vw on" style="display:block"><div class="acts" style="margin:0"><span class="pri" id="remindGo">Practise now</span></div></div>
+        </div>
+
+        <div class="head" id="head"><img src="/icon.svg" alt=""></div>
+        <div class="keycap" id="keycap"><span class="k1">⌃</span><span class="k2">⌥</span><span>P</span></div>
+        <svg class="cursor" id="cursor" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 2 L4 18 L8.5 13.8 L11.5 20.5 L14 19.4 L11.1 12.8 L17 12.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
       </div>
     </div>
-    <div class="band" aria-hidden="true">
-      <h4>Writing Task 2 · estimated band</h4>
-      <div class="score">7.0</div>
-      <div class="crit">
-        <div>Task Response <span>7.0</span><div class="meter"><span style="width:78%;background:var(--cyan)"></span></div></div>
-        <div>Coherence &amp; Cohesion <span>7.5</span><div class="meter"><span style="width:83%;background:var(--purple)"></span></div></div>
-        <div>Lexical Resource <span>6.5</span><div class="meter"><span style="width:72%;background:var(--pink)"></span></div></div>
-        <div>Grammatical Range &amp; Accuracy <span>7.0</span><div class="meter"><span style="width:78%;background:var(--green)"></span></div></div>
-      </div>
+    <p class="caption" id="caption"></p>
+      <div class="cta" style="margin-top:28px"><a class="btn btn-primary" href="#download">⬇ Get the desktop app</a></div>
     </div>
   </div>
 </section>
