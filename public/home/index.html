@@ -1080,23 +1080,6 @@
   </div>
 </section>
 
-<section id="play" style="background:var(--bg2)">
-  <div class="wrap">
-    <div class="center">
-      <div class="eyebrow">Try it now</div>
-      <h2>Guess the word</h2>
-      <p class="sub">One of Voca's games: read the clue and pick the word. Turn your sound on.</p>
-    </div>
-    <div class="game" id="game">
-      <div class="round" id="gRound"></div>
-      <div class="clue" id="gClue"></div>
-      <div class="choices" id="gChoices"></div>
-      <div class="after" id="gAfter"></div>
-      <div class="dots" id="gDots"></div>
-    </div>
-  </div>
-</section>
-
 <section id="desktop">
   <div class="wrap">
     <div class="center">
@@ -1738,60 +1721,6 @@
     const b = e.target.closest('[data-say]');
     if (b) speak(b.dataset.say);
   });
-
-  // ── Guess the word ──
-  (() => {
-    const rounds = [
-      { clue: 'Feeling extremely happy and excited.', words: ['exhausted', 'elated', 'anxious'], answer: 'elated', ex: '“She was elated when she got the job.”' },
-      { clue: 'To delay doing something you should do.', words: ['persevere', 'anticipate', 'procrastinate'], answer: 'procrastinate', ex: '“I always procrastinate before exams.”' },
-      { clue: 'Lucky to find something good without looking for it.', words: ['serendipitous', 'deliberate', 'inevitable'], answer: 'serendipitous', ex: '“Our meeting was completely serendipitous.”' },
-    ];
-    const $ = (id) => document.getElementById(id);
-    let i = 0;
-    const results = [];
-    const dots = () => { $('gDots').innerHTML = rounds.map((_, k) => `<b class="${results[k] ?? ''}"></b>`).join(''); };
-    const show = () => {
-      const r = rounds[i];
-      $('gRound').textContent = `Word ${i + 1} of ${rounds.length}`;
-      $('gClue').textContent = r.clue;
-      $('gAfter').innerHTML = '';
-      $('gChoices').innerHTML = '';
-      r.words.forEach((word) => {
-        const b = document.createElement('button');
-        b.className = 'choice';
-        b.textContent = word;
-        b.addEventListener('click', () => pick(b, word));
-        $('gChoices').appendChild(b);
-      });
-      dots();
-    };
-    const pick = (button, word) => {
-      const r = rounds[i];
-      const right = word === r.answer;
-      $('gChoices').querySelectorAll('button').forEach((b) => {
-        b.disabled = true;
-        if (b.textContent === r.answer) b.classList.add('ok');
-      });
-      if (!right) button.classList.add('no');
-      results[i] = right ? 'ok' : 'no';
-      speak(r.answer);
-      dots();
-      const last = i === rounds.length - 1;
-      $('gAfter').innerHTML = `${right ? '🎉 Nice!' : `It's <b>${r.answer}</b>.`} <i>${r.ex}</i><br>
-        <button class="btn btn-primary btn-sm" style="margin-top:12px" id="gNext">${last ? 'See my score' : 'Next word →'}</button>`;
-      $('gNext').addEventListener('click', last ? done : () => { i += 1; show(); });
-    };
-    const done = () => {
-      const score = results.filter((r) => r === 'ok').length;
-      $('gRound').textContent = 'Done';
-      $('gClue').textContent = `You got ${score} of ${rounds.length}${score === rounds.length ? '. Perfect!' : '.'}`;
-      $('gChoices').innerHTML = '';
-      $('gAfter').innerHTML = `<a class="btn btn-primary" href="/">Play more in Voca</a>
-        <button class="btn btn-ghost" id="gAgain" style="margin-left:8px">Play again</button>`;
-      $('gAgain').addEventListener('click', () => { i = 0; results.length = 0; show(); });
-    };
-    show();
-  })();
 
   // ── The practise-speaking call: a dialogue read in turns, captioned as it's said ──
   (() => {
