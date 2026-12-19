@@ -4,7 +4,8 @@
 // some text from whatever the person had selected.
 //
 // The Windows and Linux app (desktop/) speaks the same messages through
-// `window.vocaDesktop`, so "in the Mac app" below means in either.
+// `window.vocaDesktop`, and the iOS app (ios/) through the same handler as the
+// Mac's, so "in the Mac app" below means in any of them.
 
 export type ToMac =
   | { type: 'sign-in' }
@@ -38,9 +39,15 @@ const handler = (): Handler | undefined => {
 
 export const isInMacApp = (): boolean => !!handler();
 
-/** Only the Mac app can paste writing back into the app it was selected in. */
-export const canReplace = (): boolean =>
-  !!(window as unknown as { webkit?: { messageHandlers?: { voca?: Handler } } }).webkit?.messageHandlers?.voca;
+/** Only the Mac app can paste writing back into the app it was selected in. The iOS app (ios/)
+ *  has the same `voca` handler, and says which it is through `window.vocaApp`. */
+export const canReplace = (): boolean => {
+  const app = window as unknown as {
+    webkit?: { messageHandlers?: { voca?: Handler } };
+    vocaApp?: { platform?: string };
+  };
+  return !!app.webkit?.messageHandlers?.voca && app.vocaApp?.platform !== 'ios';
+};
 
 export function tellMac(message: ToMac): void {
   handler()?.postMessage(message);
