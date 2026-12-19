@@ -337,9 +337,13 @@ export function GameWorld({
 
   const [nearestId, setNearestId] = useState<string | null>(null);
   const nearestFeature = features.find((f) => featureNodeId(f) === nearestId) ?? null;
-  // The story of the place a room stands in, as a toast: shown on stepping
-  // in, and again from the skill bar's ⓘ (`n` restarts its clock).
+  // The story of the place you're at, as a toast — only when asked for, from
+  // the ⓘ on the room's skill bar or, in the city, on the top bar while you
+  // stand at a keeper or a landmark (`n` restarts its clock).
   const [placeToast, setPlaceToast] = useState<{ id: string; n: number } | null>(null);
+  const [nearPlace, setNearPlace] = useState<string | null>(null);
+  const [landmarkPlace, setLandmarkPlace] = useState<string | null>(null);
+  const herePlace = nearPlace ?? landmarkPlace;
   // The bus: the stop a ticket's being bought for, and the journey on it.
   // A ticket to one stop, or (`tour`) for the sightseeing loop round them all.
   const [busTicket, setBusTicket] = useState<{ index: number; place: string; tour?: boolean } | null>(null);
@@ -585,15 +589,14 @@ export function GameWorld({
     game.scene.add(RoomScene.KEY, RoomScene, false);
     const onNear = (id: string | null) => {
       setNearestId(id);
-      // A keeper's place tells its story as you walk up — Tàng Thư Lâu, the market…
+      // A keeper's place (Tàng Thư Lâu, the market…) offers its story on the ⓘ.
       const feature = id?.startsWith(FEATURE_ID_PREFIX) ? id.slice(FEATURE_ID_PREFIX.length) : null;
-      const place = feature && (ROOMS[feature]?.place ?? KEEPER_PLACES[feature]);
-      if (place) setPlaceToast((t) => ({ id: place, n: (t?.n ?? 0) + 1 }));
+      setNearPlace((feature && (ROOMS[feature]?.place ?? KEEPER_PLACES[feature])) || null);
     };
-    // Arriving at a named place tells its story (leaving lets it fade).
+    // So does a named place, while you're there.
     const onLandmark = (id: string | null) => {
       onLandmarkRef.current?.(id);
-      if (id) setPlaceToast((t) => ({ id, n: (t?.n ?? 0) + 1 }));
+      setLandmarkPlace(id);
     };
     const onMoved = (p: { x: number; y: number; areaIndex: number; facing?: Facing; moving?: boolean }) => {
       lastPos.current = p;
@@ -870,11 +873,8 @@ export function GameWorld({
   const roomId = panel?.room && ROOMS[panel.room] ? panel.room : null;
   const talking = !!panel?.talking;
   const talkingRef = useRef(talking);
-  // Stepping into a room introduces its place; leaving takes the toast away.
-  useEffect(() => {
-    const place = roomId ? ROOMS[roomId].place : undefined;
-    setPlaceToast(place ? { id: place, n: 0 } : null);
-  }, [roomId]);
+  // Stepping into or out of a room puts away the last place's story.
+  useEffect(() => { setPlaceToast(null); }, [roomId]);
   useEffect(() => {
     talkingRef.current = talking;
     (gameRef.current?.scene.getScene(RoomScene.KEY) as RoomScene | null)?.setTalking(talking);
@@ -1160,6 +1160,18 @@ export function GameWorld({
           {focusTimer.running && !focusOpen && (
             <PixelButton tone="paper" onClick={() => setFocusOpen(true)} title={intl.formatMessage({ id: 'world.focusTitle' })} className="!px-2.5 !py-0 !h-[2.6rem] !text-[13px] px-num">
               🧘 {clock(focusTimer.mode === 'pomodoro' ? secondsLeft(focusTimer, focusNow) : secondsCounted(focusTimer, focusNow))}
+            </PixelButton>
+          )}
+          {/* The story of the keeper or landmark you're standing at. */}
+          {herePlace && (
+            <PixelButton
+              tone={placeToast ? 'sky' : 'paper'}
+              onClick={() => (placeToast?.id === herePlace ? hidePlace() : showPlace(herePlace))}
+              title={intl.formatMessage({ id: `places.${herePlace}` })}
+              aria-label={intl.formatMessage({ id: `places.${herePlace}` })}
+              className="!px-2.5 !py-0 !h-[2.6rem]"
+            >
+              <PixelIcon name="info" size={2} />
             </PixelButton>
           )}
           {/* Signed out, you watch the others but can't reach them: say so,
