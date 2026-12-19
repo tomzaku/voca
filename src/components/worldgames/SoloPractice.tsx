@@ -4,9 +4,8 @@ import type { Dialogue } from '../../data/englishDialogues';
 import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
 import { gradeDictation, type DictationGrade } from '../../lib/listeningRules';
 import { speakText } from '../../lib/tts';
+import { PixelButton } from './pixel';
 import { other, type Role } from './talkSetup';
-
-const small = 'rounded-xl px-3 py-2 text-[13px] font-extrabold transition-colors disabled:opacity-50';
 
 /** One of your lines: hear it, read it aloud, and see which words came through. */
 function PracticeLine({ text, cue, cueRole, onGraded }: { text: string; cue?: string; cueRole: string; onGraded: (pct: number) => void }) {
@@ -32,13 +31,12 @@ function PracticeLine({ text, cue, cueRole, onGraded }: { text: string; cue?: st
       {recording && rec.live && <p className="px-1 text-[12px] italic text-text-muted">“{rec.live}”</p>}
       {rec.phase === 'denied' && <p className="px-1 text-[12px] text-accent-red"><FormattedMessage id="world.talk.micDenied" /></p>}
       <div className="flex gap-2">
-        <button onClick={recording ? rec.stop : () => { setGrade(null); void rec.start(); }} disabled={busy || rec.phase === 'unsupported'}
-          className={`${small} ${recording ? 'bg-accent-red text-white' : 'bg-accent-cyan text-bg-primary hover:brightness-110'}`}>
+        <PixelButton size="sm" tone={recording ? 'red' : 'gold'} onClick={recording ? rec.stop : () => { setGrade(null); void rec.start(); }} disabled={busy || rec.phase === 'unsupported'}>
           <FormattedMessage id={recording ? 'world.talkPractiseStop' : grade ? 'world.talkPractiseAgain' : 'world.talkPractiseRead'} />
-        </button>
-        <button onClick={() => void speakText(text)} className={`${small} border border-border text-text-secondary hover:bg-bg-hover`}>
+        </PixelButton>
+        <PixelButton size="sm" tone="paper" onClick={() => void speakText(text)}>
           <FormattedMessage id="world.talkPractiseListen" />
-        </button>
+        </PixelButton>
       </div>
     </div>
   );
@@ -70,14 +68,14 @@ export function SoloPractice({ dialogue, mine, onDone }: { dialogue: Dialogue; m
           cueRole={dialogue.speakers[other(mine)]} onGraded={(pct) => setScores((s) => ({ ...s, [line.i]: pct }))} />
       )}
       <div className="flex gap-2 pt-1">
-        <button disabled={at === 0} onClick={() => setAt(at - 1)} className={`${small} border border-border text-text-secondary hover:bg-bg-hover`}>
+        <PixelButton size="sm" tone="paper" disabled={at === 0} onClick={() => setAt(at - 1)}>
           <FormattedMessage id="world.talkPractisePrev" />
-        </button>
+        </PixelButton>
         <span className="flex-1" />
         {at < lines.length - 1 ? (
-          <button onClick={() => setAt(at + 1)} className={`${small} bg-bg-hover hover:brightness-110`}><FormattedMessage id="world.talkPractiseNext" /></button>
+          <PixelButton size="sm" tone="sky" onClick={() => setAt(at + 1)}><FormattedMessage id="world.talkPractiseNext" /></PixelButton>
         ) : (
-          <button onClick={onDone} className={`${small} bg-accent-green text-bg-primary hover:brightness-110`}><FormattedMessage id="world.talkPractiseDone" /></button>
+          <PixelButton size="sm" tone="jade" onClick={onDone}><FormattedMessage id="world.talkPractiseDone" /></PixelButton>
         )}
       </div>
     </div>

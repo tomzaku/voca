@@ -175,12 +175,6 @@
 .bs-modal::after { content: ''; position: absolute; left: 50%; top: -60px; width: 220px; height: 120px; transform: translateX(-50%); background: radial-gradient(ellipse, color-mix(in srgb, var(--accent, #a070ff) 45%, transparent), transparent 70%); pointer-events: none; z-index: -1; filter: blur(10px); }
 .bs-stat { border-radius: 12px; padding: 8px 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
 .bs-new-best { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 11px; color: #1a0f00; background: linear-gradient(90deg, #ff9f1c, #fff6c8, #ffd23f, #ff9f1c); background-size: 200% 100%; animation: bs-shimmer 1.6s linear infinite; box-shadow: 0 0 16px rgba(255, 200, 60, 0.5); }
-.bs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-family: 'Barlow Condensed', system-ui, sans-serif; transition: transform 0.12s, filter 0.15s, background 0.15s; }
-.bs-btn:hover { filter: brightness(1.1); }
-.bs-btn:active { transform: scale(0.97); }
-.bs-btn:focus-visible { outline: 2px solid var(--bs-gold); outline-offset: 2px; }
-.bs-btn.primary { color: #1a0f00; background: linear-gradient(180deg, #ffe27a, #ffb030); box-shadow: 0 6px 20px -6px rgba(255, 170, 40, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-.bs-btn.ghost { color: #fff; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); }
 
 @keyframes bs-pulse { 50% { opacity: 0.35; } }
 @keyframes bs-shimmer { to { background-position: -200% 0; } }

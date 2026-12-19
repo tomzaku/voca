@@ -10,7 +10,7 @@ import {
 import { STEP } from '../../lib/rooftop';
 import { playBoing, playCoin, playHurt, playJump, playStomp, playWin } from '../../lib/sfx';
 import type { MatchLink } from '../../lib/worldLive';
-import { Kbd, PixelIcon, PixelLoader } from './pixel';
+import { Kbd, PixelButton, PixelIcon, PixelLoader } from './pixel';
 import { NetWait } from './NetWait';
 import './bugSwarm.css';
 import { SHIP_COLORS, SHOT_COLORS, drawBomb, drawDropIcon, drawDrone, drawFx, drawOverdrive, drawSlowTint, drawShot, engineEmber, explode, hitSpark, novaBlast, scorePop, stepFx, type Fx, WEAPON_COLOR } from './bugSwarmArt';
@@ -759,9 +759,9 @@ export function BugSwarm({ link, onClose }: { link: MatchLink | null; onClose: (
               <FormattedMessage id={`world.rooftopNet.${net}`} />
             </span>
           )}
-          <button onClick={onClose} className="bs-glass bs-pill-btn bs-display !text-[12px] !tracking-[0.14em]">
+          <PixelButton size="sm" tone="paper" onClick={onClose}>
             <FormattedMessage id="world.focusLeave" />
-          </button>
+          </PixelButton>
         </div>
       </div>
 
@@ -912,7 +912,7 @@ export function BugSwarm({ link, onClose }: { link: MatchLink | null; onClose: (
         {left && overlay(
           <>
             <p className="text-[15px] text-white/90 mb-4"><FormattedMessage id="world.duelLeft" values={{ name: partnerName }} /></p>
-            <button className="bs-btn primary w-full" onClick={onClose}><FormattedMessage id="world.duelDone" /><Kbd>Esc</Kbd></button>
+            <PixelButton block onClick={onClose}><FormattedMessage id="world.duelDone" /><Kbd>Esc</Kbd></PixelButton>
           </>,
         )}
         {hud.over && !left && overlay(
@@ -941,8 +941,8 @@ export function BugSwarm({ link, onClose }: { link: MatchLink | null; onClose: (
               )}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button className="bs-btn primary" onClick={again}><FormattedMessage id="world.rooftopAgain" /><Kbd>R</Kbd></button>
-              <button className="bs-btn ghost" onClick={onClose}><FormattedMessage id="world.duelDone" /><Kbd>Esc</Kbd></button>
+              <PixelButton onClick={again}><FormattedMessage id="world.rooftopAgain" /><Kbd>R</Kbd></PixelButton>
+              <PixelButton tone="paper" onClick={onClose}><FormattedMessage id="world.duelDone" /><Kbd>Esc</Kbd></PixelButton>
             </div>
           </>,
           '#ff4d6d',

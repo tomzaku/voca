@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { dialogues } from '../../data/englishDialogues';
+import { PixelButton } from './pixel';
 import { SoloPractice } from './SoloPractice';
 import { byId, other, TOPICS, type Role, type TalkSetup } from './talkSetup';
-
-const small = 'rounded-xl px-3 py-2 text-[13px] font-extrabold transition-colors';
 
 /**
  * Before reading together: the host picks the dialogue, either player can swap parts, each can
@@ -36,10 +35,9 @@ export function TalkLobby({ setup, host, name, ready, practising, onPractise, on
           <p className="text-[13px] font-extrabold text-text-secondary"><FormattedMessage id="world.talkLobbyPickTopic" /></p>
           <div className="flex flex-wrap gap-1.5">
             {TOPICS.map((t) => (
-              <button key={t} onClick={() => setTopic(t)}
-                className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${t === topic ? 'bg-accent-cyan text-bg-primary' : 'bg-bg-hover text-text-secondary hover:brightness-110'}`}>
+              <PixelButton key={t} size="sm" tone={t === topic ? 'gold' : 'paper'} aria-pressed={t === topic} onClick={() => setTopic(t)}>
                 {t}
-              </button>
+              </PixelButton>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -70,20 +68,19 @@ export function TalkLobby({ setup, host, name, ready, practising, onPractise, on
           ))}
         </div>
         <div className="flex gap-2">
-          <button onClick={() => onSetup({ ...setup, hostRole: other(setup.hostRole) })} className={`${small} border border-border text-text-secondary hover:bg-bg-hover`}>
+          <PixelButton size="sm" tone="paper" onClick={() => onSetup({ ...setup, hostRole: other(setup.hostRole) })}>
             ⇄ <FormattedMessage id="world.talkLobbySwap" />
-          </button>
-          <button onClick={() => onPractise(true)} className={`${small} bg-bg-hover hover:brightness-110`}>
+          </PixelButton>
+          <PixelButton size="sm" tone="sky" onClick={() => onPractise(true)}>
             <FormattedMessage id="world.talkLobbyPractise" />
-          </button>
+          </PixelButton>
         </div>
       </div>
 
       <div className="flex items-center gap-3">
-        <button onClick={() => onReady(!ready.me)}
-          className={`${small} px-5 py-2.5 ${ready.me ? 'bg-accent-green/20 text-accent-green' : 'bg-accent-green text-bg-primary hover:brightness-110'}`}>
+        <PixelButton tone={ready.me ? 'paper' : 'jade'} aria-pressed={ready.me} onClick={() => onReady(!ready.me)}>
           <FormattedMessage id={ready.me ? 'world.talkLobbyUnready' : 'world.talkLobbyReady'} />
-        </button>
+        </PixelButton>
         <p className={`text-[13px] font-bold ${ready.them ? 'text-accent-green' : 'text-text-muted'}`}>
           <FormattedMessage id={ready.them ? 'world.talkLobbyIsReady' : 'world.talkLobbyNotYet'} values={{ name }} />
         </p>

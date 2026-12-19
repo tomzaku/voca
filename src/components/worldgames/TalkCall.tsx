@@ -6,6 +6,7 @@ import type { MatchLink } from '../../lib/worldLive';
 import { CallCaptions } from './CallCaptions';
 import { CallScoreboard } from './CallScoreboard';
 import { DialogueLines } from './DialogueLines';
+import { PixelButton } from './pixel';
 import { TalkCallHeader } from './TalkCallHeader';
 import { TalkLobby } from './TalkLobby';
 import { byId, other, parseSetup, pickDialogue, type Script, type TalkSetup } from './talkSetup';
@@ -103,8 +104,6 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
     : state === 'connected' ? null
     : <FormattedMessage id={`world.talk.${state}`} values={{ name }} />;
   const bad = state === 'failed' || state === 'micDenied';
-  const button = 'rounded-2xl py-3 text-[15px] font-extrabold transition-colors disabled:opacity-50';
-  const small = 'rounded-xl px-3 py-2 text-[13px] font-extrabold transition-colors';
 
   return (
     <div className="absolute inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
@@ -133,18 +132,17 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
             )}
             <div className="flex flex-wrap gap-2 mt-3">
               {line ? (
-                <button disabled={!myTurn} onClick={() => share({ ...script, at: script.at + 1 })}
-                  className={`${small} ${myTurn ? 'bg-accent-cyan text-bg-primary hover:brightness-110' : 'bg-bg-hover text-text-muted'}`}>
+                <PixelButton size="sm" tone={myTurn ? 'gold' : 'paper'} disabled={!myTurn} onClick={() => share({ ...script, at: script.at + 1 })}>
                   <FormattedMessage id={myTurn ? 'world.talkSaidIt' : 'world.talkTheirTurn'} values={{ name }} />
-                </button>
+                </PixelButton>
               ) : (
-                <button onClick={() => share({ ...script, at: 0 })} className={`${small} bg-accent-cyan text-bg-primary hover:brightness-110`}>
+                <PixelButton size="sm" onClick={() => share({ ...script, at: 0 })}>
                   <FormattedMessage id="world.talkAgain" />
-                </button>
+                </PixelButton>
               )}
-              <button onClick={backToLobby} className={`${small} border border-border text-text-secondary hover:bg-bg-hover`}>
+              <PixelButton size="sm" tone="paper" onClick={backToLobby}>
                 <FormattedMessage id="world.talkBackToTopics" />
-              </button>
+              </PixelButton>
             </div>
           </>
         )}
@@ -155,16 +153,15 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
         )}
 
         {left ? (
-          <button onClick={onClose} className={`${button} mt-5 bg-accent-cyan text-bg-primary`}><FormattedMessage id="world.duelDone" /></button>
+          <PixelButton block className="mt-5" onClick={onClose}><FormattedMessage id="world.duelDone" /></PixelButton>
         ) : (
           <div className="grid grid-cols-2 gap-3 mt-5">
-            <button onClick={toggleMute} disabled={state !== 'connected' && state !== 'connecting'}
-              className={`${button} ${muted ? 'bg-accent-red/20 text-accent-red' : 'bg-bg-hover hover:brightness-110'}`}>
+            <PixelButton tone={muted ? 'bad' : 'paper'} aria-pressed={muted} onClick={toggleMute} disabled={state !== 'connected' && state !== 'connecting'}>
               <FormattedMessage id={muted ? 'world.talkUnmute' : 'world.talkMute'} />
-            </button>
-            <button onClick={onClose} className={`${button} bg-[#e2445f] text-white hover:brightness-110`}>
+            </PixelButton>
+            <PixelButton tone="red" onClick={onClose}>
               <FormattedMessage id="world.talkHangUp" />
-            </button>
+            </PixelButton>
           </div>
         )}
       </div>

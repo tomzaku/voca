@@ -554,14 +554,14 @@ export function RooftopRun({ link, onClose }: { link: MatchLink | null; onClose:
         {touch && started && !hud.over && !left && (
           <>
             <div className="absolute left-[calc(0.75rem+var(--sal,0px))] bottom-[calc(0.75rem+var(--sab,0px))] flex gap-3">
-              <button {...hold('left')} aria-label="left" className="w-16 h-16 rounded-full bg-white/15 active:bg-white/35 border-2 border-white/30 flex items-center justify-center text-white">
+              <button {...hold('left')} aria-label="left" data-tone="paper" className="px-btn px-notch w-16 h-16 opacity-85 flex items-center justify-center">
                 <PixelIcon rows={ICONS.left} size={4} />
               </button>
-              <button {...hold('right')} aria-label="right" className="w-16 h-16 rounded-full bg-white/15 active:bg-white/35 border-2 border-white/30 flex items-center justify-center text-white">
+              <button {...hold('right')} aria-label="right" data-tone="paper" className="px-btn px-notch w-16 h-16 opacity-85 flex items-center justify-center">
                 <PixelIcon rows={ICONS.right} size={4} />
               </button>
             </div>
-            <button {...hold('jump')} aria-label="jump" className="absolute right-[calc(0.75rem+var(--sar,0px))] bottom-[calc(0.75rem+var(--sab,0px))] w-20 h-20 rounded-full bg-[var(--px-gold)]/30 active:bg-[var(--px-gold)]/60 border-2 border-[var(--px-gold)]/60 flex items-center justify-center text-white">
+            <button {...hold('jump')} aria-label="jump" data-tone="gold" className="px-btn px-notch !absolute right-[calc(0.75rem+var(--sar,0px))] bottom-[calc(0.75rem+var(--sab,0px))] w-20 h-20 opacity-85 flex items-center justify-center">
               <PixelIcon rows={ICONS.up} size={4} />
             </button>
           </>

@@ -4,10 +4,9 @@ import type { MatchGame } from '../../lib/worldLive';
 import { GlassCard } from './GlassCard';
 import { LookSprite } from './LookSprite';
 import { LEARN_GAMES, PEER_GAMES } from './peerGames';
-import { Kbd, PixelIcon } from './pixel';
+import { Kbd, PixelButton, PixelIcon } from './pixel';
 import './talkCall.css';
 
-const button = 'flex items-center justify-center gap-1.5 rounded-2xl py-3 text-[15px] font-extrabold transition-colors';
 const learning = (game: MatchGame) => LEARN_GAMES.some((g) => g.game === game);
 
 /** The other player, with the game's mark on their avatar, and what's being asked. */
@@ -36,12 +35,12 @@ export function InviteCard({ name, look, game, onAnswer }: { name: string; look:
     <GlassCard width={400}>
       <Who name={name} look={look} game={game} line={<FormattedMessage id="world.liveInvite" values={{ game }} />} />
       <div className="grid grid-cols-2 gap-3 mt-5">
-        <button onClick={() => onAnswer(false)} className={`${button} bg-bg-hover hover:brightness-110`}>
+        <PixelButton tone="paper" onClick={() => onAnswer(false)}>
           <FormattedMessage id="world.busNotNow" /> <Kbd>N</Kbd>
-        </button>
-        <button onClick={() => onAnswer(true)} className={`${button} bg-accent-green text-bg-primary hover:brightness-110`}>
+        </PixelButton>
+        <PixelButton tone="jade" onClick={() => onAnswer(true)}>
           <FormattedMessage id="world.play" /> <Kbd>Y</Kbd>
-        </button>
+        </PixelButton>
       </div>
     </GlassCard>
   );
@@ -55,9 +54,9 @@ export function AskingCard({ name, look, game, onCancel }: { name: string; look:
         <div className="flex-1 min-w-0"><Who name={name} look={look} game={game} line={<FormattedMessage id="world.liveAsking" values={{ game }} />} /></div>
         <span className="call-bars call-bars-live" aria-hidden><i /><i /><i /><i /></span>
       </div>
-      <button onClick={onCancel} className={`${button} w-full mt-5 bg-[#e2445f] text-white hover:brightness-110`}>
+      <PixelButton tone="red" block className="mt-5" onClick={onCancel}>
         <FormattedMessage id="world.liveCancel" /> <Kbd>Esc</Kbd>
-      </button>
+      </PixelButton>
     </GlassCard>
   );
 }

@@ -138,15 +138,18 @@ export function HudCenter({ children, wide = false, besideSide = false, besideWi
 
 // ── Pieces ──
 
-export function PixelButton({ tone = 'gold', block = false, className = '', children, ...rest }: {
+/** `size="sm"` is for rows of secondary actions in a card (a call, a peer). */
+export function PixelButton({ tone = 'gold', block = false, size = 'md', className = '', children, ...rest }: {
   tone?: PixelTone;
   block?: boolean;
+  size?: 'sm' | 'md';
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const pad = size === 'sm' ? '!text-[13px] px-3.5 pt-2 pb-2.5' : '!text-[16px] px-5 pt-3 pb-3.5';
   return (
     <button
       {...rest}
       data-tone={tone}
-      className={`px-btn px-notch px-title !text-[16px] px-5 pt-3 pb-3.5 inline-flex items-center justify-center gap-2 ${block ? 'w-full' : ''} ${className}`}
+      className={`px-btn px-notch px-title ${pad} inline-flex items-center justify-center gap-2 ${block ? 'w-full' : ''} ${className}`}
     >
       {children}
     </button>
