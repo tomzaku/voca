@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { ActivityKind, WorldActivity, WorldSkill } from '../../game/features';
 import { playSelect } from '../../lib/sfx';
@@ -14,9 +14,9 @@ import { OnlineStatus } from './OnlineStatus';
 // you never think to open hides everything behind it. Tools are here too, not
 // up in the skill bar: Back from any activity comes to this menu.
 //
-// It's drawn as a court edict on old paper (HudCenter scroll): the skill's
-// name as the edict's title under its red seal, each line of the menu in ink
-// with its number in a small seal, the chosen line marked in vermilion.
+// It's drawn in the HUD's ink panel: the skill's mark in a gold ring over its
+// name, each line a bare row with its number key, the chosen one marked by a
+// lit gold gem — the same choice list a keeper's dialogue uses.
 //
 // Each line says where you stand: the keeper's note ("265 due"), your stars
 // from the best round on this device, or New if you've never opened it. The
@@ -33,7 +33,7 @@ const KINDS: { kind: ActivityKind; icon: PixelIconName; color: string }[] = [
   { kind: 'tool', icon: 'search', color: 'var(--px-sky)' },
 ];
 const KIND_KEY: Record<ActivityKind, string> = { learn: 'Learn', practice: 'Practice', tool: 'Tool' };
-/** The skill's mark in its title seal. */
+/** The skill's mark, in the gold ring over its name. */
 export const SKILL_ICON: Record<string, PixelIconName> = { vocabulary: 'book', speaking: 'mic', listening: 'speaker', writing: 'pencil', grammar: 'scroll', you: 'paw' };
 
 /** An activity's pixel icon, or its emoji until it has one. */
@@ -88,57 +88,54 @@ export function SkillMenu({ skill, onPick, badges = {}, suggested, start }: {
   const color = (k: ActivityKind) => KINDS.find((x) => x.kind === k)!.color;
 
   return (
-    <HudCenter wide scroll>
-      <div className="flex flex-col items-center text-center pt-2">
-        <span className="px-seal w-12 h-12 mb-2">
+    <HudCenter wide>
+      <div className="flex flex-col items-center text-center pt-1 pb-4">
+        <span className="w-12 h-12 mb-2 rounded-full flex items-center justify-center text-[var(--px-gold)] bg-[radial-gradient(circle_at_50%_35%,#3a4670,#161b2e)] shadow-[0_0_0_2px_rgba(244,207,122,0.8),0_4px_12px_rgba(0,0,0,0.4)]">
           {SKILL_ICON[skill.id] ? <PixelIcon name={SKILL_ICON[skill.id]} size={3} /> : <span className="text-[22px]">{skill.emoji}</span>}
         </span>
-        <p className="px-edict !text-[26px] leading-tight text-[var(--seal)]"><FormattedMessage id={skill.nameId} /></p>
-        <p className="px-edict !font-normal italic text-[14px] text-[var(--px-muted)]"><FormattedMessage id="world.menuChoose" /></p>
-        <div className="px-edict-rule" aria-hidden />
+        <p className="text-[24px] font-extrabold leading-tight"><FormattedMessage id={skill.nameId} /></p>
+        <p className="text-[14px] text-[var(--px-muted)]"><FormattedMessage id="world.menuChoose" /></p>
       </div>
       {/* Your own menu (the portrait): whether you're online, too. */}
       {skill.id === 'you' && <OnlineStatus />}
 
       <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <div className="min-w-0 flex flex-col gap-3 sm:pl-5">
+        <div className="min-w-0 flex flex-col gap-3">
           {kinds.map(({ kind, icon }) => (
             <section key={kind}>
-              <p className="flex items-baseline gap-2 mb-1">
-                <span className="px-title !text-[13px] flex items-center gap-1.5" style={{ color: color(kind) }}>
+              <p className="flex items-baseline gap-2 mb-1 px-1">
+                <span className="text-[12px] font-bold uppercase tracking-[0.14em] flex items-center gap-1.5" style={{ color: color(kind) }}>
                   <PixelIcon name={icon} size={2} /> <FormattedMessage id={`world.kind${KIND_KEY[kind]}`} />
                 </span>
-                <span className="min-w-0 px-edict !font-normal italic text-[12px] text-[var(--px-muted)] truncate"><FormattedMessage id={`world.kind${KIND_KEY[kind]}Blurb`} /></span>
+                <span className="min-w-0 text-[12px] text-[var(--px-muted)] truncate"><FormattedMessage id={`world.kind${KIND_KEY[kind]}Blurb`} /></span>
               </p>
-              <div className="flex flex-col">
+              <div className="flex flex-col gap-0.5">
                 {ordered.filter((a) => a.kind === kind).map((a) => {
                   const n = ordered.indexOf(a);
                   const on = a === current;
                   return (
-                    <div key={a.id} className="relative">
-                      {on && <span aria-hidden className="px-menu-cursor hidden sm:block absolute -left-5 !mt-[-9px] text-[var(--seal)]"><PixelIcon name="lantern" size={2} /></span>}
-                      <button
-                        onClick={() => pick(a)}
-                        onMouseEnter={() => select(a)}
-                        onFocus={() => select(a)}
-                        data-on={on}
-                        className="px-edict-row px-menu-row relative w-full text-left px-2 py-2 flex items-center gap-2.5"
-                        style={{ animationDelay: `${n * 40}ms` }}
-                      >
-                        <span className="px-seal w-5 h-5 text-[12px] shrink-0">{n + 1}</span>
-                        <span className="w-5 flex justify-center shrink-0 text-[var(--px-muted)]"><Mark a={a} size={2} /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-edict text-[16px] leading-tight">{intl.formatMessage({ id: a.nameId })}</span>
-                            {a.id === suggested && <SuggestedMark />}
-                          </span>
-                          {/* No hover on a phone, so its row says what the panel would. */}
-                          <span className="sm:hidden block text-[13px] text-[var(--px-muted)] leading-snug">{intl.formatMessage({ id: a.blurbId })}</span>
-                          <span className="sm:hidden block px-edict !font-normal italic text-[12px] text-[var(--seal)]">{a.place}</span>
+                    <button
+                      key={a.id}
+                      onClick={() => pick(a)}
+                      onMouseEnter={() => select(a)}
+                      onFocus={() => select(a)}
+                      data-on={on}
+                      className="px-choice px-menu-row w-full text-left px-3 py-2"
+                      style={{ animationDelay: `${n * 30}ms` }}
+                    >
+                      <span className="px-gem" />
+                      <span className="w-5 flex justify-center shrink-0 text-[var(--px-muted)]"><Mark a={a} size={2} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[15px] font-semibold leading-tight">{intl.formatMessage({ id: a.nameId })}</span>
+                          {a.id === suggested && <SuggestedMark />}
                         </span>
-                        <Standing badge={badges[a.id]} record={memory[a.id]} />
-                      </button>
-                    </div>
+                        {/* No hover on a phone, so its row says what the panel would. */}
+                        <span className="sm:hidden block text-[13px] text-[var(--px-muted)] leading-snug">{intl.formatMessage({ id: a.blurbId })}</span>
+                        <span className="sm:hidden block text-[12px] text-[var(--px-gold)]">{a.place}</span>
+                      </span>
+                      <Standing badge={badges[a.id]} record={memory[a.id]} />
+                    </button>
                   );
                 })}
               </div>
@@ -147,41 +144,35 @@ export function SkillMenu({ skill, onPick, badges = {}, suggested, start }: {
         </div>
 
         <div className="hidden sm:block">
-          <div key={current.id} className="sm:sticky sm:top-0 px-edict-slip relative p-4 flex flex-col gap-2 px-in-side" aria-live="polite">
-            <span aria-hidden className="px-stamp px-seal absolute top-3 right-3 w-11 h-11"><Mark a={current} size={3} /></span>
+          <div key={current.id} className="sm:sticky sm:top-0 px-inset px-notch relative p-4 flex flex-col gap-2 px-in-side" aria-live="polite">
+            <span aria-hidden className="absolute top-4 right-4 w-11 h-11 rounded-full flex items-center justify-center bg-white/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]" style={{ color: color(current.kind) }}><Mark a={current} size={3} /></span>
             <div className="min-w-0 pr-12">
-              <p className="px-title !text-[11px]" style={{ color: color(current.kind) }}><FormattedMessage id={`world.kind${KIND_KEY[current.kind]}`} /></p>
-              <p className="px-edict text-[21px] leading-tight">{intl.formatMessage({ id: current.nameId })}</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: color(current.kind) }}><FormattedMessage id={`world.kind${KIND_KEY[current.kind]}`} /></p>
+              <p className="text-[20px] font-bold leading-tight">{intl.formatMessage({ id: current.nameId })}</p>
               {current.id === suggested && <span className="inline-block mt-1"><SuggestedMark /></span>}
             </div>
-            <p className="text-[15px] leading-snug">{intl.formatMessage({ id: current.blurbId })}</p>
-            <p className="px-edict !font-normal italic text-[14px] text-[var(--seal)] flex items-center gap-1.5"><PixelIcon name="gate" size={2} /> {current.place}</p>
-            {badges[current.id] && (
-              <span className="self-start px-edict-badge px-2 py-1 text-[13px] leading-none">{badges[current.id]}</span>
-            )}
+            <p className="text-[15px] leading-snug text-[#dfe3ef]">{intl.formatMessage({ id: current.blurbId })}</p>
+            <p className="text-[13px] text-[var(--px-gold)] flex items-center gap-1.5"><PixelIcon name="gate" size={2} /> {current.place}</p>
+            {badges[current.id] && <span className="self-start px-badge" style={{ '--tone': 'var(--px-jade)' } as CSSProperties}>{badges[current.id]}</span>}
             <PlayRecord record={memory[current.id]} />
-            <PixelButton tone="red" className="mt-2 self-start px-menu-play" onClick={() => pick(current)}>
+            <PixelButton className="mt-2 self-start" onClick={() => pick(current)}>
               <PixelIcon name="play" size={2} /> <FormattedMessage id="world.play" />
             </PixelButton>
           </div>
         </div>
       </div>
 
-      <p className="hidden sm:flex justify-center gap-4 mt-4 px-title !text-[11px] text-[var(--px-muted)]">
-        <span><kbd className="px-menu-key">↑↓</kbd> <FormattedMessage id="world.menuKeysMove" /></span>
+      <p className="hidden pointer-fine:flex justify-center gap-4 mt-4 text-[12px] text-[var(--px-muted)]">
+        <span><kbd className="px-menu-key">1–{ordered.length}</kbd> <kbd className="px-menu-key">↑↓</kbd> <FormattedMessage id="world.menuKeysMove" /></span>
         <span><kbd className="px-menu-key">↵</kbd> <FormattedMessage id="world.play" /></span>
       </p>
     </HudCenter>
   );
 }
 
-/** The keeper's pick, as a small red stamp. */
+/** The keeper's pick, as a small gold pill. */
 function SuggestedMark() {
-  return (
-    <span className="px-seal px-1.5 py-[3px] text-[11px] leading-none tracking-wide uppercase">
-      <FormattedMessage id="world.menuSuggested" />
-    </span>
-  );
+  return <span className="px-badge !text-[11px]"><FormattedMessage id="world.menuSuggested" /></span>;
 }
 
 /** Three stars, inked in for each one earned. */
@@ -190,7 +181,7 @@ function Stars({ count }: { count: number }) {
   return (
     <span className="flex gap-px" role="img" aria-label={intl.formatMessage({ id: 'world.menuStars' }, { count })}>
       {[0, 1, 2].map((i) => (
-        <span key={i} className={i < count ? 'text-[var(--seal)]' : 'text-[var(--px-muted)] opacity-30'}><PixelIcon name="star" size={2} /></span>
+        <span key={i} className={i < count ? 'text-[var(--px-gold)]' : 'text-[var(--px-muted)] opacity-30'}><PixelIcon name="star" size={2} /></span>
       ))}
     </span>
   );
@@ -201,10 +192,10 @@ function Standing({ badge, record }: { badge?: ReactNode; record?: ActivityRecor
   const stars = starsFor(record?.best);
   return (
     <span className="shrink-0 flex flex-col items-end gap-1">
-      {badge && <span className="px-edict-badge px-1.5 py-0.5 text-[12px] leading-none">{badge}</span>}
+      {badge && <span className="px-badge" style={{ '--tone': 'var(--px-jade)' } as CSSProperties}>{badge}</span>}
       {stars > 0 && <Stars count={stars} />}
       {!badge && !record && (
-        <span className="px-edict-badge px-1.5 py-0.5 text-[11px] leading-none uppercase"><FormattedMessage id="world.menuNew" /></span>
+        <span className="px-badge !text-[11px]" style={{ '--tone': 'var(--px-bad)' } as CSSProperties}><FormattedMessage id="world.menuNew" /></span>
       )}
     </span>
   );
@@ -213,7 +204,7 @@ function Standing({ badge, record }: { badge?: ReactNode; record?: ActivityRecor
 /** In the panel: best round, how often, how long ago. */
 function PlayRecord({ record }: { record?: ActivityRecord }) {
   const intl = useIntl();
-  if (!record) return <p className="px-edict !font-normal italic text-[13px] text-[var(--px-muted)]"><FormattedMessage id="world.menuNotTried" /></p>;
+  if (!record) return <p className="text-[13px] text-[var(--px-muted)]"><FormattedMessage id="world.menuNotTried" /></p>;
   const days = Math.round((record.lastAt - Date.now()) / 86_400_000);
   const parts = [
     record.best && intl.formatMessage({ id: 'world.menuBest' }, { ...record.best }),

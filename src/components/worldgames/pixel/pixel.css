@@ -1,101 +1,114 @@
 /* The world's own UI kit — a game HUD, not the app. Everything inside the Huế
    world is drawn from these classes (via the components in ./index.tsx).
 
-   Built to read over a busy map, the way strategy-game HUDs do:
-   - panels are dark and near-opaque in day AND night — the map changes, the
-     HUD doesn't, so contrast never depends on the theme;
-   - text is bold condensed lettering with a black outline;
-   - numbers are big, state is colour-coded bars (green life, blue time,
-     gold score);
-   - activities dock to the edges (top bar, bottom action bar, side panel) so
-     the city stays visible in the middle.
-   Pixel art stays where it belongs — notched corners and pixel icons. */
+   The look is a modern pixel game's (Sea of Stars, Eastward): the map is the
+   star and the UI keeps out of its way.
+   - the HUD floats: icons and numbers with a dark outline, no boxes, over a
+     soft shade along the top edge;
+   - windows share one panel — deep ink glass with a warm hairline edge — in
+     day AND night, so contrast never depends on the theme;
+   - one clean face with Vietnamese marks (Be Vietnam Pro), sentence case;
+   - gold is "you are here / the main action", teal is progress and a right
+     answer, coral is an alert or a miss.
+   Pixel art stays where it belongs — characters and the icons. */
 
 .px {
-  --px-ink: #050403;
-  --px-paper: rgba(20, 16, 13, 0.94);   /* panel body */
-  --px-paper-2: #2a221c;                /* slots, inputs, idle cards */
-  --px-paper-3: #3a2f27;                /* hover */
-  --px-trim: #9c7438;                   /* bronze edge */
-  --px-trim-hi: #d9b066;
-  --px-text: #f6ecd6;
-  --px-muted: #b8a88e;
-  --px-lacquer: #a8342a;
-  --px-gold: #f0c050;
-  --px-jade: #4fae8e;
-  --px-sky: #4f8fe0;
-  --px-good: #5fd068;
-  --px-bad: #f05a4f;
-  --px-accent: #f0c050;
-  --px-select: #f0c050;
+  --px-ink: #0a0d18;
+  --px-paper: rgba(16, 20, 34, 0.88);   /* panel body */
+  --px-paper-2: rgba(255, 255, 255, 0.07); /* slots, inputs, idle cards */
+  --px-paper-3: rgba(255, 255, 255, 0.12); /* hover */
+  --px-trim: rgba(255, 236, 200, 0.28); /* the warm hairline */
+  --px-trim-hi: #f4cf7a;
+  --px-text: #f6f1e6;
+  --px-muted: #aab2c6;
+  --px-lacquer: #c8473a;
+  --px-gold: #f4cf7a;
+  --px-jade: #7fe0cf;
+  --px-sky: #8ab8ff;
+  --px-good: #7fe0cf;
+  --px-bad: #ff7a6b;
+  --px-accent: #f4cf7a;
+  --px-select: #f4cf7a;
 
-  font-family: 'Barlow', system-ui, sans-serif;
-  font-weight: 600;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-weight: 500;
   font-size: 16px;
-  line-height: 1.25;
+  line-height: 1.35;
   color: var(--px-text);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-/* Labels, buttons and numbers: condensed capitals. */
+/* Labels and buttons: the same face, bold, in sentence case. */
 .px-title {
-  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
   font-weight: 700;
   font-size: 15px;
-  line-height: 1.1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  text-transform: none;
 }
 .px-num {
-  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 0 #000, 0 0 4px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+/* Text floating on the map with no panel behind it: a thin dark outline. */
+.px-out {
+  text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+/* Behind the floating HUD: a soft shade down from the top edge, so its
+   outlined text reads over grass and water alike. */
+.px-topfade {
+  background: linear-gradient(180deg, rgba(8, 11, 22, 0.5), rgba(8, 11, 22, 0.16) 55%, transparent);
+  pointer-events: none;
 }
 
-/* Quiet glass, everywhere: rounded corners in place of the stepped
-   notch (the class keeps its name, so every panel follows). */
+/* Every panel is rounded (the class keeps its old name, so all follow). */
 .px-notch { border-radius: 12px; }
 
-/* HUD panel: dark see-through glass with a thin light edge, the map
-   blurred behind it. */
+/* The panel: deep ink glass, a warm hairline edge, a little light on top. */
 .px-frame {
-  background: rgba(16, 18, 24, 0.78);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.28);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, rgba(30, 36, 58, 0.9), rgba(13, 17, 30, 0.86));
+  box-shadow:
+    inset 0 0 0 1px var(--px-trim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px -6px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 /* A well inside a panel: a little lighter than the glass around it. */
 .px-inset {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
-/* Buttons: quiet glass — a dark see-through chip with a thin light edge,
-   so the map shows through and the HUD stays out of the way. Only the main
-   action (gold, the default tone) is solid colour; the other tones keep
-   their meaning as a tint. Rounded rather than notched, in sentence case;
-   a press sinks it a little. */
+/* Buttons. The main action (gold, the default tone) is a solid gold-leaf
+   button with a lip; every other tone is ink glass tinted by its meaning,
+   so one gold button per screen says what to do next. */
 .px-btn {
-  --tone: #f0c050;
-  --tone-ink: #2b1a02;
-  --edge: #f0c050;
+  --tone: linear-gradient(180deg, #ffe3a1, #f0c25e);
+  --tone-ink: #2a1d06;
+  --edge: rgba(255, 255, 255, 0.7);
+  --lip: #b8862b;
   position: relative;
   border-radius: 12px;
-  border: 1px solid var(--edge);
+  border: 0;
   background: var(--tone);
   color: var(--tone-ink);
-  font-family: 'Barlow', system-ui, sans-serif;
+  box-shadow: inset 0 1px 0 var(--edge), 0 2px 0 var(--lip), 0 4px 14px rgba(240, 194, 94, 0.28);
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
-  transition: transform 80ms ease-out, background-color 120ms ease-out, filter 120ms ease-out;
+  text-shadow: none;
+  transition: transform 90ms ease-out, filter 120ms ease-out, box-shadow 90ms ease-out;
   cursor: pointer;
 }
-.px-btn:hover:not(:disabled) { filter: brightness(1.12); }
-.px-btn:active:not(:disabled) { transform: scale(0.96); }
-.px-btn:disabled { filter: none; opacity: 0.45; cursor: not-allowed; }
+.px-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.px-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 var(--lip); }
+.px-btn:disabled { filter: saturate(0.4); opacity: 0.45; cursor: not-allowed; }
 .px-btn:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
 .px-btn[data-tone="paper"],
 .px-btn[data-tone="red"],
@@ -103,179 +116,155 @@
 .px-btn[data-tone="sky"],
 .px-btn[data-tone="good"],
 .px-btn[data-tone="bad"] {
-  --edge: rgba(255, 255, 255, 0.22);
+  --edge: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 4px 12px rgba(0, 0, 0, 0.28);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
-.px-btn[data-tone="paper"] { --tone: rgba(16, 18, 24, 0.72); --tone-ink: #f4f1ea; }
-.px-btn[data-tone="red"] { --tone: rgba(120, 24, 18, 0.78); --tone-ink: #ffe4d6; }
-.px-btn[data-tone="jade"] { --tone: rgba(18, 82, 62, 0.78); --tone-ink: #e6fff4; }
-.px-btn[data-tone="sky"] { --tone: rgba(24, 60, 120, 0.8); --tone-ink: #e8f0ff; --edge: rgba(150, 190, 255, 0.45); }
-.px-btn[data-tone="good"] { --tone: rgba(30, 100, 40, 0.82); --tone-ink: #e8ffe6; --edge: rgba(130, 230, 140, 0.5); }
-.px-btn[data-tone="bad"] { --tone: rgba(150, 34, 26, 0.82); --tone-ink: #fff0ea; --edge: rgba(255, 140, 120, 0.5); }
+.px-btn[data-tone="paper"]:active:not(:disabled),
+.px-btn[data-tone="red"]:active:not(:disabled),
+.px-btn[data-tone="jade"]:active:not(:disabled),
+.px-btn[data-tone="sky"]:active:not(:disabled),
+.px-btn[data-tone="good"]:active:not(:disabled),
+.px-btn[data-tone="bad"]:active:not(:disabled) { transform: scale(0.97); box-shadow: inset 0 0 0 1px var(--edge); }
+.px-btn[data-tone="paper"] { --tone: rgba(13, 17, 30, 0.62); --tone-ink: #f6f1e6; }
+.px-btn[data-tone="red"] { --tone: rgba(110, 30, 26, 0.8); --tone-ink: #ffe6df; --edge: rgba(255, 122, 107, 0.55); }
+.px-btn[data-tone="jade"] { --tone: rgba(18, 66, 64, 0.82); --tone-ink: #e2fbf6; --edge: rgba(127, 224, 207, 0.55); }
+.px-btn[data-tone="sky"] { --tone: rgba(26, 46, 92, 0.82); --tone-ink: #e8f0ff; --edge: rgba(138, 184, 255, 0.55); }
+.px-btn[data-tone="good"] { --tone: rgba(18, 66, 64, 0.86); --tone-ink: #e2fbf6; --edge: rgba(127, 224, 207, 0.7); }
+.px-btn[data-tone="bad"] { --tone: rgba(110, 30, 26, 0.86); --tone-ink: #fff0ea; --edge: rgba(255, 122, 107, 0.7); }
 
-/* An ability slot: what an answer looks like in the bottom action bar — a
-   dark ironwood panel with a bronze frame and small gilt corner brackets,
-   the plainer cousin of .px-btn. */
+/* An answer card in the bottom action bar: a calm panel that lights up
+   teal when it's right and coral when it's wrong. */
 .px-slot {
-  background: rgba(16, 18, 24, 0.78);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(30, 36, 58, 0.9), rgba(13, 17, 30, 0.86));
+  box-shadow: inset 0 0 0 1px var(--px-trim), 0 8px 22px -6px rgba(0, 0, 0, 0.5);
   border-radius: 12px;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   cursor: pointer;
-  transition: transform 80ms ease-out, background-color 120ms ease-out;
+  transition: transform 90ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 .px-slot:hover:not(:disabled) {
-  background: rgba(30, 34, 44, 0.86);
-  box-shadow: inset 0 0 0 1px rgba(240, 192, 80, 0.7);
+  box-shadow: inset 0 0 0 1.5px rgba(244, 207, 122, 0.75), 0 8px 22px -6px rgba(0, 0, 0, 0.5);
 }
-.px-slot:active:not(:disabled) { transform: scale(0.97); }
+.px-slot:active:not(:disabled) { transform: scale(0.98); }
 .px-slot:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
-.px-slot[data-state="good"] { background: rgba(30, 100, 40, 0.82); box-shadow: inset 0 0 0 2px var(--px-good); }
-.px-slot[data-state="bad"] { background: rgba(150, 34, 26, 0.82); box-shadow: inset 0 0 0 2px var(--px-bad); }
+.px-slot[data-state="good"] {
+  background: linear-gradient(180deg, rgba(32, 72, 74, 0.94), rgba(16, 38, 44, 0.92));
+  box-shadow: inset 0 0 0 2px var(--px-good), 0 0 24px rgba(127, 224, 207, 0.25);
+}
+.px-slot[data-state="bad"] {
+  background: linear-gradient(180deg, rgba(92, 32, 30, 0.94), rgba(52, 16, 16, 0.92));
+  box-shadow: inset 0 0 0 2px var(--px-bad);
+}
 .px-slot[data-state="dim"] { opacity: 0.45; cursor: default; }
 
-/* Selectable cards and chips share one "on" look: gold outline. */
+/* Selectable cards and chips share one "on" look: a gold edge and glow. */
 .px-pick {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--px-text);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   cursor: pointer;
+  transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
 }
-.px-pick:hover { background: rgba(255, 255, 255, 0.12); }
+.px-pick:hover { background: rgba(255, 255, 255, 0.11); }
 .px-pick[data-on="true"] {
-  background: rgba(240, 192, 80, 0.16);
-  box-shadow: inset 0 0 0 2px var(--px-select);
+  background: linear-gradient(90deg, rgba(244, 207, 122, 0.2), rgba(244, 207, 122, 0.07));
+  box-shadow: inset 0 0 0 1.5px var(--px-select);
 }
 .px-pick:focus-visible { outline: 2px solid var(--px-select); outline-offset: 2px; }
 
-/* A court edict (HudCenter scroll): the keepers' menus are written like the
-   Nguyễn court's sắc phong — yellowed paper aged darker at the edges, a
-   vermilion double border, ink lettering, red seals — hung between two
-   lacquered rollers with gilt caps. On paper the HUD's light-on-dark
-   variables flip to ink, so anything inside written with them still reads. */
-.px-scroll {
-  --px-text: #2b1a0e;
-  --px-muted: #6b4f32;
-  --px-gold: #9e2419;          /* accents become vermilion ink */
-  --px-accent: #9e2419;
-  --px-select: #9e2419;
-  --px-jade: #2c6a4f;
-  --px-bad: #9e2419;
-  --px-sky: #23508e;
-  --px-good: #2f7a2f;
-  --px-trim: #8a5a2b;
-  --px-paper-2: rgba(120, 72, 24, 0.1);
-  --px-paper-3: rgba(120, 72, 24, 0.16);
-  --ink: #2b1a0e;
-  --seal: #a3261b;
+/* A round icon button on the floating HUD. */
+.px-round {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
-  color: var(--px-text);
-  text-shadow: none;
-  background-color: #e9d4a0;
-  background-image:
-    /* foxing: a few old stains */
-    radial-gradient(ellipse 30% 18% at 82% 14%, rgba(150, 95, 30, 0.14), transparent 70%),
-    radial-gradient(ellipse 22% 14% at 12% 78%, rgba(150, 95, 30, 0.12), transparent 70%),
-    /* the fibres of dó paper */
-    repeating-linear-gradient(93deg, rgba(110, 70, 20, 0.035) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(2deg, rgba(255, 250, 230, 0.25) 0 1px, transparent 1px 7px),
-    linear-gradient(180deg, #ecd9a8, #e3c98e);
-  box-shadow:
-    inset 0 0 0 1px #8a5a2b,
-    inset 0 0 38px rgba(120, 70, 15, 0.38),
-    0 10px 24px rgba(0, 0, 0, 0.45);
-  scrollbar-color: #a3261b transparent;
-  scrollbar-width: thin;
-}
-/* The vermilion double border, a little in from the edge — on the
-   wrapper, so it stays put while the paper scrolls. */
-.px-scroll-unroll { position: relative; }
-.px-scroll-unroll::after {
-  content: "";
-  position: absolute;
-  inset: 22px 7px;
-  border: 4px double var(--seal, #a3261b);
-  box-shadow: 0 0 0 2px rgba(163, 38, 27, 0.2);
-  pointer-events: none;
-  z-index: 1;
-}
-/* A roller: dark lacquered wood, gilt knobs overhanging both ends. */
-.px-scroll-rod {
-  position: relative;
-  z-index: 2;
-  flex: none;
-  height: 16px;
-  margin: 0 -6px;
-  background: linear-gradient(180deg, #7a3a1c 0, #4a1f0e 45%, #2a0f06 100%);
-  box-shadow: inset 0 0 0 2px #1a0905, inset 0 3px 0 -1px rgba(255, 210, 150, 0.35), 0 3px 6px rgba(0, 0, 0, 0.5);
-}
-.px-scroll-rod::before,
-.px-scroll-rod::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  width: 12px;
-  height: 22px;
-  background: linear-gradient(180deg, #ffe3a0, #d9a441 45%, #8a5a1c);
-  box-shadow: inset 0 0 0 2px #2a1205;
-}
-.px-scroll-rod::before { left: -10px; }
-.px-scroll-rod::after { right: -10px; }
-/* Opening: the paper unrolls from the top roller down. */
-@keyframes px-unroll { from { clip-path: inset(0 0 calc(100% - 22px) 0); } to { clip-path: inset(0 0 0 0); } }
-.px-scroll-unroll { animation: px-unroll 0.42s steps(7) both; }
-
-/* Edict lettering: a serif with Vietnamese marks, in ink. */
-.px-edict { font-family: 'Noto Serif', Georgia, serif; font-weight: 600; letter-spacing: 0.01em; text-transform: none; }
-/* A red seal: the number keys and the skill's mark. */
-.px-seal {
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--seal);
-  color: #f6e3b4;
-  box-shadow: inset 0 0 0 1px #6e140c, inset 0 0 0 2px rgba(246, 227, 180, 0.55);
-  font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800;
-}
-/* An ink rule with a lozenge in the middle, under the title. */
-.px-edict-rule { position: relative; height: 9px; margin: 10px auto 14px; width: 72%; }
-.px-edict-rule::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: linear-gradient(90deg, transparent, var(--seal) 18%, var(--seal) 82%, transparent); }
-.px-edict-rule::after { content: ""; position: absolute; left: 50%; top: 0; width: 9px; height: 9px; margin-left: -4.5px; background: var(--seal); transform: rotate(45deg); box-shadow: 0 0 0 2px #e9d4a0; }
-/* A menu line on the edict: bare paper, a vermilion brush mark when chosen. */
-.px-edict-row {
-  background: transparent;
-  color: var(--ink);
-  border-bottom: 1px dashed rgba(107, 79, 50, 0.35);
+  color: #fff;
+  background: rgba(13, 17, 30, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   cursor: pointer;
-  transition: background 80ms steps(1);
+  transition: transform 90ms ease-out, background-color 120ms ease-out;
 }
-.px-edict-row:hover, .px-edict-row[data-on="true"] {
-  background: linear-gradient(90deg, rgba(163, 38, 27, 0.14), rgba(163, 38, 27, 0.04) 70%, transparent);
-  box-shadow: inset 3px 0 0 var(--seal);
+.px-round:hover { background: rgba(13, 17, 30, 0.75); }
+.px-round:active { transform: scale(0.94); }
+.px-round[data-on="true"] { background: rgba(244, 207, 122, 0.22); box-shadow: inset 0 0 0 1.5px var(--px-gold), 0 4px 12px rgba(0, 0, 0, 0.3); color: var(--px-gold); }
+.px-round:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
+/* The pill version: a label beside the icon (Travel, the focus timer). */
+.px-round[data-pill] { width: auto; padding: 0 16px 0 13px; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+/* …or only from tablet width up: round on a phone, a pill with its label beyond. */
+@media (min-width: 640px) {
+  .px-round[data-pill-sm] { width: auto; padding: 0 16px 0 13px; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
 }
-.px-edict-row:focus-visible { outline: 2px solid var(--seal); outline-offset: 1px; }
-/* The chosen line's description, on a slip of fresher paper pinned inside. */
-.px-edict-slip {
-  background: linear-gradient(180deg, rgba(255, 248, 225, 0.55), rgba(255, 248, 225, 0.25));
-  box-shadow: inset 0 0 0 1px rgba(138, 90, 43, 0.55), 2px 3px 0 rgba(120, 70, 15, 0.18);
+/* A count on a round button: a coral dot. */
+.px-dot {
+  position: absolute; top: -3px; right: -3px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px;
+  background: var(--px-bad); color: #fff;
+  font: 800 11px/18px 'Be Vietnam Pro', system-ui, sans-serif;
+  text-align: center; text-shadow: none;
+  box-shadow: 0 0 0 2px #0d111e;
 }
-/* A stamp on that slip, pressed a little crooked. */
-.px-stamp { transform: rotate(-7deg); opacity: 0.9; mix-blend-mode: multiply; }
-/* Key hints in ink, not the HUD's dark chip. */
-.px-scroll .px-menu-key { background: rgba(255, 248, 225, 0.5); color: var(--ink); box-shadow: inset 0 0 0 1px var(--px-muted); }
-/* A badge ("265 due"): stamped in outline. */
-.px-edict-badge { color: var(--seal); box-shadow: inset 0 0 0 1.5px var(--seal); font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 700; }
 
-/* The keeper's menu (SkillMenu): rows sliding in one after another, and a
-   cursor that nudges at the highlighted row. */
+.px-round[data-gold] {
+  background: linear-gradient(180deg, #ffe3a1, #f0c25e);
+  color: #2a1d06;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 0 #b8862b, 0 4px 14px rgba(240, 194, 94, 0.35);
+}
+.px-round[data-gold]:hover { background: linear-gradient(180deg, #ffeab5, #f4ca6e); }
+
+/* A keeper's choice list (the dialogue's answers, a skill's menu): bare
+   rows, the chosen one marked by a lit gold gem and a soft gold wash. */
+.px-choice {
+  display: flex; align-items: center; gap: 12px;
+  border-radius: 8px;
+  color: #dfe3ef;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.px-choice:hover { background: rgba(255, 255, 255, 0.05); }
+.px-choice[data-on="true"] {
+  background: linear-gradient(90deg, rgba(244, 207, 122, 0.22), rgba(244, 207, 122, 0.04));
+  box-shadow: inset 2px 0 0 var(--px-gold);
+  color: #fff;
+}
+.px-choice:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 1px; }
+.px-gem { width: 9px; height: 9px; flex: none; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); transition: background-color 120ms, box-shadow 120ms; }
+.px-choice[data-on="true"] .px-gem { background: var(--px-gold); box-shadow: 0 0 8px var(--px-gold); }
+/* The speaker's name, on a gold tag over the dialogue box's edge. */
+.px-nametag {
+  display: inline-block; padding: 4px 14px; border-radius: 999px;
+  font: 800 13px/1.2 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--px-gold); color: #2a1d06; text-shadow: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+/* A small note on a row ("265 due", "New", "Suggested"): an outlined pill. */
+.px-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  font: 700 12px/1.2 'Be Vietnam Pro', system-ui, sans-serif;
+  color: var(--tone, var(--px-gold));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--px-gold)) 55%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--px-gold)) 10%, transparent);
+  white-space: nowrap; text-shadow: none;
+}
+/* "More": a small gold chevron bobbing at the end of a line. */
+@keyframes px-bob { 50% { transform: translateY(-3px); } }
+.px-bob { animation: px-bob 0.9s ease-in-out infinite; }
+
+/* The keeper's menu (SkillMenu): rows sliding in one after another. */
 @keyframes px-row-in { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
-.px-menu-row { animation: px-row-in 0.22s steps(4) both; }
-@keyframes px-nudge { 50% { transform: translateX(3px); } }
-.px-menu-cursor { top: 50%; margin-top: -0.6em; animation: px-nudge 0.6s steps(2) infinite; }
-@keyframes px-pulse { 50% { filter: brightness(1.22); } }
-.px-menu-play { animation: px-pulse 1.1s steps(2) infinite; }
-.px-menu-key { font: inherit; color: var(--px-text); background: #0d0a08; padding: 0 5px; box-shadow: inset 0 0 0 1px #5a4632; }
+.px-menu-row { animation: px-row-in 0.26s cubic-bezier(.2,.8,.2,1) both; }
+.px-menu-key { font: inherit; color: var(--px-text); background: rgba(255, 255, 255, 0.1); border-radius: 6px; padding: 0 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
 
 /* Entering a room (RoomEntrance): a circle opens on the doorway, and the
    place's name comes up in gold between two rules, then fades. */
@@ -285,33 +274,38 @@
   background: radial-gradient(circle at 82% 80%, transparent var(--px-iris), #050403 calc(var(--px-iris) + 0.5%));
   animation: px-iris-open 1.1s steps(11) forwards;
 }
-@keyframes px-room-title { 0% { opacity: 0; letter-spacing: 0.45em; } 18%, 75% { opacity: 1; letter-spacing: 0.12em; } 100% { opacity: 0; letter-spacing: 0.12em; } }
-.px-room-title { animation: px-room-title 2.6s steps(13) forwards; letter-spacing: 0.12em; }
+@keyframes px-room-title { 0% { opacity: 0; transform: translateY(6px); } 18%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.px-room-title { animation: px-room-title 2.6s ease-out forwards; }
 .px-room-title b {
-  font: 900 clamp(26px, 4.6vw, 48px)/1 'Barlow Condensed', system-ui, sans-serif;
-  text-transform: uppercase; letter-spacing: inherit;
+  font: 800 clamp(28px, 4.8vw, 50px)/1.1 'Be Vietnam Pro', system-ui, sans-serif;
+  letter-spacing: -0.01em;
   color: var(--px-gold);
-  text-shadow: 0 3px 0 #000, 0 0 14px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 0 2px 14px rgba(0, 0, 0, 0.8);
 }
-.px-room-title b::after { content: ""; display: block; height: 2px; width: 60%; margin: 10px auto 0; background: var(--px-gold); box-shadow: 0 1px 0 #000; }
+.px-room-title b::after { content: ""; display: block; height: 1px; width: 70%; margin: 12px auto 0; background: linear-gradient(90deg, transparent, rgba(255, 236, 200, 0.85), transparent); }
 
-/* A Dota-style bar: a dark trough, a coloured fill, the value written on it. */
+/* A bar (life, time, progress): a slim rounded track, a soft fill, the
+   value written on it. */
 .px-bar {
   position: relative;
   height: 16px;
-  background: #0d0a08;
-  box-shadow: inset 0 0 0 2px var(--px-ink);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
 }
 .px-bar > i {
   position: absolute; inset: 2px auto 2px 2px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--fill) 75%, #fff) 0 2px, var(--fill) 2px);
-  transition: width 200ms linear;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fill) 70%, #fff), var(--fill));
+  transition: width 220ms ease-out;
 }
 .px-bar > span {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
-  font-family: 'Barlow Condensed', system-ui, sans-serif;
-  font-weight: 700; font-size: 13px; line-height: 1;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-weight: 700; font-size: 11px; line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 /* A sprite sheet row, stepped frame by frame (PixelSprite). */
@@ -332,11 +326,11 @@
 .px-shake { animation: px-shake 0.24s steps(2) 2; }
 
 @keyframes px-in-up { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
-.px-in-up { animation: px-in-up 0.18s steps(4) both; }
+.px-in-up { animation: px-in-up 0.22s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes px-in-down { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
-.px-in-down { animation: px-in-down 0.18s steps(4) both; }
+.px-in-down { animation: px-in-down 0.22s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes px-in-side { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-.px-in-side { animation: px-in-side 0.2s steps(4) both; }
+.px-in-side { animation: px-in-side 0.24s cubic-bezier(.2,.8,.2,1) both; }
 /* A chat line: there a while, then gone (the history keeps it). */
 @keyframes px-chat-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 .px-chat-fade { animation: px-chat-fade 14s linear both; }
@@ -357,5 +351,5 @@
 @media (prefers-reduced-motion: reduce) {
   .px-burst, .px-splash, .px-pop, .px-sink { animation: none !important; }
   .px-blink, .px-hop, .px-rise, .px-shake, .px-in-up, .px-in-down, .px-in-side, .px-sprite { animation: none !important; }
-  .px-menu-row, .px-menu-cursor, .px-menu-play, .px-scroll-unroll { animation: none !important; }
+  .px-menu-row, .px-bob { animation: none !important; }
 }

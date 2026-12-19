@@ -20,7 +20,8 @@ export type PixelTone = 'gold' | 'red' | 'jade' | 'sky' | 'paper' | 'good' | 'ba
 
 // ── HUD layout ──
 
-/** Top centre: the run's vitals (lives, score, time). */
+/** Top centre: the run's vitals (lives, score, time) — floating over the
+ *  room like the world's HUD, outlined rather than boxed. */
 export function HudTop({ children }: { children: ReactNode }) {
   // Back and the tabs, if it holds them, sit on the same line — the banner
   // below is placed for a one-line bar.
@@ -28,36 +29,38 @@ export function HudTop({ children }: { children: ReactNode }) {
   return (
     // Holding the tabs it needs the room — at 560px they pushed the vitals
     // out entirely — and the vitals keep a floor while the tabs scroll.
-    <div className={`px absolute top-[3.75rem] left-1/2 -translate-x-1/2 ${chrome ? 'w-[min(900px,calc(100%-1rem))]' : 'w-[min(560px,calc(100%-1rem))]'} pointer-events-auto px-in-down`}>
-      <div className="px-notch px-frame px-4 py-2.5">
+    <div className={`px px-out absolute top-[3.75rem] left-1/2 -translate-x-1/2 ${chrome ? 'w-[min(900px,calc(100%-1rem))]' : 'w-[min(560px,calc(100%-1rem))]'} pointer-events-auto px-in-down`}>
+      <div className="px-4 py-2">
         {chrome ? <div className="flex items-center gap-3">{chrome}<div className="flex-1 min-w-[150px]">{children}</div></div> : children}
       </div>
     </div>
   );
 }
 
-/** Under the top bar: what's being asked. */
+/** Under the top bar: what's being asked — large, in the middle of the
+ *  room, on a soft shade rather than in a box, the way a modern RPG puts
+ *  the thing that matters centre stage. */
 export function HudBanner({ label, aside, children }: { label?: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <div className="px absolute top-[7.25rem] left-1/2 -translate-x-1/2 w-[min(640px,calc(100%-1rem))] pointer-events-auto px-in-down">
-      <div className="px-notch px-frame px-5 py-3.5">
-        {(label || aside) && (
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <span className="px-title text-[var(--px-accent)]">{label}</span>
-            <span className="px-title text-[var(--px-muted)]">{aside}</span>
-          </div>
-        )}
-        <div className="text-[19px] leading-snug">{children}</div>
-      </div>
+    <div className="px px-out absolute top-[7.25rem] left-1/2 -translate-x-1/2 w-[min(680px,calc(100%-1rem))] pointer-events-auto px-in-down text-center">
+      <span aria-hidden className="absolute -inset-x-10 -inset-y-6 -z-10 rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,11,22,0.62),rgba(8,11,22,0.3)_60%,transparent)] pointer-events-none" />
+      {(label || aside) && (
+        <p className="flex items-center justify-center gap-2.5 mb-2 text-[12px] font-bold uppercase tracking-[0.2em]">
+          {label && <span className="text-[var(--px-accent)]">{label}</span>}
+          {label && aside && <span className="text-white/40">·</span>}
+          {aside && <span className="text-[var(--px-muted)] tracking-[0.08em]">{aside}</span>}
+        </p>
+      )}
+      <div className="text-[21px] sm:text-[25px] font-bold leading-snug [&_button]:[text-shadow:none] flex flex-col items-center">{children}</div>
     </div>
   );
 }
 
-/** Bottom centre: the answers, as a row of ability slots (four, or two). */
+/** Bottom centre: the answers, as calm cards in a 2×2 grid (or a pair). */
 export function HudActionBar({ children, pair = false }: { children: ReactNode; pair?: boolean }) {
   return (
-    <div className={`px absolute bottom-2 left-1/2 -translate-x-1/2 ${pair ? 'w-[min(480px,calc(100%-1rem))]' : 'w-[min(760px,calc(100%-1rem))]'} pointer-events-auto px-in-up`}>
-      <div className={`px-notch px-frame p-2.5 grid gap-2 ${pair ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>{children}</div>
+    <div className={`px absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 ${pair ? 'w-[min(520px,calc(100%-1rem))]' : 'w-[min(760px,calc(100%-1rem))]'} pointer-events-auto px-in-up`}>
+      <div className="grid gap-2.5 grid-cols-2">{children}</div>
     </div>
   );
 }
@@ -77,7 +80,8 @@ export function HudDock({ children, besideWide = false }: { children: ReactNode;
   );
 }
 
-/** One answer in the action bar, with its hotkey in the corner. */
+/** One answer in the action bar: its hotkey in a small key, the answer,
+ *  and a tick or a cross once it's marked. */
 export function HudSlot({ hotkey, state = 'idle', onClick, children }: {
   hotkey: string;
   state?: 'idle' | 'good' | 'bad' | 'dim';
@@ -89,12 +93,14 @@ export function HudSlot({ hotkey, state = 'idle', onClick, children }: {
       onClick={onClick}
       disabled={state !== 'idle'}
       data-state={state}
-      className={`px-slot px-notch relative min-h-[64px] px-3 pt-5 pb-3 text-left ${state === 'bad' ? 'px-shake' : ''}`}
+      className={`px-slot relative min-h-[60px] px-4 py-3 text-left flex items-center gap-3.5 ${state === 'bad' ? 'px-shake' : ''}`}
     >
-      <span className="absolute top-1 left-1.5 px-title !text-[12px] text-[var(--px-gold)]">{hotkey}</span>
-      {state === 'good' && <PixelIcon name="check" size={2} className="absolute top-1.5 right-1.5 text-[var(--px-good)]" />}
-      {state === 'bad' && <PixelIcon name="close" size={2} className="absolute top-1.5 right-1.5 text-[var(--px-bad)]" />}
-      <span className="block text-[19px] font-bold leading-tight break-words">{children}</span>
+      <span className={`shrink-0 w-[26px] h-[26px] rounded-[7px] grid place-items-center text-[13px] font-extrabold [text-shadow:none] ${
+        state === 'good' ? 'bg-[var(--px-good)] text-[#08201c]' : state === 'bad' ? 'bg-[var(--px-bad)] text-[#2a0906]' : 'bg-white/10 text-[#cfd5e4] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]'
+      }`}>{hotkey}</span>
+      <span className="flex-1 min-w-0 text-[17px] sm:text-[18px] font-semibold leading-tight break-words">{children}</span>
+      {state === 'good' && <PixelIcon name="check" size={2} className="shrink-0 text-[var(--px-good)]" />}
+      {state === 'bad' && <PixelIcon name="close" size={2} className="shrink-0 text-[var(--px-bad)]" />}
     </button>
   );
 }
@@ -115,10 +121,8 @@ export function HudSide({ title, footer, children }: { title: ReactNode; footer?
 }
 
 /** Centred, for a match board or a results card. `besideSide` keeps it
- *  clear of a HudSide panel on the right, `aboveDock` of a HudDock below.
- *  `scroll` draws it as a court edict — old paper between two rollers —
- *  for the keepers' menus (see .px-scroll). */
-export function HudCenter({ children, wide = false, besideSide = false, besideWide = false, aboveDock = false, scroll = false }: {
+ *  clear of a HudSide panel on the right, `aboveDock` of a HudDock below. */
+export function HudCenter({ children, wide = false, besideSide = false, besideWide = false, aboveDock = false }: {
   children: ReactNode;
   wide?: boolean;
   besideSide?: boolean;
@@ -126,27 +130,15 @@ export function HudCenter({ children, wide = false, besideSide = false, besideWi
   besideWide?: boolean;
   /** Keep clear of a HudDock at the bottom. */
   aboveDock?: boolean;
-  scroll?: boolean;
 }) {
   const chrome = useChromeSlot();
   const width = wide ? 'max-w-[640px]' : 'max-w-[400px]';
   return (
     <div className={`px absolute inset-0 flex items-center justify-center p-2 pt-[7.25rem] pointer-events-none ${besideSide ? 'md:pr-[396px]' : ''} ${besideWide ? 'lg:pr-[calc(min(560px,44vw)+1rem)]' : ''} ${aboveDock ? 'pb-[9.5rem]' : ''}`}>
-      {scroll ? (
-        <div className={`w-full ${width} max-h-full flex flex-col pointer-events-auto px-scroll-unroll`}>
-          <span aria-hidden className="px-scroll-rod" />
-          <div className="px-scroll min-h-0 overflow-y-auto px-6 py-5 sm:px-8">
-            {chrome}
-            {children}
-          </div>
-          <span aria-hidden className="px-scroll-rod" />
-        </div>
-      ) : (
-        <div className={`px-notch px-frame w-full ${width} max-h-full overflow-y-auto p-5 pointer-events-auto px-in-up`}>
-          {chrome}
-          {children}
-        </div>
-      )}
+      <div className={`px-notch px-frame w-full ${width} max-h-full overflow-y-auto p-5 pointer-events-auto px-in-up`}>
+        {chrome}
+        {children}
+      </div>
     </div>
   );
 }
@@ -186,7 +178,7 @@ export function PixelOption({ on, onClick, label, hint }: { on: boolean; onClick
   return (
     <button onClick={onClick} data-on={on} aria-pressed={on} className="px-pick px-notch text-left px-3 py-2.5">
       <span className="flex items-center gap-2">
-        <span className="w-5 h-5 shrink-0 bg-[#0d0a08] shadow-[inset_0_0_0_2px_var(--px-ink)] flex items-center justify-center text-[var(--px-select)]">
+        <span className={`w-5 h-5 shrink-0 rounded-[6px] flex items-center justify-center ${on ? 'bg-[var(--px-select)] text-[#2a1d06]' : 'bg-black/30 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)]'}`}>
           {on && <PixelIcon name="check" size={2} />}
         </span>
         <span className="px-title">{label}</span>

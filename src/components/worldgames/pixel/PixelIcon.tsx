@@ -100,6 +100,14 @@ const GRIDS = {
     '#######',
     '.#####.',
   ],
+  // Three bars — the world's menu.
+  menu: [
+    '########',
+    '........',
+    '########',
+    '........',
+    '########',
+  ],
   // A Tết lantern on its cord — the world's festive-decorations switch.
   lantern: [
     '....#....',

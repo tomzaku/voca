@@ -187,7 +187,7 @@ function Minimap({ snap, initial, listeners }: {
   const height = Math.max(28, Math.round((MINIMAP_W * h) / snap.worldW));
   const here = snap.nodes.filter((n) => n.y >= area.top && n.y < area.bottom);
   return (
-    <div className="px absolute top-[calc(4.25rem+var(--sat))] left-[calc(0.5rem+var(--sal))] z-20 px-notch px-frame p-2 pointer-events-none hidden sm:block [@media(max-height:520px)]:hidden">
+    <div className="px absolute top-[calc(4.75rem+var(--sat))] left-[calc(0.75rem+var(--sal))] z-20 px-notch px-frame p-2 pointer-events-none hidden sm:block [@media(max-height:520px)]:hidden">
       <svg
         width={MINIMAP_W}
         height={height}
@@ -1107,29 +1107,109 @@ export function GameWorld({
           tiles, for saying exactly where something on the map is wrong. */}
       {import.meta.env.DEV && <DebugReadout listeners={debugListeners.current} />}
 
-      {/* ── Status bar ── the world's menu (back to the app), you — your
-             buddy as dressed, your name — and what the city shows of your
-             progress: your streak and the river's lanterns. ── */}
+      {/* ── The floating HUD ── no boxes: a soft shade down from the top
+             edge, you on the left (portrait, name, streak, the river's
+             lanterns), and round tools on the right, Travel the one gold.
+             Settings you pick once (language, day/night, Tết) live in ☰. ── */}
+      {!panel && <div className="absolute inset-x-0 top-0 h-[calc(8rem+var(--sat))] z-10 px-topfade" />}
       {!panel && (
-        // Above the minimap (z-20), so the menu opens over it.
-        <div className="px absolute top-[calc(0.5rem+var(--sat))] left-[calc(0.5rem+var(--sal))] z-30 flex items-start gap-2">
+        <button
+          onClick={onOpenProfile}
+          title={intl.formatMessage({ id: 'world.statusYou' })}
+          className="px px-out absolute top-[calc(0.75rem+var(--sat))] left-[calc(0.75rem+var(--sal))] z-30 flex items-center gap-3 text-left group"
+        >
+          <span className="w-[3.25rem] h-[3.25rem] rounded-full flex items-end justify-center overflow-hidden shrink-0 bg-[radial-gradient(circle_at_50%_35%,#3a4670,#161b2e)] shadow-[0_0_0_2px_rgba(255,236,200,0.75),0_4px_12px_rgba(0,0,0,0.45)] group-hover:shadow-[0_0_0_2px_var(--px-gold),0_4px_12px_rgba(0,0,0,0.45)] transition-shadow">
+            <LookSprite look={dress} scale={2} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[17px] font-bold leading-tight truncate max-w-[10rem]">{playerName}</span>
+            {/* Your streak, and what the lanterns mean — they're progress, not scenery. */}
+            <span className="flex items-center gap-3.5 text-[15px] font-extrabold px-num mt-0.5">
+              <span className="flex items-center gap-1.5" title={intl.formatMessage({ id: 'world.progressStreak' }, { count: streak })}>
+                <PixelIcon name="flame" size={2} className="text-[#ff9a5a]" /> {streak}
+              </span>
+              <span className="flex items-center gap-1.5" title={intl.formatMessage({ id: 'world.progressLanterns' }, { count: mastered })}>
+                <PixelIcon name="lantern" size={2} className="text-[#ff6a4a]" /> {mastered}
+              </span>
+            </span>
+          </span>
+        </button>
+      )}
+      {!panel && (
+        <div className="px absolute top-[calc(0.75rem+var(--sat))] right-[calc(0.75rem+var(--sar))] z-30 flex flex-wrap justify-end items-center gap-2.5 max-w-[calc(100%-13.5rem)] sm:max-w-none">
+          {/* The focus timer, while it runs: its time, and back to it. */}
+          {focusTimer.running && !focusOpen && (
+            <button onClick={() => setFocusOpen(true)} title={intl.formatMessage({ id: 'world.focusTitle' })} data-pill className="px-round px-num !text-[var(--px-jade)] shadow-[inset_0_0_0_1px_rgba(127,224,207,0.5)]">
+              <PixelIcon name="lotus" size={2} /> {clock(focusTimer.mode === 'pomodoro' ? secondsLeft(focusTimer, focusNow) : secondsCounted(focusTimer, focusNow))}
+            </button>
+          )}
+          {/* The story of the keeper or landmark you're standing at. */}
+          {herePlace && (
+            <button
+              onClick={() => (placeToast?.id === herePlace ? hidePlace() : showPlace(herePlace))}
+              data-on={!!placeToast}
+              title={intl.formatMessage({ id: `places.${herePlace}` })}
+              aria-label={intl.formatMessage({ id: `places.${herePlace}` })}
+              className="px-round"
+            >
+              <PixelIcon name="info" size={2} />
+            </button>
+          )}
+          {/* Signed out, you watch the others but can't reach them: say so,
+              plainly, and sign in from here — Google brings you straight back
+              to the world. */}
+          {!user && (
+            <button onClick={() => setIntro(true)} title={intl.formatMessage({ id: 'world.intro.welcome.title' })} aria-label={intl.formatMessage({ id: 'world.intro.welcome.title' })} className="px-round">
+              <PixelIcon name="info" size={2} />
+            </button>
+          )}
+          {!user && (
+            <button onClick={() => void signInWithGoogle()} title={players > 0 ? `${intl.formatMessage({ id: 'world.livePlayers' }, { n: players })} · ${intl.formatMessage({ id: 'world.liveSignIn' })}` : intl.formatMessage({ id: 'world.liveSignIn' })} aria-label={intl.formatMessage({ id: 'world.liveSignIn' })} data-pill-sm className="px-round">
+              <PixelIcon name="people" size={2} /> {players > 0 && <span className="px-num hidden sm:inline">{players}</span>} <span className="hidden sm:inline"><FormattedMessage id="world.liveSignInButton" /></span>
+            </button>
+          )}
+          {user && (
+            <button
+              onClick={() => { if (!friendsOpen) loadFriends(); setFriendsOpen((o) => !o); setFriendChat(null); }}
+              data-on={friendsOpen}
+              title={intl.formatMessage({ id: 'world.friendsTitle' })}
+              aria-label={intl.formatMessage({ id: 'world.friendsTitle' })}
+              className="px-round"
+            >
+              <PixelIcon name="people" size={2} />
+              {friendsBadge > 0 && <span className="px-dot">{friendsBadge}</span>}
+            </button>
+          )}
+          {RIDE_SWITCH && <RideButton ride={ride} look={worn ?? DEFAULT_LOOK} onNext={nextRide} />}
+          <button
+            onClick={() => { setPlaceToast(null); setDrawerOpen((o) => !o); }}
+            title={intl.formatMessage({ id: 'world.fastTravel' })}
+            aria-label={intl.formatMessage({ id: 'world.fastTravel' })}
+            aria-expanded={drawerOpen}
+            data-pill
+            data-gold
+            className="px-round"
+          >
+            <PixelIcon name="compass" size={2} />
+            <span className="hidden sm:inline"><FormattedMessage id="world.travel" /></span>
+          </button>
           <div className="relative">
-            <PixelButton
-              tone={menuOpen ? 'gold' : 'paper'}
+            <button
               onClick={() => setMenuOpen((o) => !o)}
+              data-on={menuOpen}
               title={intl.formatMessage({ id: 'world.menu' })}
               aria-label={intl.formatMessage({ id: 'world.menu' })}
               aria-expanded={menuOpen}
-              className="!w-11 !h-[3.25rem] !p-0"
+              className="px-round"
             >
-              <PixelIcon name="dots" size={2} />
-            </PixelButton>
+              <PixelIcon name="menu" size={2} />
+            </button>
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
-                <div className="absolute left-0 top-[3.6rem] z-40 w-52 px-notch px-frame p-2 space-y-1">
-                  {/* Day or night, and the language — in the bar on wider screens. */}
-                  <div className="sm:hidden flex items-center gap-2 pb-1 mb-1 border-b border-white/10"><LanguageButton /><DayNightButton /><FestiveButton /></div>
+                <div className="absolute right-0 top-[3.4rem] z-40 w-56 px-notch px-frame p-2 space-y-1 px-in-down">
+                  {/* Language, day or night, and Tết: set once, so kept off the bar. */}
+                  <div className="flex items-center gap-2 p-1 pb-2 mb-1 border-b border-white/10"><LanguageButton /><DayNightButton /><FestiveButton /></div>
                   {([['/', 'world.menuApp'], ['/settings', 'world.menuSettings']] as const).map(([to, label]) => (
                     <Link key={to} to={to} className="px-pick px-notch block px-3 py-2 px-title !text-[14px]">
                       <FormattedMessage id={label} />
@@ -1146,90 +1226,6 @@ export function GameWorld({
               </>
             )}
           </div>
-          <button
-            onClick={onOpenProfile}
-            title={intl.formatMessage({ id: 'world.statusYou' })}
-            className="px-notch px-frame flex items-center gap-2.5 pl-1.5 pr-3.5 h-[3.25rem] text-left hover:brightness-110"
-          >
-            <span className="px-inset px-notch w-10 h-10 flex items-end justify-center overflow-hidden shrink-0">
-              <LookSprite look={dress} scale={2} />
-            </span>
-            <span className="min-w-0">
-              <span className="block px-title !text-[14px] text-[var(--px-gold)] truncate max-w-[10rem]">{playerName}</span>
-              {/* Your streak, and what the lanterns mean — they're progress, not scenery. */}
-              <span className="flex items-center gap-3 text-[12px] font-bold">
-                <span className="flex items-center gap-1 text-[var(--px-gold)]" title={intl.formatMessage({ id: 'world.progressStreak' }, { count: streak })}>
-                  <PixelIcon name="flame" size={2} /> {streak}
-                </span>
-                <span className="text-[var(--px-text)]" title={intl.formatMessage({ id: 'world.progressLanterns' }, { count: mastered })}>
-                  🏮 {mastered}
-                </span>
-              </span>
-            </span>
-          </button>
-        </div>
-      )}
-      {!panel && (
-        <div className="px absolute top-[calc(0.5rem+var(--sat))] right-[calc(0.5rem+var(--sar))] z-20 flex flex-wrap justify-end items-center gap-2 max-w-[calc(100%-13.5rem)] sm:max-w-none">
-          {/* The focus timer, while it runs: its time, and back to it. */}
-          {focusTimer.running && !focusOpen && (
-            <PixelButton tone="paper" onClick={() => setFocusOpen(true)} title={intl.formatMessage({ id: 'world.focusTitle' })} className="!px-2.5 !py-0 !h-[2.6rem] !text-[13px] px-num">
-              🧘 {clock(focusTimer.mode === 'pomodoro' ? secondsLeft(focusTimer, focusNow) : secondsCounted(focusTimer, focusNow))}
-            </PixelButton>
-          )}
-          {/* The story of the keeper or landmark you're standing at. */}
-          {herePlace && (
-            <PixelButton
-              tone={placeToast ? 'sky' : 'paper'}
-              onClick={() => (placeToast?.id === herePlace ? hidePlace() : showPlace(herePlace))}
-              title={intl.formatMessage({ id: `places.${herePlace}` })}
-              aria-label={intl.formatMessage({ id: `places.${herePlace}` })}
-              className="!px-2.5 !py-0 !h-[2.6rem]"
-            >
-              <PixelIcon name="info" size={2} />
-            </PixelButton>
-          )}
-          {/* Signed out, you watch the others but can't reach them: say so,
-              plainly, and sign in from here — Google brings you straight back
-              to the world. */}
-          {!user && (
-            <PixelButton tone="paper" onClick={() => setIntro(true)} title={intl.formatMessage({ id: 'world.intro.welcome.title' })} aria-label={intl.formatMessage({ id: 'world.intro.welcome.title' })} className="!px-2.5 !py-0 !h-[2.6rem]">
-              <PixelIcon name="info" size={2} />
-            </PixelButton>
-          )}
-          {!user && (
-            <PixelButton tone="gold" onClick={() => void signInWithGoogle()} title={players > 0 ? `${intl.formatMessage({ id: 'world.livePlayers' }, { n: players })} · ${intl.formatMessage({ id: 'world.liveSignIn' })}` : intl.formatMessage({ id: 'world.liveSignIn' })} className="!px-2.5 !py-0 !h-[2.6rem] !text-[13px]">
-              👥 {players > 0 && <span className="px-num">{players}</span>} <span className="hidden sm:inline"><FormattedMessage id="world.liveSignInButton" /></span>
-              <span className="sm:hidden"><FormattedMessage id="world.liveSignInShort" /></span>
-            </PixelButton>
-          )}
-          {/* On a phone these two live in the ⋮ menu, to leave the bar room. */}
-          <span className="hidden sm:contents"><LanguageButton /><DayNightButton /><FestiveButton /></span>
-          {user && (
-            <PixelButton
-              tone={friendsOpen ? 'gold' : 'paper'}
-              onClick={() => { if (!friendsOpen) loadFriends(); setFriendsOpen((o) => !o); setFriendChat(null); }}
-              title={intl.formatMessage({ id: 'world.friendsTitle' })}
-              aria-label={intl.formatMessage({ id: 'world.friendsTitle' })}
-              className="relative !px-2.5 !py-0 !h-[2.6rem]"
-            >
-              <PixelIcon name="people" size={2} />
-              {friendsBadge > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 flex items-center justify-center bg-[#e0457b] text-white text-[11px] px-notch">{friendsBadge}</span>
-              )}
-            </PixelButton>
-          )}
-          {RIDE_SWITCH && <RideButton ride={ride} look={worn ?? DEFAULT_LOOK} onNext={nextRide} />}
-          <PixelButton
-            tone={drawerOpen ? 'gold' : 'paper'}
-            onClick={() => { setPlaceToast(null); setDrawerOpen((o) => !o); }}
-            title={intl.formatMessage({ id: 'world.fastTravel' })}
-            aria-label={intl.formatMessage({ id: 'world.fastTravel' })}
-            className="!px-3 !py-0 !h-[2.6rem]"
-          >
-            <PixelIcon name="compass" size={2} />
-            <span className="hidden sm:inline"><FormattedMessage id="world.travel" /></span>
-          </PixelButton>
         </div>
       )}
 

@@ -3,12 +3,12 @@ import { KEEPER_CELL, KEEPERS_URL, VILLAGER_FRAME, VILLAGER_LOOKS, type Villager
 import { propLayers, type KeeperDress } from '../../game/keeperLooks';
 import { LookSprite } from './LookSprite';
 import { playSelect } from '../../lib/sfx';
-import { PixelButton } from './pixel';
 
-// A keeper talking to you, the way a game's message box does: their portrait
-// and name, the line typing itself out, and your answers underneath — the
-// one they suggest first, on Enter. A click or Enter while it's still typing
-// shows the whole line instead.
+// A keeper talking to you, the way a modern RPG's dialogue does: a slim box
+// along the bottom with their portrait and a gold name tag over its edge, the
+// line typing itself out, and your answers as a small choice list above it —
+// the one they suggest first, lit. ↑↓ (or 1, 2) choose, Enter answers; a
+// click or Enter while it's still typing shows the whole line instead.
 
 /** Each look is one row of the villager atlas, frames 1px apart
  *  (scripts/compose-villagers.mjs). */
@@ -22,7 +22,7 @@ function Portrait({ look, dress, sprite = -1 }: { look: VillagerLook; dress?: Ke
   if (sprite >= 0) {
     const s = PORTRAIT_SCALE;
     return (
-      <span className="px-inset px-notch shrink-0 w-[4.5rem] h-[4.5rem] flex items-end justify-center overflow-hidden">
+      <span className="shrink-0 w-[4.5rem] h-[4.5rem] rounded-full flex items-end justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_35%,#3a4670,#161b2e)] shadow-[0_0_0_2px_rgba(255,236,200,0.6)]">
         <span
           aria-hidden
           className="px-sprite block"
@@ -39,13 +39,13 @@ function Portrait({ look, dress, sprite = -1 }: { look: VillagerLook; dress?: Ke
   }
   if (dress) {
     return (
-      <span className="px-inset px-notch shrink-0 w-[4.5rem] h-[4.5rem] flex items-end justify-center overflow-hidden">
+      <span className="shrink-0 w-[4.5rem] h-[4.5rem] rounded-full flex items-end justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_35%,#3a4670,#161b2e)] shadow-[0_0_0_2px_rgba(255,236,200,0.6)]">
         <LookSprite look={dress.look} extra={propLayers(dress)} scale={PORTRAIT_SCALE} />
       </span>
     );
   }
   return (
-    <span className="px-inset px-notch shrink-0 w-[4.5rem] h-[4.5rem] flex items-end justify-center overflow-hidden">
+    <span className="shrink-0 w-[4.5rem] h-[4.5rem] rounded-full flex items-end justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_35%,#3a4670,#161b2e)] shadow-[0_0_0_2px_rgba(255,236,200,0.6)]">
       <span
         aria-hidden
         className="px-sprite block"
@@ -88,36 +88,55 @@ export function KeeperDialog({ look, dress, sprite, name, line, primary, onPrima
     return () => clearInterval(id);
   }, [typing, line]);
 
-  const go = () => { playSelect(); onPrimary(); };
+  const [sel, setSel] = useState(0);
+  const answers = [
+    { label: primary, run: onPrimary },
+    { label: secondary, run: onSecondary },
+  ];
+  const answer = (i: number) => { playSelect(); answers[i].run(); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => 1 - i); return; }
+      if (e.key === '1' || e.key === '2') { e.preventDefault(); if (typing) setShown(line.length); else answer(Number(e.key) - 1); return; }
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      if (typing) setShown(line.length); else go();
+      if (typing) setShown(line.length); else answer(sel);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   return (
-    <div className="px absolute bottom-2 left-1/2 -translate-x-1/2 w-[min(720px,calc(100%-1rem))] pointer-events-auto px-in-up">
-      <div className="px-notch px-frame p-3.5" onClick={() => typing && setShown(line.length)}>
-        <div className="flex gap-3.5">
+    <div className="px absolute bottom-2 left-1/2 -translate-x-1/2 w-[min(760px,calc(100%-1rem))] pointer-events-auto px-in-up flex flex-col items-end gap-3">
+      {/* Your answers: a small list above the box, on its right. */}
+      <div className={`px-notch px-frame p-2 w-[min(320px,100%)] transition-opacity ${typing ? 'opacity-60' : ''}`} role="menu">
+        {answers.map((a, i) => (
+          <button
+            key={i}
+            role="menuitem"
+            data-on={i === sel}
+            onMouseEnter={() => setSel(i)}
+            onFocus={() => setSel(i)}
+            onClick={() => (typing ? setShown(line.length) : answer(i))}
+            className="px-choice w-full text-left px-3 py-2.5 text-[15px] font-semibold"
+          >
+            <span className="px-gem" />
+            <span className="flex-1">{a.label}</span>
+            <kbd className="hidden pointer-fine:inline px-menu-key text-[11px]">{i + 1}</kbd>
+          </button>
+        ))}
+      </div>
+      <div className="relative w-full px-notch px-frame pl-4 pr-10 pt-6 pb-4 sm:pl-5" onClick={() => typing && setShown(line.length)}>
+        <span className="px-nametag absolute left-5 -top-3.5">{name}</span>
+        <div className="flex gap-4 items-center">
           <Portrait look={look} dress={dress} sprite={sprite} />
-          <div className="flex-1 min-h-[4.5rem]">
-            <p className="px-title !text-[13px] text-[var(--px-gold)] mb-1">{name}</p>
-            <p className="text-[17px] leading-snug">
-              {line.slice(0, shown)}
-              {typing && <span className="px-blink text-[var(--px-gold)]">▌</span>}
-            </p>
-          </div>
+          <p className="flex-1 min-h-[3.5rem] text-[18px] leading-relaxed text-[#f6f1e6]">
+            {line.slice(0, shown)}
+            {typing && <span className="px-blink text-[var(--px-gold)]">▌</span>}
+          </p>
         </div>
-        <div className="flex flex-wrap justify-end gap-2 mt-3">
-          <PixelButton tone="paper" onClick={(e) => { e.stopPropagation(); playSelect(); onSecondary(); }}>{secondary}</PixelButton>
-          <PixelButton tone="gold" onClick={(e) => { e.stopPropagation(); go(); }} disabled={typing}>
-            ▶ {primary} <span className="hidden sm:inline opacity-70">↵</span>
-          </PixelButton>
-        </div>
+        {!typing && <span aria-hidden className="absolute right-4 bottom-3 text-[var(--px-gold)] px-bob text-[12px]">▼</span>}
       </div>
     </div>
   );

@@ -96,5 +96,5 @@ export function worldPalette(): WorldPalette {
   };
 }
 
-/** The HUD's condensed face, so map tags read like the pixel kit. */
-export const FONT = '"Barlow Condensed", sans-serif';
+/** The HUD's face, so map tags read like the pixel kit. */
+export const FONT = '"Be Vietnam Pro", sans-serif';
