@@ -1,7 +1,7 @@
 {
   "name": "voca",
   "private": true,
-  "version": "0.1.367",
+  "version": "0.1.368",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
