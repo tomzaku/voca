@@ -81,7 +81,9 @@ export const ROADS = [
   // Along the north bank, the length of the city — Kim Long, Lê Duẩn under
   // the Citadel, Trần Hưng Đạo past Đông Ba — then round the bend as Chi Lăng
   // to Cồn Hến's footbridge.
-  road('street', 2, [[0, 52], [96, 52], [99.5, 46], [100.5, 40.5]], { main: true }),
+  // The bend runs between Đông Ba market and the bank: any further east and
+  // the river is under the road.
+  road('street', 2, [[0, 52], [94, 52], [97.2, 47.5], [99.6, 40.5]], { main: true }),
   // Gia Hội's old street, from the Đông Ba gate's bridge down to the river.
   road('lane', 2, [[84, 37], [94, 37], [100.5, 40]]),
   // Gia Hội's streets: three across from the Đông Ba canal to the river, a
