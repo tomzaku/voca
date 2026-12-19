@@ -604,27 +604,84 @@
   .gs .field { padding: 10px 12px; min-height: 46px; font-size: 16px; }
   .gs .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--px-gold); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
-  /* The keeper's menu, as SkillMenu draws it: Learn, Practice, Tools, each option numbered. */
-  .gs .gs-menu { left: 50%; top: 50%; transform: translate(-50%, -47%); width: min(700px, calc(100% - 24px)); max-height: calc(100% - 16px); padding: 16px 18px 18px; overflow: hidden; z-index: 3; }
+  /* The keeper's menu, laid out like a game's: tabs for Learn / Practice / Tools, a cursor
+     down a numbered list, and the highlighted activity described beside it. It unrolls
+     open, and closes the same way once something is chosen. */
+  .gs .gs-menu { left: 50%; top: 50%; transform: translate(-50%, -50%) scaleY(.04); width: min(760px, calc(100% - 24px)); max-height: calc(100% - 16px); padding: 14px 16px 12px; overflow: hidden; z-index: 3; transition: opacity .12s steps(2), transform .32s steps(5); }
   .gs .gs-menu.on { transform: translate(-50%, -50%); }
-  .gs-menu .mh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-  .gs-menu .mh .em { width: 42px; height: 42px; display: grid; place-items: center; font-size: 21px; }
-  .gs-menu .mh .ttl { color: var(--px-gold); font-size: 19px; }
+  .gs-menu .mh { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid #4a3a2b; }
+  .gs-menu .mh .em { width: 46px; height: 46px; display: grid; place-items: center; font-size: 24px; flex: none; }
+  .gs-menu .mh .ttl { color: var(--px-gold); font-size: 21px; }
   .gs-menu .mh small { color: var(--px-muted); font-size: 13px; }
-  .gs-menu section { padding: 0; } .gs-menu section + section { margin-top: 9px; }
-  .gs-menu .kind { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
-  .gs-menu .kind .ttl::before { content: ""; display: inline-block; width: 8px; height: 8px; background: currentColor; margin-right: 6px; box-shadow: 0 0 0 1px var(--px-ink); vertical-align: 1px; }
-  .gs-menu .kind small { color: var(--px-muted); font-size: 12px; }
-  .gs-menu .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .gs-menu .mc { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px 8px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; transition: transform 60ms steps(1); }
-  .gs-menu .mc.hover { background: #3a2f27; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-gold); }
-  .gs-menu .mc .e { font-size: 19px; line-height: 1.2; }
-  .gs-menu .mc .n { position: absolute; top: 3px; right: 7px; font: 700 11px 'Barlow Condensed', sans-serif; color: var(--px-gold); }
-  .gs-menu .mc b { display: block; font: 700 14px/1.15 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
-  .gs-menu .mc small { display: block; font-size: 12px; line-height: 1.3; color: var(--px-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .gs-menu .mc .mp { color: var(--px-gold); }
-  .gs-menu .mc > span:last-child { min-width: 0; }
-  @media (max-width: 700px) { .gs-menu .mc small:not(.mp) { display: none; } .gs-menu .kind small { display: none; } .gs-menu .mh small { display: none; } }
+  .gs-menu .mtabs { margin-left: auto; display: flex; gap: 4px; }
+  .gs-menu .mtabs span { font: 700 13px 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px 7px; color: var(--px-muted); background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink); transition: all .1s steps(2); }
+  .gs-menu .mtabs span::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--c); margin-right: 6px; box-shadow: 0 0 0 1px var(--px-ink); vertical-align: 1px; }
+  .gs-menu .mtabs span.on { color: #241703; background: var(--px-gold); text-shadow: none; transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--px-ink), 0 2px 0 var(--px-ink); }
+  .gs-menu .mbody { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+  .gs-menu .mlist { position: relative; display: grid; gap: 6px; align-content: start; padding-left: 22px; min-height: 150px; }
+  .gs-menu .cur { position: absolute; left: 0; top: 0; color: var(--px-gold); font-size: 15px; transform: translateY(-50%); transition: top .16s steps(3); animation: gsNudge .6s steps(2) infinite; }
+  @keyframes gsNudge { 50% { left: 4px; } }
+  .gs-menu .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; opacity: 0; transform: translateX(-14px); }
+  .gs-menu .row.in { animation: gsRowIn .28s steps(4) forwards; animation-delay: var(--d); }
+  @keyframes gsRowIn { to { opacity: 1; transform: none; } }
+  .gs-menu .row kbd { font: 800 12px 'Barlow Condensed', sans-serif; color: var(--px-gold); background: #0d0a08; padding: 1px 6px; box-shadow: inset 0 0 0 1px #5a4632; }
+  .gs-menu .row .e { font-size: 18px; line-height: 1; }
+  .gs-menu .row b { font: 700 15px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+  .gs-menu .row.hover { background: #3a2f27; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-gold); }
+  .gs-menu .row.chosen { animation: gsChosen .5s steps(1) 1 forwards; }
+  @keyframes gsChosen { 0%, 40%, 80% { background: var(--px-gold); color: #241703; text-shadow: none; opacity: 1; transform: none; } 20%, 60%, 100% { background: #3a2f27; opacity: 1; transform: none; } }
+  .gs-menu .mdet { position: relative; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .gs-menu .mdet.swap > * { animation: gsSwap .24s steps(3); }
+  @keyframes gsSwap { from { opacity: 0; transform: translateY(6px); } }
+  .gs-menu .mdet .top { display: flex; align-items: center; gap: 12px; }
+  .gs-menu .mdet .big { width: 56px; height: 56px; display: grid; place-items: center; font-size: 30px; background: #0d0a08; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-trim); animation: gsFloatY 1.6s steps(2) infinite; flex: none; }
+  @keyframes gsFloatY { 50% { transform: translateY(-3px); } }
+  .gs-menu .mdet .kt { font: 700 11px 'Barlow Condensed', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+  .gs-menu .mdet .nm { font: 800 21px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .gs-menu .mdet p { margin: 4px 0 0; font-size: 14px; color: var(--px-text); }
+  .gs-menu .mdet .where { font-size: 13px; color: var(--px-gold); font-weight: 700; }
+  .gs-menu .mdet .where::before { content: "◆ "; font-size: 10px; vertical-align: 1px; }
+  .gs-menu .mdet .btn { margin-top: auto; align-self: flex-start; padding: 8px 18px 10px; animation: gsPulse 1.1s steps(2) infinite; }
+  @keyframes gsPulse { 50% { filter: brightness(1.25); } }
+  .gs-menu .mfoot { margin-top: 10px; display: flex; gap: 14px; justify-content: center; font: 700 11px 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--px-muted); }
+  .gs-menu .mfoot kbd { color: var(--px-text); background: #0d0a08; padding: 0 5px; box-shadow: inset 0 0 0 1px #5a4632; margin-right: 4px; font: inherit; }
+  @media (max-width: 700px) {
+    .gs-menu .mh small, .gs-menu .mfoot { display: none; }
+    .gs-menu .mh { flex-wrap: wrap; } .gs-menu .mtabs { margin-left: 0; width: 100%; }
+    .gs-menu .mbody { grid-template-columns: 1fr; } .gs-menu .mdet { display: none; }
+  }
+
+  /* Entering a room: an iris opens on the doorway, the place's name, the camera following
+     you in, dust in the light, and the HUD sliding in from the edges. */
+  @property --r { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+  .gs-iris { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: none; --r: 0%; background: radial-gradient(circle at 12% 82%, transparent var(--r), #050403 calc(var(--r) + .5%)); transition: --r 1s steps(10); }
+  .gs-iris.on { display: block; }
+  .gs-title { position: absolute; z-index: 6; left: 50%; top: 24%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; white-space: nowrap; }
+  .gs-title.on { animation: gsTitle 2.4s steps(12) forwards; }
+  @keyframes gsTitle { 0% { opacity: 0; letter-spacing: .5em; } 18%, 78% { opacity: 1; letter-spacing: .14em; } 100% { opacity: 0; letter-spacing: .14em; } }
+  .gs-title b { display: block; font: 900 clamp(28px, 4.4vw, 46px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: inherit; color: var(--px-gold); text-shadow: 0 3px 0 #000, 0 0 14px rgba(0,0,0,.8); }
+  .gs-title small { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; font: 700 13px 'Barlow Condensed', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--px-text); }
+  .gs-title small::before, .gs-title small::after { content: ""; width: 40px; height: 2px; background: var(--px-gold); box-shadow: 0 1px 0 #000; }
+  .gs-room { transition-property: left, top; transition-timing-function: cubic-bezier(.3,.1,.2,1); }
+  .gs-vig { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 45% 55%, transparent 55%, rgba(5,4,3,.55)), linear-gradient(115deg, transparent 30%, rgba(255,226,160,.07) 38%, transparent 46%, transparent 58%, rgba(255,226,160,.06) 64%, transparent 70%); animation: gsShaft 6s ease-in-out infinite alternate; }
+  @keyframes gsShaft { to { background-position: 0 0, 30px 0; opacity: .8; } }
+  .gs-mote { position: absolute; width: calc(1 * var(--u)); height: calc(1 * var(--u)); background: #ffe7a8; opacity: 0; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); animation: gsMote var(--t) linear infinite; animation-delay: var(--dl); }
+  @keyframes gsMote { 0% { opacity: 0; transform: translate(0, 0); } 20%, 80% { opacity: .7; } 100% { opacity: 0; transform: translate(calc(14 * var(--u)), calc(-22 * var(--u))); } }
+  .gs-puff { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(5 * var(--u)); height: calc(3 * var(--u)); background: rgba(230,215,190,.55); border-radius: 50%; transform: translate(-50%, -50%); animation: gsPuff .55s steps(4) forwards; pointer-events: none; }
+  @keyframes gsPuff { to { opacity: 0; transform: translate(-80%, -90%) scale(1.8); } }
+  .gs-sp.kee.hop { animation: gsBreathe 1.14s steps(2) infinite, gsHop .42s steps(4); }
+  @keyframes gsHop { 50% { translate: 0 calc(-5 * var(--u)); } }
+  .gs-bang.on { animation: gsPop .3s steps(3), gsBob .6s steps(2) .3s infinite; }
+  @keyframes gsPop { from { transform: translateX(-50%) scale(0); } 70% { transform: translateX(-50%) scale(1.4); } }
+  .gs-flash { position: absolute; inset: 0; z-index: 8; background: #fff8e0; opacity: 0; pointer-events: none; }
+  .gs-flash.on { animation: gsFlash .35s steps(3); }
+  @keyframes gsFlash { 30% { opacity: .85; } }
+  .gs .hud { transition: opacity .2s steps(2), transform .32s steps(4); }
+  .gs .gs-top { transform: translateY(-130%); }
+  .gs .gs-side { transform: translateX(40px); }
+  .gs .gs-bar, .gs .gs-dialog { transform: translateY(130%); }
+  .gs .hud.on:not(.gs-menu) { transform: none; }
+  .gs-dialog.on .por i { animation: gsFloatY .5s steps(2) infinite; }
   .gs .graded { display: flex; flex-wrap: wrap; gap: 5px; }
   .gs .graded span { padding: 1px 6px; font-weight: 800; }
   .gs .graded .ok { background: rgba(95,208,104,.2); color: var(--px-good); }
@@ -1785,33 +1842,63 @@
     });
     pick(tabs[0]);
 
-    // Every scene opens the same way: a "!" over the keeper, you walk up, they talk.
+    // Every scene opens the same way: an iris opens on the doorway, the place's name comes
+    // up, the camera follows you in to the keeper, who hops and says hello.
     const path = (box) => box.dataset.path.split(',').map(Number);
+    const ROOMS = { gsVocab: ['Tàng Thư Lâu', 'The Archive'], gsListen: ['Duyệt Thị Đường', 'The Royal Theatre'], gsSpeak: ['Chợ Đông Ba', 'Đông Ba Market'], gsWrite: ['Văn Miếu', 'Temple of Literature'] };
+    scenes.forEach((box) => {
+      const room = q(box, '.gs-room');
+      room.dataset.fx = room.style.getPropertyValue('--fx').trim();
+      for (let i = 0; i < 14; i++) {
+        const m = document.createElement('span'); m.className = 'gs-mote';
+        m.style.cssText = `--x:${40 + Math.random() * 300};--y:${40 + Math.random() * 130};--t:${5 + Math.random() * 5}s;--dl:${-Math.random() * 8}s`;
+        room.appendChild(m);
+      }
+      const [name, sub] = ROOMS[box.id];
+      box.insertAdjacentHTML('beforeend', `<div class="gs-vig"></div><div class="gs-title"><b>${name}</b><small>${sub}</small></div><div class="gs-iris"></div><div class="gs-flash"></div>`);
+    });
+    const camera = (box, dx, ms) => { const room = q(box, '.gs-room'); room.style.transitionDuration = `${ms}ms`; room.style.setProperty('--fx', +room.dataset.fx + dx); };
     const reset = (box) => {
       const me = q(box, '.gs-me'), [x0, y0] = path(box);
-      me.style.transitionDuration = '0ms'; at(me, x0, y0); void me.offsetWidth;
-      qa(box, '.hud, .gs-stamp, .gs-bang, .gs-say').forEach((el) => on(el, false));
+      me.style.transitionDuration = '0ms'; at(me, x0, y0);
+      camera(box, -90, 0); void me.offsetWidth;
+      qa(box, '.hud, .gs-stamp, .gs-bang, .gs-say, .gs-title').forEach((el) => on(el, false));
     };
-    const arrive = (box) => { const me = q(box, '.gs-me'), [, , x1, y1] = path(box); me.style.transitionDuration = '0ms'; at(me, x1, y1); };
+    const arrive = (box) => { const me = q(box, '.gs-me'), [, , x1, y1] = path(box); me.style.transitionDuration = '0ms'; at(me, x1, y1); camera(box, 0, 0); };
+    const puff = (box, me) => {
+      const p = document.createElement('span'); p.className = 'gs-puff';
+      p.style.setProperty('--x', parseFloat(getComputedStyle(me).left) / parseFloat(getComputedStyle(q(box, '.gs-room')).width) * 384);
+      p.style.setProperty('--y', me.style.getPropertyValue('--y') - 1 || 0);
+      p.style.top = `calc(${parseFloat(getComputedStyle(me).top) / parseFloat(getComputedStyle(q(box, '.gs-room')).height) * 192 - 1} * var(--u))`;
+      q(box, '.gs-room').appendChild(p); setTimeout(() => p.remove(), 600);
+    };
     const intro = async (box) => {
       const me = q(box, '.gs-me'), bang = q(box, '.gs-bang'), dlg = q(box, '.gs-dialog'), line = q(dlg, '.gs-line');
+      const iris = q(box, '.gs-iris'), keeper = q(box, '.gs-sp.kee');
       const [, , x1, y1] = path(box);
       line.textContent = '';
-      await sleep(400); on(bang);
-      me.style.transitionDuration = '2200ms'; me.classList.add('walk'); at(me, x1, y1);
-      await sleep(2200); me.classList.remove('walk');
+      iris.style.transitionDuration = '0ms'; iris.style.setProperty('--r', '0%'); on(iris); void iris.offsetWidth;
+      iris.style.transitionDuration = ''; iris.style.setProperty('--r', '150%');
+      on(q(box, '.gs-title'));
+      await sleep(700);
+      camera(box, 0, 2600);
+      me.style.transitionDuration = '2400ms'; me.classList.add('walk'); at(me, x1, y1);
+      const steps = setInterval(() => puff(box, me), 300);
+      await sleep(1100); on(iris, false);
+      await sleep(1300); clearInterval(steps); me.classList.remove('walk');
+      keeper.classList.add('hop'); on(bang); await sleep(700); keeper.classList.remove('hop');
       on(bang, false); on(dlg);
       for (const ch of line.dataset.text) { line.textContent += ch; await sleep(22); }
       await sleep(1100);
-      on(dlg, false); await sleep(250);
+      on(dlg, false); await sleep(350);
     };
     const hudOn = (box) => qa(box, '.gs-top, .gs-side, .gs-bar').forEach((el) => on(el));
 
-    // The keeper's menu: what SkillMenu lists for the skill, in its order (Learn, Practice,
+    // The keeper's menu: what SkillMenu offers for the skill, in its order (Learn, Practice,
     // Tools) and with its words. `pick` is the activity the scene goes on to play.
-    const KINDS = { learn: ['Learn', 'Battle the creeps — small rounds, one at a time', 'var(--px-good)'], practice: ['Practice', 'Face the boss — test what you know', 'var(--px-bad)'], tool: ['Tools', 'Tools to use any time', 'var(--px-sky)'] };
+    const KINDS = { learn: ['Learn', 'var(--px-good)'], practice: ['Practice', 'var(--px-bad)'], tool: ['Tools', 'var(--px-sky)'] };
     const MENUS = {
-      gsVocab: { emoji: '📚', name: 'Vocabulary', pick: 'New words', items: [
+      gsVocab: { emoji: '📚', name: 'Vocabulary', who: 'Chú Tư', pick: 'New words', items: [
         ['learn', '📚', 'New words', 'Guess words one by one in the archive', 'Tàng Thư Lâu'],
         ['learn', '🪷', 'Review due words', 'Clear the words that are due today', 'Chùa Thiên Mụ'],
         ['practice', '⚔️', 'Quiz Arena', 'Lives, combos and a score', 'Quốc Học'],
@@ -1819,12 +1906,12 @@
         ['tool', '🔎', 'Look up a word', 'Any word, phrase or meaning', 'Tàng Thư Lâu'],
         ['tool', '📜', 'Word list', 'Every word you’ve met, by how well you know it', 'Lăng Khải Định'],
         ['tool', '🗂️', 'Collections', 'Pick the word list you study', 'Điện Thái Hòa'] ] },
-      gsListen: { emoji: '🎧', name: 'Listening', pick: 'Dictation', items: [
+      gsListen: { emoji: '🎧', name: 'Listening', who: 'Ông Sáu', pick: 'Dictation', items: [
         ['learn', '📻', 'Podcast', 'Follow an episode a sentence at a time', 'Duyệt Thị Đường'],
         ['learn', '✍️', 'Dictation', 'Type the sentence Ông Sáu says', 'Duyệt Thị Đường'],
         ['practice', '🎭', 'Comprehension', 'Hear a clip, answer its questions', 'Duyệt Thị Đường'],
         ['practice', '🎓', 'IELTS Listening', 'Sit a test section, then hand in', 'Quốc Học'] ] },
-      gsSpeak: { emoji: '🎤', name: 'Speaking', pick: 'Chat with Cô Ba', items: [
+      gsSpeak: { emoji: '🎤', name: 'Speaking', who: 'Cô Ba', pick: 'Chat with Cô Ba', items: [
         ['learn', '🎶', 'IPA', 'Learn every sound, then tell apart the ones that sound alike', 'Chợ Đông Ba'],
         ['learn', '🔁', 'Shadowing', 'Hear a line, say it back word for word', 'Chợ Đông Ba'],
         ['practice', '🎭', 'Everyday dialogue', 'Role-play a daily situation, line by line', 'Chợ Đông Ba'],
@@ -1832,31 +1919,55 @@
         ['practice', '🍵', 'Chat with Cô Ba', 'She asks an everyday question — answer freely, no script', 'Chợ Đông Ba'],
         ['practice', '👥', 'Speak with a friend', 'Call another player and read a dialogue together', 'Chợ Đông Ba'],
         ['tool', '📖', 'Read aloud', 'Type anything and hear it read', 'Chợ Đông Ba'] ] },
-      gsWrite: { emoji: '🖌️', name: 'Writing', pick: 'Carve a stele', items: [
+      gsWrite: { emoji: '🖌️', name: 'Writing', who: 'Thầy Đồ', pick: 'Carve a stele', items: [
         ['practice', '🪨', 'Carve a stele', 'Write a sentence with a word you’re learning', 'Văn Miếu'],
         ['practice', '🎓', 'IELTS Writing', 'Write a Task 1 or 2 against the clock, get a band', 'Quốc Học'],
         ['tool', '✒️', 'Improve writing', 'Any text, polished with a template', 'Văn Miếu'] ] },
     };
     scenes.forEach((box) => {
       const m = MENUS[box.id];
-      let n = 0;
-      q(box, '.gs-menu').innerHTML = `<div class="mh"><span class="em inset">${m.emoji}</span><div><div class="ttl">${m.name}</div><small>What would you like to do?</small></div></div>`
-        + Object.entries(KINDS).map(([kind, [label, blurb, color]]) => {
-          const list = m.items.filter((it) => it[0] === kind);
-          if (!list.length) return '';
-          return `<section><div class="kind"><span class="ttl" style="color:${color}">${label}</span><small>${blurb}</small></div><div class="cards">${
-            list.map(([, e, name, b, place]) => `<span class="mc" data-name="${name}"><span class="n">${++n}</span><span class="e">${e}</span><span><b>${name}</b><small>${b}</small><small class="mp">${place}</small></span></span>`).join('')
-          }</div></section>`;
-        }).join('');
+      const kinds = Object.keys(KINDS).filter((k) => m.items.some((it) => it[0] === k));
+      q(box, '.gs-menu').innerHTML = `<div class="mh"><span class="em inset">${m.emoji}</span><div><div class="ttl">${m.name}</div><small>${m.who} · What would you like to do?</small></div>`
+        + `<div class="mtabs">${kinds.map((k) => `<span data-k="${k}" style="--c:${KINDS[k][1]}">${KINDS[k][0]}</span>`).join('')}</div></div>`
+        + '<div class="mbody"><div class="mlist"></div><div class="mdet inset"></div></div>'
+        + '<div class="mfoot"><span><kbd>↑↓</kbd>Choose</span><span><kbd>←→</kbd>Tabs</span><span><kbd>Enter</kbd>Play</span></div>';
     });
+    const showTab = (box, kind) => {
+      const m = MENUS[box.id], el = q(box, '.gs-menu');
+      qa(el, '.mtabs span').forEach((t) => on(t, t.dataset.k === kind));
+      q(el, '.mlist').innerHTML = '<span class="cur">▶</span>' + m.items.map((it, i) => [it, i + 1]).filter(([it]) => it[0] === kind)
+        .map(([[, e, name], n], i) => `<span class="row" data-name="${name}" style="--d:${i * 70}ms"><kbd>${n}</kbd><span class="e">${e}</span><b>${name}</b></span>`).join('');
+      const rows = qa(el, '.row'); void el.offsetWidth; rows.forEach((r) => r.classList.add('in'));
+      return rows;
+    };
+    const hover = (box, row) => {
+      const el = q(box, '.gs-menu'), it = MENUS[box.id].items.find((x) => x[2] === row.dataset.name), det = q(el, '.mdet');
+      qa(el, '.row').forEach((r) => r.classList.toggle('hover', r === row));
+      q(el, '.cur').style.top = `${row.offsetTop + row.offsetHeight / 2}px`;
+      det.style.setProperty('--c', KINDS[it[0]][1]);
+      det.innerHTML = `<div class="top"><span class="big">${it[1]}</span><div><div class="kt">${KINDS[it[0]][0]}</div><div class="nm">${it[2]}</div></div></div><p>${it[3]}</p><div class="where">${it[4]}</div><span class="btn">▶ Play</span>`;
+      det.classList.remove('swap'); void det.offsetWidth; det.classList.add('swap');
+    };
     const menu = async (box) => {
-      const el = q(box, '.gs-menu'), cards = qa(el, '.mc'), target = cards.find((c) => c.dataset.name === MENUS[box.id].pick);
-      cards.forEach((c) => c.classList.remove('hover'));
-      on(el); await sleep(1100);
-      // Look over a couple of the other options first, then choose.
-      for (const c of cards.filter((c) => c !== target).slice(0, 2)) { c.classList.add('hover'); await sleep(450); c.classList.remove('hover'); }
-      target.classList.add('hover'); await sleep(600); await press(target); await sleep(200);
-      on(el, false); await sleep(250);
+      const m = MENUS[box.id], el = q(box, '.gs-menu'), want = m.items.find((x) => x[2] === m.pick)[0];
+      const kinds = qa(el, '.mtabs span').map((t) => t.dataset.k);
+      const others = kinds.filter((k) => k !== want);
+      // Browse like a player: look down a tab or two, then go back to the one we want.
+      const tour = [...(others.length ? [kinds[0] === want ? others[0] : kinds[0]] : []), want];
+      if (kinds[0] === want && others.length) tour.unshift(want);
+      let first = true;
+      for (const [n, kind] of tour.entries()) {
+        const rows = showTab(box, kind); hover(box, rows[0]);
+        if (first) { on(el); first = false; }
+        await sleep(800);
+        const target = n === tour.length - 1 ? rows.find((r) => r.dataset.name === m.pick) : null;
+        if (!target) { for (const r of rows.slice(1, 3)) { hover(box, r); await sleep(480); } continue; }
+        for (const r of rows.slice(1, rows.indexOf(target) + 1)) { hover(box, r); await sleep(520); }
+        await sleep(500);
+        await press(q(el, '.mdet .btn')); target.classList.add('chosen'); await sleep(500);
+        on(q(box, '.gs-flash')); setTimeout(() => on(q(box, '.gs-flash'), false), 400);
+        on(el, false); await sleep(400);
+      }
     };
 
     // ── Vocabulary: two rounds, points and a growing streak, as useGameScore scores them.
