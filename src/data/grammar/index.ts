@@ -94,3 +94,47 @@ export function drillAnswer(drill: Drill): string {
 }
 
 export const lessonById = (id: string) => GRAMMAR_LESSONS.find((l) => l.id === id);
+
+/** Questions in one practice round. A lesson holds a bigger pool (about 15)
+ *  so a retry isn't the same quiz; 7 of 10 passes (PASS_SCORE). */
+export const ROUND_SIZE = 10;
+
+/** How many questions a round of this lesson asks. */
+export const roundSize = (lesson: GrammarLesson) => Math.min(ROUND_SIZE, lesson.drills.length);
+
+const KIND_ORDER: Drill['kind'][] = ['choice', 'error', 'order'];
+
+/**
+ * A fresh round from the lesson's pool: `roundSize` drills at random, each
+ * kind keeping its share of the pool (and at least one, if the pool has
+ * any), ordered gap-fill → spot the error → build the sentence, so a round
+ * still runs easy → hard. `rand` is for tests.
+ */
+export function drawRound(lesson: GrammarLesson, rand: () => number = Math.random): Drill[] {
+  const size = roundSize(lesson);
+  const byKind = KIND_ORDER.map((kind) => shuffleWith(lesson.drills.filter((d) => d.kind === kind), rand));
+  const total = lesson.drills.length;
+  // Each kind's share, rounded down but never zero when it has drills…
+  const take = byKind.map((pool) => (pool.length ? Math.max(1, Math.floor((pool.length / total) * size)) : 0));
+  // …then top up (largest pool first) or trim to land on exactly `size`.
+  const order = byKind.map((_, i) => i).sort((a, b) => byKind[b].length - byKind[a].length);
+  let sum = take.reduce((a, b) => a + b, 0);
+  for (let i = 0; sum < size; i = (i + 1) % order.length) {
+    const k = order[i];
+    if (take[k] < byKind[k].length) { take[k]++; sum++; }
+  }
+  for (let i = 0; sum > size; i = (i + 1) % order.length) {
+    const k = order[i];
+    if (take[k] > 1) { take[k]--; sum--; }
+  }
+  return byKind.flatMap((pool, k) => pool.slice(0, take[k]));
+}
+
+function shuffleWith<T>(xs: T[], rand: () => number): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

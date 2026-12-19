@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { GRAMMAR_LESSONS, GRAMMAR_LEVELS, bareWord, drillAnswer, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
+import { GRAMMAR_LESSONS, GRAMMAR_LEVELS, bareWord, drawRound, drillAnswer, roundSize, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
 import { isCompleted, useGrammarProgress } from '../../hooks/useGrammarProgress';
 import { useLocale } from '../../i18n/locale';
 import { PASS_SCORE } from '../../lib/grammarApi';
@@ -124,7 +124,7 @@ function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPracti
       </Section>
       <div className="flex gap-2 mt-4">
         <PixelButton tone="paper" onClick={onBack}><FormattedMessage id="grammar.allLessons" /></PixelButton>
-        <PixelButton tone="gold" block onClick={onPractice}>▶ <FormattedMessage id="grammar.practice" values={{ count: lesson.drills.length }} /></PixelButton>
+        <PixelButton tone="gold" block onClick={onPractice}>▶ <FormattedMessage id="grammar.practice" values={{ count: roundSize(lesson) }} /></PixelButton>
       </div>
     </HudCenter>
   );
@@ -133,22 +133,24 @@ function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPracti
 const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
 function Practice({ lesson, onDone }: { lesson: GrammarLesson; onDone: (results: boolean[]) => void }) {
+  // A fresh draw from the lesson's pool each round (a retry remounts this).
+  const [drills] = useState(() => drawRound(lesson));
   const [i, setI] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
-  const drill = lesson.drills[i];
+  const drill = drills[i];
   const answered = results.length > i;
   const grade = (ok: boolean) => {
     if (answered) return;
     if (ok) playCorrect(); else playWrong();
     setResults((r) => [...r, ok]);
   };
-  const next = () => (i + 1 < lesson.drills.length ? setI(i + 1) : onDone(results));
+  const next = () => (i + 1 < drills.length ? setI(i + 1) : onDone(results));
   const label = drill.kind === 'choice' ? 'grammar.drillChoice' : drill.kind === 'error' ? 'grammar.drillError' : 'grammar.drillOrder';
   return (
     <HudCenter wide>
       <div className="flex justify-between px-title !text-[12px] text-[var(--px-muted)] mb-3">
         <span><FormattedMessage id={label} /></span>
-        <span className="px-num">{i + 1} / {lesson.drills.length}</span>
+        <span className="px-num">{i + 1} / {drills.length}</span>
       </div>
       <DrillView key={i} drill={drill} answered={answered} grade={grade} />
       {answered && (
@@ -157,7 +159,7 @@ function Practice({ lesson, onDone }: { lesson: GrammarLesson; onDone: (results:
             {results[i] ? <FormattedMessage id="grammar.correct" /> : <><FormattedMessage id="grammar.notQuite" /> <span className="text-[var(--px-text)]">{drillAnswer(drill)}</span></>}
           </p>
           <PixelButton tone="gold" block onClick={next}>
-            <FormattedMessage id={i + 1 < lesson.drills.length ? 'grammar.next' : 'grammar.seeResult'} />
+            <FormattedMessage id={i + 1 < drills.length ? 'grammar.next' : 'grammar.seeResult'} />
           </PixelButton>
         </div>
       )}

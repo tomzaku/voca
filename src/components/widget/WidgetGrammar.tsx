@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
-import { bareWord, drillAnswer, GRAMMAR_LESSONS, GRAMMAR_LEVELS, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
+import { bareWord, drawRound, drillAnswer, GRAMMAR_LESSONS, GRAMMAR_LEVELS, roundSize, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
 import { isCompleted, useGrammarProgress } from '../../hooks/useGrammarProgress';
 import { useAuth } from '../../hooks/useAuth';
 import { useCourse } from '../../hooks/useCourse';
@@ -98,7 +98,7 @@ function Lesson({ lesson, onNext }: { lesson: GrammarLesson; onNext: () => void 
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setStep('practice')} className={`px-3 py-1.5 ${glass.pill}`}>
-              {t('grammar.practice', { count: lesson.drills.length })}
+              {t('grammar.practice', { count: roundSize(lesson) })}
             </button>
             <span className="flex-1" />
             <button type="button" onClick={fullLesson} className={glass.link}>{t('widget.grammar.fullLesson')}</button>
@@ -128,11 +128,13 @@ function Highlight({ text }: { text: string }) {
 function Practice({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (results: boolean[]) => void }) {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id });
+  // A fresh draw from the lesson's pool each round (a retry remounts this).
+  const [drills] = useState(() => drawRound(lesson));
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
-  const drill = lesson.drills[index];
+  const drill = drills[index];
   const answered = results.length > index;
-  const last = index === lesson.drills.length - 1;
+  const last = index === drills.length - 1;
   const ok = results[index];
   const next = () => { if (last) onFinish(results); else setIndex((i) => i + 1); };
 
@@ -140,7 +142,7 @@ function Practice({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (resu
     <div className="flex-1 min-h-0 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <div className="flex-1 flex gap-1">
-          {lesson.drills.map((_, i) => (
+          {drills.map((_, i) => (
             <span
               key={i}
               className={`h-1.5 flex-1 rounded-full ${
@@ -149,7 +151,7 @@ function Practice({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (resu
             />
           ))}
         </div>
-        <span className="text-[11px] text-white/65 tabular-nums">{index + 1}/{lesson.drills.length}</span>
+        <span className="text-[11px] text-white/65 tabular-nums">{index + 1}/{drills.length}</span>
       </div>
 
       <div key={index} className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2">

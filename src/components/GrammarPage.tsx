@@ -9,7 +9,9 @@ import {
   GRAMMAR_LEVELS,
   GRAMMAR_TOPICS,
   lessonById,
+  drawRound,
   lessonMatches,
+  roundSize,
   type Drill,
   type GrammarLesson,
   type GrammarLevel,
@@ -158,7 +160,7 @@ function CourseHero({ onOpen }: { onOpen: (id: string, mode: Mode) => void }) {
             <div className="flex flex-wrap items-center gap-1.5 mt-3 text-[11px] font-bold">
               <CoverChip icon="lucide:graduation-cap">{next.level}</CoverChip>
               <CoverChip icon="lucide:hash"><FormattedMessage id="grammar.lessonOf" values={{ n: GRAMMAR_LESSONS.indexOf(next) + 1, total }} /></CoverChip>
-              <CoverChip icon="lucide:list-checks"><FormattedMessage id="grammar.questions" values={{ count: next.drills.length }} /></CoverChip>
+              <CoverChip icon="lucide:list-checks"><FormattedMessage id="grammar.questions" values={{ count: roundSize(next) }} /></CoverChip>
             </div>
           )}
           <div className="mt-4 max-w-md">
@@ -515,7 +517,7 @@ function LearnStep({ lesson, onPractice, onOpen }: { lesson: GrammarLesson; onPr
       {/* Kept in reach while scrolling a long lesson on a phone. */}
       <div className="sticky bottom-4 z-10 pt-2">
         <button onClick={onPractice} className="btn-3d w-full py-3.5 bg-accent-green text-bg-primary flex items-center justify-center gap-2">
-          <Icon icon="lucide:dumbbell" /> <FormattedMessage id="grammar.practice" values={{ count: lesson.drills.length }} />
+          <Icon icon="lucide:dumbbell" /> <FormattedMessage id="grammar.practice" values={{ count: roundSize(lesson) }} />
         </button>
       </div>
 
@@ -703,17 +705,19 @@ function OrderDrill({ drill, answered, grade }: DrillProps<'order'>) {
   );
 }
 
-function PracticeStep({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (results: boolean[]) => void }) {
+function PracticeStep({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (results: boolean[], drills: Drill[]) => void }) {
+  // A fresh draw from the lesson's pool each round (a retry remounts this).
+  const [drills] = useState(() => drawRound(lesson));
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
-  const drill = lesson.drills[index];
+  const drill = drills[index];
   const answered = results.length > index;
-  const last = index === lesson.drills.length - 1;
+  const last = index === drills.length - 1;
   const ok = results[index];
 
   const next = () => {
     if (!answered) return;
-    if (last) onFinish(results);
+    if (last) onFinish(results, drills);
     else setIndex((i) => i + 1);
   };
   useHotkey('enter', next);
@@ -722,7 +726,7 @@ function PracticeStep({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (
     <div>
       <div className="flex items-center gap-3 mb-4">
         <div className="flex-1 flex gap-1.5">
-          {lesson.drills.map((_, i) => (
+          {drills.map((_, i) => (
             <span
               key={i}
               className={`h-2.5 flex-1 rounded-full transition-colors ${
@@ -731,7 +735,7 @@ function PracticeStep({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (
             />
           ))}
         </div>
-        <span className="text-xs font-extrabold text-text-muted tabular-nums">{index + 1}/{lesson.drills.length}</span>
+        <span className="text-xs font-extrabold text-text-muted tabular-nums">{index + 1}/{drills.length}</span>
       </div>
 
       <div key={index} className="card-game p-5 sm:p-6 animate-question-in">
@@ -764,9 +768,10 @@ function PracticeStep({ lesson, onFinish }: { lesson: GrammarLesson; onFinish: (
 
 // ─── Result ──────────────────────────────────────────────────────────
 
-function ResultStep({ lesson, results, onRetry, onReview, onNext, onCourse }: {
-  lesson: GrammarLesson;
+function ResultStep({ results, drills, onRetry, onReview, onNext, onCourse }: {
   results: boolean[];
+  /** The round's drills, in the order `results` grades them. */
+  drills: Drill[];
   onRetry: () => void;
   onReview: () => void;
   onNext: (() => void) | null;
@@ -775,7 +780,7 @@ function ResultStep({ lesson, results, onRetry, onReview, onNext, onCourse }: {
   const correct = results.filter(Boolean).length;
   const score = Math.round((correct / results.length) * 100);
   const passed = score >= PASS_SCORE;
-  const missed = lesson.drills.filter((_, i) => !results[i]);
+  const missed = drills.filter((_, i) => !results[i]);
   useEffect(() => { if (passed) playWin(); }, [passed]);
 
   return (
@@ -845,7 +850,8 @@ function LessonView({ lesson, mode, onOpen, onCourse }: {
   const recordAttempt = useGrammarProgress((s) => s.recordAttempt);
   const [step, setStep] = useState<Step>(mode === 'test' ? 'practice' : 'learn');
   const [results, setResults] = useState<boolean[]>([]);
-  // Bumped on retry so the drills remount with a fresh shuffle and no answers.
+  const [drills, setDrills] = useState<Drill[]>([]);
+  // Bumped on retry so the drills remount with a fresh draw and no answers.
   const [round, setRound] = useState(0);
   const n = GRAMMAR_LESSONS.indexOf(lesson);
   const nextLesson = GRAMMAR_LESSONS[n + 1];
@@ -859,10 +865,11 @@ function LessonView({ lesson, mode, onOpen, onCourse }: {
       <PracticeStep
         key={round}
         lesson={lesson}
-        onFinish={(r) => {
+        onFinish={(r, d) => {
           recordAttempt(lesson.id, r.filter(Boolean).length, r.length);
           finishPlanTask('grammar');
           setResults(r);
+          setDrills(d);
           setStep('result');
           window.scrollTo({ top: 0 });
         }}
@@ -871,8 +878,8 @@ function LessonView({ lesson, mode, onOpen, onCourse }: {
   } else {
     body = (
       <ResultStep
-        lesson={lesson}
         results={results}
+        drills={drills}
         onRetry={() => { setRound((r) => r + 1); setStep('practice'); }}
         onReview={() => setStep('learn')}
         onNext={nextLesson ? () => onOpen(nextLesson.id, 'learn') : null}
