@@ -37,6 +37,10 @@ import { FireworksLaunch } from './worldgames/FireworksLaunch';
 import { startDonTune, stopDonTune } from '../lib/donTune';
 import { useFestive } from '../hooks/useFestive';
 import { RIDES, type Ride } from '../game/vehicles';
+
+// Changing how you get about (the ride button and B) is hidden for now:
+// everyone walks. Flip this back on to bring the bicycle and xích lô back.
+const RIDE_SWITCH = false;
 import { REACTIONS, REACTION_ICONS, REACTION_MS, type Gift, type Reaction } from '../game/reactions';
 import { LookSprite } from './worldgames/LookSprite';
 import { PeerCard } from './worldgames/PeerCard';
@@ -253,7 +257,7 @@ const KEY_ROWS: [string[], string][] = [
   [['P', 'Enter'], 'world.keys.enter'],
   [['1–6'], 'world.keys.react'],
   [['/'], 'world.keys.chat'],
-  [['B'], 'world.keys.ride'],
+  ...(RIDE_SWITCH ? [[['B'], 'world.keys.ride'] as [string[], string]] : []),
   [['+', '−', '0'], 'world.keys.zoom'],
   [['M', 'G', 'F'], 'world.keys.peer'],
   [['Y', 'N'], 'world.keys.invite'],
@@ -467,6 +471,7 @@ export function GameWorld({
 
   // ── Getting about: walk, bicycle or xích lô — remembered on this device ──
   const [ride, setRideState] = useState<Ride>(() => {
+    if (!RIDE_SWITCH) return 'walk';
     try { const r = localStorage.getItem('voca-world-ride') as Ride | null; return r && RIDES.includes(r) ? r : 'walk'; } catch { return 'walk'; }
   });
   const rideRef = useRef(ride);
@@ -1054,7 +1059,7 @@ export function GameWorld({
         if (e.key === '+' || e.key === '=') { e.preventDefault(); scene?.zoomBy(1); return; }
         if (e.key === '-' || e.key === '_') { e.preventDefault(); scene?.zoomBy(-1); return; }
         if (e.key === '0') { e.preventDefault(); scene?.resetZoom(); return; }
-        if (e.key === 'b' || e.key === 'B') { e.preventDefault(); nextRideRef.current(); return; }
+        if (RIDE_SWITCH && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); nextRideRef.current(); return; }
       }
       // Enter/Space do what P does (not while a game has the keys).
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1204,7 +1209,7 @@ export function GameWorld({
               )}
             </PixelButton>
           )}
-          <RideButton ride={ride} look={worn ?? DEFAULT_LOOK} onNext={nextRide} />
+          {RIDE_SWITCH && <RideButton ride={ride} look={worn ?? DEFAULT_LOOK} onNext={nextRide} />}
           <PixelButton
             tone={drawerOpen ? 'gold' : 'paper'}
             onClick={() => { setPlaceToast(null); setDrawerOpen((o) => !o); }}
