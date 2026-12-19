@@ -604,6 +604,27 @@
   .gs .field { padding: 10px 12px; min-height: 46px; font-size: 16px; }
   .gs .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--px-gold); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
+  /* The keeper's menu, as SkillMenu draws it: Learn, Practice, Tools, each option numbered. */
+  .gs .gs-menu { left: 50%; top: 50%; transform: translate(-50%, -47%); width: min(700px, calc(100% - 24px)); max-height: calc(100% - 16px); padding: 16px 18px 18px; overflow: hidden; z-index: 3; }
+  .gs .gs-menu.on { transform: translate(-50%, -50%); }
+  .gs-menu .mh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .gs-menu .mh .em { width: 42px; height: 42px; display: grid; place-items: center; font-size: 21px; }
+  .gs-menu .mh .ttl { color: var(--px-gold); font-size: 19px; }
+  .gs-menu .mh small { color: var(--px-muted); font-size: 13px; }
+  .gs-menu section { padding: 0; } .gs-menu section + section { margin-top: 9px; }
+  .gs-menu .kind { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+  .gs-menu .kind .ttl::before { content: ""; display: inline-block; width: 8px; height: 8px; background: currentColor; margin-right: 6px; box-shadow: 0 0 0 1px var(--px-ink); vertical-align: 1px; }
+  .gs-menu .kind small { color: var(--px-muted); font-size: 12px; }
+  .gs-menu .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gs-menu .mc { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px 8px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; transition: transform 60ms steps(1); }
+  .gs-menu .mc.hover { background: #3a2f27; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-gold); }
+  .gs-menu .mc .e { font-size: 19px; line-height: 1.2; }
+  .gs-menu .mc .n { position: absolute; top: 3px; right: 7px; font: 700 11px 'Barlow Condensed', sans-serif; color: var(--px-gold); }
+  .gs-menu .mc b { display: block; font: 700 14px/1.15 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+  .gs-menu .mc small { display: block; font-size: 12px; line-height: 1.3; color: var(--px-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gs-menu .mc .mp { color: var(--px-gold); }
+  .gs-menu .mc > span:last-child { min-width: 0; }
+  @media (max-width: 700px) { .gs-menu .mc small:not(.mp) { display: none; } .gs-menu .kind small { display: none; } .gs-menu .mh small { display: none; } }
   .gs .graded { display: flex; flex-wrap: wrap; gap: 5px; }
   .gs .graded span { padding: 1px 6px; font-weight: 800; }
   .gs .graded .ok { background: rgba(95,208,104,.2); color: var(--px-good); }
@@ -878,7 +899,8 @@
             <div class="gs-sp kee" style="--row:0;--x:128;--y:131"><span class="gs-bang">!</span></div>
             <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span></div>
           </div>
-          <div class="hud frame gs-dialog" style="--row:0"><span class="por inset"><i></i></span><div><div class="ttl">Chú Tư · the archivist</div><div class="gs-line" data-text="Welcome back to the archive! I've new words from your collection today. Pick the one that fits."></div></div></div>
+          <div class="hud frame gs-dialog" style="--row:0"><span class="por inset"><i></i></span><div><div class="ttl">Chú Tư · the archivist</div><div class="gs-line" data-text="Welcome back to the archive! I've new words from your collection waiting. What shall we do today?"></div></div></div>
+          <div class="hud frame gs-menu"></div>
           <div class="hud frame gs-top"><span class="ttl place">Tàng Thư Lâu · New words</span><span class="grow"></span><span class="stat gold"><span class="ttl">Points</span><span class="num" data-pts>1,240</span></span><span class="stat fire"><span class="ttl">Streak</span><span class="num" data-streak>0</span></span></div>
           <div class="hud frame gs-bar answers"><span class="slot"><small>1</small><span></span></span><span class="slot"><small>2</small><span></span></span><span class="slot"><small>3</small><span></span></span><span class="slot"><small>4</small><span></span></span></div>
           <div class="hud frame gs-side">
@@ -906,7 +928,8 @@
             <div class="gs-sp kee gs-keeper" style="--row:2;--x:150;--y:102"><span class="gs-bang">!</span></div>
             <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span></div>
           </div>
-          <div class="hud frame gs-dialog" style="--row:2"><span class="por inset"><i></i></span><div><div class="ttl">Ông Sáu · the court musician</div><div class="gs-line" data-text="Listen closely. I'll play a line, and you type exactly what you hear. Ready?"></div></div></div>
+          <div class="hud frame gs-dialog" style="--row:2"><span class="por inset"><i></i></span><div><div class="ttl">Ông Sáu · the court musician</div><div class="gs-line" data-text="Ah, a listener! The theatre is yours. What would you like to hear today?"></div></div></div>
+          <div class="hud frame gs-menu"></div>
           <div class="hud frame gs-top"><span class="ttl place">Duyệt Thị Đường · Dictation</span><span class="grow"></span><span class="stat"><span class="ttl">Sentence</span><span class="num">4 / 10</span></span></div>
           <div class="hud frame gs-side">
             <div class="ttl">Type what you hear</div>
@@ -936,9 +959,12 @@
             <div class="gs-sp kee" style="--row:1;--x:192;--y:131"><span class="gs-bang">!</span></div>
             <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span><span class="gs-say">…</span></div>
           </div>
-          <div class="hud frame gs-dialog" style="--row:1"><span class="por inset"><i></i></span><div><div class="ttl">Cô Ba · the chè seller</div><div class="gs-line" data-text="Sit down, the chè's nearly ready! While you wait, tell me: what do you usually do at the weekend?"></div></div></div>
+          <div class="hud frame gs-dialog" style="--row:1"><span class="por inset"><i></i></span><div><div class="ttl">Cô Ba · the chè seller</div><div class="gs-line" data-text="Sit down, the chè's nearly ready! What shall we practise while you wait?"></div></div></div>
+          <div class="hud frame gs-menu"></div>
           <div class="hud frame gs-top"><span class="ttl place">Chợ Đông Ba · Conversation</span><span class="grow"></span><span class="stat gold"><span class="ttl">Practised</span><span class="num" data-count>12 / 120</span></span></div>
           <div class="hud frame gs-side">
+            <div class="ttl">Cô Ba asks</div>
+            <div class="big" style="font-size:18px">What do you usually do at the weekend?</div>
             <div class="ttl">Try to use</div>
             <div class="chips"><span>it depends on</span><span>I tend to</span><span>every now and then</span><span>to be honest</span></div>
             <div class="ttl" style="margin-top:4px">You said</div>
@@ -967,7 +993,8 @@
             <div class="gs-sp kee" style="--row:3;--x:128;--y:129"><span class="gs-bang">!</span></div>
             <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span></div>
           </div>
-          <div class="hud frame gs-dialog" style="--row:3"><span class="por inset"><i></i></span><div><div class="ttl">Thầy Đồ · the scholar</div><div class="gs-line" data-text="Your word today is “reluctant”. Carve me a sentence with it, and I'll read it."></div></div></div>
+          <div class="hud frame gs-dialog" style="--row:3"><span class="por inset"><i></i></span><div><div class="ttl">Thầy Đồ · the scholar</div><div class="gs-line" data-text="Welcome to Văn Miếu. Words you write are words you keep. What will it be today?"></div></div></div>
+          <div class="hud frame gs-menu"></div>
           <div class="hud frame gs-top"><span class="ttl place">Văn Miếu · The stele</span><span class="grow"></span><span class="word">reluctant</span></div>
           <div class="hud frame gs-side">
             <div class="ttl">Your sentence</div>
@@ -1775,10 +1802,62 @@
       await sleep(2200); me.classList.remove('walk');
       on(bang, false); on(dlg);
       for (const ch of line.dataset.text) { line.textContent += ch; await sleep(22); }
-      await sleep(1400);
+      await sleep(1100);
       on(dlg, false); await sleep(250);
     };
     const hudOn = (box) => qa(box, '.gs-top, .gs-side, .gs-bar').forEach((el) => on(el));
+
+    // The keeper's menu: what SkillMenu lists for the skill, in its order (Learn, Practice,
+    // Tools) and with its words. `pick` is the activity the scene goes on to play.
+    const KINDS = { learn: ['Learn', 'Battle the creeps — small rounds, one at a time', 'var(--px-good)'], practice: ['Practice', 'Face the boss — test what you know', 'var(--px-bad)'], tool: ['Tools', 'Tools to use any time', 'var(--px-sky)'] };
+    const MENUS = {
+      gsVocab: { emoji: '📚', name: 'Vocabulary', pick: 'New words', items: [
+        ['learn', '📚', 'New words', 'Guess words one by one in the archive', 'Tàng Thư Lâu'],
+        ['learn', '🪷', 'Review due words', 'Clear the words that are due today', 'Chùa Thiên Mụ'],
+        ['practice', '⚔️', 'Quiz Arena', 'Lives, combos and a score', 'Quốc Học'],
+        ['practice', '⛰️', 'Level test', 'Climb the hill to find your level', 'Núi Ngự Bình'],
+        ['tool', '🔎', 'Look up a word', 'Any word, phrase or meaning', 'Tàng Thư Lâu'],
+        ['tool', '📜', 'Word list', 'Every word you’ve met, by how well you know it', 'Lăng Khải Định'],
+        ['tool', '🗂️', 'Collections', 'Pick the word list you study', 'Điện Thái Hòa'] ] },
+      gsListen: { emoji: '🎧', name: 'Listening', pick: 'Dictation', items: [
+        ['learn', '📻', 'Podcast', 'Follow an episode a sentence at a time', 'Duyệt Thị Đường'],
+        ['learn', '✍️', 'Dictation', 'Type the sentence Ông Sáu says', 'Duyệt Thị Đường'],
+        ['practice', '🎭', 'Comprehension', 'Hear a clip, answer its questions', 'Duyệt Thị Đường'],
+        ['practice', '🎓', 'IELTS Listening', 'Sit a test section, then hand in', 'Quốc Học'] ] },
+      gsSpeak: { emoji: '🎤', name: 'Speaking', pick: 'Chat with Cô Ba', items: [
+        ['learn', '🎶', 'IPA', 'Learn every sound, then tell apart the ones that sound alike', 'Chợ Đông Ba'],
+        ['learn', '🔁', 'Shadowing', 'Hear a line, say it back word for word', 'Chợ Đông Ba'],
+        ['practice', '🎭', 'Everyday dialogue', 'Role-play a daily situation, line by line', 'Chợ Đông Ba'],
+        ['practice', '🎓', 'IELTS Speaking', 'Academic: face the examiner, Parts 1–3', 'Chợ Đông Ba'],
+        ['practice', '🍵', 'Chat with Cô Ba', 'She asks an everyday question — answer freely, no script', 'Chợ Đông Ba'],
+        ['practice', '👥', 'Speak with a friend', 'Call another player and read a dialogue together', 'Chợ Đông Ba'],
+        ['tool', '📖', 'Read aloud', 'Type anything and hear it read', 'Chợ Đông Ba'] ] },
+      gsWrite: { emoji: '🖌️', name: 'Writing', pick: 'Carve a stele', items: [
+        ['practice', '🪨', 'Carve a stele', 'Write a sentence with a word you’re learning', 'Văn Miếu'],
+        ['practice', '🎓', 'IELTS Writing', 'Write a Task 1 or 2 against the clock, get a band', 'Quốc Học'],
+        ['tool', '✒️', 'Improve writing', 'Any text, polished with a template', 'Văn Miếu'] ] },
+    };
+    scenes.forEach((box) => {
+      const m = MENUS[box.id];
+      let n = 0;
+      q(box, '.gs-menu').innerHTML = `<div class="mh"><span class="em inset">${m.emoji}</span><div><div class="ttl">${m.name}</div><small>What would you like to do?</small></div></div>`
+        + Object.entries(KINDS).map(([kind, [label, blurb, color]]) => {
+          const list = m.items.filter((it) => it[0] === kind);
+          if (!list.length) return '';
+          return `<section><div class="kind"><span class="ttl" style="color:${color}">${label}</span><small>${blurb}</small></div><div class="cards">${
+            list.map(([, e, name, b, place]) => `<span class="mc" data-name="${name}"><span class="n">${++n}</span><span class="e">${e}</span><span><b>${name}</b><small>${b}</small><small class="mp">${place}</small></span></span>`).join('')
+          }</div></section>`;
+        }).join('');
+    });
+    const menu = async (box) => {
+      const el = q(box, '.gs-menu'), cards = qa(el, '.mc'), target = cards.find((c) => c.dataset.name === MENUS[box.id].pick);
+      cards.forEach((c) => c.classList.remove('hover'));
+      on(el); await sleep(1100);
+      // Look over a couple of the other options first, then choose.
+      for (const c of cards.filter((c) => c !== target).slice(0, 2)) { c.classList.add('hover'); await sleep(450); c.classList.remove('hover'); }
+      target.classList.add('hover'); await sleep(600); await press(target); await sleep(200);
+      on(el, false); await sleep(250);
+    };
 
     // ── Vocabulary: two rounds, points and a growing streak, as useGameScore scores them.
     const V = scenes[0], ROUNDS = [
@@ -1799,7 +1878,7 @@
     };
     const vocab = async () => {
       reset(V); pts = 1240; streak = 0; vScore(); vRound(ROUNDS[0]);
-      await intro(V); hudOn(V);
+      await intro(V); await menu(V); hudOn(V);
       for (const r of ROUNDS) {
         vRound(r); await sleep(1500);
         const pickIt = vSlots[r.ok];
@@ -1825,7 +1904,7 @@
     };
     const listen = async () => {
       reset(L); lTyped.innerHTML = ''; hide(lGraded); lState.textContent = 'Playing…'; on(lLvl);
-      await intro(L); hudOn(L);
+      await intro(L); await menu(L); hudOn(L);
       for (let i = 0; i < 5; i++) { note(); await sleep(520); }
       on(lLvl, false); lState.textContent = 'Played · type it now';
       await typeOut(lTyped, HEARD, 55); await sleep(600);
@@ -1847,7 +1926,7 @@
     const speak = async () => {
       reset(S); sSaid.innerHTML = ''; sChips.forEach((c) => on(c, false)); sCount.textContent = '12 / 120';
       sMicText.textContent = '● Answer out loud'; on(q(sMic, '.lvl'), false);
-      await intro(S); hudOn(S); await sleep(900);
+      await intro(S); await menu(S); hudOn(S); await sleep(900);
       await press(sMic); on(q(sMic, '.lvl')); on(sSay);
       let secs = 0; const clock = setInterval(() => { secs++; sMicText.textContent = `● Recording 0:0${Math.min(secs, 9)}`; }, 1000);
       sMicText.textContent = '● Recording 0:00';
@@ -1867,7 +1946,7 @@
     const writeEnd = () => { arrive(W); hudOn(W); wTyped.textContent = SENT; hide(wFix, false); };
     const write = async () => {
       reset(W); wTyped.innerHTML = ''; hide(wFix);
-      await intro(W); hudOn(W); await sleep(600);
+      await intro(W); await menu(W); hudOn(W); await sleep(600);
       await typeOut(wTyped, SENT, 45); await sleep(600);
       await press(q(W, '[data-go]'));
       wTyped.textContent = SENT; on(q(W, '.gs-stamp')); await sleep(1200); on(q(W, '.gs-stamp'), false);
