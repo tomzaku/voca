@@ -331,6 +331,94 @@
   .scene-tab { background: var(--card); color: var(--text2); border: 2px solid transparent; border-radius: 999px; padding: 8px 16px; font: 800 14px Nunito, sans-serif; cursor: pointer; }
   .scene-tab:hover { color: var(--text); }
   .scene-tab.on { border-color: var(--cyan); color: var(--text); }
+  /* The app demo: Voca in a browser window, its own sidebar on the left, acting out one
+     feature per tab. Drawn on a fixed 960×580 canvas and scaled to fit, like the desktop demo. */
+  .ap-wrap { position: relative; max-width: 960px; margin: 0 auto; aspect-ratio: 960 / 580; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); text-align: left; }
+  .ap { position: absolute; left: 0; top: 0; width: 960px; height: 580px; transform-origin: 0 0; transform: scale(var(--s, 1)); background: #0f1426; color: var(--text); font-size: 15px; line-height: 1.45; }
+  .ap-bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1a2038; border-bottom: 1px solid #2a3256; }
+  .ap-bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .ap-bar i:nth-child(2) { background: #febc2e; } .ap-bar i:nth-child(3) { background: #28c840; }
+  .ap-url { margin: 0 auto; width: 360px; text-align: center; background: #0f1426; border-radius: 8px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
+  .ap-url b { color: var(--text2); font-weight: 600; }
+  .ap-body { display: grid; grid-template-columns: 196px 1fr; height: 540px; }
+  .ap-side { background: #141a30; border-right: 1px solid #262e50; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .ap-side .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 18px; margin: 0 6px 14px; }
+  .ap-side .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .ap-side small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 8px 4px; }
+  .ap-side a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; font-weight: 700; font-size: 14px; color: var(--text2); transition: background .25s, color .25s; }
+  .ap-side a.on { background: rgba(61,217,240,.14); color: var(--cyan); }
+  .ap-main { position: relative; padding: 24px 28px; overflow: hidden; }
+  .ap-h { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 24px; font-weight: 900; }
+  .ap-h small { font-size: 14px; color: var(--muted); font-weight: 700; }
+  .ap-h .chip { margin-left: auto; font-size: 13px; font-weight: 800; background: var(--card); border-radius: 99px; padding: 5px 12px; }
+  .ap-main .in { animation: apIn .35s ease both; }
+  @keyframes apIn { from { opacity: 0; transform: translateY(8px); } }
+  .ap-cursor { position: absolute; z-index: 9; width: 22px; height: 22px; left: 0; top: 0; transition: left .6s cubic-bezier(.3,.7,.3,1), top .6s cubic-bezier(.3,.7,.3,1); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .ap-cursor.click { transform: scale(.82); }
+  .ap .btn2 { display: inline-flex; align-items: center; gap: 6px; background: var(--cyan); color: #06222a; font-weight: 800; border-radius: 10px; padding: 8px 14px; font-size: 14px; transition: transform .1s; }
+  .ap .btn2.ghost { background: var(--card); color: var(--text); }
+  .ap .btn2.press { transform: scale(.94); filter: brightness(1.15); }
+  .ap-toast { position: absolute; right: 20px; bottom: 20px; z-index: 5; background: #222a4a; border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; font-weight: 800; box-shadow: 0 16px 40px rgba(0,0,0,.45); opacity: 0; transform: translateY(12px); transition: all .35s; }
+  .ap-toast.on { opacity: 1; transform: none; }
+  /* Plan */
+  .ap-prog { height: 10px; background: var(--card); border-radius: 99px; overflow: hidden; margin: -4px 0 18px; }
+  .ap-prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width .5s; }
+  .ap-task { display: flex; align-items: center; gap: 14px; background: var(--card); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; margin-bottom: 10px; transition: all .3s; }
+  .ap-task .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--bg); font-size: 20px; }
+  .ap-task b { display: block; } .ap-task small { color: var(--muted); font-weight: 700; }
+  .ap-task .go { margin-left: auto; }
+  .ap-task.done { border-color: rgba(74,222,155,.45); } .ap-task.done .go { background: rgba(74,222,155,.18); color: var(--green); }
+  /* Flashcards */
+  .ap-card { margin: 18px auto 0; width: 520px; background: var(--card); border-radius: 24px; padding: 30px; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+  .ap-card .lab { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .ap-card .clue { font-size: 24px; font-weight: 800; margin: 10px 0 20px; }
+  .ap-tiles { display: flex; justify-content: center; gap: 7px; }
+  .ap-tiles i { width: 40px; height: 48px; border-radius: 10px; background: var(--bg); border: 2px solid var(--border); display: grid; place-items: center; font: 900 22px Nunito, sans-serif; font-style: normal; text-transform: uppercase; transition: all .2s; }
+  .ap-tiles i.on { border-color: var(--cyan); transform: translateY(-3px); }
+  .ap-tiles.right i { background: rgba(74,222,155,.18); border-color: var(--green); color: var(--green); }
+  .ap-card .ok { min-height: 30px; margin-top: 16px; font-weight: 900; color: var(--green); font-size: 18px; }
+  .ap-card .ex { color: var(--text2); font-size: 15px; min-height: 22px; }
+  .ap-pop { position: absolute; left: 50%; top: 210px; font: 900 34px Nunito, sans-serif; color: var(--yellow); animation: apPop 1.1s ease forwards; pointer-events: none; }
+  @keyframes apPop { from { transform: translate(-50%, 10px); opacity: 0; } 20% { opacity: 1; } to { transform: translate(-50%, -50px); opacity: 0; } }
+  /* Writing */
+  .ap-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ap-box { background: var(--card); border-radius: 16px; padding: 16px; min-height: 180px; font-size: 15.5px; }
+  .ap-box .lab { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .ap del { color: #ff6b81; text-decoration-thickness: 2px; } .ap ins { text-decoration: none; background: rgba(74,222,155,.16); color: var(--green); font-weight: 800; border-radius: 4px; padding: 0 3px; }
+  .ap-tpl { display: flex; gap: 8px; margin-bottom: 14px; } .ap-tpl span { background: var(--card); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 800; color: var(--text2); } .ap-tpl span.on { background: rgba(61,217,240,.16); color: var(--cyan); }
+  .ap-why { display: grid; gap: 8px; margin-top: 14px; }
+  .ap-why div { background: var(--card); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--text2); opacity: 0; transform: translateY(6px); transition: all .35s; }
+  .ap-why div.on { opacity: 1; transform: none; }
+  .ap-why b { color: var(--yellow); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-right: 8px; }
+  .ap-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  /* Pronunciation */
+  .ap-word { display: flex; align-items: center; gap: 16px; margin: 8px 0 18px; }
+  .ap-word b { font-size: 44px; font-weight: 900; } .ap-word small { color: var(--muted); font-size: 17px; font-weight: 700; }
+  .ap-mic { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--card); border: 2px solid var(--border); margin-left: auto; }
+  .ap-mic.on { background: #e2445f; border-color: #e2445f; animation: pulse 1.2s infinite; }
+  .ap-score { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; font: 900 22px Nunito, sans-serif; border: 5px solid var(--border); color: var(--muted); transition: all .4s; }
+  .ap-score.on { border-color: var(--orange); color: var(--orange); }
+  .ap-sp { display: grid; grid-template-columns: 120px repeat(3, 1fr); gap: 8px; background: var(--card); border-radius: 18px; padding: 16px; }
+  .ap-sp > span { color: var(--muted); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; align-self: center; }
+  .ap-sp .c { text-align: center; border-radius: 12px; padding: 8px; background: var(--bg); font-size: 20px; font-weight: 800; transition: all .3s; }
+  .ap-sp .c.ok { background: rgba(74,222,155,.14); color: var(--green); } .ap-sp .c.bad { background: rgba(255,122,156,.16); color: #ff8aa0; }
+  .ap-tip { margin-top: 14px; background: rgba(255,213,79,.1); border: 1px solid rgba(255,213,79,.35); border-radius: 14px; padding: 12px 16px; color: var(--text2); opacity: 0; transition: opacity .4s; }
+  .ap-tip.on { opacity: 1; } .ap-tip b { color: #ff8aa0; } .ap-tip em { color: var(--green); font-style: normal; font-weight: 800; }
+  /* Mind map */
+  .ap-words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; transition: opacity .4s; }
+  .ap-words span { background: var(--card); border-radius: 99px; padding: 5px 12px; font-weight: 700; font-size: 14px; }
+  .ap-map { position: relative; height: 330px; background: var(--card); border-radius: 18px; overflow: hidden; }
+  .ap-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ap-map path { fill: none; stroke: var(--purple); stroke-width: 2.5; stroke-dasharray: 400; stroke-dashoffset: 400; transition: stroke-dashoffset .6s; opacity: .7; }
+  .ap-map path.on { stroke-dashoffset: 0; }
+  .ap-map .root, .ap-map .leaf { position: absolute; transform: translate(-50%, -50%); text-align: center; border-radius: 16px; }
+  .ap-map .root { left: 50%; top: 50%; background: linear-gradient(135deg, var(--purple), var(--pink)); color: #1b1030; font-weight: 900; font-size: 20px; padding: 14px 22px; }
+  .ap-map .leaf { background: var(--bg); border: 2px solid var(--border); padding: 5px 12px; line-height: 1.25; font-weight: 800; opacity: 0; scale: .7; transition: all .35s; }
+  .ap-map .leaf.on { opacity: 1; scale: 1; }
+  .ap-map .leaf small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; }
+  .ap-map .leaf .e { font-size: 20px; display: block; }
+  .ap-tab { background: var(--card); color: var(--text2); border: 2px solid transparent; border-radius: 999px; padding: 8px 16px; font: 800 14px Nunito, sans-serif; cursor: pointer; }
+  .ap-tab:hover { color: var(--text); } .ap-tab.on { border-color: var(--cyan); color: var(--text); }
+  .ap-demo { margin-top: 52px; }
   .stage-wrap { position: relative; max-width: 960px; margin: 0 auto; aspect-ratio: 960 / 560; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.08); text-align: left; }
   .stage { position: absolute; left: 0; top: 0; width: 960px; height: 560px; transform-origin: 0 0; transform: scale(var(--s, 1)); overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; color: #1d1d1f;
     background: radial-gradient(circle at 20% 15%, #f7a8c9 0, transparent 40%), radial-gradient(circle at 85% 80%, #8fb3ff 0, transparent 45%), linear-gradient(135deg, #b39cf0, #6e8ee8); }
@@ -718,9 +806,9 @@
     <a class="brand" href="#top"><img src="/icon.svg" alt="">Voca</a>
     <div class="links">
       <a href="#features">Features</a>
-      <a href="#ielts">IELTS</a>
       <a href="#world">Play together</a>
       <a href="#desktop">Desktop</a>
+      <a href="#ielts">IELTS</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
       <a class="btn btn-primary btn-sm" href="/">Open Voca</a>
@@ -738,103 +826,42 @@
       <a class="btn btn-ghost" href="#download">⬇ Download the app</a>
     </div>
     <div class="platforms">Web · iPhone · Android · macOS · Windows · Linux</div>
+    <div id="features" class="ap-demo">
+      <div class="scenes" role="tablist" aria-label="What Voca does">
+        <button class="ap-tab on" data-ap="plan">📅 Daily plan</button>
+        <button class="ap-tab" data-ap="games">🃏 Word games</button>
+        <button class="ap-tab" data-ap="writing">✏️ Fix your writing</button>
+        <button class="ap-tab" data-ap="pron">🗣️ Pronunciation</button>
+        <button class="ap-tab" data-ap="mindmap">🧠 Mind map</button>
+      </div>
+      <div class="ap-wrap" id="apWrap" aria-label="The Voca app, acting out one feature at a time">
+        <div class="ap" id="ap">
+          <div class="ap-bar"><i></i><i></i><i></i><span class="ap-url">🔒 <b>v.trile.site</b><span id="apPath">/plan</span></span></div>
+          <div class="ap-body">
+            <nav class="ap-side" aria-hidden="true">
+              <div class="brand"><img src="/icon.svg" alt="">Voca</div>
+              <a data-nav="plan">🧭 Your plan</a>
+              <small>Vocabulary</small>
+              <a data-nav="games">✨ Flashcards</a>
+              <a>⚔️ Review</a>
+              <a data-nav="mindmap">🕘 History</a>
+              <small>Speak</small>
+              <a>🎙️ Read aloud</a>
+              <a data-nav="pron">〰️ IPA sounds</a>
+              <small>Writing</small>
+              <a data-nav="writing">✒️ Improve writing</a>
+              <a>🎓 IELTS</a>
+            </nav>
+            <div class="ap-main" id="apMain"></div>
+          </div>
+          <svg class="ap-cursor" id="apCursor" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 2 L4 18 L8.5 13.8 L11.5 20.5 L14 19.4 L11.1 12.8 L17 12.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <p class="caption" id="apCaption"></p>
+    </div>
 
   </div>
 </header>
-
-<section id="features">
-  <div class="wrap">
-    <div class="eyebrow">Everything in one place</div>
-    <h2>Practise English a little every day</h2>
-    <p class="sub">Short, playful exercises and a daily plan to keep you going, plus tools that help with the English you write every day.</p>
-    <div class="grid">
-      <div class="card">
-        <div class="mini" data-demo="games" aria-hidden="true"></div>
-        <h3>Vocabulary games</h3>
-        <p>Guess words from clues, drag words into short stories, test your spelling and review saved words before you forget them.</p>
-        <a class="more" href="/">Play now →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="check" aria-hidden="true"></div>
-        <h3>Spelling &amp; grammar check</h3>
-        <p>Paste or select any text and Voca fixes spelling, grammar and word choice, and explains each change so you learn from it.</p>
-        <a class="more" href="/writing/improve">Check my writing →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="ielts" aria-hidden="true"></div>
-        <h3>IELTS practice</h3>
-        <p>Write Task 1 and Task 2 answers or answer speaking questions, and get a band estimate for each criterion.</p>
-        <a class="more" href="#ielts">Learn more →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="speak" aria-hidden="true"></div>
-        <h3>Speaking &amp; pronunciation</h3>
-        <p>Read aloud, check your sounds with the IPA chart and hear every word spoken. Speech runs on your device, so it works offline.</p>
-        <a class="more" href="/speaking">Start speaking →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="pron" aria-hidden="true"></div>
-        <h3>Pronunciation check</h3>
-        <p>Say a word and see, letter by letter, the sound it should make and the sound you actually made, with a tip to fix it.</p>
-        <a class="more" href="/speaking">Check my pronunciation →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="mindmap" aria-hidden="true"></div>
-        <h3>Mind map of your words</h3>
-        <p>Turn the words you've saved into a mind map grouped by theme, with a picture, the meaning and the IPA on each word, so they're easier to remember. Pro.</p>
-        <a class="more" href="/history">Make a mind map →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="lookup" aria-hidden="true"></div>
-        <h3>Look up from any app</h3>
-        <p>Select a word in any app to see its meaning, pronunciation and examples, without switching windows.</p>
-        <a class="more" href="#desktop">See it work →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="plan" aria-hidden="true"></div>
-        <h3>A daily plan</h3>
-        <p>Take a level test and get a plan for today. Voca reminds you at 8:00 and 14:00 if you haven't finished it.</p>
-        <a class="more" href="/plan">See my plan →</a>
-      </div>
-      <div class="card">
-        <div class="mini" data-demo="friends" aria-hidden="true"></div>
-        <h3>Play with friends</h3>
-        <p>Walk around Huế with other learners. Chat, call a friend to practise speaking, and play word games for two.</p>
-        <a class="more" href="#world">See how →</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="ielts" style="background:var(--bg2)">
-  <div class="wrap split">
-    <div>
-      <div class="eyebrow">IELTS</div>
-      <h2>Practise for the band score you need</h2>
-      <p class="sub" style="margin-bottom:28px">Get feedback on every answer, scored against the criteria IELTS examiners use.</p>
-      <ul class="checks">
-        <li>Writing Task 1 and Task 2, with a band estimate for each criterion (Pro)</li>
-        <li>Suggestions that show exactly what to change to score higher</li>
-        <li>Speaking practice: answer out loud and get feedback</li>
-        <li>Task 1 questions come with real charts and tables to describe</li>
-      </ul>
-      <div class="cta" style="justify-content:flex-start">
-        <a class="btn btn-primary" href="/writing/ielts">Try IELTS Writing</a>
-        <a class="btn btn-ghost" href="/speaking">IELTS Speaking</a>
-      </div>
-    </div>
-    <div class="band" aria-hidden="true">
-      <h4>Writing Task 2 · estimated band</h4>
-      <div class="score">7.0</div>
-      <div class="crit">
-        <div>Task Response <span>7.0</span><div class="meter"><span style="width:78%;background:var(--cyan)"></span></div></div>
-        <div>Coherence &amp; Cohesion <span>7.5</span><div class="meter"><span style="width:83%;background:var(--purple)"></span></div></div>
-        <div>Lexical Resource <span>6.5</span><div class="meter"><span style="width:72%;background:var(--pink)"></span></div></div>
-        <div>Grammatical Range &amp; Accuracy <span>7.0</span><div class="meter"><span style="width:78%;background:var(--green)"></span></div></div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <section id="world">
   <div class="wrap">
@@ -1155,6 +1182,36 @@
     </div>
     <p class="caption" id="caption"></p>
       <div class="cta" style="margin-top:28px"><a class="btn btn-primary" href="#download">⬇ Get the desktop app</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="ielts" style="background:var(--bg2)">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">IELTS</div>
+      <h2>Practise for the band score you need</h2>
+      <p class="sub" style="margin-bottom:28px">Get feedback on every answer, scored against the criteria IELTS examiners use.</p>
+      <ul class="checks">
+        <li>Writing Task 1 and Task 2, with a band estimate for each criterion (Pro)</li>
+        <li>Suggestions that show exactly what to change to score higher</li>
+        <li>Speaking practice: answer out loud and get feedback</li>
+        <li>Task 1 questions come with real charts and tables to describe</li>
+      </ul>
+      <div class="cta" style="justify-content:flex-start">
+        <a class="btn btn-primary" href="/writing/ielts">Try IELTS Writing</a>
+        <a class="btn btn-ghost" href="/speaking">IELTS Speaking</a>
+      </div>
+    </div>
+    <div class="band" aria-hidden="true">
+      <h4>Writing Task 2 · estimated band</h4>
+      <div class="score">7.0</div>
+      <div class="crit">
+        <div>Task Response <span>7.0</span><div class="meter"><span style="width:78%;background:var(--cyan)"></span></div></div>
+        <div>Coherence &amp; Cohesion <span>7.5</span><div class="meter"><span style="width:83%;background:var(--purple)"></span></div></div>
+        <div>Lexical Resource <span>6.5</span><div class="meter"><span style="width:72%;background:var(--pink)"></span></div></div>
+        <div>Grammatical Range &amp; Accuracy <span>7.0</span><div class="meter"><span style="width:78%;background:var(--green)"></span></div></div>
+      </div>
     </div>
   </div>
 </section>
@@ -2077,6 +2134,139 @@
       new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wake) { wake(); wake = null; } }, { threshold: 0.3 }).observe(box);
       (async () => { for (;;) { if (!seen) await new Promise((r) => { wake = r; }); await run(); } })();
     });
+  })();
+
+  // ── The app demo: one feature per tab, played in turn while it's on screen ──
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const ap = $('ap'), wrap = $('apWrap'), main = $('apMain'), cursor = $('apCursor'), caption = $('apCaption');
+    if (!ap) return;
+    const fit = () => ap.style.setProperty('--s', wrap.clientWidth / 960);
+    fit(); new ResizeObserver(fit).observe(wrap);
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let run = 0, seen = false, wake = null;
+    // A wait that throws once another scene has taken over, and holds while off screen.
+    const waiter = (id) => async (ms) => {
+      await sleep(ms);
+      if (!seen) await new Promise((r) => { wake = r; });
+      if (id !== run) throw new Error('stale');
+    };
+    const q = (sel) => main.querySelector(sel), qa = (sel) => [...main.querySelectorAll(sel)];
+    // Move the pointer onto an element (in the canvas's own pixels), then click it.
+    const point = (el) => {
+      const a = ap.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 960;
+      cursor.style.left = `${(r.left - a.left + r.width * 0.55) / s}px`; cursor.style.top = `${(r.top - a.top + r.height * 0.55) / s}px`;
+    };
+    const click = async (w, el) => {
+      point(el); await w(700);
+      cursor.classList.add('click'); el.classList.add('press'); await w(160);
+      cursor.classList.remove('click'); el.classList.remove('press');
+    };
+    const page = (nav, path, html, text) => {
+      ap.querySelectorAll('.ap-side a').forEach((a) => a.classList.toggle('on', a.dataset.nav === nav));
+      $('apPath').textContent = path;
+      main.innerHTML = `<div class="in">${html}</div>`;
+      caption.innerHTML = text;
+    };
+
+    const SCENES = {
+      async plan(w) {
+        const TASKS = [['📚', 'Learn 5 new words', '5 min'], ['🔁', 'Review 8 words', '3 min'], ['⚡', 'Quick quiz', '2 min'], ['🎙️', 'Say 3 words aloud', '2 min'], ['📖', 'Read a short story', '4 min']];
+        page('plan', '/plan', `<h3 class="ap-h">Your plan <small>Thursday · level B1</small><span class="chip">🔥 12-day streak</span></h3><div class="ap-prog"><i></i></div>`
+          + TASKS.map(([e, n, t]) => `<div class="ap-task"><span class="ic">${e}</span><span><b>${n}</b><small>${t}</small></span><span class="btn2 go">Start</span></div>`).join('')
+          + '<div class="ap-toast"></div>', 'A plan for today from your level test, and a nudge at <b>8:00</b> and <b>14:00</b> if it isn’t done.');
+        const tasks = qa('.ap-task'), bar = q('.ap-prog i'), toast = q('.ap-toast');
+        const tick = async (i) => { await click(w, tasks[i].querySelector('.go')); tasks[i].classList.add('done'); tasks[i].querySelector('.go').textContent = '✓ Done'; bar.style.width = `${(i + 1) * 20}%`; await w(500); };
+        await w(700);
+        for (let i = 0; i < 3; i++) await tick(i);
+        toast.textContent = '⏰ 14:00 · two tasks left today'; toast.classList.add('on'); await w(1800); toast.classList.remove('on');
+        for (let i = 3; i < 5; i++) await tick(i);
+        toast.textContent = '🎉 Done for today! 13-day streak'; toast.classList.add('on'); await w(2600);
+      },
+      async games(w) {
+        const CARDS = [['Very careful about every small detail', 'meticulous', 'adjective · C1', 'She kept meticulous notes.'], ['Not willing to do something', 'reluctant', 'adjective · B2', 'He was reluctant to leave.']];
+        let pts = 1240;
+        page('games', '/', `<h3 class="ap-h">Flashcards <small>Guess the word</small><span class="chip" id="apPts">⭐ ${pts.toLocaleString('en')}</span></h3><div class="ap-card"><div class="lab"></div><div class="clue"></div><div class="ap-tiles"></div><div class="ok"></div><div class="ex"></div></div>`,
+          'Guess words from clues, drag them into short stories and test your spelling. Every word comes back for <b>review</b> before you forget it.');
+        for (const [clue, word, lab, ex] of CARDS) {
+          q('.lab').textContent = lab; q('.clue').textContent = clue; q('.ok').textContent = ''; q('.ex').textContent = '';
+          const tiles = q('.ap-tiles'); tiles.className = 'ap-tiles'; tiles.innerHTML = [...word].map(() => '<i></i>').join('');
+          point(tiles); await w(1100);
+          for (const [i, t] of qa('.ap-tiles i').entries()) { t.textContent = word[i]; t.classList.add('on'); await w(130); }
+          tiles.classList.add('right'); q('.ok').textContent = '✓ Right!'; q('.ex').textContent = `“${ex}”`;
+          pts += 10; q('#apPts').textContent = `⭐ ${pts.toLocaleString('en')}`;
+          const p = document.createElement('span'); p.className = 'ap-pop'; p.textContent = '+10'; main.appendChild(p); setTimeout(() => p.remove(), 1200);
+          await w(2200);
+        }
+      },
+      async writing(w) {
+        const SEGS = [['I '], ['has finish', 'have finished'], [' the report and '], ['attach', 'attached'], [' it here. Let me know if '], ['their', 'there'], [' is any issue.']];
+        const plain = SEGS.map((s) => s[0]).join('');
+        page('writing', '/writing/improve', '<h3 class="ap-h">Improve writing</h3><div class="ap-tpl"><span class="on">General</span><span>Email</span><span>IELTS</span><span>Friendly</span></div>'
+          + '<div class="ap-cols"><div class="ap-box"><div class="lab">Your text</div><div id="apIn"></div></div><div class="ap-box"><div class="lab"><span>Improved</span><span style="color:var(--green)" id="apFix"></span></div><div id="apOut"></div></div></div>'
+          + '<div style="margin-top:14px"><span class="btn2" id="apGo">✨ Improve</span></div><div class="ap-why"><div><b>Grammar</b>“have finished”: the present perfect is have + past participle.</div><div><b>Spelling</b>“there is” says something exists; “their” means it belongs to them.</div></div>',
+          'Paste anything, pick a template, and every change is <b>marked and explained</b>, so you learn from it.');
+        const inp = q('#apIn');
+        point(inp); await w(500);
+        inp.innerHTML = '<span></span><span class="ap-caret"></span>';
+        for (const ch of plain) { inp.firstChild.textContent += ch; await w(ch === ' ' ? 40 : 22); }
+        await w(400); await click(w, q('#apGo'));
+        const out = q('#apOut');
+        for (const s of SEGS) {
+          if (s.length > 1) { out.insertAdjacentHTML('beforeend', `<del>${s[0]}</del> `); await w(220); out.insertAdjacentHTML('beforeend', `<ins>${s[1]}</ins>`); await w(260); }
+          else { out.insertAdjacentText('beforeend', s[0]); await w(160); }
+        }
+        q('#apFix').textContent = '3 fixes';
+        for (const d of qa('.ap-why div')) { d.classList.add('on'); await w(500); }
+        await w(2600);
+      },
+      async pron(w) {
+        const WORDS = [['thought', '/θɔːt/', [['th', 'θ', 's'], ['ough', 'ɔː', ''], ['t', 't', '']], '67%'], ['ship', '/ʃɪp/', [['sh', 'ʃ', ''], ['i', 'ɪ', 'iː'], ['p', 'p', '']], '72%']];
+        for (const [n, [word, ipa, groups, score]] of WORDS.entries()) {
+          const [letters, should, said] = groups.find((g) => g[2]);
+          page('pron', '/ipa', `<h3 class="ap-h">Pronunciation check <small>word ${n + 1} of 5</small></h3><div class="ap-word"><b>${word}</b><small>${ipa} 🔊</small><span class="ap-mic">🎙️</span><span class="ap-score">–</span></div>`
+            + `<div class="ap-sp"><span>Letters</span>${groups.map(([l]) => `<div class="c">${l}</div>`).join('')}<span>Should be</span>${groups.map(([, s]) => `<div class="c">/${s}/</div>`).join('')}<span>You said</span>${groups.map(() => '<div class="c said">…</div>').join('')}</div>`
+            + `<div class="ap-tip">“${letters}”: you said <b>/${said}/</b>, it should be <em>/${should}/</em>. Put your tongue between your teeth and blow gently.</div>`,
+            'Say a word and see, <b>letter by letter</b>, the sound it should make and the sound you made, with a tip to fix it.');
+          if (word === 'ship') q('.ap-tip').innerHTML = `“${letters}”: you said <b>/${said}/</b>, it should be <em>/${should}/</em>. Keep it short and relaxed, as in “sit”.`;
+          const mic = q('.ap-mic');
+          await w(700); await click(w, mic); mic.classList.add('on'); await w(1300); mic.classList.remove('on');
+          for (const [i, c] of qa('.c.said').entries()) { const g = groups[i]; c.textContent = g[2] ? `/${g[2]}/` : '✓'; c.classList.add(g[2] ? 'bad' : 'ok'); await w(260); }
+          const sc = q('.ap-score'); sc.textContent = score; sc.classList.add('on'); q('.ap-tip').classList.add('on');
+          await w(2800);
+        }
+      },
+      async mindmap(w) {
+        const LEAVES = [['🛂', 'passport', '/ˈpɑːs.pɔːt/', 15, 25], ['🧳', 'luggage', '/ˈlʌɡ.ɪdʒ/', 50, 19], ['🗺️', 'itinerary', '/aɪˈtɪn.ər.ər.i/', 85, 25], ['🏨', 'check in', '/tʃek ɪn/', 15, 75], ['🎫', 'boarding pass', '/ˈbɔː.dɪŋ pɑːs/', 50, 81], ['🌴', 'destination', '/ˌdes.tɪˈneɪ.ʃən/', 85, 75]];
+        page('mindmap', '/history', '<h3 class="ap-h">Your words <small>24 saved</small><span class="btn2" id="apMap" style="margin-left:auto">🧠 Mind map</span></h3>'
+          + `<div class="ap-words">${['passport', 'luggage', 'meticulous', 'itinerary', 'reluctant', 'check in', 'boarding pass', 'simmer', 'destination', 'tentative'].map((x) => `<span>${x}</span>`).join('')}</div>`
+          + `<div class="ap-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LEAVES.map(([, , , x, y]) => `<path vector-effect="non-scaling-stroke" d="M50 50 Q${(50 + x) / 2} ${(50 + y) / 2 + (y < 50 ? -8 : 8)} ${x} ${y}"/>`).join('')}</svg>`
+          + LEAVES.map(([e, wd, ipa, x, y]) => `<div class="leaf" style="left:${x}%;top:${y}%"><span class="e">${e}</span>${wd}<small>${ipa}</small></div>`).join('') + '<div class="root">✈️ Travel</div></div>',
+          'Your saved words grouped <b>by theme</b>, with a picture, the meaning and the IPA on each, so they’re easier to remember. Pro.');
+        q('.ap-map').style.opacity = '.25';
+        await w(600); await click(w, q('#apMap'));
+        q('.ap-map').style.transition = 'opacity .4s'; q('.ap-map').style.opacity = '1'; q('.ap-words').style.opacity = '.4';
+        await w(400);
+        const paths = qa('.ap-map path'), leaves = qa('.ap-map .leaf');
+        for (let i = 0; i < leaves.length; i++) { paths[i].classList.add('on'); await w(260); leaves[i].classList.add('on'); await w(220); }
+        await w(3000);
+      },
+    };
+
+    const order = Object.keys(SCENES), tabs = document.querySelectorAll('.ap-tab');
+    const play = async (name) => {
+      const id = ++run;
+      tabs.forEach((t) => t.classList.toggle('on', t.dataset.ap === name));
+      try { await SCENES[name](waiter(id)); play(order[(order.indexOf(name) + 1) % order.length]); } catch { /* another scene took over */ }
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => play(t.dataset.ap)));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { seen = true; const noWait = async () => {}; SCENES.plan(noWait).catch(() => {}); return; }
+    let started = false;
+    new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen && wake) { wake(); wake = null; }
+      if (seen && !started) { started = true; play('plan'); }
+    }, { threshold: 0.3 }).observe(wrap);
   })();
 
   // The feature cards' demos. Each plays in a loop while its card is on screen and waits while
