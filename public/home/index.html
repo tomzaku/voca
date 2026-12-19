@@ -613,15 +613,15 @@
   .gs-menu .mh .em { width: 46px; height: 46px; display: grid; place-items: center; font-size: 24px; flex: none; }
   .gs-menu .mh .ttl { color: var(--px-gold); font-size: 21px; }
   .gs-menu .mh small { color: var(--px-muted); font-size: 13px; }
-  .gs-menu .mtabs { margin-left: auto; display: flex; gap: 4px; }
-  .gs-menu .mtabs span { font: 700 13px 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px 7px; color: var(--px-muted); background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink); transition: all .1s steps(2); }
-  .gs-menu .mtabs span::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--c); margin-right: 6px; box-shadow: 0 0 0 1px var(--px-ink); vertical-align: 1px; }
-  .gs-menu .mtabs span.on { color: #241703; background: var(--px-gold); text-shadow: none; transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--px-ink), 0 2px 0 var(--px-ink); }
-  .gs-menu .mbody { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
-  .gs-menu .mlist { position: relative; display: grid; gap: 6px; align-content: start; padding-left: 22px; min-height: 150px; }
+  .gs-menu .grp { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 1px; white-space: nowrap; overflow: hidden; }
+  .gs-menu .grp .ttl { font-size: 12px; color: var(--c); }
+  .gs-menu .grp .ttl::before { content: ""; display: inline-block; width: 7px; height: 7px; background: currentColor; margin-right: 6px; box-shadow: 0 0 0 1px var(--px-ink); vertical-align: 1px; }
+  .gs-menu .grp small { font-size: 12px; color: var(--px-muted); overflow: hidden; text-overflow: ellipsis; }
+  .gs-menu .mbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 8px; align-items: start; }
+  .gs-menu .mlist { position: relative; display: flex; flex-direction: column; gap: 4px; padding-left: 22px; min-width: 0; }
   .gs-menu .cur { position: absolute; left: 0; top: 0; color: var(--px-gold); font-size: 15px; transform: translateY(-50%); transition: top .16s steps(3); animation: gsNudge .6s steps(2) infinite; }
   @keyframes gsNudge { 50% { left: 4px; } }
-  .gs-menu .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; opacity: 0; transform: translateX(-14px); }
+  .gs-menu .row { display: flex; align-items: center; gap: 10px; padding: 5px 10px 6px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; opacity: 0; transform: translateX(-14px); }
   .gs-menu .row.in { animation: gsRowIn .28s steps(4) forwards; animation-delay: var(--d); }
   @keyframes gsRowIn { to { opacity: 1; transform: none; } }
   .gs-menu .row kbd { font: 800 12px 'Barlow Condensed', sans-serif; color: var(--px-gold); background: #0d0a08; padding: 1px 6px; box-shadow: inset 0 0 0 1px #5a4632; }
@@ -647,7 +647,6 @@
   .gs-menu .mfoot kbd { color: var(--px-text); background: #0d0a08; padding: 0 5px; box-shadow: inset 0 0 0 1px #5a4632; margin-right: 4px; font: inherit; }
   @media (max-width: 700px) {
     .gs-menu .mh small, .gs-menu .mfoot { display: none; }
-    .gs-menu .mh { flex-wrap: wrap; } .gs-menu .mtabs { margin-left: 0; width: 100%; }
     .gs-menu .mbody { grid-template-columns: 1fr; } .gs-menu .mdet { display: none; }
   }
 
@@ -1924,22 +1923,19 @@
         ['practice', '🎓', 'IELTS Writing', 'Write a Task 1 or 2 against the clock, get a band', 'Quốc Học'],
         ['tool', '✒️', 'Improve writing', 'Any text, polished with a template', 'Văn Miếu'] ] },
     };
+    // One list, headed Learn / Practice / Tools — no tabs, as the game's menu has it.
+    const BLURBS = { learn: 'Battle the creeps — small rounds, one at a time', practice: 'Face the boss — test what you know', tool: 'Tools to use any time' };
     scenes.forEach((box) => {
       const m = MENUS[box.id];
       const kinds = Object.keys(KINDS).filter((k) => m.items.some((it) => it[0] === k));
-      q(box, '.gs-menu').innerHTML = `<div class="mh"><span class="em inset">${m.emoji}</span><div><div class="ttl">${m.name}</div><small>${m.who} · What would you like to do?</small></div>`
-        + `<div class="mtabs">${kinds.map((k) => `<span data-k="${k}" style="--c:${KINDS[k][1]}">${KINDS[k][0]}</span>`).join('')}</div></div>`
-        + '<div class="mbody"><div class="mlist"></div><div class="mdet inset"></div></div>'
-        + '<div class="mfoot"><span><kbd>↑↓</kbd>Choose</span><span><kbd>←→</kbd>Tabs</span><span><kbd>Enter</kbd>Play</span></div>';
+      let n = 0;
+      q(box, '.gs-menu').innerHTML = `<div class="mh"><span class="em inset">${m.emoji}</span><div><div class="ttl">${m.name}</div><small>${m.who} · What would you like to do?</small></div></div>`
+        + '<div class="mbody"><div class="mlist"><span class="cur">▶</span>'
+        + kinds.map((k) => `<div class="grp" style="--c:${KINDS[k][1]}"><span class="ttl">${KINDS[k][0]}</span><small>${BLURBS[k]}</small></div>`
+          + m.items.filter((it) => it[0] === k).map(([, e, name]) => `<span class="row" data-name="${name}" style="--d:${n * 50}ms"><kbd>${++n}</kbd><span class="e">${e}</span><b>${name}</b></span>`).join('')).join('')
+        + '</div><div class="mdet inset"></div></div>'
+        + '<div class="mfoot"><span><kbd>↑↓</kbd>Choose</span><span><kbd>Enter</kbd>Play</span></div>';
     });
-    const showTab = (box, kind) => {
-      const m = MENUS[box.id], el = q(box, '.gs-menu');
-      qa(el, '.mtabs span').forEach((t) => on(t, t.dataset.k === kind));
-      q(el, '.mlist').innerHTML = '<span class="cur">▶</span>' + m.items.map((it, i) => [it, i + 1]).filter(([it]) => it[0] === kind)
-        .map(([[, e, name], n], i) => `<span class="row" data-name="${name}" style="--d:${i * 70}ms"><kbd>${n}</kbd><span class="e">${e}</span><b>${name}</b></span>`).join('');
-      const rows = qa(el, '.row'); void el.offsetWidth; rows.forEach((r) => r.classList.add('in'));
-      return rows;
-    };
     const hover = (box, row) => {
       const el = q(box, '.gs-menu'), it = MENUS[box.id].items.find((x) => x[2] === row.dataset.name), det = q(el, '.mdet');
       qa(el, '.row').forEach((r) => r.classList.toggle('hover', r === row));
@@ -1949,25 +1945,19 @@
       det.classList.remove('swap'); void det.offsetWidth; det.classList.add('swap');
     };
     const menu = async (box) => {
-      const m = MENUS[box.id], el = q(box, '.gs-menu'), want = m.items.find((x) => x[2] === m.pick)[0];
-      const kinds = qa(el, '.mtabs span').map((t) => t.dataset.k);
-      const others = kinds.filter((k) => k !== want);
-      // Browse like a player: look down a tab or two, then go back to the one we want.
-      const tour = [...(others.length ? [kinds[0] === want ? others[0] : kinds[0]] : []), want];
-      if (kinds[0] === want && others.length) tour.unshift(want);
-      let first = true;
-      for (const [n, kind] of tour.entries()) {
-        const rows = showTab(box, kind); hover(box, rows[0]);
-        if (first) { on(el); first = false; }
-        await sleep(800);
-        const target = n === tour.length - 1 ? rows.find((r) => r.dataset.name === m.pick) : null;
-        if (!target) { for (const r of rows.slice(1, 3)) { hover(box, r); await sleep(480); } continue; }
-        for (const r of rows.slice(1, rows.indexOf(target) + 1)) { hover(box, r); await sleep(520); }
-        await sleep(500);
-        await press(q(el, '.mdet .btn')); target.classList.add('chosen'); await sleep(500);
-        on(q(box, '.gs-flash')); setTimeout(() => on(q(box, '.gs-flash'), false), 400);
-        on(el, false); await sleep(400);
-      }
+      const m = MENUS[box.id], el = q(box, '.gs-menu'), rows = qa(el, '.row');
+      const target = rows.find((r) => r.dataset.name === m.pick), at = rows.indexOf(target);
+      rows.forEach((r) => { r.classList.remove('in', 'chosen'); });
+      hover(box, rows[0]); on(el); void el.offsetWidth; rows.forEach((r) => r.classList.add('in'));
+      await sleep(1000);
+      // Browse like a player: read down the list a little past the one we want, then back up to it.
+      const far = Math.min(rows.length - 1, Math.max(at + 2, 2));
+      for (let i = 1; i <= far; i++) { hover(box, rows[i]); await sleep(420); }
+      for (let i = far - 1; i >= at; i--) { hover(box, rows[i]); await sleep(380); }
+      await sleep(600);
+      await press(q(el, '.mdet .btn')); target.classList.add('chosen'); await sleep(500);
+      on(q(box, '.gs-flash')); setTimeout(() => on(q(box, '.gs-flash'), false), 400);
+      on(el, false); await sleep(400);
     };
 
     // ── Vocabulary: two rounds, points and a growing streak, as useGameScore scores them.
