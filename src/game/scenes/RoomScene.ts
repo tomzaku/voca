@@ -121,7 +121,7 @@ export class RoomScene extends Phaser.Scene {
     const buddy = new Dressed(this, room.buddy.x, room.buddy.y, this.args.dress)
       .setScale(((spec.baseScale * (1.3 + stage * 0.1)) / MAP_SCALE) * (room.buddyScale ?? 1))
       .setFlipX(room.buddy.x > room.keeper.x);
-    this.add.ellipse(room.buddy.x, room.buddy.y, 12, 3, 0x000000, 0.25);
+    const buddyShadow = this.add.ellipse(room.buddy.x, room.buddy.y, 12, 3, 0x000000, 0.25);
     keeper.setDepth(1);
     buddy.setDepth(1);
     this.buddy = buddy;
@@ -141,7 +141,32 @@ export class RoomScene extends Phaser.Scene {
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.fit, this));
-    cam.fadeIn(220, 0, 0, 0);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) cam.fadeIn(220, 0, 0, 0);
+    else this.enter(buddyShadow);
+  }
+
+  /** Coming in: the camera settles from a little closer while your buddy walks
+   *  in from the right edge to its place, and the keeper hops to greet you.
+   *  RoomEntrance opens the screen on a circle over the same doorway. */
+  private enter(shadow: Phaser.GameObjects.Ellipse) {
+    const { room } = this.args;
+    const cam = this.cameras.main;
+    const zoom = cam.zoom;
+    cam.setZoom(zoom * 1.12);
+    this.tweens.add({ targets: cam, zoom, duration: 1100, ease: 'cubic.out' });
+    const buddy = this.buddy;
+    const from = room.w + 14;
+    buddy.x = from; shadow.x = from;
+    buddy.playClip('walk');
+    this.thought?.setAlpha(0);
+    this.tweens.add({
+      targets: [buddy, shadow], x: room.buddy.x, duration: 1100, delay: 150, ease: 'linear',
+      onComplete: () => {
+        buddy.playClip('idle');
+        this.tweens.add({ targets: this.keeper, y: room.keeper.y - 4, duration: 110, yoyo: true, repeat: 1, ease: 'quad.out' });
+        if (this.thought) this.tweens.add({ targets: this.thought, alpha: 1, duration: 200, delay: 250 });
+      },
+    });
   }
 
   /** Cover the frame: the room fills it edge to edge, cropping its own edges

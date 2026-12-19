@@ -19,6 +19,7 @@ import {
 import { COLLECTIONS_KEEPER, FEATURE_ID_PREFIX, featureNodeId, type WorldFeature, type WorldSkill } from '../game/features';
 import { Kbd, PixelButton, PixelIcon, type PixelIconName } from './worldgames/pixel';
 import { PlaceEn, PlaceInfo } from './worldgames/PlaceInfo';
+import { RoomEntrance } from './worldgames/RoomEntrance';
 import { VendorTalk } from './worldgames/VendorTalk';
 import { PlaceMemorial } from './worldgames/PlaceMemorial';
 import { RideButton } from './worldgames/RideButton';
@@ -1704,6 +1705,7 @@ export function GameWorld({
         </WorldCard>
       )}
 
+      {roomId && <RoomEntrance key={roomId} place={ROOMS[roomId].place} />}
       {placeToast && <PlaceInfo key={placeToast.n} id={placeToast.id} onClose={hidePlace} onExpand={() => { setMemorial(placeToast.id); setPlaceToast(null); }} />}
       {memorial && <PlaceMemorial id={memorial} onClose={closeMemorial} />}
 
