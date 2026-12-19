@@ -703,6 +703,9 @@
     .gs-bar.answers ~ .gs-side { max-height: calc(100% - 210px); }
     .gs .slot { padding: 8px 6px 10px; font-size: 14px; }
   }
+  .kp .hue { margin: 0; max-width: none; aspect-ratio: 2.2 / 1; border-radius: 14px; border: 0; box-shadow: none; }
+  @media (max-width: 960px) { .kp .hue { aspect-ratio: auto; height: 440px; } }
+  .kp .who .av.emo { font-size: 24px; place-items: center; }
   .games2 { display: flex; flex-wrap: wrap; gap: 10px; }
   .games2 span { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 8px 14px; font-weight: 800; }
   @media (max-width: 720px) { .hue { aspect-ratio: 4 / 3; } }
@@ -836,12 +839,20 @@
 <section id="world">
   <div class="wrap">
     <div class="center">
-      <div class="eyebrow">Play together</div>
-      <h2>Meet friends in Huế and practise for real</h2>
-      <p class="sub">Walk your character around Vietnam's old imperial city. Chat with the players around you, call a friend to practise speaking, and challenge them to a word game. Keepers around the city teach vocabulary, listening, speaking and writing too.</p>
+      <div class="eyebrow">Play together · Learn by playing</div>
+      <h2>Studying is boring. <span class="hl" style="background:linear-gradient(90deg,var(--cyan),var(--purple) 55%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent">Playing levels you up.</span></h2>
+      <p class="sub">Walk your character around Huế, Vietnam's old imperial city. Four keepers teach vocabulary, listening, speaking and writing, and other players are there to chat with, call and challenge. Every round counts toward your English, with the same progress as the app.</p>
     </div>
-
-    <div class="hue" aria-label="Players chatting and talking in Voca's Huế world">
+    <div class="ktabs" role="tablist" aria-label="Huế and its skills">
+      <button role="tab" aria-selected="true" aria-controls="kpHue" id="ktHue">🏯 Huế</button>
+      <button role="tab" aria-selected="false" aria-controls="kpVocab" id="ktVocab">📚 Vocabulary</button>
+      <button role="tab" aria-selected="false" aria-controls="kpListen" id="ktListen">🎧 Listening</button>
+      <button role="tab" aria-selected="false" aria-controls="kpSpeak" id="ktSpeak">🎤 Speaking</button>
+      <button role="tab" aria-selected="false" aria-controls="kpWrite" id="ktWrite">🖌️ Writing</button>
+    </div>
+    <div class="keepers">
+      <div class="kp" role="tabpanel" id="kpHue" aria-labelledby="ktHue">
+        <div class="hue" aria-label="Players chatting and talking in Voca's Huế world">
       <span class="live">Players online now</span>
       <div class="pl" style="left:31%;top:66%">
         <span class="emote" style="--d:9s">👋</span>
@@ -866,46 +877,20 @@
       </div>
 
     </div>
-
-
-    <div class="talk">
-      <div>
-        <div class="eyebrow">Practise speaking</div>
-        <h3>Call a friend and read a real conversation together</h3>
-        <p style="color:var(--text2);margin:0">Tap another player in Huế and choose <b>Practise speaking</b>. Voca opens a voice call and gives you both the same everyday dialogue, each with your own part.</p>
-        <ol class="steps">
-          <li><span>The line to read is in the box, so you both always know <b>whose turn</b> it is.</span></li>
-          <li><span>Say your line, then tap <b>Said it</b> to pass it on. Stuck? Try another dialogue any time.</span></li>
-          <li><span><b>Live captions</b> show what each of you said, so a word lost on a bad line can still be read.</span></li>
-        </ol>
-      </div>
-      <div class="tc" id="tc" aria-label="Voca's practise-speaking call, playing a sample dialogue">
-        <div class="top"><span class="av"><span class="spr"></span></span><b>Talking with Linh</b><small id="tcTime">02:10</small><span class="bars" id="tcBars"><i></i><i></i><i></i><i></i></span></div>
-        <p class="role">Ordering Coffee to Take Away · You are the Customer</p>
-        <p class="sit">A quick morning order at a coffee shop counter.</p>
-        <ol id="tcLines"></ol>
-        <div class="acts"><span class="chip pri" id="tcNext">Said it — next line</span><span class="chip ghost">Back to topics</span></div>
-        <div class="cc">
-          <span class="tag">CC</span><span><b>Linh:</b> <span id="tcTheirs"><i>…</i></span></span>
-          <span></span><span><b>You:</b> <span id="tcMine"><i>…</i></span><u>Stop captions</u></span>
+        <div class="kp-info">
+          <div>
+            <div class="who"><span class="av emo">🏯</span><div><b>Huế, with other players</b><small>Vietnam's old imperial city</small></div></div>
+            <p class="intro">Everyone learning on Voca walks the same city. Say hello to the players around you, call a friend to practise speaking, or challenge them to a word game.</p>
+          </div>
+          <ul>
+            <li><span>💬</span><span><b>Chat with players nearby</b>, or send a friend a private message they'll see even when they're away.</span></li>
+            <li><span>📞</span><span><b>Voice call a friend</b> and read a dialogue together, taking turns. What you both say is captioned.</span></li>
+            <li><span>🤝</span><span><b>Add friends</b>, see who's in Huế now, and wave, dance or clap at each other.</span></li>
+          </ul>
         </div>
-        <div class="end"><span id="tcMute">Mute</span><span class="hang">Hang up</span></div>
       </div>
-    </div>
 
-    <div class="center">
-      <div class="eyebrow">Learn by playing</div>
-      <h3 style="font-size:clamp(26px,3.4vw,36px);margin:0 0 10px;line-height:1.2;font-weight:900">Studying is boring. <span class="hl" style="background:linear-gradient(90deg,var(--cyan),var(--purple) 55%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent">Playing levels you up.</span></h3>
-      <p class="sub">Four skills, four keepers around Huế. Walk up, say hello and play. Every round counts toward your English, with the same lessons and progress as the app.</p>
-    </div>
-    <div class="ktabs" role="tablist" aria-label="Skills in Huế">
-      <button role="tab" aria-selected="true" aria-controls="kpVocab" id="ktVocab">📚 Vocabulary</button>
-      <button role="tab" aria-selected="false" aria-controls="kpListen" id="ktListen">🎧 Listening</button>
-      <button role="tab" aria-selected="false" aria-controls="kpSpeak" id="ktSpeak">🎤 Speaking</button>
-      <button role="tab" aria-selected="false" aria-controls="kpWrite" id="ktWrite">🖌️ Writing</button>
-    </div>
-    <div class="keepers">
-      <div class="kp" role="tabpanel" id="kpVocab" aria-labelledby="ktVocab">
+      <div class="kp" role="tabpanel" id="kpVocab" aria-labelledby="ktVocab" hidden>
         <div class="gs" id="gsVocab" data-path="-14,182,168,142" aria-label="In the game: you walk up to Chú Tư in the archive and answer new-word rounds for points">
           <div class="gs-room" style="background-image:url(/game/rooms/vocabulary.png);--fx:150;--fy:118">
             <div class="gs-sp kee" style="--row:0;--x:128;--y:131"><span class="gs-bang">!</span></div>
@@ -1034,20 +1019,38 @@
       </div>
     </div>
 
-    <div class="split" style="align-items:start">
-      <ul class="checks">
-        <li><span><b>Chat with players nearby</b>, or send a friend a private message they'll see even when they're away</span></li>
-        <li><span><b>Voice call a friend</b> and read a dialogue together, taking turns. What you both say is captioned, so you never miss a word</span></li>
-        <li><span><b>Add friends</b>, see who's in Huế now, and wave, dance or clap at each other</span></li>
-      </ul>
+    <div class="talk">
       <div>
-        <h3 style="margin:0 0 14px;font-size:20px">Games for two</h3>
-        <div class="games2">
-          <span>⚔️ Word Duel</span><span>🔗 Word Chain</span><span>⭕ Word Caro</span><span>🃏 Memory Match</span><span>🚢 Sea Battle</span><span>♟️ Chess</span><span>🎱 Pool</span><span>🌾 Ô ăn quan</span><span>♠️ Poker</span>
-        </div>
-        <p style="color:var(--text2);margin:16px 0 22px">Plus solo games all over the city: type races, fishing, the street piano and more.</p>
-        <a class="btn btn-primary" href="/world">Enter Huế</a>
+        <div class="eyebrow">Practise speaking</div>
+        <h3>Call a friend and read a real conversation together</h3>
+        <p style="color:var(--text2);margin:0">Tap another player in Huế and choose <b>Practise speaking</b>. Voca opens a voice call and gives you both the same everyday dialogue, each with your own part.</p>
+        <ol class="steps">
+          <li><span>The line to read is in the box, so you both always know <b>whose turn</b> it is.</span></li>
+          <li><span>Say your line, then tap <b>Said it</b> to pass it on. Stuck? Try another dialogue any time.</span></li>
+          <li><span><b>Live captions</b> show what each of you said, so a word lost on a bad line can still be read.</span></li>
+        </ol>
       </div>
+      <div class="tc" id="tc" aria-label="Voca's practise-speaking call, playing a sample dialogue">
+        <div class="top"><span class="av"><span class="spr"></span></span><b>Talking with Linh</b><small id="tcTime">02:10</small><span class="bars" id="tcBars"><i></i><i></i><i></i><i></i></span></div>
+        <p class="role">Ordering Coffee to Take Away · You are the Customer</p>
+        <p class="sit">A quick morning order at a coffee shop counter.</p>
+        <ol id="tcLines"></ol>
+        <div class="acts"><span class="chip pri" id="tcNext">Said it — next line</span><span class="chip ghost">Back to topics</span></div>
+        <div class="cc">
+          <span class="tag">CC</span><span><b>Linh:</b> <span id="tcTheirs"><i>…</i></span></span>
+          <span></span><span><b>You:</b> <span id="tcMine"><i>…</i></span><u>Stop captions</u></span>
+        </div>
+        <div class="end"><span id="tcMute">Mute</span><span class="hang">Hang up</span></div>
+      </div>
+    </div>
+
+    <div class="center" style="max-width:820px;margin:0 auto">
+      <h3 style="margin:0 0 14px;font-size:22px">Games for two</h3>
+      <div class="games2" style="justify-content:center">
+        <span>⚔️ Word Duel</span><span>🔗 Word Chain</span><span>⭕ Word Caro</span><span>🃏 Memory Match</span><span>🚢 Sea Battle</span><span>♟️ Chess</span><span>🎱 Pool</span><span>🌾 Ô ăn quan</span><span>♠️ Poker</span>
+      </div>
+      <p style="color:var(--text2);margin:16px 0 22px">Plus solo games all over the city: type races, fishing, the street piano and more.</p>
+      <a class="btn btn-primary" href="/world">Enter Huế</a>
     </div>
   </div>
 </section>
