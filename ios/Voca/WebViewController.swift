@@ -22,7 +22,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
     // A weak hop: the content controller keeps its handlers, and this controller keeps the view.
     config.userContentController.add(WeakHandler(self), name: "voca")
     config.userContentController.addUserScript(Self.appScript)
-    if Config.isLocal { config.userContentController.addUserScript(Self.consoleScript) }
+    #if DEBUG
+      config.userContentController.addUserScript(Self.consoleScript)
+    #endif
 
     let web = WKWebView(frame: .zero, configuration: config)
     web.navigationDelegate = self
@@ -64,9 +66,14 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
       """,
     injectionTime: .atDocumentStart, forMainFrameOnly: true)
 
-  /// Development only: a page's warnings and errors in Xcode's console.
+  /// Debug builds only: a page's warnings and errors, and uncaught ones, in Xcode's console.
   private static let consoleScript = WKUserScript(
     source: """
+      const report = (level, text) => {
+        try { window.webkit.messageHandlers.voca.postMessage({ type: 'log', level, text: String(text).slice(0, 500) }); } catch {}
+      };
+      window.addEventListener('error', (e) => report('uncaught', e.message));
+      window.addEventListener('unhandledrejection', (e) => report('uncaught', e.reason?.message ?? e.reason));
       for (const level of ['warn', 'error']) {
         const original = console[level].bind(console);
         console[level] = (...args) => {
@@ -97,7 +104,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
     case "print": printPage()
     case "retry": web.load(URLRequest(url: Config.appURL))
     case "log":
-      print("page \(body["level"] as? String ?? ""): \(body["text"] as? String ?? "")")
+      NSLog("page %@: %@", body["level"] as? String ?? "", body["text"] as? String ?? "")
     // "plan-today" is for the Mac app's reminder bubble; "replace" pastes into another Mac app.
     default: break
     }

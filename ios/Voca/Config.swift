@@ -11,8 +11,6 @@ enum Config {
   static let authCallbackScheme = "vocamac"
   static let authCallback = "vocamac://auth-callback"
 
-  static var isLocal: Bool { appURL.host == "localhost" || appURL.host?.hasPrefix("192.168.") == true }
-
   /// A page of the web app, e.g. `page("history", ["tab": "struggling"])`.
   static func page(_ path: String, _ query: [String: String] = [:], fragment: String? = nil)
     -> URL
