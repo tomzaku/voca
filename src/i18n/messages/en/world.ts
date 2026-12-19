@@ -30,6 +30,7 @@ export default {
   'world.busStopHere': 'Bus stop',
   'world.busTake': 'Take the bus',
   'world.bus': 'Bus',
+  'world.busStops': 'Bus stops',
   'world.busTicketTitle': 'Bus ticket',
   'world.busLoading': 'Printing your ticket…',
   'world.busAsk': 'The fare is one word — which word means this?',

@@ -20,6 +20,7 @@ import { FEATURE_ID_PREFIX, featureNodeId, type WorldFeature, type WorldSkill } 
 import { Kbd, PixelButton, PixelIcon, type PixelIconName } from './worldgames/pixel';
 import { PlaceEn, PlaceInfo } from './worldgames/PlaceInfo';
 import { RoomEntrance } from './worldgames/RoomEntrance';
+import { Mark, SKILL_ICON } from './worldgames/SkillMenu';
 import { VendorTalk } from './worldgames/VendorTalk';
 import { PlaceMemorial } from './worldgames/PlaceMemorial';
 import { RideButton } from './worldgames/RideButton';
@@ -1276,12 +1277,41 @@ export function GameWorld({
               <span className="px-title text-[var(--px-gold)]"><FormattedMessage id="world.fastTravel" /></span>
             </div>
             <div className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-3">
+              {/* Skills first — they're what you came to do. Each section is a
+                  skill with its activities (picking one walks to the keeper and
+                  opens it); the bus to a place comes after. Every section folds. */}
+              <p className="px-title !text-[11px] text-[var(--px-muted)] px-1"><FormattedMessage id="world.skills" /></p>
+              {skills.map((skill) => (
+                <DrawerSection
+                  key={skill.id}
+                  open={!folded.has(skill.id)}
+                  onToggle={() => toggleFold(skill.id)}
+                  title={<><PixelIcon name={SKILL_ICON[skill.id] ?? 'star'} size={2} className="text-[var(--px-gold)]" /> {intl.formatMessage({ id: skill.nameId })}</>}
+                  onTitle={() => travelTo(featureNodeId(skill))}
+                >
+                  {skill.activities.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => { travelTo(featureNodeId(skill)); onOpenActivity(a.id); }}
+                      className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
+                    >
+                      <span className="w-4 flex justify-center text-[var(--px-muted)]"><Mark a={a} size={2} /></span>
+                      <span className="flex-1 min-w-0 truncate text-[14px] font-bold">{intl.formatMessage({ id: a.nameId })}</span>
+                      <PixelIcon
+                        name={a.kind === 'learn' ? 'sword' : a.kind === 'practice' ? 'skull' : 'search'}
+                        size={1}
+                        className={a.kind === 'learn' ? 'text-[var(--px-jade)]' : a.kind === 'practice' ? 'text-[var(--px-bad)]' : 'text-[var(--px-sky)]'}
+                      />
+                    </button>
+                  ))}
+                </DrawerSection>
+              ))}
               {/* By bus: every stop in the city — picking one buys a ticket
                   (a word) and the bus drives you there. */}
               <DrawerSection
                 open={!folded.has('bus')}
                 onToggle={() => toggleFold('bus')}
-                title={<><span className="text-[14px] leading-none">🚌</span> <FormattedMessage id="world.bus" /></>}
+                title={<><PixelIcon name="flag" size={2} className="text-[var(--px-gold)]" /> <FormattedMessage id="world.busStops" /></>}
               >
                 {busStops.length > 1 && (
                   <button
@@ -1304,38 +1334,10 @@ export function GameWorld({
                     className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
                   >
                     <span className="flex-1 min-w-0 truncate text-[14px] font-bold">{intl.formatMessage({ id: `places.${place}` })}</span>
-                    <span className="text-[12px] leading-none">🚏</span>
+                    <PixelIcon name="flag" size={1} className="text-[var(--px-muted)]" />
                   </button>
                 ))}
               </DrawerSection>
-              {/* A drawer of sections: each skill with its activities (picking
-                  one walks to the keeper and opens it). Every section folds. */}
-              <p className="px-title !text-[11px] text-[var(--px-muted)] px-1"><FormattedMessage id="world.skills" /></p>
-              {skills.map((skill) => (
-                <DrawerSection
-                  key={skill.id}
-                  open={!folded.has(skill.id)}
-                  onToggle={() => toggleFold(skill.id)}
-                  title={<><span className="text-[14px] leading-none">{skill.emoji}</span> {intl.formatMessage({ id: skill.nameId })}</>}
-                  onTitle={() => travelTo(featureNodeId(skill))}
-                >
-                  {skill.activities.map((a) => (
-                    <button
-                      key={a.id}
-                      onClick={() => { travelTo(featureNodeId(skill)); onOpenActivity(a.id); }}
-                      className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
-                    >
-                      <span className="text-[13px] leading-none">{a.emoji}</span>
-                      <span className="flex-1 min-w-0 truncate text-[14px] font-bold">{intl.formatMessage({ id: a.nameId })}</span>
-                      <PixelIcon
-                        name={a.kind === 'learn' ? 'sword' : a.kind === 'practice' ? 'skull' : 'search'}
-                        size={1}
-                        className={a.kind === 'learn' ? 'text-[var(--px-jade)]' : a.kind === 'practice' ? 'text-[var(--px-bad)]' : 'text-[var(--px-sky)]'}
-                      />
-                    </button>
-                  ))}
-                </DrawerSection>
-              ))}
             </div>
           </div>
         </>

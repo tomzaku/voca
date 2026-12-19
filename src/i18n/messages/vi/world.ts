@@ -28,6 +28,7 @@ export default {
   'world.busStopHere': 'Trạm xe buýt',
   'world.busTake': 'Đi xe buýt',
   'world.bus': 'Xe buýt',
+  'world.busStops': 'Các trạm xe buýt',
   'world.busTicketTitle': 'Vé xe buýt',
   'world.busLoading': 'Đang in vé…',
   'world.busAsk': 'Giá vé là một từ — từ nào có nghĩa này?',

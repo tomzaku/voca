@@ -34,10 +34,10 @@ const KINDS: { kind: ActivityKind; icon: PixelIconName; color: string }[] = [
 ];
 const KIND_KEY: Record<ActivityKind, string> = { learn: 'Learn', practice: 'Practice', tool: 'Tool' };
 /** The skill's mark in its title seal. */
-const SKILL_ICON: Record<string, PixelIconName> = { vocabulary: 'book', speaking: 'mic', listening: 'speaker', writing: 'pencil', you: 'paw' };
+export const SKILL_ICON: Record<string, PixelIconName> = { vocabulary: 'book', speaking: 'mic', listening: 'speaker', writing: 'pencil', you: 'paw' };
 
 /** An activity's pixel icon, or its emoji until it has one. */
-function Mark({ a, size }: { a: WorldActivity; size: number }) {
+export function Mark({ a, size }: { a: WorldActivity; size: number }) {
   return a.icon
     ? <PixelIcon name={a.icon as PixelIconName} size={size} />
     : <span className="leading-none" style={{ fontSize: size * 8 }}>{a.emoji}</span>;
