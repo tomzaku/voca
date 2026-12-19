@@ -390,6 +390,22 @@
   .ap-why div.on { opacity: 1; transform: none; }
   .ap-why b { color: var(--yellow); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-right: 8px; }
   .ap-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  /* Grammar */
+  .ap-steps { display: flex; gap: 8px; margin: -6px 0 14px; } .ap-steps span { font-size: 13px; font-weight: 800; color: var(--muted); padding: 4px 12px; border-radius: 99px; background: var(--card); transition: all .3s; }
+  .ap-steps span.on { background: rgba(61,217,240,.16); color: var(--cyan); }
+  .ap-rule { background: var(--card); border-radius: 16px; padding: 16px 18px; }
+  .ap-rule .lab { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .ap-rule code { display: inline-block; font: 800 14px Nunito, sans-serif; background: var(--bg); color: var(--yellow); border-radius: 8px; padding: 3px 10px; margin: 0 6px 6px 0; }
+  .ap-rule ul { margin: 8px 0 0; padding-left: 18px; color: var(--text2); } .ap-rule li b { color: var(--cyan); }
+  .ap-q { background: var(--card); border-radius: 18px; padding: 22px; text-align: center; }
+  .ap-q .lab { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .ap-q .ap-say { font-size: 24px; font-weight: 800; margin: 12px 0 18px; }
+  .ap-q .ap-say u { text-decoration: none; display: inline-block; min-width: 80px; border-bottom: 3px solid var(--cyan); color: var(--green); }
+  .ap-q .ap-say .w { border-radius: 8px; padding: 0 4px; transition: all .25s; } .ap-q .ap-say .w.bad { background: rgba(255,122,156,.18); color: #ff8aa0; text-decoration: line-through; }
+  .ap-opts { display: flex; justify-content: center; gap: 10px; }
+  .ap-opts .btn2 { min-width: 96px; justify-content: center; }
+  .ap-opts .btn2.right { background: var(--green); color: #062a1a; } .ap-opts .btn2.dim { opacity: .4; }
+  .ap-q .fix { min-height: 24px; margin-top: 14px; color: var(--green); font-weight: 800; }
   /* Pronunciation */
   .ap-word { display: flex; align-items: center; gap: 16px; margin: 8px 0 18px; }
   .ap-word b { font-size: 44px; font-weight: 900; } .ap-word small { color: var(--muted); font-size: 17px; font-weight: 700; }
@@ -828,6 +844,7 @@
         <button class="ap-tab on" data-ap="plan">📅 Daily plan</button>
         <button class="ap-tab" data-ap="games">🃏 Word games</button>
         <button class="ap-tab" data-ap="writing">✏️ Fix your writing</button>
+        <button class="ap-tab" data-ap="grammar">📐 Grammar</button>
         <button class="ap-tab" data-ap="pron">🗣️ Pronunciation</button>
         <button class="ap-tab" data-ap="mindmap">🧠 Mind map</button>
       </div>
@@ -847,6 +864,7 @@
               <a data-nav="pron">〰️ IPA sounds</a>
               <small>Writing</small>
               <a data-nav="writing">✒️ Improve writing</a>
+              <a data-nav="grammar">📐 Grammar lessons</a>
               <a>🎓 IELTS</a>
             </nav>
             <div class="ap-main" id="apMain"></div>
@@ -2114,6 +2132,33 @@
         }
         q('#apFix').textContent = '3 fixes';
         for (const d of qa('.ap-why div')) { d.classList.add('on'); await w(500); }
+        await w(2600);
+      },
+      async grammar(w) {
+        page('grammar', '/grammar?lesson=present-perfect-experience', '<h3 class="ap-h">Present perfect: ever / never <small>B1 · lesson 1 of 6</small></h3>'
+          + '<div class="ap-steps"><span class="on">Learn</span><span>Practise</span><span>Result</span></div><div id="apG"></div>',
+          'Short lessons from A1 to C2: <b>the rule, examples, then drills</b>, with a note on the mistakes Vietnamese speakers make most.');
+        const box = q('#apG'), steps = qa('.ap-steps span');
+        const step = (i) => steps.forEach((s, j) => s.classList.toggle('on', j === i));
+        box.innerHTML = '<div class="ap-rule in"><div class="lab">Form</div><code>have / has + past participle</code><code>Have you ever + V3?</code><code>I’ve never + V3</code>'
+          + '<ul><li><b>Have</b> you <b>ever been</b> to Japan?</li><li>I<b>’ve never eaten</b> durian.</li><li>She <b>has visited</b> ten countries.</li></ul>'
+          + '<div style="margin-top:14px"><span class="btn2" id="apGo">Practise (7 questions)</span></div></div>';
+        await w(2600); await click(w, q('#apGo'));
+        step(1);
+        box.innerHTML = '<div class="ap-q in"><div class="lab">Fill the gap · 1 of 7</div><div class="ap-say">Have you ever <u>&nbsp;</u> sushi?</div><div class="ap-opts"><span class="btn2 ghost">ate</span><span class="btn2 ghost">eaten</span><span class="btn2 ghost">eat</span></div><div class="fix"></div></div>';
+        await w(900);
+        const opts = qa('.ap-opts .btn2');
+        await click(w, opts[1]);
+        opts.forEach((o, i) => o.classList.add(i === 1 ? 'right' : 'dim')); q('.ap-say u').textContent = 'eaten'; q('.fix').textContent = '✓ Right! eat → ate → eaten';
+        await w(1800);
+        box.innerHTML = '<div class="ap-q in"><div class="lab">Tap the mistake · 4 of 7</div><div class="ap-say">' + 'I have never saw snow in my life.'.split(' ').map((x) => `<span class="w">${x}</span>`).join(' ') + '</div><div class="fix"></div></div>';
+        await w(900);
+        const bad = qa('.ap-say .w')[3];
+        await click(w, bad); bad.classList.add('bad');
+        q('.fix').textContent = '✓ I have never seen snow in my life.';
+        await w(1800);
+        step(2);
+        box.innerHTML = '<div class="ap-q in"><div class="lab">Lesson done</div><div class="ap-say" style="font-size:40px;color:var(--green)">7 / 7</div><div style="color:var(--text2)">Up next: <b style="color:var(--text)">Present perfect or past simple?</b></div></div>';
         await w(2600);
       },
       async pron(w) {
