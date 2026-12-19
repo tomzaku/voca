@@ -11,7 +11,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from pixel import load, draw
 
-KEEPERS = ['vocabulary', 'speaking', 'listening', 'writing', 'you', 'collections']
+KEEPERS = ['vocabulary', 'speaking', 'listening', 'writing', 'you', 'grammar']
 CW, CH = 20, 20
 
 def feet_centre(im):

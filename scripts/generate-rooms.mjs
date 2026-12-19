@@ -522,6 +522,52 @@ async function writing() {
   console.log(`writing.png ${W}×${H}`);
 }
 
+// ── Grammar: a classroom at Quốc Học, the old red school ──
+async function grammar() {
+  const W = 384, H = 192, FLOOR = 88;
+  const cv = new Canvas(W, H);
+  // The school's red walls with a pale dado.
+  for (let y = 0; y < FLOOR; y++) for (let x = 0; x < W; x++) cv.set(x, y, mix([168, 72, 56], [150, 62, 48], hash(x >> 2, y >> 2) * 0.6));
+  cv.rect(0, 62, W, FLOOR - 62, [214, 196, 160]);
+  cv.rect(0, 62, W, 2, [176, 156, 120]);
+  cv.rect(0, 0, W, 8, [110, 44, 34]);
+  for (const x of [20, 358]) pillar(cv, x, 8, FLOOR);
+  // Tall shuttered windows either side.
+  for (const x of [44, 310]) {
+    cv.rect(x, 14, 30, 42, [236, 228, 206]);
+    cv.rect(x + 3, 17, 24, 36, [150, 196, 214]);
+    cv.rect(x + 14, 17, 2, 36, [236, 228, 206]);
+    cv.rect(x + 3, 34, 24, 2, [236, 228, 206]);
+    cv.rect(x - 7, 14, 6, 42, [62, 110, 84]); cv.rect(x + 31, 14, 6, 42, [62, 110, 84]);
+  }
+  // The blackboard, a rule chalked on it, a little high to keep the middle quiet.
+  cv.rect(124, 14, 136, 46, WOOD.dark);
+  cv.rect(127, 17, 130, 40, [44, 70, 58]);
+  for (let y = 17; y < 57; y++) for (let x = 127; x < 257; x++) if (hash(x, y) > 0.94) cv.set(x, y, [70, 98, 84]);
+  const chalk = [226, 230, 220];
+  for (const [x, y, w] of [[134, 23, 34], [172, 23, 22], [134, 31, 54], [194, 31, 20], [134, 39, 28], [166, 39, 42], [134, 47, 46]]) cv.rect(x, y, w, 2, chalk, 0.85);
+  cv.rect(232, 22, 16, 1, chalk, 0.8); cv.rect(239, 18, 2, 9, chalk, 0.8);   // a tick, marked right
+  cv.rect(124, 58, 136, 3, WOOD.base);
+  for (const x of [150, 156, 240]) cv.rect(x, 57, 4, 1, chalk);
+  // Wooden floorboards.
+  planks(cv, W, FLOOR, H, [158, 110, 70]);
+  // The master's desk on the left, a stack of books and the bell.
+  counter(cv, 14, 100, 92, 22);
+  for (const [i, c] of [[0, [62, 92, 150]], [1, [150, 60, 48]], [2, [70, 120, 84]]]) cv.rect(26, 94 - i * 3, 20, 3, c);
+  cv.rect(66, 93, 6, 7, GOLD.base); cv.rect(68, 91, 2, 2, GOLD.dark);
+  // Pupils' desks on the right, two rows.
+  for (const [x, y] of [[262, 118], [318, 118], [262, 148], [318, 148]]) {
+    cv.rect(x + 2, y + 10, 44, 3, [0, 0, 0], 0.18);
+    cv.rect(x, y, 44, 4, WOOD.light); cv.rect(x, y + 4, 44, 2, WOOD.dark);
+    cv.rect(x + 2, y + 6, 3, 8, WOOD.dark); cv.rect(x + 39, y + 6, 3, 8, WOOD.dark);
+    cv.rect(x + 8, y - 2, 12, 2, [240, 232, 210]);
+  }
+  for (const [x, len] of [[96, 4], [288, 4]]) lantern(cv, x, 8, len);
+  vignette(cv, W, H, [40, 16, 12]);
+  await cv.save('grammar.png');
+  console.log(`grammar.png ${W}×${H}`);
+}
+
 // ── You: the garden house at An Hiên ──
 async function you() {
   const W = 384, H = 192, FLOOR = 88;
@@ -573,4 +619,5 @@ await tailor();
 await speaking();
 await listening();
 await writing();
+await grammar();
 await you();

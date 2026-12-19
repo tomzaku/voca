@@ -60,6 +60,7 @@ export const SKILLS: WorldFeature[] = [
   { id: 'speaking', nameId: 'world.skillSpeaking', blurbId: 'world.skillSpeakingBlurb', route: '/speaking', emoji: '🎤', icon: 'lucide:mic' },
   { id: 'listening', nameId: 'world.skillListening', blurbId: 'world.skillListeningBlurb', route: '/listening', emoji: '🎧', icon: 'lucide:headphones' },
   { id: 'writing', nameId: 'world.skillWriting', blurbId: 'world.skillWritingBlurb', route: '/writing/improve', emoji: '🖌️', icon: 'lucide:pen-line' },
+  { id: 'grammar', nameId: 'world.skillGrammar', blurbId: 'world.skillGrammarBlurb', route: '/grammar', emoji: '📐', icon: 'lucide:list-ordered' },
   { id: 'you', nameId: 'world.skillYou', blurbId: 'world.skillYouBlurb', route: '/companion', emoji: '🐾', icon: 'lucide:paw-print' },
 ];
 

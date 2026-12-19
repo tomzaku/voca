@@ -9,6 +9,8 @@ export default {
   'world.skillListeningBlurb': 'Chép chính tả và nghe hiểu',
   'world.skillWriting': 'Viết',
   'world.skillWritingBlurb': 'Viết câu với những từ bạn đang học',
+  'world.skillGrammar': 'Ngữ pháp',
+  'world.skillGrammarBlurb': 'Mỗi lần một quy tắc, từ A1 đến C2',
   'world.skillYou': 'Bạn',
   'world.skillYouBlurb': 'Bạn đồng hành và nhà của bạn',
   'world.kindLearn': 'Học',

@@ -25,14 +25,14 @@ export const KEEPER_DRESS: Record<string, KeeperDress> = {
   writing: { look: { hair: 'shorthair', hairColor: 'grey', outfit: 'aoThe', outfitColor: 'black', hat: 'khanDong' }, prop: 'brush' },
   // Mệ Hai of An Hiên, in Huế's purple.
   you: { look: { hair: 'longhair', hairColor: 'grey', outfit: 'aoDai', outfitColor: 'purple', hat: 'none' } },
-  // The keeper of the collections, a scroll of word lists.
-  collections: { look: { hair: 'bowlhair', hairColor: 'dark', outfit: 'aoThe', outfitColor: 'navy', hat: 'none' }, prop: 'scroll' },
+  // Thầy Năm the schoolmaster of Quốc Học, a scroll of rules in hand.
+  grammar: { look: { hair: 'bowlhair', hairColor: 'dark', outfit: 'aoThe', outfitColor: 'navy', hat: 'none' }, prop: 'scroll' },
 };
 
 /** Keepers drawn by hand as sprites of their own, in their row order on the
  *  keeper sheet (KEEPERS in scripts/keepers/build.py — keep in step). Where a
  *  keeper has one it's drawn instead of their wardrobe look. */
-export const KEEPER_SPRITES = ['vocabulary', 'speaking', 'listening', 'writing', 'you', 'collections'];
+export const KEEPER_SPRITES = ['vocabulary', 'speaking', 'listening', 'writing', 'you', 'grammar'];
 
 /** A keeper's row on the keeper sheet, or -1 when they're drawn from the wardrobe. */
 export const keeperSpriteRow = (id: string): number => KEEPER_SPRITES.indexOf(id);

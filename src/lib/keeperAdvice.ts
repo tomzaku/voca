@@ -122,6 +122,13 @@ export function writingAdvice(s: { hasWords: boolean; recap?: Recap }): Advice {
   return withRecap({ lineId: 'world.kwIelts', values: {}, action: 'ielts-writing', actionId: 'world.kwIeltsGo' }, s.recap);
 }
 
+// ── Grammar ──
+// One rule at a time: the lesson, its examples, then the drills.
+
+export function grammarAdvice(recap?: Recap): Advice {
+  return withRecap({ lineId: 'world.kgLesson', values: {}, action: 'grammar', actionId: 'world.kgLessonGo' }, recap);
+}
+
 // ── You ──
 // Home: a welcome, and the tailor's next door.
 

@@ -107,14 +107,16 @@ export const NGO_MON = { x: 49, y: 34, w: 12, h: 6 };         // in the Imperial
 
 // The skills' keepers — one person per skill, at a landmark that suits it
 // (see src/game/features.ts): words in the court's archive, talk by the
-// cải lương stage on the walking street, listening on the dragon boat's wharf. Their menus reach every activity,
-// including those whose landmarks (Thiên Mụ, Quốc Học…) have no keeper of
+// cải lương stage on the walking street, listening on the dragon boat's wharf, grammar at
+// the old school. Their menus reach every activity,
+// including those whose landmarks (Thiên Mụ, Hai Bà Trưng…) have no keeper of
 // their own.
 export const FEATURES = [
   ['vocabulary', 34, 26.8, 'Tàng Thư Lâu'],      // on its island, beside the bridge
   ['speaking', 61.8, 64.6, 'Phố đi bộ'],         // beside the cải lương stage
   ['listening', 48.6, 58.8, 'Thuyền rồng'],      // on the wharf, the dragon boat alongside
   ['writing', 20, 44.5, 'Văn Miếu'],
+  ['grammar', 38.5, 69.4, 'Quốc Học'],           // in the school's forecourt
   ['you', 13, 12.5, 'Nhà vườn An Hiên'],
 ];
 // Arrive at the south end of Trường Tiền.

@@ -11,6 +11,8 @@ export default {
   'world.skillListeningBlurb': 'Dictation and comprehension',
   'world.skillWriting': 'Writing',
   'world.skillWritingBlurb': 'Write with the words you’re learning',
+  'world.skillGrammar': 'Grammar',
+  'world.skillGrammarBlurb': 'One rule at a time, A1 to C2',
   'world.skillYou': 'You',
   'world.skillYouBlurb': 'Your buddy and your home',
   'world.kindLearn': 'Learn',

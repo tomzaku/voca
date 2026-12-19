@@ -52,6 +52,12 @@ export const ROOMS: Record<string, RoomDef> = {
     keeper: { x: 64, y: 156 }, buddy: { x: 296, y: 168 },
     edge: 0x221a14, place: 'vanMieu',
   },
+  // A classroom at Quốc Học: the blackboard, the master's desk, the pupils'.
+  grammar: {
+    id: 'grammar', url: 'game/rooms/grammar.png', w: 384, h: 192,
+    keeper: { x: 64, y: 156 }, buddy: { x: 316, y: 166 },
+    edge: 0x2a1612, place: 'quocHoc',
+  },
   // The garden house at An Hiên — home.
   you: {
     id: 'you', url: 'game/rooms/you.png', w: 384, h: 192,

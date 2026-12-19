@@ -52,10 +52,16 @@ describe('activity registry', () => {
     expect(listening.map((a) => a.id)).toEqual(expect.arrayContaining(['podcast', 'dictation']));
     expect(listening.filter((a) => a.place !== 'Thuyền rồng').map((a) => a.id)).toEqual([]);
   });
-  it('keeps every writing activity, grammar included, at Văn Miếu', () => {
+  it('keeps every writing activity at Văn Miếu', () => {
     const writing = ACTIVITIES.filter((a) => a.skill === 'writing');
-    expect(writing.map((a) => a.id)).toEqual(expect.arrayContaining(['grammar', 'improve']));
+    expect(writing.map((a) => a.id)).toEqual(expect.arrayContaining(['improve']));
     expect(writing.filter((a) => a.place !== 'Văn Miếu').map((a) => a.id)).toEqual([]);
+  });
+  it('gives grammar a skill of its own, at Quốc Học', () => {
+    // It was a card under Writing, where people couldn't find it.
+    const grammar = ACTIVITIES.filter((a) => a.skill === 'grammar');
+    expect(grammar.map((a) => a.id)).toEqual(['grammar']);
+    expect(grammar.filter((a) => a.place !== 'Quốc Học').map((a) => a.id)).toEqual([]);
   });
   it('keeps every vocabulary activity, collections included, at Tàng Thư Lâu', () => {
     const vocabulary = ACTIVITIES.filter((a) => a.skill === 'vocabulary');
