@@ -577,41 +577,95 @@
   .call .btns { display: flex; gap: 8px; margin-top: 10px; }
   .call .btns span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; font-weight: 800; font-size: 13px; background: var(--hover); }
   .call .btns span.end { background: #e2445f; }
-  .talk { display: grid; grid-template-columns: 1fr 460px; gap: 48px; align-items: center; margin: 64px 0 56px; }
-  @media (max-width: 900px) { .talk { grid-template-columns: 1fr; } }
-  .talk h3 { font-size: 26px; margin: 0 0 10px; line-height: 1.25; }
-  .talk ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+  /* Practise speaking, played as the game plays it: two players on the riverside, one taps
+     the other and picks Practise speaking, the call connects, and they read a dialogue in
+     turns — each line in a bubble over whoever's saying it, and in the call's own panel. */
+  .talk { margin: 64px 0 56px; }
+  .talk-head { max-width: 760px; margin: 0 auto 22px; text-align: center; }
+  .talk-head h3 { font-size: 26px; margin: 0 0 10px; line-height: 1.25; }
+  .talk ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 800px) { .talk ol.steps { grid-template-columns: 1fr; gap: 12px; } }
   .talk ol.steps li { counter-increment: s; display: flex; gap: 12px; color: var(--text2); }
   .talk ol.steps li::before { content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--border); display: grid; place-items: center; font-weight: 900; font-size: 13px; color: var(--cyan); }
-  .tc { width: 100%; max-width: 460px; justify-self: center; background: rgba(21,27,48,.9); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 24px; padding: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .tc .top { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 17px; }
-  .tc .top b { flex: 1; min-width: 0; }
-  .tc .top small { color: var(--green); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
-  .tc .av { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: var(--hover); flex: none; display: grid; place-items: center; }
-  .tc .av .spr { width: 48px; height: 48px; background-size: 857px 353px; animation: none; background-position: 0 -151px; }
-  .tc .bars.off i { animation: none; height: 4px; background: var(--muted); }
-  .tc .role { margin: 16px 0 0; font-size: 14px; font-weight: 700; color: var(--muted); }
-  .tc .sit { margin: 0 0 8px; font-size: 12px; color: var(--muted); opacity: .8; line-height: 1.4; }
-  .tc ol { list-style: none; margin: 0 -4px; padding: 0 4px; max-height: 210px; overflow: hidden; display: grid; gap: 4px; mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 12px), transparent); }
-  .tc li { padding: 4px 16px; font-size: 14px; line-height: 1.4; color: var(--muted); transition: all .3s; }
-  .tc li.done { opacity: .5; }
-  .tc li.now { background: var(--bg); border-radius: 16px; padding: 12px 16px; font-size: 16px; color: var(--text); }
-  .tc li b { margin-right: 6px; font-weight: 800; }
-  .tc li b.me { color: var(--cyan); } .tc li b.them { color: var(--purple); }
-  .tc .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .tc .chip { border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 800; border: 1px solid transparent; transition: all .2s; }
-  .tc .chip.pri { background: var(--cyan); color: var(--bg); }
-  .tc .chip.wait { background: var(--hover); color: var(--muted); }
-  .tc .chip.ghost { border-color: var(--border); color: var(--text2); }
-  .tc .chip.press { transform: scale(.94); filter: brightness(1.2); }
-  .tc .cc { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: baseline; margin-top: 16px; font-size: 14px; color: var(--text2); line-height: 1.4; }
-  .tc .cc .tag { background: rgba(255,213,79,.15); color: var(--yellow); border-radius: 6px; padding: 0 6px; font-weight: 800; font-size: 11px; }
-  .tc .cc i { color: var(--muted); }
-  .tc .cc u { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 700; }
-  .tc .end { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
-  .tc .end span { text-align: center; padding: 12px; border-radius: 16px; font-weight: 800; font-size: 15px; background: var(--hover); transition: all .2s; }
-  .tc .end span.muted { background: rgba(226,68,95,.2); color: #ff8aa0; }
-  .tc .end span.hang { background: #e2445f; color: #fff; }
+  /* The riverside promenade below Trường Tiền, cut from the world map at the map's own scale
+     (one map pixel is one sprite pixel), so the players stand at their real size. */
+  #gsTalk .gs-room { background-image: url(/game/maps/hue-detail-1-1-over.png), url(/game/maps/hue-detail-1-1-ground.png);
+    background-size: calc(1280 * var(--u)) calc(1312 * var(--u)); background-position: calc(-430 * var(--u)) calc(-600 * var(--u)); }
+  /* A player: the body flips to face the other one, the name and bubble above it don't. */
+  .tk-pl { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(20 * var(--u)); height: calc(20 * var(--u)); transform: translate(-50%, -100%); transition-property: left, top; transition-timing-function: linear; z-index: 1; }
+  .tk-pl::before { content: ""; position: absolute; left: 22%; right: 22%; bottom: -3%; height: 14%; border-radius: 50%; background: rgba(0,0,0,.3); }
+  .tk-pl > i { position: absolute; inset: 0; background: url(/game/characters/villagers.png) no-repeat; background-size: calc(357 * var(--u)) calc(147 * var(--u)); background-position-y: calc(var(--row) * -21 * var(--u)); image-rendering: pixelated; animation: gsIdle 1.2s steps(9) infinite; }
+  .tk-pl.walk > i { animation: gsWalk .7s steps(8) infinite; }
+  .tk-pl.left > i { transform: scaleX(-1); }
+  .tk-pl.hop > i { animation: gsIdle 1.2s steps(9) infinite, gsHop .42s steps(4); }
+  .tk-pl .gs-tag.them { background: var(--purple); color: #1c1238; }
+  .tk-say { position: absolute; left: 50%; bottom: calc(100% + 26px); transform: translateX(-50%); width: max-content; max-width: min(250px, 30cqw); background: #fff; color: #1d1d2f; text-shadow: none; font: 700 14px/1.3 Barlow, sans-serif; padding: 6px 10px 7px; box-shadow: inset 0 0 0 2px var(--px-ink), 0 4px 0 rgba(0,0,0,.35); opacity: 0; transition: opacity .12s steps(2); z-index: 2; }
+  .tk-say::after { content: ""; position: absolute; left: 50%; top: 100%; width: 10px; height: 8px; background: var(--px-ink); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateX(-50%); }
+  .tk-say.on { opacity: 1; }
+  .tk-say.mine { background: #dff8ff; }
+  /* Sound off a speaker's head while they talk, the call's voice level made visible. */
+  .tk-pl .tk-wave { position: absolute; left: 50%; top: 28%; width: 100%; aspect-ratio: 1; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; }
+  .tk-pl.talking .tk-wave { animation: tkWave 1s steps(5) infinite; }
+  .tk-pl.talking .tk-wave + .tk-wave { animation-delay: .5s; }
+  @keyframes tkWave { from { opacity: .9; transform: translate(-50%, -50%) scale(.6); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.7); } }
+  .tk-pl .gs-bang { bottom: calc(100% + 22px); }
+  .tk-emote { position: absolute; left: 50%; bottom: 100%; font-size: 22px; transform: translateX(-50%); animation: tkEmote 1.4s steps(7) forwards; pointer-events: none; text-shadow: none; }
+  @keyframes tkEmote { from { opacity: 0; transform: translate(-50%, 0); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }
+  /* The pointer that does the tapping. */
+  .tk-hand { position: absolute; z-index: 6; left: 70%; top: 80%; font-size: 26px; transition: left .7s cubic-bezier(.3,.1,.2,1), top .7s cubic-bezier(.3,.1,.2,1); pointer-events: none; opacity: 0; text-shadow: 0 2px 0 #000; }
+  .tk-hand.on { opacity: 1; } .tk-hand.click { transform: scale(.8); }
+  /* Linh's player menu: what tapping another player offers. */
+  #gsTalk .tk-menu { left: 44%; top: 50%; transform: translateY(-50%) scaleY(.04); width: min(330px, 52%); padding: 12px 12px 10px; z-index: 3; transition: opacity .12s steps(2), transform .28s steps(4); }
+  #gsTalk .tk-menu.on { transform: translateY(-50%); }
+  .tk-menu .mh { display: flex; align-items: center; gap: 10px; padding: 0 4px 8px; border-bottom: 2px solid #4a3a2b; margin-bottom: 6px; }
+  .tk-menu .mh .av { width: 40px; height: 40px; flex: none; overflow: hidden; display: grid; place-items: end center; }
+  .tk-menu .mh .av i { width: 40px; height: 40px; background: url(/game/characters/villagers.png) no-repeat; background-size: 714px 294px; background-position: 0 -126px; image-rendering: pixelated; }
+  .tk-menu .mh b { display: block; font: 800 18px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .tk-menu .mh small { color: var(--px-good); font-size: 12px; font-weight: 700; }
+  .tk-menu .row { display: flex; align-items: center; gap: 10px; padding: 5px 10px 6px; margin-top: 4px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; }
+  .tk-menu .row .e { font-size: 17px; width: 22px; text-align: center; }
+  .tk-menu .row b { display: block; font: 700 15px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+  .tk-menu .row small { display: block; font-size: 12px; color: var(--px-muted); }
+  .tk-menu .row.hover { background: #3a2f27; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-gold); }
+  .tk-menu .row.chosen { animation: gsChosen .5s steps(1) 1 forwards; }
+  /* "Calling Linh…" and the like: one line, top centre. */
+  #gsTalk .tk-toast { left: 50%; top: 10px; transform: translate(-50%, -130%); padding: 10px 18px 11px; white-space: nowrap; display: flex; align-items: center; gap: 10px; font-weight: 700; z-index: 4; }
+  #gsTalk .tk-toast.on { transform: translate(-50%, 0); }
+  #gsTalk .tk-toast .lvl { color: var(--px-good); }
+  /* The call's HUD. */
+  #gsTalk .gs-top .tk-call { color: var(--px-good); }
+  #gsTalk .lvl { color: var(--px-good); background: none; padding: 0; border-radius: 0; }
+  #gsTalk .gs-top .num { font-size: 18px; color: var(--px-good); }
+  #gsTalk .gs-side { top: 62px; max-height: calc(100% - 140px); gap: 8px; width: min(44%, 440px); }
+  #gsTalk .gs-side .ttl b { color: var(--px-gold); font-weight: inherit; }
+  .tk-sit { font-size: 13px; color: var(--px-muted); margin-top: -4px; }
+  .tk-topics { display: flex; flex-direction: column; gap: 5px; }
+  .tk-topics span { padding: 6px 10px 7px; background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+  .tk-topics span small { color: var(--px-muted); font-size: 12px; white-space: nowrap; }
+  .tk-topics span.hover { background: #3a2f27; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-gold); }
+  .tk-ready { font-size: 13px; font-weight: 700; color: var(--px-muted); } .tk-ready.on { color: var(--px-good); }
+  .tk-script { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; max-height: 190px; overflow: hidden; mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 10px), transparent); }
+  .tk-script li { padding: 3px 10px; font-size: 14px; color: var(--px-muted); transition: all .2s steps(2); }
+  .tk-script li.done { opacity: .5; }
+  .tk-script li.now { background: #0d0a08; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-gold); color: var(--px-text); font-size: 15px; padding: 8px 12px; }
+  .tk-script li b { margin-right: 5px; }
+  .tk-script li b.me { color: var(--cyan); } .tk-script li b.them { color: var(--purple); }
+  .tk-cc { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; font-size: 13px; padding: 8px 10px; }
+  .tk-cc .tag { background: rgba(240,192,80,.2); color: var(--px-gold); padding: 0 5px; font: 800 11px 'Barlow Condensed', sans-serif; text-shadow: none; }
+  .tk-cc i { color: var(--px-muted); }
+  #gsTalk .gs-bar { grid-template-columns: 2fr 1fr 1fr; grid-auto-flow: row; }
+  #gsTalk .gs-bar .btn.wait { --tone: var(--px-paper-2); --ink: var(--px-muted); text-shadow: none; }
+  #gsTalk .gs-bar .btn.muted { --tone: #6b2a24; --ink: #ffb4aa; }
+  @media (max-width: 700px) {
+    /* No room for the call's panel beside the players: the bubbles carry the lines here. */
+    #gsTalk .gs-side { left: auto; width: 62%; max-height: calc(100% - 200px); }
+    #gsTalk .gs-side:has([data-lobby].hide), #gsTalk .gs-top .place { display: none; }
+    #gsTalk .gs-bar { grid-template-columns: 2fr 1fr 1fr; }
+    #gsTalk .gs-bar .btn { padding: 8px 4px 10px; font-size: 12px; }
+    #gsTalk .tk-menu { left: 30%; top: 36%; width: 66%; }
+    #gsTalk .tk-menu .row small { display: none; }
+    .tk-say { font-size: 12px; max-width: 150px; }
+  }
   /* Keepers: one tab per skill, each a little scene from the game — the room, its keeper,
      you walking up, then the activity in the world's HUD. Sprites are drawn in room pixels
      (--u), so they stay on the room's furniture at any width. */
@@ -689,7 +743,7 @@
   .gs .slot.hover { box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-trim-hi), inset 0 -4px 0 0 rgba(0,0,0,.35); background: #3a2f27; }
   .gs .slot.good { background: #1f4a25; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px var(--px-good); }
   .gs .slot.dim { opacity: .45; }
-  .gs .btn { background: var(--tone, var(--px-gold)); color: var(--ink, #241703); text-shadow: none; text-align: center; padding: 12px 10px 14px; font: 800 15px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase;
+  .gs .btn { border-radius: 0; display: block; background: var(--tone, var(--px-gold)); color: var(--ink, #241703); text-shadow: none; text-align: center; padding: 12px 10px 14px; font: 800 15px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase;
     box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 -5px 0 0 rgba(0,0,0,.3), inset 0 4px 0 -1px rgba(255,255,255,.35); transition: transform 60ms steps(1); }
   .gs .btn.paper { --tone: var(--px-paper-2); --ink: var(--px-text); text-shadow: 0 1px 0 #000; }
   .gs .btn.red { --tone: #c0392b; --ink: #fff4e6; }
@@ -1062,30 +1116,50 @@
     </div>
 
     <div class="talk">
-      <div>
+      <div class="talk-head">
         <div class="eyebrow">Practise speaking</div>
         <h3>Call a friend and read a real conversation together</h3>
         <p style="color:var(--text2);margin:0">Tap another player in Huế and choose <b>Practise speaking</b>. Voca opens a voice call and gives you both the same everyday dialogue, each with your own part.</p>
-        <ol class="steps">
-          <li><span>The line to read is in the box, so you both always know <b>whose turn</b> it is.</span></li>
-          <li><span>Say your line, then tap <b>Said it</b> to pass it on. Stuck? Try another dialogue any time.</span></li>
-          <li><span><b>Live captions</b> show what each of you said, so a word lost on a bad line can still be read.</span></li>
-        </ol>
       </div>
-      <div class="tc" id="tc" aria-label="Voca's practise-speaking call, playing a sample dialogue">
-        <div class="top"><span class="av"><span class="spr"></span></span><b>Talking with Linh</b><small id="tcTime">02:10</small><span class="bars" id="tcBars"><i></i><i></i><i></i><i></i></span></div>
-        <p class="role">Ordering Coffee to Take Away · You are the Customer</p>
-        <p class="sit">A quick morning order at a coffee shop counter.</p>
-        <ol id="tcLines"></ol>
-        <div class="acts"><span class="chip pri" id="tcNext">Said it — next line</span><span class="chip ghost">Back to topics</span></div>
-        <div class="cc">
-          <span class="tag">CC</span><span><b>Linh:</b> <span id="tcTheirs"><i>…</i></span></span>
-          <span></span><span><b>You:</b> <span id="tcMine"><i>…</i></span><u>Stop captions</u></span>
+      <div class="kp">
+        <div class="gs" id="gsTalk" aria-label="In the game: you walk up to Linh by the Perfume River, tap her, choose Practise speaking, and the two of you read a coffee-shop dialogue on a voice call, line by line">
+          <div class="gs-room" style="--fx:150;--fy:150">
+            <div class="tk-pl left" data-who="them" style="--row:3;--x:172;--y:164"><i></i><span class="tk-wave"></span><span class="tk-wave"></span><span class="gs-tag them">Linh</span><span class="gs-bang">!</span><span class="tk-say"></span></div>
+            <div class="tk-pl" data-who="me" style="--row:5;--x:-14;--y:166"><i></i><span class="tk-wave"></span><span class="tk-wave"></span><span class="gs-tag">You</span><span class="tk-say mine"></span></div>
+          </div>
+          <div class="hud frame tk-menu">
+            <div class="mh"><span class="av inset"><i></i></span><div><b>Linh</b><small>● In Huế now · friend</small></div></div>
+            <div class="row" data-k="wave"><span class="e">👋</span><span><b>Wave</b></span></div>
+            <div class="row" data-k="msg"><span class="e">💬</span><span><b>Message</b></span></div>
+            <div class="row" data-k="talk"><span class="e">🎤</span><span><b>Practise speaking</b><small>Voice call · read a dialogue together</small></span></div>
+            <div class="row" data-k="duel"><span class="e">⚔️</span><span><b>Word Duel</b><small>Pick the word for each meaning</small></span></div>
+          </div>
+          <div class="hud frame tk-toast"><span data-toast></span><span class="lvl on"><i></i><i></i><i></i><i></i></span></div>
+          <div class="hud frame gs-top"><span class="ttl tk-call">📞 Talking with Linh</span><span class="num" data-clock>00:00</span><span class="lvl on"><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="ttl place">Sông Hương · Practise speaking</span></div>
+          <div class="hud frame gs-side">
+            <div data-lobby>
+              <div class="ttl" style="margin-bottom:6px">Choose a topic</div>
+              <div class="tk-topics"><span>Asking for Directions <small>8 lines</small></span><span>Ordering Coffee to Take Away <small>6 lines</small></span><span>Checking In at a Hotel <small>10 lines</small></span><span>Small Talk at Work <small>8 lines</small></span></div>
+              <div class="tk-ready" style="margin-top:8px">Waiting for Linh…</div>
+            </div>
+            <div data-play class="hide" style="display:flex;flex-direction:column;gap:8px;min-height:0">
+              <div class="ttl">Ordering Coffee to Take Away · <b>You are the Customer</b></div>
+              <div class="tk-sit">A quick morning order at a coffee shop counter.</div>
+              <ol class="tk-script"></ol>
+              <div class="inset tk-cc"><span class="tag">CC</span><span><b style="color:var(--purple)">Linh:</b> <span data-theirs><i>…</i></span></span><span></span><span><b style="color:var(--cyan)">You:</b> <span data-mine><i>…</i></span></span></div>
+            </div>
+          </div>
+          <div class="hud frame gs-bar"><span class="btn" data-next>I’m ready</span><span class="btn paper" data-mute>Mute</span><span class="btn red">Hang up</span></div>
+          <span class="gs-stamp">6 / 6 lines clear</span>
+          <span class="tk-hand">👆</span>
         </div>
-        <div class="end"><span id="tcMute">Mute</span><span class="hang">Hang up</span></div>
       </div>
+      <ol class="steps">
+        <li><span>The line to read is in the box, so you both always know <b>whose turn</b> it is.</span></li>
+        <li><span>Say your line, then tap <b>Said it</b> to pass it on. Stuck? Try another dialogue any time.</span></li>
+        <li><span><b>Live captions</b> show what each of you said, so a word lost on a bad line can still be read.</span></li>
+      </ol>
     </div>
-
     <div class="center" style="max-width:820px;margin:0 auto">
       <h3 style="margin:0 0 14px;font-size:22px">Games for two</h3>
       <div class="games2" style="justify-content:center">
@@ -1739,10 +1813,15 @@
     if (b) speak(b.dataset.say);
   });
 
-  // ── The practise-speaking call: a dialogue read in turns, captioned as it's said ──
+  // ── Practise speaking, as a scene from the game: you walk up to Linh, tap her, pick
+  // Practise speaking, the call connects, a topic is chosen, and you read it in turns —
+  // each line in a bubble over whoever's saying it, and captioned in the call's panel.
   (() => {
-    const $ = (id) => document.getElementById(id);
-    const box = $('tc'); if (!box) return;
+    const box = document.getElementById('gsTalk'); if (!box) return;
+    const q = (sel) => box.querySelector(sel), qa = (sel) => [...box.querySelectorAll(sel)];
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const on = (el, yes = true) => el.classList.toggle('on', yes);
+    const hide = (el, yes = true) => el.classList.toggle('hide', yes);
     const LINES = [
       ['them', 'Hi there! What can I get for you?'],
       ['me', 'Morning. Could I get a large iced latte, please?'],
@@ -1751,48 +1830,112 @@
       ['them', 'No problem. Is that for here or to take away?'],
       ['me', 'To take away, please.'],
     ];
-    const list = $('tcLines'), next = $('tcNext'), theirs = $('tcTheirs'), mine = $('tcMine');
-    list.innerHTML = LINES.map(([who, t]) => `<li><b class="${who}">${who === 'me' ? 'You' : 'Linh'}:</b>${t}</li>`).join('');
-    const items = [...list.children];
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const show = (at) => {
-      items.forEach((li, i) => { li.className = i === at ? 'now' : i < at ? 'done' : ''; });
-      // Scroll the list itself, never the page.
-      const li = items[at]; if (li) list.scrollTo({ top: Math.max(0, li.offsetTop - list.offsetTop - 40), behavior: 'smooth' });
-      const mineNow = LINES[at]?.[0] === 'me';
-      next.className = 'chip ' + (at >= LINES.length || mineNow ? 'pri' : 'wait');
-      next.textContent = at >= LINES.length ? 'Read it again' : mineNow ? 'Said it — next line' : 'Linh\'s line…';
+    const room = q('.gs-room'), me = q('[data-who=me]'), linh = q('[data-who=them]');
+    const pl = { me, them: linh }, bubble = (who) => pl[who].querySelector('.tk-say');
+    const menu = q('.tk-menu'), toast = q('.tk-toast'), toastText = q('[data-toast]'), hand = q('.tk-hand');
+    const side = q('.gs-side'), lobby = q('[data-lobby]'), play = q('[data-play]'), ready = q('.tk-ready');
+    const script = q('.tk-script'), theirs = q('[data-theirs]'), mine = q('[data-mine]');
+    const next = q('[data-next]'), mute = q('[data-mute]'), clock = q('[data-clock]'), stamp = q('.gs-stamp');
+    script.innerHTML = LINES.map(([who, t]) => `<li><b class="${who}">${who === 'me' ? 'You' : 'Linh'}:</b>${t}</li>`).join('');
+    const items = [...script.children];
+    const at = (el, x, y) => { el.style.setProperty('--x', x); if (y != null) el.style.setProperty('--y', y); };
+    // Point the hand at an element and tap it.
+    const tap = async (el, ms = 650) => {
+      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      hand.style.left = `${r.left - b.left + r.width * 0.5}px`; hand.style.top = `${r.top - b.top + r.height * 0.5}px`;
+      on(hand); await sleep(ms);
+      hand.classList.add('click'); el.classList.add('press'); await sleep(170);
+      hand.classList.remove('click'); el.classList.remove('press');
     };
-    const say = async (el, text) => {
-      const words = text.split(' ');
-      for (let i = 1; i <= words.length; i++) { el.textContent = `“${words.slice(0, i).join(' ')}${i < words.length ? '' : '”'}`; await sleep(170); }
-    };
-    let secs = 130;
-    const tick = () => { secs++; $('tcTime').textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`; };
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still) { show(1); theirs.textContent = `“${LINES[0][1]}”`; return; }
-    const run = async () => {
-      setInterval(tick, 1000);
-      for (;;) {
-        theirs.innerHTML = mine.innerHTML = '<i>…</i>';
-        for (let at = 0; at < LINES.length; at++) {
-          show(at); await sleep(700);
-          const [who, text] = LINES[at];
-          await say(who === 'me' ? mine : theirs, text);
-          await sleep(500);
-          if (who === 'me') { next.classList.add('press'); await sleep(220); next.classList.remove('press'); }
-          else await sleep(300);
-        }
-        show(LINES.length); await sleep(1200);
-        // A moment on mute, then back to the start.
-        $('tcMute').classList.add('muted'); $('tcMute').textContent = 'Unmute'; $('tcBars').classList.add('off');
-        await sleep(1600);
-        $('tcMute').classList.remove('muted'); $('tcMute').textContent = 'Mute'; $('tcBars').classList.remove('off');
-        next.classList.add('press'); await sleep(220); next.classList.remove('press');
+    const emote = (who, e) => { const s = document.createElement('span'); s.className = 'tk-emote'; s.textContent = e; pl[who].appendChild(s); setTimeout(() => s.remove(), 1500); };
+    const hop = async (who) => { pl[who].classList.add('hop'); await sleep(430); pl[who].classList.remove('hop'); };
+    const say = async (who, text, ms = 150) => {
+      const b = bubble(who), cap = who === 'me' ? mine : theirs, words = text.split(' ');
+      b.textContent = ''; on(b); pl[who].classList.add('talking');
+      for (let i = 1; i <= words.length; i++) {
+        const t = words.slice(0, i).join(' ');
+        b.textContent = t; if (cap) cap.textContent = `“${t}${i < words.length ? '' : '”'}`;
+        await sleep(ms);
       }
+      pl[who].classList.remove('talking');
     };
-    let started = false;
-    new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; run(); } }, { threshold: 0.4 }).observe(box);
+    const quiet = (who) => on(bubble(who), false);
+    let secs = 0, timer = 0;
+    const tick = () => { secs++; clock.textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`; };
+    const show = (i) => {
+      items.forEach((li, j) => { li.className = j === i ? 'now' : j < i ? 'done' : ''; });
+      const li = items[i]; if (li) script.scrollTo({ top: Math.max(0, li.offsetTop - script.offsetTop - 30), behavior: 'smooth' });
+      const mineNow = LINES[i]?.[0] === 'me';
+      next.className = 'btn' + (i < LINES.length && !mineNow ? ' wait' : '');
+      next.textContent = i >= LINES.length ? 'Read it again' : mineNow ? 'Said it — next line' : 'Linh’s line…';
+    };
+    const reset = () => {
+      me.style.transitionDuration = '0ms'; at(me, -14); me.classList.remove('left');
+      qa('.hud, .gs-stamp, .gs-bang, .tk-say, .tk-hand').forEach((el) => on(el, false));
+      qa('.row, .tk-topics span').forEach((r) => r.classList.remove('hover', 'chosen'));
+      hide(lobby, false); hide(play); on(ready, false); ready.textContent = 'Waiting for Linh…';
+      next.className = 'btn'; next.textContent = 'I’m ready'; mute.className = 'btn paper'; mute.textContent = 'Mute';
+      theirs.innerHTML = mine.innerHTML = '<i>…</i>'; secs = 0; clock.textContent = '00:00';
+      void me.offsetWidth;
+    };
+    const scene = async () => {
+      reset();
+      // Linh is by the river; you walk up the promenade to her.
+      await sleep(400);
+      me.style.transitionDuration = '2200ms'; me.classList.add('walk'); at(me, 140);
+      await sleep(1000); await say('them', 'Hi! 👋', 1); await sleep(1200);
+      me.classList.remove('walk'); quiet('them'); await sleep(300);
+      // Tap her: the player menu, and Practise speaking.
+      await tap(linh); await hop('them'); on(menu);
+      const rows = qa('.tk-menu .row');
+      await sleep(500);
+      for (const r of rows.slice(0, 3)) { rows.forEach((x) => x.classList.toggle('hover', x === r)); await sleep(380); }
+      await tap(rows[2], 450); rows[2].classList.add('chosen'); await sleep(450);
+      on(menu, false); on(hand, false);
+      // Ring, and Linh picks up.
+      toastText.textContent = '📞 Calling Linh…'; on(toast); on(linh.querySelector('.gs-bang'));
+      await sleep(1500); on(linh.querySelector('.gs-bang'), false);
+      await hop('them'); emote('them', '📞'); toastText.textContent = 'Connected — say hello!'; await sleep(900);
+      await say('me', 'Hi Linh!', 1); await sleep(500); quiet('me');
+      await say('them', 'Let’s do the coffee one!', 1); await sleep(900); quiet('them');
+      on(toast, false);
+      // The lobby: a topic, and both of you ready.
+      on(q('.gs-top')); on(side); on(q('.gs-bar')); timer = setInterval(tick, 1000);
+      const topics = qa('.tk-topics span');
+      await sleep(500);
+      for (const t of topics.slice(0, 2)) { topics.forEach((x) => x.classList.toggle('hover', x === t)); await sleep(450); }
+      await sleep(400); on(ready); ready.textContent = '✓ Linh is ready'; await sleep(600);
+      await tap(next, 600); on(hand, false);
+      hide(lobby); hide(play, false);
+      // The dialogue, a line each in turn.
+      for (let i = 0; i < LINES.length; i++) {
+        show(i); await sleep(650);
+        const [who, text] = LINES[i];
+        await say(who, text);
+        await sleep(700);
+        if (who === 'me') { await tap(next, 450); on(hand, false); } else await sleep(250);
+        quiet(who);
+      }
+      show(LINES.length);
+      on(stamp); emote('me', '✨'); emote('them', '👏'); hop('me'); await hop('them');
+      await sleep(1600); on(stamp, false);
+      // A moment on mute, then hang up and wave goodbye.
+      mute.className = 'btn paper muted'; mute.textContent = 'Unmute'; q('.gs-top .lvl').classList.remove('on');
+      await sleep(1200); q('.gs-top .lvl').classList.add('on');
+      await tap(q('.gs-bar .red'), 600); on(hand, false); clearInterval(timer);
+      qa('.hud').forEach((el) => on(el, false));
+      emote('me', '👋'); emote('them', '👋'); await sleep(1800);
+    };
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      me.style.transitionDuration = '0ms'; at(me, 140);
+      on(q('.gs-top')); on(side); on(q('.gs-bar')); hide(lobby); hide(play, false); show(1);
+      bubble('them').textContent = LINES[0][1]; on(bubble('them')); theirs.textContent = `“${LINES[0][1]}”`;
+      return;
+    }
+    let seen = false, wake = null;
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wake) { wake(); wake = null; } }, { threshold: 0.3 }).observe(box);
+    (async () => { for (;;) { if (!seen) await new Promise((r) => { wake = r; }); await scene(); } })();
   })();
 
   // The keepers: one tab per skill, each a scene from the game. You walk up, the keeper
