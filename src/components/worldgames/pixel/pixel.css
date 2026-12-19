@@ -137,19 +137,8 @@
 }
 .px-pick:focus-visible { outline: 2px solid var(--px-select); outline-offset: 2px; }
 
-/* The keeper's menu (SkillMenu): its tabs, rows sliding in one after another,
-   and a cursor that nudges at the highlighted row. */
-.px-menu-tab {
-  color: var(--px-muted);
-  background: var(--px-paper-2);
-  box-shadow: inset 0 0 0 2px var(--px-ink);
-  transition: transform 60ms steps(1);
-  cursor: pointer;
-}
-.px-menu-tab > :first-child { color: var(--c); }
-.px-menu-tab.is-on { background: var(--px-gold); color: #241703; text-shadow: none; transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--px-ink), 0 2px 0 var(--px-ink); }
-.px-menu-tab.is-on > :first-child { color: #241703; }
-.px-menu-tab:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
+/* The keeper's menu (SkillMenu): rows sliding in one after another, and a
+   cursor that nudges at the highlighted row. */
 @keyframes px-row-in { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .px-menu-row { animation: px-row-in 0.22s steps(4) both; }
 @keyframes px-nudge { 50% { transform: translateX(3px); } }
@@ -157,6 +146,24 @@
 @keyframes px-pulse { 50% { filter: brightness(1.22); } }
 .px-menu-play { animation: px-pulse 1.1s steps(2) infinite; }
 .px-menu-key { font: inherit; color: var(--px-text); background: #0d0a08; padding: 0 5px; box-shadow: inset 0 0 0 1px #5a4632; }
+
+/* Entering a room (RoomEntrance): a circle opens on the doorway, and the
+   place's name comes up in gold between two rules, then fades. */
+@property --px-iris { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes px-iris-open { from { --px-iris: 0%; } to { --px-iris: 150%; } }
+.px-iris {
+  background: radial-gradient(circle at 82% 80%, transparent var(--px-iris), #050403 calc(var(--px-iris) + 0.5%));
+  animation: px-iris-open 1.1s steps(11) forwards;
+}
+@keyframes px-room-title { 0% { opacity: 0; letter-spacing: 0.45em; } 18%, 75% { opacity: 1; letter-spacing: 0.12em; } 100% { opacity: 0; letter-spacing: 0.12em; } }
+.px-room-title { animation: px-room-title 2.6s steps(13) forwards; letter-spacing: 0.12em; }
+.px-room-title b {
+  font: 900 clamp(26px, 4.6vw, 48px)/1 'Barlow Condensed', system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: inherit;
+  color: var(--px-gold);
+  text-shadow: 0 3px 0 #000, 0 0 14px rgba(0, 0, 0, 0.85);
+}
+.px-room-title b::after { content: ""; display: block; height: 2px; width: 60%; margin: 10px auto 0; background: var(--px-gold); box-shadow: 0 1px 0 #000; }
 
 /* A Dota-style bar: a dark trough, a coloured fill, the value written on it. */
 .px-bar {
