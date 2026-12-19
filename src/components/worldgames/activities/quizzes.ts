@@ -11,6 +11,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'quizzes', skill: 'vocabulary', kind: 'practice', key: 'Quiz',
-  emoji: '⚔️', icon: 'sword', place: 'Quốc Học', order: 30,
+  emoji: '⚔️', icon: 'sword', place: 'Tàng Thư Lâu', order: 30,
   Screen,
 });

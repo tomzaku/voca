@@ -16,7 +16,7 @@ import { DEFAULT_LOOK, type Look } from '../game/wardrobe';
 import {
   WORLD_EVENTS, type BusRide, type WorldArea, type WorldSnapshot,
 } from '../game/types';
-import { COLLECTIONS_KEEPER, FEATURE_ID_PREFIX, featureNodeId, type WorldFeature, type WorldSkill } from '../game/features';
+import { FEATURE_ID_PREFIX, featureNodeId, type WorldFeature, type WorldSkill } from '../game/features';
 import { Kbd, PixelButton, PixelIcon, type PixelIconName } from './worldgames/pixel';
 import { PlaceEn, PlaceInfo } from './worldgames/PlaceInfo';
 import { RoomEntrance } from './worldgames/RoomEntrance';
@@ -323,7 +323,7 @@ export function GameWorld({
   // The scene's listeners are bound once; a ref keeps them on the latest callback.
   const onLandmarkRef = useRef(onLandmark);
   useEffect(() => { onLandmarkRef.current = onLandmark; });
-  const features = useMemo<WorldFeature[]>(() => [...skills, COLLECTIONS_KEEPER], [skills]);
+  const features = useMemo<WorldFeature[]>(() => [...skills], [skills]);
   // Phaser text is drawn once, so a language switch rebuilds the scene.
   const locale = intl.locale;
   const animalId = useCompanion((s) => s.animalId);

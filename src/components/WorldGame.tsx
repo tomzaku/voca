@@ -10,7 +10,7 @@ import { useWorldStations } from '../hooks/useWorldStations';
 import { onAnswerEvent } from '../lib/answerEvents';
 import type { Recap } from '../lib/keeperAdvice';
 import { keeperLookFor } from '../game/textures';
-import { COLLECTIONS_KEEPER, type WorldActivity, type WorldFeature, type WorldSkill } from '../game/features';
+import { type WorldActivity, type WorldFeature, type WorldSkill } from '../game/features';
 import { WORLD_SKILLS, findActivity, modeOf } from './worldgames/registry';
 import { WorldContext, type WorldApi } from './worldgames/world';
 import type { WorldStation } from '../game/types';
@@ -89,26 +89,22 @@ export function WorldGame() {
     // …unless they've come for a treasure hunt, which shouldn't wait on a fitting.
     () => (useCompanion.getState().dress === null && !huntCode ? findActivity('wardrobe') : null),
   );
-  // The collections' keeper's list, when it's open (`focus`, a collection to
-  // open it on). Only one of `open` and `hall` is ever set.
-  const [hall, setHall] = useState<{ focus: string | null } | null>(null);
   // The keeper talking — on coming back from an activity, with how it went.
   // Walking in goes straight to their menu. "Something else" (or picking an
   // activity) hushes them.
   const [talk, setTalk] = useState<{ recap?: Recap } | null>(null);
   const openSkill = (f: WorldFeature) => {
-    if (f.id === COLLECTIONS_KEEPER.id) { setOpen(null); setHall({ focus: null }); return; }
     const skill = WORLD_SKILLS.find((x) => x.id === f.id);
-    if (skill) { setHall(null); setOpen({ skill, activity: null }); setTalk(null); }
+    if (skill) { setOpen({ skill, activity: null }); setTalk(null); }
   };
   // Your portrait: straight to An Hiên's menu — clothes and buddy.
   const openProfile = () => {
     const skill = WORLD_SKILLS.find((x) => x.id === 'you');
-    if (skill) { setHall(null); setOpen({ skill, activity: null }); setTalk(null); }
+    if (skill) { setOpen({ skill, activity: null }); setTalk(null); }
   };
   const openActivity = (id: string) => {
     const found = findActivity(id);
-    if (found) { setHall(null); setOpen(found); setTalk(null); }
+    if (found) { setOpen(found); setTalk(null); }
   };
 
   // Answers given in the activity open now, for the keeper's recap — and, on
@@ -278,17 +274,12 @@ export function WorldGame() {
             onOpenProfile={openProfile}
             onOpenActivity={openActivity}
             onLandmark={huntCode ? setLandmark : undefined}
-            paused={open !== null || hall !== null || huntOpen}
+            paused={open !== null || huntOpen}
             panel={huntOpen && huntCode ? {
               title: hunt.play?.hunt.title ?? intl.formatMessage({ id: 'hunt.title' }),
               emoji: '🗺️',
               onClose: closeHunt,
               content: <HuntWindow hunt={hunt} onClose={closeHunt} />,
-            } : hall ? {
-              title: intl.formatMessage({ id: COLLECTIONS_KEEPER.nameId }),
-              emoji: COLLECTIONS_KEEPER.emoji,
-              onClose: () => setHall(null),
-              content: collectionsHall(hall.focus),
             } : open && {
               title: open.activity
                 ? `${intl.formatMessage({ id: open.skill.nameId })} › ${intl.formatMessage({ id: open.activity.nameId })}`
@@ -323,7 +314,7 @@ export function WorldGame() {
         </Suspense>
       </WorldContext.Provider>
 
-      {huntCode && !huntOpen && !open && !hall && <HuntHud code={huntCode} hunt={hunt} onOpen={() => setHuntOpen(true)} />}
+      {huntCode && !huntOpen && !open && <HuntHud code={huntCode} hunt={hunt} onOpen={() => setHuntOpen(true)} />}
 
       {/* Create / edit collection — a modal over the map. */}
       {form && (

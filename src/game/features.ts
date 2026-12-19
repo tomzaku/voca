@@ -63,12 +63,6 @@ export const SKILLS: WorldFeature[] = [
   { id: 'you', nameId: 'world.skillYou', blurbId: 'world.skillYouBlurb', route: '/companion', emoji: '🐾', icon: 'lucide:paw-print' },
 ];
 
-/** The keeper of your collections and the levels: one person before Điện
- *  Thái Hòa whose menu lists them all — study one, preview, quiz, manage. */
-export const COLLECTIONS_KEEPER: WorldFeature = {
-  id: 'collections', nameId: 'world.collectionsKeeper', blurbId: 'world.collectionsKeeperBlurb',
-  route: '/collections', emoji: '🗂️', icon: 'lucide:library',
-};
-
-/** The keepers the scene places — one per skill, and the collections'. */
-export const WORLD_FEATURES: WorldFeature[] = [...SKILLS, COLLECTIONS_KEEPER];
+/** The keepers the scene places — one per skill. Collections are kept by
+ *  vocabulary's, with every other thing about words. */
+export const WORLD_FEATURES: WorldFeature[] = [...SKILLS];

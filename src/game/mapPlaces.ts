@@ -8,5 +8,4 @@
  *  The skills' keepers stand at their rooms' places (ROOMS[…].place); this
  *  names the rest. */
 export const KEEPER_PLACES: Record<string, string> = {
-  collections: 'thaiHoa',
 };

@@ -3,7 +3,7 @@ import { NguBinhClimb } from '../NguBinhClimb';
 import { useWorld } from '../world';
 import { defineActivity } from '../activity';
 
-// The level test, climbed up Ngự Bình.
+// The level test, set at Tàng Thư Lâu.
 
 function Screen() {
   const world = useWorld();
@@ -12,6 +12,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'level-test', skill: 'vocabulary', kind: 'practice', key: 'LevelTest',
-  emoji: '⛰️', icon: 'mountain', place: 'Núi Ngự Bình', order: 40,
+  emoji: '⛰️', icon: 'mountain', place: 'Tàng Thư Lâu', order: 40,
   Screen,
 });

@@ -116,8 +116,6 @@ export const FEATURES = [
   ['listening', 64, 23.3, 'Duyệt Thị Đường'],    // on the paved way before its door
   ['writing', 20, 44.5, 'Văn Miếu'],
   ['you', 13, 12.5, 'Nhà vườn An Hiên'],
-  // One keeper for every collection and level, before the throne hall.
-  ['collections', 55, 30.5, 'Điện Thái Hòa'],
 ];
 // Arrive at the south end of Trường Tiền.
 export const SPAWN = [76.5, 66];
