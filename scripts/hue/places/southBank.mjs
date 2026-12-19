@@ -25,8 +25,42 @@ export const LABELS = [
  *  tile; the games stand below it (the street piano here in parks.mjs, the
  *  rest drawn at runtime: src/game/worldExtras.ts). */
 export const STALLS = [{ ...STALL, x: 55, y: 67 }];
-/** Small trees in stone planters at the square's four corners. */
-export const MARKET_TREES = [[50, 68], [65, 68], [50, 77], [65, 77]];
+/** Small trees in stone planters: the square's four corners, then two more
+ *  down each side and a row along the canal end. */
+export const MARKET_TREES = [[50, 68], [65, 68], [50, 77], [65, 77], [50, 71], [65, 71], [50, 74], [65, 74], [53, 77], [56, 77], [59, 77], [62, 77]];
+/** Lawn beds on the square, in tiles [x, y, w, h]: two between the stall's
+ *  tables and the games, either side of a walk down the middle, and a strip
+ *  under the games. Walkable; they're ground, not walls. */
+const MARKET_BEDS = [[52.5, 70, 4.5, 1.6], [58.5, 70, 4.5, 1.6], [51.5, 75.6, 13, 0.9]];
+
+/** A lawn bed for a paved square, in detail pixels: a stone curb, grass,
+ *  round shrubs along it and flowers between them. */
+function lawnBed(w, h, seed) {
+  const cv = new Canvas(w, h);
+  const CURB = [176, 168, 156], CURB_D = [146, 138, 126];
+  cv.rect(0, 0, w, h, CURB);
+  cv.rect(0, h - 2, w, 2, CURB_D);
+  cv.rect(3, 3, w - 6, h - 7, [86, 142, 74]);
+  for (let i = 0; i < (w * h) / 18; i++) {
+    const x = 3 + Math.floor(hash(seed + i, 1) * (w - 6)), y = 3 + Math.floor(hash(seed + i, 2) * (h - 7));
+    cv.set(x, y, hash(seed + i, 3) < 0.5 ? [70, 122, 62] : [110, 166, 90]);
+  }
+  const BLOOM = [[236, 150, 178], [250, 214, 110], [190, 150, 220], [240, 240, 236], [230, 90, 80]];
+  const r = Math.min(9, Math.floor((h - 8) / 2));
+  for (let x = 4 + r, i = 0; x < w - 4 - r; x += r * 2 + 6, i++) {
+    const cy = Math.floor(h / 2) - 1;
+    cv.ellipse(x + 1, cy + r - 1, r, 2, [0, 0, 0], 0.18);
+    cv.ellipse(x, cy, r, r - 1, [48, 100, 60]);
+    cv.ellipse(x - 1, cy - 1, r - 1, r - 2, [74, 134, 76]);
+    cv.ellipse(x - 3, cy - 3, Math.max(2, r / 2), Math.max(2, r / 2 - 1), [112, 170, 96]);
+    // Flowers in the gap before the next shrub.
+    for (let j = 0; j < 6; j++) {
+      const fx = x + r + 1 + Math.floor(hash(seed + i, j + 9) * 5), fy = 5 + Math.floor(hash(seed + j, i + 4) * (h - 11));
+      if (fx < w - 4) cv.rect(fx, fy, 2, 2, BLOOM[(i + j) % BLOOM.length]);
+    }
+  }
+  return cv;
+}
 
 /** The two schools' grounds along Lê Lợi, in tiles: wall to wall, front
  *  (the gate's row, on the street) to back (the back wall). */
@@ -128,6 +162,11 @@ export function drawSouthBank() {
       ground.rect(fx, fy, 12, 1, [184, 136, 92]);
       for (const sx of [fx - 4, fx + 14]) ground.rect(sx, fy + 1, 3, 3, [196, 64, 52]);
     }
+  }
+  for (const [i, [bx, by, bw, bh]] of MARKET_BEDS.entries()) {
+    const art = lawnBed(Math.round(bw * T * K), Math.round(bh * T * K), i * 97);
+    ground.blit(halve(art), Math.round(bx * T), Math.round(by * T));
+    drawn.push({ type: 'parterre', art, x: Math.round(bx * T), y: Math.round(by * T), w: Math.round(bw * T), h: Math.round(bh * T) });
   }
   for (const [tx, ty] of MARKET_TREES) {
     const cv = halve(planterTree());
