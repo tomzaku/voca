@@ -5,6 +5,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'ielts-listening', skill: 'listening', kind: 'practice', key: 'IeltsListening',
-  emoji: '🎓', icon: 'cap', place: 'Quốc Học', order: 40,
+  emoji: '🎓', icon: 'cap', place: 'Thuyền rồng', order: 40,
   Screen: IeltsListening,
 });

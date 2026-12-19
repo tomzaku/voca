@@ -47,6 +47,11 @@ describe('activity registry', () => {
     expect(speaking.map((a) => a.id)).toEqual(expect.arrayContaining(['dialogue', 'ielts-speaking', 'speak', 'speak-friend']));
     expect(speaking.filter((a) => a.place !== 'Phố đi bộ').map((a) => a.id)).toEqual([]);
   });
+  it('keeps every listening activity on the dragon boat', () => {
+    const listening = ACTIVITIES.filter((a) => a.skill === 'listening');
+    expect(listening.map((a) => a.id)).toEqual(expect.arrayContaining(['podcast', 'dictation']));
+    expect(listening.filter((a) => a.place !== 'Thuyền rồng').map((a) => a.id)).toEqual([]);
+  });
   it('keeps every vocabulary activity, collections included, at Tàng Thư Lâu', () => {
     const vocabulary = ACTIVITIES.filter((a) => a.skill === 'vocabulary');
     expect(vocabulary.map((a) => a.id)).toEqual(expect.arrayContaining(['learn', 'review', 'collections']));

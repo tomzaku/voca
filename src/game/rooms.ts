@@ -39,11 +39,12 @@ export const ROOMS: Record<string, RoomDef> = {
     keeper: { x: 72, y: 158 }, buddy: { x: 312, y: 160 },
     edge: 0x2a1a12, place: 'walkingStreet',
   },
-  // Duyệt Thị Đường, the royal theatre: the stage, its drums, the stools below.
+  // The dragon boat's performance: ca Huế on the river — a stage, its drums,
+  // the stools below.
   listening: {
     id: 'listening', url: 'game/rooms/listening.png', w: 384, h: 192,
     keeper: { x: 60, y: 160 }, buddy: { x: 322, y: 164 },
-    edge: 0x1e0a0a, place: 'duyetThiDuong',
+    edge: 0x1e0a0a, place: 'dragonBoat',
   },
   // Văn Miếu's hall of stelae, the scholar at his desk.
   writing: {

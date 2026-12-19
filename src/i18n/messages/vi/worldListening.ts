@@ -20,7 +20,7 @@ export default {
   'world.ilHandIn': 'Nộp bài',
   'world.ilSections': 'Các phần',
   'world.keeperListening': 'Ông Sáu · nhạc công cung đình',
-  'world.klDictation': 'Mời vào nhà hát. Khởi động đôi tai trước — ông đọc một câu, con chép lại.',
+  'world.klDictation': 'Mời lên thuyền rồng. Khởi động đôi tai trước — ông đọc một câu, con chép lại.',
   'world.klDictationGo': 'Bắt đầu chép chính tả',
   'world.klClip': 'Tai thính lắm! Thử đoạn dài hơn nhé? Nghe một đoạn băng rồi trả lời câu hỏi.',
   'world.klClipGo': 'Nghe một đoạn',

@@ -91,11 +91,11 @@ export function writeMeta(shelters = []) {
   // stories of its dishes (places.dishBunBo…), ahead of the market's own.
   const story = (dish) => `dish${dish[0].toUpperCase()}${dish.slice(1)}`;
   for (const { dishes, counters, x, y } of STALLS) point('stall', x + counters.length, y + 2.4, { place: story(dishes[0]), dishes: dishes.map(story).join(',') });
-  // Fishing off the dragon boat's wharf, the boat alongside, and off the
-  // stone landing out in the river before Phu Văn Lâu. The wharf is listed
-  // first, so fast travel to fishing still goes there.
-  point('play', 48.6, 58.8, { game: 'fish' });
-  point('play', 55.4, 56.1, { game: 'fish' });
+  // Fishing off the ironwood boardwalk along the south bank, over the water
+  // (the dragon boat's wharf is listening's now). The first is where fast
+  // travel to fishing goes.
+  point('play', 55, 61.4, { game: 'fish' });
+  point('play', 59.5, 61.4, { game: 'fish' });
   for (const [x, y] of FARMERS) point('farmer', x, y);
 
   // The bus stops, named by their place's story id.

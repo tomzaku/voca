@@ -22,7 +22,7 @@ export default {
   'world.ilHandIn': 'Hand in',
   'world.ilSections': 'Sections',
   'world.keeperListening': 'Ông Sáu · the court musician',
-  'world.klDictation': 'Welcome to the royal theatre. Let’s warm up your ears — I’ll say a sentence, you write it down.',
+  'world.klDictation': 'Welcome aboard the dragon boat. Let’s warm up your ears — I’ll say a sentence, you write it down.',
   'world.klDictationGo': 'Start dictation',
   'world.klClip': 'Sharp ears! Ready for something longer? Listen to a clip and answer its questions.',
   'world.klClipGo': 'Hear a clip',
