@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://v.trile.site/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Barlow:wght@600;700;800&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0d1120; --bg2: #151b30; --card: #1c2340; --hover: #2c365c; --border: #46528c;
@@ -508,70 +508,124 @@
   .tc .end span { text-align: center; padding: 12px; border-radius: 16px; font-weight: 800; font-size: 15px; background: var(--hover); transition: all .2s; }
   .tc .end span.muted { background: rgba(226,68,95,.2); color: #ff8aa0; }
   .tc .end span.hang { background: #e2445f; color: #fff; }
-  /* Keepers: one tab per skill, each with its keeper, a demo and its activities */
+  /* Keepers: one tab per skill, each a little scene from the game — the room, its keeper,
+     you walking up, then the activity in the world's HUD. Sprites are drawn in room pixels
+     (--u), so they stay on the room's furniture at any width. */
   .ktabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
   .ktabs button { background: var(--card); color: var(--text2); border: 2px solid var(--border); border-radius: 99px; padding: 9px 18px; font: 800 15px Nunito, sans-serif; cursor: pointer; transition: all .2s; }
   .ktabs button:hover { color: var(--text); }
   .ktabs button[aria-selected="true"] { background: var(--cyan); border-color: var(--cyan); color: #06222a; }
   .keepers { margin: 0 0 56px; }
-  .kp { background: var(--card); border: 2px solid var(--border); border-radius: 24px; padding: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .kp { background: var(--card); border: 2px solid var(--border); border-radius: 24px; padding: 14px; }
   .kp[hidden] { display: none; }
-  @media (min-width: 901px) { .kp { min-height: 330px; } }
-  @media (max-width: 900px) { .kp { grid-template-columns: 1fr; } }
+  .kp-info { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 18px 10px 8px; }
+  @media (max-width: 800px) { .kp-info { grid-template-columns: 1fr; gap: 6px; } }
   .kp .who { display: flex; align-items: center; gap: 12px; }
-  .kp .who .av { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: var(--hover); flex: none; }
-  .kp .who .spr { width: 48px; height: 48px; background-size: 857px 353px; animation: none; }
+  .kp .who .av { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: #2a221c; flex: none; display: grid; place-items: end center; }
+  .kp .who .av i { width: 48px; height: 48px; background: url(/game/characters/keepers.png?v=2) no-repeat; background-size: 96px 288px; image-rendering: pixelated; background-position-y: calc(var(--row) * -48px); }
   .kp .who b { display: block; font-size: 18px; line-height: 1.2; }
   .kp .who small { color: var(--muted); font-weight: 700; font-size: 13px; }
-  .kp .intro { color: var(--text2); margin: 14px 0 0; }
-  .kd { background: var(--bg); border-radius: 18px; padding: 16px; min-height: 236px; font-size: 15px; }
-  .kd .ask { font-weight: 800; margin-bottom: 10px; }
-  .kd .ask i { font-style: normal; color: var(--muted); font-weight: 700; font-size: 12px; display: block; text-transform: uppercase; letter-spacing: .08em; }
-  .kd .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .kd .chips span { border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; font-size: 12.5px; font-weight: 800; color: var(--text2); transition: all .3s; }
-  .kd .chips span.on { background: rgba(74,222,155,.16); border-color: var(--green); color: var(--green); }
-  .kd .chips span.on::before { content: "✓ "; }
-  .kd .rec { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; color: var(--muted); min-height: 22px; }
-  .kd .rec .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5c7a; animation: pulse 1.2s infinite; }
-  .kd .rec.off .dot, .kd .rec.off .bars { display: none; }
-  .kd .said { margin-top: 8px; background: var(--card); border-radius: 12px; padding: 10px 12px; min-height: 66px; color: var(--text); line-height: 1.5; }
-  .kd mark { background: none; color: inherit; border-radius: 4px; transition: all .3s; }
-  .kd mark.on { background: rgba(74,222,155,.2); color: var(--green); font-weight: 800; }
-  .kd .score { margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--green); opacity: 0; transition: opacity .3s; }
-  .kd .score.on { opacity: 1; }
-  .kd .word { display: inline-block; background: rgba(255,213,79,.15); color: var(--yellow); border-radius: 8px; padding: 1px 9px; font-weight: 900; }
-  .kd .stone { margin-top: 8px; background: linear-gradient(180deg, #3a4266, #2c335180); border: 1px solid var(--border); border-radius: 12px 12px 4px 4px; padding: 12px; min-height: 52px; font-weight: 700; }
-  .kd .stone .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .kd .fix { margin-top: 10px; opacity: 0; transition: opacity .4s; }
-  .kd .fix.on { opacity: 1; }
-  .kd .fix .line { background: var(--card); border-radius: 12px; padding: 10px 12px; }
-  .kd del { color: #ff8aa0; text-decoration-thickness: 2px; }
-  .kd ins { color: var(--green); text-decoration: none; background: rgba(74,222,155,.16); border-radius: 4px; padding: 0 3px; font-weight: 800; }
-  .kd .note { margin-top: 8px; font-size: 13px; color: var(--text2); }
-  .kd .note .rule { color: var(--yellow); font-weight: 800; }
-  .kd .play { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; padding: 10px 12px; font-weight: 800; font-size: 14px; }
-  .kd .play .bars.off i { animation: none; height: 4px; background: var(--muted); }
-  .kd .typed { margin-top: 10px; background: var(--card); border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; min-height: 48px; font-weight: 700; }
-  .kd .typed .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
-  .kd .graded { margin-top: 10px; line-height: 1.9; opacity: 0; transition: opacity .4s; }
-  .kd .graded.on { opacity: 1; }
-  .kd .graded span { border-radius: 6px; padding: 1px 5px; margin-right: 3px; font-weight: 800; }
-  .kd .graded .ok { background: rgba(74,222,155,.16); color: var(--green); }
-  .kd .graded .miss { background: rgba(255,122,156,.16); color: #ff8aa0; }
-  .kd .graded .miss small { color: var(--text2); font-weight: 700; margin-left: 4px; }
-  .kd .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-  .kd .opts span { background: var(--card); border: 2px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; transition: all .25s; }
-  .kd .opts span.ok { background: rgba(74,222,155,.18); border-color: var(--green); color: var(--green); }
-  .kd .opts span.press { transform: scale(.95); }
-  .kd .ex { margin-top: 12px; font-size: 14px; color: var(--text2); opacity: 0; transition: opacity .4s; }
-  .kd .ex.on { opacity: 1; }
-  .kd .ex i { color: var(--muted); }
-  .kd .due { margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--cyan); }
-  .kp ul { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; color: var(--text2); font-size: 15px; }
+  .kp .intro { color: var(--text2); margin: 12px 0 0; }
+  .kp ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; color: var(--text2); font-size: 15px; align-content: start; }
   .kp ul li { display: flex; gap: 10px; }
   .kp ul li > span:first-child { flex: none; width: 24px; text-align: center; font-size: 18px; line-height: 1.4; }
   .kp .pro { margin-left: 6px; background: rgba(185,162,255,.18); color: var(--purple); border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 900; vertical-align: 1px; }
+
+  /* The game screen, with the world's own HUD kit (src/components/worldgames/pixel/pixel.css). */
+  .gs { --px-ink: #050403; --px-paper: rgba(20,16,13,.94); --px-paper-2: #2a221c; --px-trim: #9c7438; --px-trim-hi: #d9b066;
+    --px-text: #f6ecd6; --px-muted: #b8a88e; --px-gold: #f0c050; --px-good: #5fd068; --px-bad: #f05a4f; --px-sky: #4f8fe0;
+    position: relative; aspect-ratio: 2.2 / 1; overflow: hidden; border-radius: 14px; background: #120e0b; container-type: size;
+    font: 600 15px/1.3 Barlow, system-ui, sans-serif; color: var(--px-text); text-shadow: 0 1px 0 rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.6); }
+  /* The camera: zoomed in past "room fits the screen", centred on --fx/--fy (room pixels) a
+     little left of middle so the HUD's side panel doesn't cover the keeper, and never past
+     the room's edges. */
+  .gs-room { --u: calc(max(100cqw / 384, 100cqh / 192) * 1.35); position: absolute; width: calc(384 * var(--u)); height: calc(192 * var(--u));
+    left: clamp(calc(100cqw - 384 * var(--u)), calc(32cqw - var(--fx) * var(--u)), 0px); top: clamp(calc(100cqh - 192 * var(--u)), calc(55cqh - var(--fy) * var(--u)), 0px); background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+  .gs-sp { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(20 * var(--u)); height: calc(20 * var(--u)); transform: translate(-50%, -100%); background-repeat: no-repeat; image-rendering: pixelated; transition-property: left, top; transition-timing-function: linear; }
+  .gs-sp::before { content: ""; position: absolute; left: 22%; right: 22%; bottom: -3%; height: 14%; border-radius: 50%; background: rgba(0,0,0,.3); z-index: -1; }
+  .gs-sp.vil { background-image: url(/game/characters/villagers.png); background-size: calc(357 * var(--u)) calc(147 * var(--u)); background-position-y: calc(var(--row) * -21 * var(--u)); animation: gsIdle 1.2s steps(9) infinite; }
+  .gs-sp.vil.walk { animation: gsWalk .7s steps(8) infinite; }
+  .gs-sp.kee { background-image: url(/game/characters/keepers.png?v=2); background-size: calc(40 * var(--u)) calc(120 * var(--u)); background-position-y: calc(var(--row) * -20 * var(--u)); animation: gsBreathe 1.14s steps(2) infinite; }
+  @keyframes gsIdle { from { background-position-x: 0; } to { background-position-x: calc(-189 * var(--u)); } }
+  @keyframes gsWalk { from { background-position-x: calc(-189 * var(--u)); } to { background-position-x: calc(-357 * var(--u)); } }
+  @keyframes gsBreathe { from { background-position-x: 0; } to { background-position-x: calc(-40 * var(--u)); } }
+  .gs-tag { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font: 700 11px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; background: var(--cyan); color: #06222a; text-shadow: none; padding: 0 6px; white-space: nowrap; }
+  .gs-bang { position: absolute; left: 50%; bottom: 112%; transform: translateX(-50%); background: var(--px-gold); color: #241703; text-shadow: none; font: 900 14px 'Barlow Condensed', sans-serif; padding: 0 6px; box-shadow: inset 0 0 0 2px var(--px-ink); opacity: 0; }
+  .gs-bang.on { opacity: 1; animation: gsBob .6s steps(2) infinite; }
+  @keyframes gsBob { 50% { transform: translate(-50%, -4px); } }
+  .gs-say { position: absolute; left: 50%; bottom: 125%; transform: translateX(-50%); background: #fff; color: #1d1d2f; text-shadow: none; font: 800 13px Barlow, sans-serif; padding: 3px 8px; box-shadow: inset 0 0 0 2px var(--px-ink); white-space: nowrap; opacity: 0; }
+  .gs-say.on { opacity: 1; }
+  .gs-note { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); color: var(--px-gold); font: 900 18px Barlow, sans-serif; animation: gsNote 1.6s steps(8) forwards; pointer-events: none; }
+  @keyframes gsNote { from { transform: translate(-50%, -260%); opacity: 1; } to { transform: translate(calc(-50% + 18px), -620%); opacity: 0; } }
+
+  .gs .frame { background: var(--px-paper); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px var(--px-trim), inset 0 6px 0 -2px var(--px-trim-hi), inset 0 0 0 5px var(--px-ink);
+    clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)); }
+  .gs .inset { background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 3px 0 0 rgba(0,0,0,.35); }
+  .gs .ttl { font: 700 13px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .gs .num { font: 800 20px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #000; }
+  .gs .hud { position: absolute; z-index: 2; opacity: 0; transform: translateY(6px); transition: opacity .2s steps(2), transform .2s steps(2); pointer-events: none; }
+  .gs .hud.on { opacity: 1; transform: none; }
+  .gs-top { left: 8px; right: 8px; top: 8px; display: flex; align-items: center; gap: 18px; padding: 10px 16px; }
+  .gs-top .ttl.place { color: var(--px-gold); }
+  .gs-top .grow { flex: 1; }
+  .gs-top .stat { display: flex; align-items: baseline; gap: 6px; } .gs-top .stat .ttl { color: var(--px-muted); font-size: 11px; }
+  .gs-top .stat.gold .num { color: var(--px-gold); } .gs-top .stat.fire .num { color: #ff9b4a; }
+  .gs-dialog { left: 8px; right: 8px; bottom: 8px; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; min-height: 96px; }
+  .gs-dialog .por { flex: none; width: 66px; height: 66px; display: grid; place-items: end center; overflow: hidden; }
+  .gs-dialog .por i { width: 60px; height: 60px; background: url(/game/characters/keepers.png?v=2) no-repeat; background-size: 120px 360px; image-rendering: pixelated; background-position-y: calc(var(--row) * -60px); }
+  .gs-dialog .ttl { color: var(--px-gold); margin: 2px 0 6px; font-size: 14px; }
+  .gs-dialog .gs-line { font-size: 16px; }
+  .gs-dialog .gs-line::after { content: " ▼"; color: var(--px-gold); font-size: 11px; animation: blink 1s steps(1) infinite; }
+  .gs-side { right: 12px; top: 66px; max-height: calc(100% - 160px); width: min(46%, 470px); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .gs-side .ttl { color: var(--px-muted); }
+  .gs-side .big { font: 700 22px/1.2 Barlow, sans-serif; }
+  .gs-bar { left: 8px; right: 8px; bottom: 8px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding: 10px; }
+  .gs .slot { background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #5a4632, inset 0 -4px 0 0 rgba(0,0,0,.35); padding: 12px 8px 14px; text-align: center; font-weight: 700; font-size: 16px; position: relative; transition: transform 60ms steps(1); }
+  .gs .slot small { position: absolute; left: 7px; top: 4px; font: 800 11px 'Barlow Condensed', sans-serif; color: var(--px-muted); }
+  .gs .slot.hover { box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-trim-hi), inset 0 -4px 0 0 rgba(0,0,0,.35); background: #3a2f27; }
+  .gs .slot.good { background: #1f4a25; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px var(--px-good); }
+  .gs .slot.dim { opacity: .45; }
+  .gs .btn { background: var(--tone, var(--px-gold)); color: var(--ink, #241703); text-shadow: none; text-align: center; padding: 12px 10px 14px; font: 800 15px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase;
+    box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 -5px 0 0 rgba(0,0,0,.3), inset 0 4px 0 -1px rgba(255,255,255,.35); transition: transform 60ms steps(1); }
+  .gs .btn.paper { --tone: var(--px-paper-2); --ink: var(--px-text); text-shadow: 0 1px 0 #000; }
+  .gs .btn.red { --tone: #c0392b; --ink: #fff4e6; }
+  .gs .press { transform: translateY(2px); filter: brightness(1.15); }
+  .gs-float { position: absolute; z-index: 4; left: 50%; bottom: 96px; color: var(--px-gold); font: 800 34px 'Barlow Condensed', sans-serif; text-shadow: 0 3px 0 #000, 0 0 6px rgba(0,0,0,.8); animation: gsFloat 1.3s steps(10) forwards; pointer-events: none; white-space: nowrap; }
+  .gs-float.combo { color: #ff9b4a; font-size: 22px; bottom: 140px; }
+  @keyframes gsFloat { from { transform: translate(-50%, 10px); opacity: 0; } 15% { opacity: 1; } to { transform: translate(-50%, -60px); opacity: 0; } }
+  .gs-stamp { position: absolute; z-index: 4; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(.6); opacity: 0; background: var(--px-gold); color: #241703; text-shadow: none; padding: 8px 18px 10px; font: 900 30px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; box-shadow: inset 0 0 0 3px var(--px-ink), 0 8px 0 rgba(0,0,0,.45); transition: transform .24s steps(3), opacity .24s steps(3); pointer-events: none; }
+  .gs-stamp.on { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+  .gs .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gs .chips span { background: var(--px-paper-2); box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b; padding: 3px 9px; font-size: 13px; font-weight: 700; }
+  .gs .chips span.on { box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-good); color: var(--px-good); }
+  .gs .chips span.on::before { content: "✓ "; }
+  .gs mark { background: none; color: inherit; }
+  .gs mark.on { background: rgba(95,208,104,.22); color: var(--px-good); font-weight: 800; }
+  .gs .field { padding: 10px 12px; min-height: 46px; font-size: 16px; }
+  .gs .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--px-gold); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .gs .graded { display: flex; flex-wrap: wrap; gap: 5px; }
+  .gs .graded span { padding: 1px 6px; font-weight: 800; }
+  .gs .graded .ok { background: rgba(95,208,104,.2); color: var(--px-good); }
+  .gs .graded .miss { background: rgba(240,90,79,.2); color: #ff8a80; }
+  .gs .graded small { color: var(--px-text); margin-left: 4px; }
+  .gs .lvl { display: inline-flex; gap: 3px; align-items: flex-end; height: 16px; vertical-align: -2px; }
+  .gs .lvl i { width: 4px; background: currentColor; height: 4px; }
+  .gs .lvl.on i { animation: lvl .9s steps(4) infinite; } .gs .lvl.on i:nth-child(2) { animation-delay: .15s; } .gs .lvl.on i:nth-child(3) { animation-delay: .3s; } .gs .lvl.on i:nth-child(4) { animation-delay: .45s; }
+  .gs del { color: #ff8a80; text-decoration-thickness: 2px; }
+  .gs ins { color: var(--px-good); text-decoration: none; background: rgba(95,208,104,.2); padding: 0 3px; font-weight: 800; }
+  .gs .rule { color: var(--px-gold); font-weight: 800; }
+  .gs .hide { display: none !important; }
+  .gs .word { display: inline-block; background: var(--px-gold); color: #241703; text-shadow: none; padding: 1px 10px; font: 800 17px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; box-shadow: inset 0 0 0 2px var(--px-ink); }
+  /* aspect-ratio with a min-height would widen the screen past a phone's, so a fixed height there. */
+  @media (max-width: 960px) { .gs { aspect-ratio: auto; height: 440px; } }
+  @media (max-width: 700px) {
+    .gs-side { left: 12px; width: auto; top: 62px; max-height: calc(100% - 190px); }
+    .gs-top { gap: 10px; padding: 8px 10px; } .gs-top .ttl.place { font-size: 11px; }
+    .gs-bar { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+    .gs-bar.answers ~ .gs-side { max-height: calc(100% - 210px); }
+    .gs .slot { padding: 8px 6px 10px; font-size: 14px; }
+  }
   .games2 { display: flex; flex-wrap: wrap; gap: 10px; }
   .games2 span { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 8px 14px; font-weight: 800; }
   @media (max-width: 720px) { .hue { aspect-ratio: 4 / 3; } }
@@ -819,9 +873,24 @@
     </div>
     <div class="keepers">
       <div class="kp" role="tabpanel" id="kpVocab" aria-labelledby="ktVocab">
-        <div>
-          <div class="who"><span class="av"><span class="spr" style="background-position:0 -101px"></span></span><div><b>Chú Tư, vocabulary keeper</b><small>The archive · Tàng Thư Lâu</small></div></div>
-          <p class="intro">He hands you new words from the collection you're studying. Every answer goes into your review schedule, so a word comes back just before you'd forget it.</p>
+        <div class="gs" id="gsVocab" data-path="-14,182,168,142" aria-label="In the game: you walk up to Chú Tư in the archive and answer new-word rounds for points">
+          <div class="gs-room" style="background-image:url(/game/rooms/vocabulary.png);--fx:150;--fy:118">
+            <div class="gs-sp kee" style="--row:0;--x:128;--y:131"><span class="gs-bang">!</span></div>
+            <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span></div>
+          </div>
+          <div class="hud frame gs-dialog" style="--row:0"><span class="por inset"><i></i></span><div><div class="ttl">Chú Tư · the archivist</div><div class="gs-line" data-text="Welcome back to the archive! I've new words from your collection today. Pick the one that fits."></div></div></div>
+          <div class="hud frame gs-top"><span class="ttl place">Tàng Thư Lâu · New words</span><span class="grow"></span><span class="stat gold"><span class="ttl">Points</span><span class="num" data-pts>1,240</span></span><span class="stat fire"><span class="ttl">Streak</span><span class="num" data-streak>0</span></span></div>
+          <div class="hud frame gs-bar answers"><span class="slot"><small>1</small><span></span></span><span class="slot"><small>2</small><span></span></span><span class="slot"><small>3</small><span></span></span><span class="slot"><small>4</small><span></span></span></div>
+          <div class="hud frame gs-side">
+            <div data-clue><div class="ttl">Which word means…</div><div class="big" data-cluetext></div></div>
+            <div data-reveal class="hide"><div class="ttl">New word</div><div class="big"><span data-word></span> <span style="color:var(--px-muted);font-size:15px" data-ipa></span></div><div style="margin-top:6px" data-ex></div><div class="ttl" style="color:var(--px-good);margin-top:10px">✓ Back for review in 3 days</div></div>
+          </div>
+        </div>
+        <div class="kp-info">
+          <div>
+            <div class="who"><span class="av" style="--row:0"><i></i></span><div><b>Chú Tư, vocabulary keeper</b><small>The archive · Tàng Thư Lâu</small></div></div>
+            <p class="intro">He hands you new words from the collection you're studying. Every right answer scores points and builds your streak, and every word goes into your review schedule so it comes back just before you'd forget it.</p>
+          </div>
           <ul>
             <li><span>🪷</span><span><b>Review at Thiên Mụ pagoda:</b> the words due today, most overdue first.</span></li>
             <li><span>⚔️</span><span><b>The quiz arena</b> at Quốc Học: lives, a combo and a score, on your own words.</span></li>
@@ -829,35 +898,60 @@
             <li><span>🔎</span><span><b>Look up any word</b> in the royal library, then send it to the archive to learn.</span></li>
           </ul>
         </div>
-        <div class="kd" id="kdVocab" aria-label="A new word at the archive: pick its meaning, then it's scheduled for review">
-          <div class="ask"><i>New word · 3 of 10</i>Which word means “working hard and carefully”?</div>
-          <div class="opts"><span>reluctant</span><span data-ok>diligent</span><span>fragile</span><span>generous</span></div>
-          <div class="ex" id="kdVocabEx"><b>diligent</b> /ˈdɪl.ɪ.dʒənt/ · <i>She's a diligent student who never misses a class.</i><div class="due">✓ Back for review in 3 days</div></div>
-        </div>
       </div>
 
       <div class="kp" role="tabpanel" id="kpListen" aria-labelledby="ktListen" hidden>
-        <div>
-          <div class="who"><span class="av"><span class="spr" style="background-position:0 -252px"></span></span><div><b>Ông Sáu, listening keeper</b><small>The royal theatre · Duyệt Thị Đường</small></div></div>
-          <p class="intro">The court musician says a sentence and you <b>type what you heard</b>. Voca lines it up word by word, so you see exactly which words you missed.</p>
+        <div class="gs" id="gsListen" data-path="-14,182,188,152" aria-label="In the game: Ông Sáu plays a sentence in the royal theatre, you type it and each word is marked">
+          <div class="gs-room" style="background-image:url(/game/rooms/listening.png);--fx:170;--fy:112">
+            <div class="gs-sp kee gs-keeper" style="--row:2;--x:150;--y:102"><span class="gs-bang">!</span></div>
+            <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span></div>
+          </div>
+          <div class="hud frame gs-dialog" style="--row:2"><span class="por inset"><i></i></span><div><div class="ttl">Ông Sáu · the court musician</div><div class="gs-line" data-text="Listen closely. I'll play a line, and you type exactly what you hear. Ready?"></div></div></div>
+          <div class="hud frame gs-top"><span class="ttl place">Duyệt Thị Đường · Dictation</span><span class="grow"></span><span class="stat"><span class="ttl">Sentence</span><span class="num">4 / 10</span></span></div>
+          <div class="hud frame gs-side">
+            <div class="ttl">Type what you hear</div>
+            <div class="inset field" style="display:flex;align-items:center;gap:10px;min-height:0"><span style="color:var(--px-gold)">▶</span><span class="ttl" data-state style="color:var(--px-text)">Playing…</span><span class="lvl" style="color:var(--px-gold)"><i></i><i></i><i></i><i></i></span></div>
+            <div class="inset field" data-typed></div>
+            <div class="graded hide" data-graded><span class="ok">The</span><span class="ok">museum</span><span class="ok">opens</span><span class="ok">at</span><span class="ok">nine</span><span class="ok">on</span><span class="miss">weekday<small>→ weekdays</small></span></div>
+          </div>
+          <div class="hud frame gs-bar"><span class="btn paper">↻ Replay</span><span class="btn paper">Slower</span><span class="btn" data-go>Check</span></div>
+          <span class="gs-stamp">6 / 7 words</span>
+        </div>
+        <div class="kp-info">
+          <div>
+            <div class="who"><span class="av" style="--row:2"><i></i></span><div><b>Ông Sáu, listening keeper</b><small>The royal theatre · Duyệt Thị Đường</small></div></div>
+            <p class="intro">The court musician plays a sentence and you <b>type what you heard</b>. Voca lines it up word by word, so you see exactly which words slipped past you.</p>
+          </div>
           <ul>
             <li><span>📻</span><span><b>Podcasts</b> followed a sentence at a time. Hide the text to listen first, and replay any line.</span></li>
             <li><span>🎭</span><span><b>Comprehension:</b> hear a clip, then answer its questions.</span></li>
             <li><span>🎓</span><span><b>IELTS Listening</b> in the Quốc Học exam hall, sat the way the real test runs and marked when you hand it in.</span></li>
           </ul>
         </div>
-        <div class="kd" id="kdListen" aria-label="Dictation: hear a sentence, type it, and see each word marked">
-          <div class="ask"><i>Dictation</i>Type the sentence Ông Sáu says.</div>
-          <div class="play"><span>▶</span><span id="kdListenState">Playing…</span><span class="bars" id="kdListenBars"><i></i><i></i><i></i><i></i></span></div>
-          <div class="typed" id="kdListenTyped"></div>
-          <div class="graded" id="kdListenGraded"><span class="ok">The</span><span class="ok">museum</span><span class="ok">opens</span><span class="ok">at</span><span class="ok">nine</span><span class="ok">on</span><span class="miss">weekday<small>→ weekdays</small></span></div>
-        </div>
       </div>
 
       <div class="kp" role="tabpanel" id="kpSpeak" aria-labelledby="ktSpeak" hidden>
-        <div>
-          <div class="who"><span class="av"><span class="spr" style="background-position:0 -50px"></span></span><div><b>Cô Ba, speaking keeper</b><small>Her chè stall · Chợ Đông Ba market</small></div></div>
-          <p class="intro">She asks you a question and you <b>answer out loud</b>. Voca writes down what you said and lights up the useful phrases you managed to use.</p>
+        <div class="gs" id="gsSpeak" data-path="-14,182,234,150" aria-label="In the game: Cô Ba asks a question at her chè stall, you answer out loud and the useful phrases you used light up">
+          <div class="gs-room" style="background-image:url(/game/rooms/speaking.png);--fx:212;--fy:122">
+            <div class="gs-sp kee" style="--row:1;--x:192;--y:131"><span class="gs-bang">!</span></div>
+            <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span><span class="gs-say">…</span></div>
+          </div>
+          <div class="hud frame gs-dialog" style="--row:1"><span class="por inset"><i></i></span><div><div class="ttl">Cô Ba · the chè seller</div><div class="gs-line" data-text="Sit down, the chè's nearly ready! While you wait, tell me: what do you usually do at the weekend?"></div></div></div>
+          <div class="hud frame gs-top"><span class="ttl place">Chợ Đông Ba · Conversation</span><span class="grow"></span><span class="stat gold"><span class="ttl">Practised</span><span class="num" data-count>12 / 120</span></span></div>
+          <div class="hud frame gs-side">
+            <div class="ttl">Try to use</div>
+            <div class="chips"><span>it depends on</span><span>I tend to</span><span>every now and then</span><span>to be honest</span></div>
+            <div class="ttl" style="margin-top:4px">You said</div>
+            <div class="inset field" data-said style="font-size:15px;line-height:1.45"></div>
+          </div>
+          <div class="hud frame gs-bar"><span class="btn red" data-mic><span data-mictext>● Answer out loud</span> <span class="lvl"><i></i><i></i><i></i><i></i></span></span></div>
+          <span class="gs-stamp">3 / 4 phrases</span>
+        </div>
+        <div class="kp-info">
+          <div>
+            <div class="who"><span class="av" style="--row:1"><i></i></span><div><b>Cô Ba, speaking keeper</b><small>Her chè stall · Chợ Đông Ba market</small></div></div>
+            <p class="intro">She asks you a question and you <b>answer out loud</b>. Voca writes down what you said and lights up the useful phrases you managed to use.</p>
+          </div>
           <ul>
             <li><span>🔁</span><span><b>Shadowing:</b> hear a line and say it straight back. See which words came through, sound by sound.</span></li>
             <li><span>🎭</span><span><b>Role-play:</b> take a side in an everyday dialogue. Your lines are hidden until you've said them.</span></li>
@@ -865,32 +959,38 @@
             <li><span>🎶</span><span><b>The sounds of English:</b> learn the IPA chart, then tell apart ship and sheep, light and right.</span></li>
           </ul>
         </div>
-        <div class="kd" id="kdSpeak" aria-label="Answering Cô Ba's question out loud, with the useful phrases ticked">
-          <div class="ask"><i>Cô Ba asks</i>What do you usually do at the weekend?</div>
-          <div class="chips"><span data-p="0">it depends on</span><span data-p="1">I tend to</span><span data-p="2">every now and then</span><span data-p="3">to be honest</span></div>
-          <div class="rec off" id="kdRec"><span class="dot"></span><span id="kdRecText">Tap the mic to answer</span><span class="bars"><i></i><i></i><i></i><i></i></span></div>
-          <div class="said" id="kdSaid"></div>
-          <div class="score" id="kdScore">Useful phrases · 3 of 4 used</div>
-        </div>
       </div>
 
       <div class="kp" role="tabpanel" id="kpWrite" aria-labelledby="ktWrite" hidden>
-        <div>
-          <div class="who"><span class="av"><span class="spr" style="background-position:0 0"></span></span><div><b>Thầy Đồ, writing keeper</b><small>Among the stelae · Văn Miếu</small></div></div>
-          <p class="intro">He gives you a word you're learning and you <b>carve a sentence</b> with it. Then he corrects it, every change marked and explained.</p>
+        <div class="gs" id="gsWrite" data-path="-14,182,170,150" aria-label="In the game: Thầy Đồ gives you a word at Văn Miếu, you carve a sentence and he corrects it">
+          <div class="gs-room" style="background-image:url(/game/rooms/writing.png);--fx:150;--fy:104">
+            <div class="gs-sp kee" style="--row:3;--x:128;--y:129"><span class="gs-bang">!</span></div>
+            <div class="gs-sp vil gs-me" style="--row:5;--x:-14;--y:182"><span class="gs-tag">You</span></div>
+          </div>
+          <div class="hud frame gs-dialog" style="--row:3"><span class="por inset"><i></i></span><div><div class="ttl">Thầy Đồ · the scholar</div><div class="gs-line" data-text="Your word today is “reluctant”. Carve me a sentence with it, and I'll read it."></div></div></div>
+          <div class="hud frame gs-top"><span class="ttl place">Văn Miếu · The stele</span><span class="grow"></span><span class="word">reluctant</span></div>
+          <div class="hud frame gs-side">
+            <div class="ttl">Your sentence</div>
+            <div class="inset field" data-typed></div>
+            <div class="hide" data-fix>
+              <div class="ttl" style="color:var(--px-gold)">Thầy Đồ's corrections</div>
+              <div class="inset field" style="margin-top:6px">She was reluctant <del>for lend</del> <ins>to lend</ins> me her car, <del>because</del> <ins>as</ins> it was <ins>brand</ins> new.</div>
+              <div style="margin-top:8px;font-size:14px"><span class="rule">reluctant to + verb</span>, not “for”.</div>
+            </div>
+          </div>
+          <div class="hud frame gs-bar"><span class="btn" data-go>Carve it</span></div>
+          <span class="gs-stamp">Carved!</span>
+        </div>
+        <div class="kp-info">
+          <div>
+            <div class="who"><span class="av" style="--row:3"><i></i></span><div><b>Thầy Đồ, writing keeper</b><small>Among the stelae · Văn Miếu</small></div></div>
+            <p class="intro">He gives you a word you're learning and you <b>carve a sentence</b> with it. Then he corrects it, every change marked and explained.<span class="pro">PRO</span></p>
+          </div>
           <ul>
             <li><span>🏛️</span><span><b>IELTS Writing</b> in the Quốc Học exam hall: the clock runs, and you get a band for each criterion.<span class="pro">PRO</span></span></li>
             <li><span>✒️</span><span><b>The scribe</b> polishes anything you paste in, using a template you choose.<span class="pro">PRO</span></span></li>
             <li><span>📚</span><span>Words you write with are the ones you keep. Every sentence counts toward your progress in the app.</span></li>
           </ul>
-        </div>
-        <div class="kd" id="kdWrite" aria-label="Writing a sentence with a word you're learning, then seeing it corrected">
-          <div class="ask"><i>Your word</i><span class="word">reluctant</span></div>
-          <div class="stone" id="kdStone"></div>
-          <div class="fix" id="kdFix">
-            <div class="line">She was reluctant <del>for lend</del> <ins>to lend</ins> me her car, <del>because</del> <ins>as</ins> it was <ins>brand</ins> new.</div>
-            <div class="note"><span class="rule">reluctant to + verb</span>, not “for”. “As” reads more naturally in the middle of a sentence.</div>
-          </div>
         </div>
       </div>
     </div>
@@ -1625,17 +1725,30 @@
     new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; run(); } }, { threshold: 0.4 }).observe(box);
   })();
 
-  // The keepers: one tab per skill. Each tab's demo loops while its panel is shown and on
-  // screen (a hidden panel never intersects, so its loop just waits).
+  // The keepers: one tab per skill, each a scene from the game. You walk up, the keeper
+  // speaks, then the activity plays in the world's HUD. A scene loops while its tab is
+  // shown and on screen (a hidden panel never intersects, so its loop just waits).
   (() => {
     const $ = (id) => document.getElementById(id);
-    const sp = $('kdSpeak'), wr = $('kdWrite'), vo = $('kdVocab'), li = $('kdListen');
-    if (!sp || !wr || !vo || !li) return;
+    const scenes = ['gsVocab', 'gsListen', 'gsSpeak', 'gsWrite'].map($);
+    if (scenes.some((s) => !s)) return;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const q = (box, sel) => box.querySelector(sel);
+    const qa = (box, sel) => [...box.querySelectorAll(sel)];
+    const on = (el, yes = true) => el.classList.toggle('on', yes);
+    const hide = (el, yes = true) => el.classList.toggle('hide', yes);
+    const at = (el, x, y) => { el.style.setProperty('--x', x); el.style.setProperty('--y', y); };
+    const press = async (el) => { el.classList.add('press'); await sleep(180); el.classList.remove('press'); };
+    const pop = (box, text, cls = '') => { const f = document.createElement('span'); f.className = `gs-float ${cls}`; f.textContent = text; box.appendChild(f); setTimeout(() => f.remove(), 1400); };
+    const typeOut = async (el, text, ms) => {
+      el.innerHTML = '<span></span><span class="caret"></span>';
+      const t = el.firstChild;
+      for (const ch of text) { t.textContent += ch; await sleep(ch === ' ' ? ms * 1.8 : ms); }
+    };
 
     const tabs = [...document.querySelectorAll('.ktabs [role=tab]')];
-    const pick = (t) => tabs.forEach((b) => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; });
+    const pick = (t) => tabs.forEach((b) => { const yes = b === t; b.setAttribute('aria-selected', yes); b.tabIndex = yes ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !yes; });
     tabs.forEach((b, i) => {
       b.addEventListener('click', () => pick(b));
       b.addEventListener('keydown', (e) => {
@@ -1645,75 +1758,128 @@
     });
     pick(tabs[0]);
 
-    const opts = [...vo.querySelectorAll('.opts span')], right = vo.querySelector('[data-ok]'), ex = $('kdVocabEx');
-    const vocabEnd = () => { right.classList.add('ok'); ex.classList.add('on'); };
-    const HEARD = 'The museum opens at nine on weekday';
-    const typedL = $('kdListenTyped'), graded = $('kdListenGraded'), lState = $('kdListenState'), lBars = $('kdListenBars');
-    const listenEnd = () => { typedL.textContent = HEARD; graded.classList.add('on'); lBars.classList.add('off'); lState.textContent = 'Play again'; };
-    // [text, index of the phrase it uses or -1]
-    const SAID = [['Well, ', -1], ['it depends on', 0], [' the weather. ', -1], ['I tend to', 1], [' meet my friends for coffee, and ', -1], ['every now and then', 2], [' we go hiking outside the city.', -1]];
-    const chips = [...sp.querySelectorAll('.chips span')], rec = $('kdRec'), recText = $('kdRecText'), said = $('kdSaid'), score = $('kdScore');
-    const speakEnd = () => {
-      said.innerHTML = SAID.map(([t, p]) => (p < 0 ? t : `<mark class="on">${t}</mark>`)).join('');
-      chips.forEach((c, i) => c.classList.toggle('on', i < 3)); score.classList.add('on');
-      rec.classList.add('off'); recText.textContent = 'Answered · tap a phrase to hear it';
+    // Every scene opens the same way: a "!" over the keeper, you walk up, they talk.
+    const path = (box) => box.dataset.path.split(',').map(Number);
+    const reset = (box) => {
+      const me = q(box, '.gs-me'), [x0, y0] = path(box);
+      me.style.transitionDuration = '0ms'; at(me, x0, y0); void me.offsetWidth;
+      qa(box, '.hud, .gs-stamp, .gs-bang, .gs-say').forEach((el) => on(el, false));
     };
-    const SENT = 'She was reluctant for lend me her car, because it was new.';
-    const stone = $('kdStone'), fix = $('kdFix');
-    const writeEnd = () => { stone.textContent = SENT; fix.classList.add('on'); };
-    if (still) { vocabEnd(); listenEnd(); speakEnd(); writeEnd(); return; }
+    const arrive = (box) => { const me = q(box, '.gs-me'), [, , x1, y1] = path(box); me.style.transitionDuration = '0ms'; at(me, x1, y1); };
+    const intro = async (box) => {
+      const me = q(box, '.gs-me'), bang = q(box, '.gs-bang'), dlg = q(box, '.gs-dialog'), line = q(dlg, '.gs-line');
+      const [, , x1, y1] = path(box);
+      line.textContent = '';
+      await sleep(400); on(bang);
+      me.style.transitionDuration = '2200ms'; me.classList.add('walk'); at(me, x1, y1);
+      await sleep(2200); me.classList.remove('walk');
+      on(bang, false); on(dlg);
+      for (const ch of line.dataset.text) { line.textContent += ch; await sleep(22); }
+      await sleep(1400);
+      on(dlg, false); await sleep(250);
+    };
+    const hudOn = (box) => qa(box, '.gs-top, .gs-side, .gs-bar').forEach((el) => on(el));
 
-    const loop = (box, run) => {
+    // ── Vocabulary: two rounds, points and a growing streak, as useGameScore scores them.
+    const V = scenes[0], ROUNDS = [
+      { clue: 'working hard and carefully', words: ['reluctant', 'diligent', 'fragile', 'generous'], ok: 1, word: 'diligent', ipa: '/ˈdɪl.ɪ.dʒənt/', ex: 'She’s a diligent student who never misses a class.' },
+      { clue: 'easily broken or damaged', words: ['fragile', 'curious', 'ancient', 'humble'], ok: 0, word: 'fragile', ipa: '/ˈfrædʒ.aɪl/', ex: 'Careful with that box: the vase inside is fragile.' },
+    ];
+    const vSlots = qa(V, '.slot'), vPts = q(V, '[data-pts]'), vStreak = q(V, '[data-streak]');
+    let pts = 1240, streak = 0;
+    const vScore = () => { vPts.textContent = pts.toLocaleString('en'); vStreak.textContent = streak; };
+    const vRound = (r) => {
+      q(V, '[data-cluetext]').textContent = r.clue; hide(q(V, '[data-clue]'), false); hide(q(V, '[data-reveal]'));
+      vSlots.forEach((s, i) => { s.className = 'slot'; s.lastChild.textContent = r.words[i]; });
+    };
+    const vReveal = (r) => {
+      vSlots.forEach((s, i) => { s.className = `slot ${i === r.ok ? 'good' : 'dim'}`; });
+      q(V, '[data-word]').textContent = r.word; q(V, '[data-ipa]').textContent = r.ipa; q(V, '[data-ex]').textContent = r.ex;
+      hide(q(V, '[data-clue]')); hide(q(V, '[data-reveal]'), false);
+    };
+    const vocab = async () => {
+      reset(V); pts = 1240; streak = 0; vScore(); vRound(ROUNDS[0]);
+      await intro(V); hudOn(V);
+      for (const r of ROUNDS) {
+        vRound(r); await sleep(1500);
+        const pickIt = vSlots[r.ok];
+        // A glance at another answer first, the way a player hesitates.
+        const other = vSlots[(r.ok + 2) % 4]; other.classList.add('hover'); await sleep(500); other.classList.remove('hover');
+        pickIt.classList.add('hover'); await sleep(450); await press(pickIt);
+        const gain = 10 + Math.min(streak, 10) * 2;
+        pts += gain; streak += 1; vScore(); vReveal(r);
+        pop(V, `+${gain}`); if (streak > 1) pop(V, `Streak ×${streak}`, 'combo');
+        await sleep(2600);
+      }
+      await sleep(800);
+    };
+    const vocabEnd = () => { arrive(V); hudOn(V); pts = 1262; streak = 2; vScore(); vRound(ROUNDS[0]); vReveal(ROUNDS[0]); };
+
+    // ── Listening: notes from the musician, you type, Check marks each word.
+    const L = scenes[1], lKeeper = q(L, '.gs-keeper'), lTyped = q(L, '[data-typed]'), lState = q(L, '[data-state]'), lLvl = q(L, '.lvl'), lGraded = q(L, '[data-graded]');
+    const HEARD = 'The museum opens at nine on weekday';
+    const note = () => {
+      const n = document.createElement('span'); n.className = 'gs-note'; n.textContent = Math.random() < .5 ? '♪' : '♫';
+      n.style.setProperty('--x', lKeeper.style.getPropertyValue('--x')); n.style.setProperty('--y', lKeeper.style.getPropertyValue('--y'));
+      lKeeper.parentNode.appendChild(n); setTimeout(() => n.remove(), 1700);
+    };
+    const listen = async () => {
+      reset(L); lTyped.innerHTML = ''; hide(lGraded); lState.textContent = 'Playing…'; on(lLvl);
+      await intro(L); hudOn(L);
+      for (let i = 0; i < 5; i++) { note(); await sleep(520); }
+      on(lLvl, false); lState.textContent = 'Played · type it now';
+      await typeOut(lTyped, HEARD, 55); await sleep(600);
+      await press(q(L, '[data-go]'));
+      lTyped.textContent = HEARD; hide(lGraded, false); on(q(L, '.gs-stamp'));
+      await sleep(1400); on(q(L, '.gs-stamp'), false);
+      await sleep(2600);
+    };
+    const listenEnd = () => { arrive(L); hudOn(L); lTyped.textContent = HEARD; hide(lGraded, false); on(lLvl, false); lState.textContent = 'Played'; };
+
+    // ── Speaking: answer out loud; phrases light up as you say them.
+    const S = scenes[2], sChips = qa(S, '.chips span'), sSaid = q(S, '[data-said]'), sMic = q(S, '[data-mic]'), sMicText = q(S, '[data-mictext]'), sCount = q(S, '[data-count]'), sSay = q(S, '.gs-say');
+    const SAID = [['Well, ', -1], ['it depends on', 0], [' the weather. ', -1], ['I tend to', 1], [' meet my friends for coffee, and ', -1], ['every now and then', 2], [' we go hiking outside the city.', -1]];
+    const speakEnd = () => {
+      arrive(S); hudOn(S);
+      sSaid.innerHTML = SAID.map(([t, p]) => (p < 0 ? t : `<mark class="on">${t}</mark>`)).join('');
+      sChips.forEach((c, i) => on(c, i < 3)); sCount.textContent = '13 / 120'; sMicText.textContent = '✓ Answered';
+    };
+    const speak = async () => {
+      reset(S); sSaid.innerHTML = ''; sChips.forEach((c) => on(c, false)); sCount.textContent = '12 / 120';
+      sMicText.textContent = '● Answer out loud'; on(q(sMic, '.lvl'), false);
+      await intro(S); hudOn(S); await sleep(900);
+      await press(sMic); on(q(sMic, '.lvl')); on(sSay);
+      let secs = 0; const clock = setInterval(() => { secs++; sMicText.textContent = `● Recording 0:0${Math.min(secs, 9)}`; }, 1000);
+      sMicText.textContent = '● Recording 0:00';
+      for (const [t, p] of SAID) {
+        const el = document.createElement(p < 0 ? 'span' : 'mark'); sSaid.appendChild(el);
+        for (const w of t.split(/(?<= )/)) { el.textContent += w; await sleep(140); }
+        if (p >= 0) { on(el); on(sChips[p]); }
+      }
+      clearInterval(clock); on(sSay, false); on(q(sMic, '.lvl'), false); sMicText.textContent = '✓ Answered';
+      sCount.textContent = '13 / 120'; on(q(S, '.gs-stamp')); await sleep(1500); on(q(S, '.gs-stamp'), false);
+      await sleep(2600);
+    };
+
+    // ── Writing: carve a sentence, then the scholar's corrections.
+    const W = scenes[3], wTyped = q(W, '[data-typed]'), wFix = q(W, '[data-fix]');
+    const SENT = 'She was reluctant for lend me her car, because it was new.';
+    const writeEnd = () => { arrive(W); hudOn(W); wTyped.textContent = SENT; hide(wFix, false); };
+    const write = async () => {
+      reset(W); wTyped.innerHTML = ''; hide(wFix);
+      await intro(W); hudOn(W); await sleep(600);
+      await typeOut(wTyped, SENT, 45); await sleep(600);
+      await press(q(W, '[data-go]'));
+      wTyped.textContent = SENT; on(q(W, '.gs-stamp')); await sleep(1200); on(q(W, '.gs-stamp'), false);
+      hide(wFix, false);
+      await sleep(4200);
+    };
+
+    if (still) { vocabEnd(); listenEnd(); speakEnd(); writeEnd(); return; }
+    [[V, vocab], [L, listen], [S, speak], [W, write]].forEach(([box, run]) => {
       let seen = false, wake = null;
       new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wake) { wake(); wake = null; } }, { threshold: 0.3 }).observe(box);
-      const visible = () => (seen ? null : new Promise((r) => { wake = r; }));
-      (async () => { for (;;) { await visible(); await run(); } })();
-    };
-
-    loop(vo, async () => {
-      opts.forEach((o) => o.classList.remove('ok', 'press')); ex.classList.remove('on');
-      await sleep(1800);
-      right.classList.add('press'); await sleep(200); right.classList.remove('press');
-      vocabEnd();
-      await sleep(4500);
-    });
-
-    loop(li, async () => {
-      typedL.innerHTML = '<span></span><span class="caret"></span>'; graded.classList.remove('on');
-      lBars.classList.remove('off'); lState.textContent = 'Playing…';
-      await sleep(2600);
-      lBars.classList.add('off'); lState.textContent = 'Play again';
-      const t = typedL.firstChild;
-      for (const ch of HEARD) { t.textContent += ch; await sleep(ch === ' ' ? 90 : 55); }
-      await sleep(700);
-      listenEnd();
-      await sleep(4500);
-    });
-
-    loop(sp, async () => {
-      said.innerHTML = ''; score.classList.remove('on'); chips.forEach((c) => c.classList.remove('on'));
-      rec.classList.add('off'); recText.textContent = 'Tap the mic to answer';
-      await sleep(1200);
-      rec.classList.remove('off'); recText.textContent = 'Listening…';
-      // Words arrive as you speak; a phrase lights up the moment it's finished.
-      for (const [t, p] of SAID) {
-        const el = document.createElement(p < 0 ? 'span' : 'mark'); said.appendChild(el);
-        const words = t.split(/(?<= )/);
-        for (const w of words) { el.textContent += w; await sleep(150); }
-        if (p >= 0) { el.classList.add('on'); chips[p].classList.add('on'); }
-      }
-      await sleep(400); speakEnd();
-      await sleep(4200);
-    });
-
-    loop(wr, async () => {
-      stone.innerHTML = '<span></span><span class="caret"></span>'; fix.classList.remove('on');
-      const typed = stone.firstChild;
-      await sleep(900);
-      for (const ch of SENT) { typed.textContent += ch; await sleep(ch === ' ' ? 90 : 45); }
-      await sleep(900);
-      writeEnd();
-      await sleep(5200);
+      (async () => { for (;;) { if (!seen) await new Promise((r) => { wake = r; }); await run(); } })();
     });
   })();
 
