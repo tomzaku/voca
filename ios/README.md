@@ -39,7 +39,8 @@ once, and every save reloads on the phone.
 
 1. `npm run dev:phone`: Vite over HTTPS on the network (the microphone needs HTTPS; the debug
    build trusts its self-signed certificate on a local address only).
-2. `ios/build.sh dev`, then ⌘R in Xcode with the iPhone picked. The phone must be on the same
+2. `ios/build.sh dev phone`: builds, installs and opens it on the iPhone (or ⌘R in Xcode with
+   the iPhone picked). Put your Team ID in `ios/.team-id` first (Xcode → Settings → Accounts). The phone must be on the same
    Wi-Fi. Allow "find devices on your local network" when iOS asks.
 3. Edit `src/`: the phone updates as the browser does. ⌘R again only after changing Swift.
 
