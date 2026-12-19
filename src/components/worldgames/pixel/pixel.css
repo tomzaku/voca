@@ -53,28 +53,23 @@
   text-shadow: 0 2px 0 #000, 0 0 4px rgba(0, 0, 0, 0.8);
 }
 
-/* A stepped corner — the pixel version of a rounded box. */
-.px-notch {
-  clip-path: polygon(
-    0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
-    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
-    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
-  );
-}
+/* Quiet glass, everywhere: rounded corners in place of the stepped
+   notch (the class keeps its name, so every panel follows). */
+.px-notch { border-radius: 12px; }
 
-/* HUD panel: dark body, black outline, bronze trim with a lit top edge. */
+/* HUD panel: dark see-through glass with a thin light edge, the map
+   blurred behind it. */
 .px-frame {
-  background: var(--px-paper);
-  box-shadow:
-    inset 0 0 0 2px var(--px-ink),
-    inset 0 0 0 4px var(--px-trim),
-    inset 0 6px 0 -2px var(--px-trim-hi),
-    inset 0 0 0 5px var(--px-ink);
+  background: rgba(16, 18, 24, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
+/* A well inside a panel: a little lighter than the glass around it. */
 .px-inset {
-  background: var(--px-paper-2);
-  box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 3px 0 0 rgba(0, 0, 0, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 /* Buttons: quiet glass — a dark see-through chip with a thin light edge,
@@ -98,8 +93,6 @@
   transition: transform 80ms ease-out, background-color 120ms ease-out, filter 120ms ease-out;
   cursor: pointer;
 }
-/* Rounded corners in place of the panels' stepped notch. */
-.px-btn.px-notch { clip-path: none; }
 .px-btn:hover:not(:disabled) { filter: brightness(1.12); }
 .px-btn:active:not(:disabled) { transform: scale(0.96); }
 .px-btn:disabled { filter: none; opacity: 0.45; cursor: not-allowed; }
@@ -126,45 +119,35 @@
    dark ironwood panel with a bronze frame and small gilt corner brackets,
    the plainer cousin of .px-btn. */
 .px-slot {
-  --c: rgba(217, 176, 102, 0.75);
-  background-color: var(--px-paper-2);
-  background-image:
-    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
-    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
-    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
-    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
-    linear-gradient(180deg, rgba(255, 230, 170, 0.06), rgba(0, 0, 0, 0.18));
-  background-size: 5px 2px, 2px 5px, 5px 2px, 2px 5px, 5px 2px, 2px 5px, 5px 2px, 2px 5px, 100% 100%;
-  background-position:
-    left 5px top 5px, left 5px top 5px, right 5px top 5px, right 5px top 5px,
-    left 5px bottom 5px, left 5px bottom 5px, right 5px bottom 5px, right 5px bottom 5px, 0 0;
-  background-repeat: no-repeat;
-  box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #7a5a2e, inset 0 -4px 0 0 rgba(0, 0, 0, 0.35);
+  background: rgba(16, 18, 24, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   cursor: pointer;
-  transition: transform 60ms steps(1);
+  transition: transform 80ms ease-out, background-color 120ms ease-out;
 }
 .px-slot:hover:not(:disabled) {
-  --c: var(--px-gold);
-  background-color: var(--px-paper-3);
-  box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px var(--px-trim-hi), inset 0 -4px 0 0 rgba(0, 0, 0, 0.35);
+  background: rgba(30, 34, 44, 0.86);
+  box-shadow: inset 0 0 0 1px rgba(240, 192, 80, 0.7);
 }
-.px-slot:active:not(:disabled) { transform: translateY(2px); }
+.px-slot:active:not(:disabled) { transform: scale(0.97); }
 .px-slot:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
-.px-slot[data-state="good"] { --c: var(--px-good); background-color: #1f4a25; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px var(--px-good); }
-.px-slot[data-state="bad"] { --c: var(--px-bad); background-color: #4d1a16; box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px var(--px-bad); }
+.px-slot[data-state="good"] { background: rgba(30, 100, 40, 0.82); box-shadow: inset 0 0 0 2px var(--px-good); }
+.px-slot[data-state="bad"] { background: rgba(150, 34, 26, 0.82); box-shadow: inset 0 0 0 2px var(--px-bad); }
 .px-slot[data-state="dim"] { opacity: 0.45; cursor: default; }
 
 /* Selectable cards and chips share one "on" look: gold outline. */
 .px-pick {
-  background: var(--px-paper-2);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--px-text);
-  box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px #4a3a2b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   cursor: pointer;
 }
-.px-pick:hover { background: var(--px-paper-3); }
+.px-pick:hover { background: rgba(255, 255, 255, 0.12); }
 .px-pick[data-on="true"] {
-  background: #3d3016;
-  box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px var(--px-select);
+  background: rgba(240, 192, 80, 0.16);
+  box-shadow: inset 0 0 0 2px var(--px-select);
 }
 .px-pick:focus-visible { outline: 2px solid var(--px-select); outline-offset: 2px; }
 
