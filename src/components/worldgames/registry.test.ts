@@ -24,8 +24,8 @@ describe('activity registry', () => {
     expect(missing).toEqual([]);
   });
   it('opens a mode by its id, in its activity', () => {
-    expect(findActivity('ielts-speaking')).toMatchObject({ activity: { id: 'speak' }, mode: 'ielts-speaking' });
-    expect(findActivity('speak')?.mode).toBeUndefined();
+    expect(findActivity('ipa-practice')).toMatchObject({ activity: { id: 'ipa' }, mode: 'ipa-practice' });
+    expect(findActivity('ipa')?.mode).toBeUndefined();
   });
   it('puts each activity under a skill that exists', () => {
     const skills = new Set(SKILLS.map((s) => s.id));
@@ -40,6 +40,12 @@ describe('activity registry', () => {
       const orders = s.activities.map((a) => a.order);
       expect(orders).toEqual([...orders].sort((x, y) => x - y));
     }
+  });
+  it('keeps every speaking activity in the speaking room', () => {
+    // One place to practise speaking: a card elsewhere is how they got lost.
+    const speaking = ACTIVITIES.filter((a) => a.skill === 'speaking');
+    expect(speaking.map((a) => a.id)).toEqual(expect.arrayContaining(['dialogue', 'ielts-speaking', 'speak', 'speak-friend']));
+    expect(speaking.filter((a) => a.place !== 'Chợ Đông Ba').map((a) => a.id)).toEqual([]);
   });
   it('finds an activity with its skill', () => {
     expect(findActivity('podcast')?.skill.id).toBe('listening');

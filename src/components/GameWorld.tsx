@@ -27,7 +27,6 @@ import { DayNightButton } from './worldgames/DayNightButton';
 import { FestiveButton } from './worldgames/FestiveButton';
 import { FriendChat, FriendsPanel } from './worldgames/FriendsPanel';
 import { acceptFriend, friendStatuses, listFriends, removeFriend, requestFriend, type FriendStatus, type FriendsList } from '../lib/friendsApi';
-import { CaiLuongStage } from './worldgames/CaiLuongStage';
 import { FortuneSticks } from './worldgames/FortuneSticks';
 import { PoolMatch, PoolSolo } from './worldgames/PoolGames';
 import { Foosball } from './worldgames/Foosball';
@@ -50,6 +49,7 @@ import { StreetPiano } from './worldgames/StreetPiano';
 import { TypeRace } from './worldgames/TypeRace';
 import { WordDuel } from './worldgames/WordDuel';
 import { TalkCall } from './worldgames/TalkCall';
+import { LiveRoomContext, type LiveRoomApi } from './worldgames/liveRoom';
 import { WordCaro } from './worldgames/WordCaro';
 import { CARO_BIG } from '../lib/wordCaro';
 import { WordChain } from './worldgames/WordChain';
@@ -759,6 +759,18 @@ export function GameWorld({
     setAsking({ id, to, name, game });
     setPeerCard(null);
   };
+  // Who's in Huế, for a screen inside a building (the speaking room's Speak
+  // with a friend). Recomputed on each render — `online` changes as players
+  // come and go, which re-renders the shell.
+  const liveRoom: LiveRoomApi = {
+    players: (liveRef.current?.list() ?? [])
+      .map((p) => ({ id: p.id, name: p.name, look: p.look, guest: isGuest(p.id), friend: !!friends?.friends.some((f) => f.userId === p.id) }))
+      .sort((a, b) => Number(b.friend) - Number(a.friend) || Number(a.guest) - Number(b.guest) || a.name.localeCompare(b.name)),
+    blocked: user ? null : <FormattedMessage id="world.guestPeer" />,
+    signIn: user ? undefined : () => void signInWithGoogle(),
+    // Their answer, and the call, come in the city: leave the building first.
+    askToTalk: (to, name) => { panel?.onClose(); askToPlay(to, name, 'talk'); },
+  };
   const cancelAsking = () => {
     if (asking) liveRef.current?.send({ kind: 'reply', to: asking.to, id: asking.id, ok: false });
     setAsking(null);
@@ -943,6 +955,7 @@ export function GameWorld({
       // P: open the keeper you're standing by, or play the game that's here.
       if (k === 'p' && !paused && !intro && !focusOpen && !memorial && !personCard && !busRide && busTicket === null) {
         if (nearestFeature) { onOpenFeature(nearestFeature); return true; }
+        if (playHere === 'cailuong') { onOpenActivity('dialogue'); return true; }
         if (playHere && playHere !== 'train') { setPlaying(playHere); return true; }
       }
       return false;
@@ -1586,13 +1599,18 @@ export function GameWorld({
           title={<FormattedMessage id={`world.${playHere}Title`} />}
           subtitle={<FormattedMessage id={`world.${playHere}Blurb`} />}
         >
-          <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
+          {/* The stage is a signpost: speaking is practised in one place, the
+              speaking room at Đông Ba, so the role-play isn't found twice. */}
+          {playHere === 'cailuong' ? (
+            <PixelButton tone="gold" block onClick={() => onOpenActivity('dialogue')}><FormattedMessage id="world.cailuongGo" /> <Kbd>P</Kbd></PixelButton>
+          ) : (
+            <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
+          )}
         </WorldCard>
       )}
       {!panel && playing === 'piano' && <StreetPiano onClose={() => setPlaying(null)} />}
       {!panel && playing === 'race' && <TypeRace onClose={() => setPlaying(null)} />}
       {!panel && playing === 'fish' && <Fishing onClose={() => setPlaying(null)} />}
-      {!panel && playing === 'cailuong' && <CaiLuongStage onClose={() => setPlaying(null)} />}
       {!panel && playing === 'fortune' && <FortuneSticks onClose={() => setPlaying(null)} />}
       {!panel && playing === 'pool' && <PoolSolo onClose={() => setPlaying(null)} />}
       {!panel && playing === 'foosball' && <Foosball onClose={() => setPlaying(null)} />}
@@ -1718,7 +1736,9 @@ export function GameWorld({
               <span className="hidden sm:inline opacity-60 !text-[11px]">Esc</span>
             </PixelButton>
           </div>
-          <div className="absolute inset-x-0 bottom-0 top-[var(--sat)]">{panel.content}</div>
+          <div className="absolute inset-x-0 bottom-0 top-[var(--sat)]">
+            <LiveRoomContext.Provider value={liveRoom}>{panel.content}</LiveRoomContext.Provider>
+          </div>
         </div>
       )}
     </div>

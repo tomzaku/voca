@@ -140,6 +140,15 @@ function Stage({ source, header, script, onScripts, onRandom }: { source: Source
   // A run from the top starts a fresh set of takes.
   const playAll = () => { log.fresh(); setRevealed(new Set()); setDone(false); void player.playFrom(0); };
   const showTakes = mode !== 'listen' && !log.hidden && (player.running || log.results.size > 0);
+  // Smaller screens have no room for the takes beside the script: a button
+  // opens them over it, and they open by themselves once a run ends.
+  const [sheet, setSheet] = useState(false);
+  const [wasDone, setWasDone] = useState(log.finished);
+  if (log.finished !== wasDone) { setWasDone(log.finished); if (log.finished) setSheet(true); }
+  const takesAvg = useMemo(() => {
+    const scored = [...log.results.values()].map((r) => r.score).filter((v): v is number => v !== null);
+    return scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null;
+  }, [log.results]);
 
   // Enter continues your turn; Space plays or stops.
   useEffect(() => {
@@ -179,6 +188,12 @@ function Stage({ source, header, script, onScripts, onRandom }: { source: Source
             <PixelButton tone="paper" className={SMALL} onClick={() => { player.stop(); onScripts(); }}><FormattedMessage id="world.rpScripts" /></PixelButton>
           </span>
         </div>
+        {mode !== 'listen' && log.results.size > 0 && (
+          <PixelButton tone="sky" block className="lg:hidden mb-3 !py-1.5 !text-[13px]" onClick={() => setSheet(true)}>
+            <PixelIcon name="mic" size={2} /> <FormattedMessage id="world.rpTakes" /> · {log.results.size}
+            {takesAvg !== null && <span className="ml-1">· {takesAvg}</span>}
+          </PixelButton>
+        )}
         <div ref={listRef} className="space-y-2 max-h-[34vh] overflow-y-auto pr-1">
           {script.lines.map((l, i) => {
             const hidden = mine(l.speaker) && !revealed.has(i);
@@ -214,6 +229,9 @@ function Stage({ source, header, script, onScripts, onRandom }: { source: Source
       </HudCenter>
 
       {showTakes && <PxTakesPanel log={log} lines={script.lines} matchScript={source === 'dialogue'} onReplay={playAll} />}
+      {sheet && mode !== 'listen' && log.results.size > 0 && (
+        <PxTakesPanel sheet log={log} lines={script.lines} matchScript={source === 'dialogue'} onClose={() => setSheet(false)} onReplay={() => { setSheet(false); playAll(); }} />
+      )}
 
       {/* Two states, never both: your turn (say it, then continue), or setting up a run. */}
       <HudDock besideWide={showTakes}>

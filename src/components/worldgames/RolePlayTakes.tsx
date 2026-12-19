@@ -15,12 +15,20 @@ import { PX_TONE, PxSounds, PxWordChip } from './PxPronunciation';
 
 const hearWord = (w: string) => { stopSpeaking(); void speakText(w.replace(/[^\p{L}\p{N}'’-]/gu, '')); };
 
-/** Large screens only: docked right, wide enough to read a line and its fixes at a glance. */
-export function PxTakesPanel({ log, lines, matchScript, onReplay }: {
+/**
+ * Docked right on large screens, wide enough to read a line and its fixes at a
+ * glance. With `sheet`, the same list over the stage on smaller ones — opened
+ * from the takes button, and by itself when a run ends — where there's no room
+ * to keep it beside the script.
+ */
+export function PxTakesPanel({ log, lines, matchScript, onReplay, sheet = false, onClose }: {
   log: TurnLog;
   lines: ScriptLine[];
   matchScript: boolean;
   onReplay: () => void;
+  sheet?: boolean;
+  /** Closing the sheet; the side panel hides itself in the log. */
+  onClose?: () => void;
 }) {
   const intl = useIntl();
   const { rows, avg } = turnRows(lines, log.results, matchScript);
@@ -40,7 +48,12 @@ export function PxTakesPanel({ log, lines, matchScript, onReplay }: {
   const [picked, setPicked] = useState<{ line: number; word: number } | null>(null);
 
   return (
-    <div className="px absolute top-[3.75rem] right-2 bottom-2 max-lg:hidden pointer-events-auto px-in-side" style={{ width: HUD_WIDE_SIDE }}>
+    <div
+      className={sheet
+        ? 'px absolute top-[3.75rem] inset-x-2 bottom-2 z-20 lg:hidden pointer-events-auto px-in-up'
+        : 'px absolute top-[3.75rem] right-2 bottom-2 max-lg:hidden pointer-events-auto px-in-side'}
+      style={sheet ? undefined : { width: HUD_WIDE_SIDE }}
+    >
       <div className="px-notch px-frame h-full flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-3.5 pb-2.5 shrink-0">
           <div className="flex-1 min-w-0">
@@ -54,7 +67,7 @@ export function PxTakesPanel({ log, lines, matchScript, onReplay }: {
             </p>
           </div>
           {avg !== null && <span className={`px-num text-[34px] leading-none ${PX_TONE[tone(avg)].text}`}>{avg}</span>}
-          <button onClick={log.hide} className="text-[var(--px-muted)] hover:text-[var(--px-text)]" aria-label={intl.formatMessage({ id: 'speaking.summaryClose' })}>
+          <button onClick={onClose ?? log.hide} className="text-[var(--px-muted)] hover:text-[var(--px-text)]" aria-label={intl.formatMessage({ id: 'speaking.summaryClose' })}>
             <PixelIcon name="close" size={2} />
           </button>
         </div>
