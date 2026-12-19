@@ -21,6 +21,8 @@ export default {
   'world.kindToolBlurb': 'Tools to use any time',
   'world.activityBack': 'Back',
   'world.menuChoose': 'What would you like to do?',
+  'world.menuKeysMove': 'Choose',
+  'world.menuKeysTabs': 'Tabs',
   'world.skills': 'Skills',
   'world.keeperRecap': '{right} of {total} right — nice.',
   'world.keeperRecapPerfect': '{total} of {total} — perfect!',

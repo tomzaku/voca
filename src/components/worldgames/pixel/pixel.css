@@ -137,6 +137,27 @@
 }
 .px-pick:focus-visible { outline: 2px solid var(--px-select); outline-offset: 2px; }
 
+/* The keeper's menu (SkillMenu): its tabs, rows sliding in one after another,
+   and a cursor that nudges at the highlighted row. */
+.px-menu-tab {
+  color: var(--px-muted);
+  background: var(--px-paper-2);
+  box-shadow: inset 0 0 0 2px var(--px-ink);
+  transition: transform 60ms steps(1);
+  cursor: pointer;
+}
+.px-menu-tab > :first-child { color: var(--c); }
+.px-menu-tab.is-on { background: var(--px-gold); color: #241703; text-shadow: none; transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--px-ink), 0 2px 0 var(--px-ink); }
+.px-menu-tab.is-on > :first-child { color: #241703; }
+.px-menu-tab:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
+@keyframes px-row-in { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.px-menu-row { animation: px-row-in 0.22s steps(4) both; }
+@keyframes px-nudge { 50% { transform: translateX(3px); } }
+.px-menu-cursor { top: 50%; margin-top: -0.6em; animation: px-nudge 0.6s steps(2) infinite; }
+@keyframes px-pulse { 50% { filter: brightness(1.22); } }
+.px-menu-play { animation: px-pulse 1.1s steps(2) infinite; }
+.px-menu-key { font: inherit; color: var(--px-text); background: #0d0a08; padding: 0 5px; box-shadow: inset 0 0 0 1px #5a4632; }
+
 /* A Dota-style bar: a dark trough, a coloured fill, the value written on it. */
 .px-bar {
   position: relative;
@@ -199,4 +220,5 @@
 @media (prefers-reduced-motion: reduce) {
   .px-burst, .px-splash, .px-pop, .px-sink { animation: none !important; }
   .px-blink, .px-hop, .px-rise, .px-shake, .px-in-up, .px-in-down, .px-in-side, .px-sprite { animation: none !important; }
+  .px-menu-row, .px-menu-cursor, .px-menu-play { animation: none !important; }
 }

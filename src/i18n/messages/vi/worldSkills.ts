@@ -19,6 +19,8 @@ export default {
   'world.kindToolBlurb': 'Công cụ dùng bất cứ lúc nào',
   'world.activityBack': 'Quay lại',
   'world.menuChoose': 'Bạn muốn làm gì?',
+  'world.menuKeysMove': 'Chọn',
+  'world.menuKeysTabs': 'Đổi mục',
   'world.skills': 'Kỹ năng',
   'world.keeperRecap': 'Đúng {right}/{total} — tốt lắm.',
   'world.keeperRecapPerfect': '{total}/{total} — hoàn hảo!',
