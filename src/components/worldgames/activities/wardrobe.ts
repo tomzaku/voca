@@ -21,6 +21,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'wardrobe', skill: 'you', kind: 'tool', key: 'Wardrobe',
-  emoji: '🧵', place: 'Tiệm may', order: 20,
+  emoji: '🧵', icon: 'person', place: 'Tiệm may', order: 20,
   Screen,
 });

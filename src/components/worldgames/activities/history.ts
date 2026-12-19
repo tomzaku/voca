@@ -11,6 +11,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'history', skill: 'vocabulary', kind: 'tool', key: 'Words',
-  emoji: '📜', place: 'Lăng Khải Định', order: 60,
+  emoji: '📜', icon: 'scroll', place: 'Lăng Khải Định', order: 60,
   Screen,
 });

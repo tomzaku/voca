@@ -17,6 +17,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'learn', skill: 'vocabulary', kind: 'learn', key: 'Learn',
-  emoji: '📚', place: 'Tàng Thư Lâu', order: 10,
+  emoji: '📚', icon: 'book', place: 'Tàng Thư Lâu', order: 10,
   Screen,
 });

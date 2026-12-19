@@ -26,6 +26,8 @@ export interface ActivityDef extends WorldActivity {
   Screen: ComponentType;
   /** Several screens under one menu entry, as the app groups them in tabs. */
   modes?: ActivityMode[];
+  /** Drawn in the skill's menu (pixel icons there, not emoji). */
+  icon: PixelIconName;
 }
 
 /** An activity, its message ids derived from `key`: world.act<key> and
@@ -36,6 +38,7 @@ export function defineActivity(d: {
   kind: ActivityKind;
   key: string;
   emoji: string;
+  icon: PixelIconName;
   place: string;
   order: number;
   /** One screen — or `modes`, which open on the first. */

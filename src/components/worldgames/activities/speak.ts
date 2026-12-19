@@ -6,6 +6,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'speak', skill: 'speaking', kind: 'practice', key: 'Conversation',
-  emoji: '🍵', place: 'Chợ Đông Ba', order: 34,
+  emoji: '🍵', icon: 'teapot', place: 'Chợ Đông Ba', order: 34,
   Screen: ConHenStall,
 });

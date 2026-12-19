@@ -5,6 +5,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'improve', skill: 'writing', kind: 'tool', key: 'Improve',
-  emoji: '✒️', place: 'Văn Miếu', order: 30,
+  emoji: '✒️', icon: 'pencil', place: 'Văn Miếu', order: 30,
   Screen: ImproveWriting,
 });

@@ -9,6 +9,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'collections', skill: 'vocabulary', kind: 'tool', key: 'Collections',
-  emoji: '🗂️', place: 'Điện Thái Hòa', order: 70,
+  emoji: '🗂️', icon: 'chest', place: 'Điện Thái Hòa', order: 70,
   Screen,
 });

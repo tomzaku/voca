@@ -36,6 +36,9 @@ export interface WorldActivity {
   nameId: string;
   blurbId: string;
   emoji: string;
+  /** Its pixel icon in the world's menus — a PixelIconName (kept a string so
+   *  the game layer doesn't import the world UI). */
+  icon?: string;
   /** The landmark it belongs to — shown in menus so the map still means something. */
   place: string;
 }

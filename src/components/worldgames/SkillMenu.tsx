@@ -13,6 +13,10 @@ import { OnlineStatus } from './OnlineStatus';
 // you never think to open hides everything behind it. Tools are here too, not
 // up in the skill bar: Back from any activity comes to this menu.
 //
+// It's drawn as a court edict on old paper (HudCenter scroll): the skill's
+// name as the edict's title under its red seal, each line of the menu in ink
+// with its number in a small seal, the chosen line marked in vermilion.
+//
 // Keys: every option has its number key, in reading order; ↑↓ move, Enter
 // plays. A click or tap plays at once — on a phone there's no hover to read the
 // panel by, so each row carries its own line instead.
@@ -23,6 +27,15 @@ const KINDS: { kind: ActivityKind; icon: PixelIconName; color: string }[] = [
   { kind: 'tool', icon: 'search', color: 'var(--px-sky)' },
 ];
 const KIND_KEY: Record<ActivityKind, string> = { learn: 'Learn', practice: 'Practice', tool: 'Tool' };
+/** The skill's mark in its title seal. */
+const SKILL_ICON: Record<string, PixelIconName> = { vocabulary: 'book', speaking: 'mic', listening: 'speaker', writing: 'pencil', you: 'paw' };
+
+/** An activity's pixel icon, or its emoji until it has one. */
+function Mark({ a, size }: { a: WorldActivity; size: number }) {
+  return a.icon
+    ? <PixelIcon name={a.icon as PixelIconName} size={size} />
+    : <span className="leading-none" style={{ fontSize: size * 8 }}>{a.emoji}</span>;
+}
 
 export function SkillMenu({ skill, onPick, badges = {} }: {
   skill: WorldSkill;
@@ -61,53 +74,53 @@ export function SkillMenu({ skill, onPick, badges = {} }: {
   const color = (k: ActivityKind) => KINDS.find((x) => x.kind === k)!.color;
 
   return (
-    <HudCenter wide>
-      <div className="flex items-center gap-3 pb-3 mb-3 border-b-2 border-[#4a3a2b]">
-        <span className="px-inset px-notch w-12 h-12 flex items-center justify-center text-[24px] shrink-0">{skill.emoji}</span>
-        <div className="min-w-0">
-          <p className="px-title !text-[20px] text-[var(--px-gold)]"><FormattedMessage id={skill.nameId} /></p>
-          <p className="text-[14px] text-[var(--px-muted)]"><FormattedMessage id="world.menuChoose" /></p>
-        </div>
+    <HudCenter wide scroll>
+      <div className="flex flex-col items-center text-center pt-2">
+        <span className="px-seal w-12 h-12 mb-2">
+          {SKILL_ICON[skill.id] ? <PixelIcon name={SKILL_ICON[skill.id]} size={3} /> : <span className="text-[22px]">{skill.emoji}</span>}
+        </span>
+        <p className="px-edict !text-[26px] leading-tight text-[var(--seal)]"><FormattedMessage id={skill.nameId} /></p>
+        <p className="px-edict !font-normal italic text-[14px] text-[var(--px-muted)]"><FormattedMessage id="world.menuChoose" /></p>
+        <div className="px-edict-rule" aria-hidden />
       </div>
       {/* Your own menu (the portrait): whether you're online, too. */}
       {skill.id === 'you' && <OnlineStatus />}
 
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-        <div className="min-w-0 flex flex-col gap-2.5 sm:pl-5">
+      <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
+        <div className="min-w-0 flex flex-col gap-3 sm:pl-5">
           {kinds.map(({ kind, icon }) => (
             <section key={kind}>
               <p className="flex items-baseline gap-2 mb-1">
                 <span className="px-title !text-[13px] flex items-center gap-1.5" style={{ color: color(kind) }}>
                   <PixelIcon name={icon} size={2} /> <FormattedMessage id={`world.kind${KIND_KEY[kind]}`} />
                 </span>
-                <span className="min-w-0 text-[12px] text-[var(--px-muted)] truncate"><FormattedMessage id={`world.kind${KIND_KEY[kind]}Blurb`} /></span>
+                <span className="min-w-0 px-edict !font-normal italic text-[12px] text-[var(--px-muted)] truncate"><FormattedMessage id={`world.kind${KIND_KEY[kind]}Blurb`} /></span>
               </p>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col">
                 {ordered.filter((a) => a.kind === kind).map((a) => {
                   const n = ordered.indexOf(a);
                   const on = a === current;
-                  // The cursor sits outside the row: a row's notched corners clip whatever overhangs it.
                   return (
                     <div key={a.id} className="relative">
-                      {on && <span aria-hidden className="px-menu-cursor hidden sm:block absolute -left-5 text-[var(--px-gold)] text-[14px]">▶</span>}
+                      {on && <span aria-hidden className="px-menu-cursor hidden sm:block absolute -left-5 !mt-[-9px] text-[var(--seal)]"><PixelIcon name="lantern" size={2} /></span>}
                       <button
                         onClick={() => pick(a)}
                         onMouseEnter={() => select(a)}
                         onFocus={() => select(a)}
                         data-on={on}
-                        className="px-pick px-notch px-menu-row relative w-full text-left px-2.5 py-1.5 flex items-center gap-2.5"
+                        className="px-edict-row px-menu-row relative w-full text-left px-2 py-2 flex items-center gap-2.5"
                         style={{ animationDelay: `${n * 40}ms` }}
                       >
-                        <span className="px-title !text-[11px] text-[var(--px-gold)] bg-[#0d0a08] px-1.5 py-0.5 shrink-0">{n + 1}</span>
-                        <span className="text-[18px] leading-none shrink-0">{a.emoji}</span>
+                        <span className="px-seal w-5 h-5 text-[12px] shrink-0">{n + 1}</span>
+                        <span className="w-5 flex justify-center shrink-0 text-[var(--px-muted)]"><Mark a={a} size={2} /></span>
                         <span className="min-w-0 flex-1">
-                          <span className="block px-title !text-[15px]">{intl.formatMessage({ id: a.nameId })}</span>
+                          <span className="block px-edict text-[16px] leading-tight">{intl.formatMessage({ id: a.nameId })}</span>
                           {/* No hover on a phone, so its row says what the panel would. */}
                           <span className="sm:hidden block text-[13px] text-[var(--px-muted)] leading-snug">{intl.formatMessage({ id: a.blurbId })}</span>
-                          <span className="sm:hidden block text-[12px] text-[var(--px-gold)]">{a.place}</span>
+                          <span className="sm:hidden block px-edict !font-normal italic text-[12px] text-[var(--seal)]">{a.place}</span>
                         </span>
                         {badges[a.id] && (
-                          <span className="shrink-0 px-notch bg-[#0d0a08] px-2 py-0.5 px-title !text-[11px] text-[var(--px-sky)]">{badges[a.id]}</span>
+                          <span className="px-edict-badge shrink-0 px-1.5 py-0.5 text-[12px] leading-none">{badges[a.id]}</span>
                         )}
                       </button>
                     </div>
@@ -119,27 +132,25 @@ export function SkillMenu({ skill, onPick, badges = {} }: {
         </div>
 
         <div className="hidden sm:block">
-          <div key={current.id} className="sm:sticky sm:top-0 px-inset px-notch p-4 flex flex-col gap-2 px-in-side" aria-live="polite">
-            <div className="flex items-center gap-3">
-              <span className="px-hop w-14 h-14 shrink-0 flex items-center justify-center text-[30px] bg-[#0d0a08] shadow-[inset_0_0_0_2px_var(--px-ink),inset_0_0_0_3px_var(--px-trim)]">{current.emoji}</span>
-              <div className="min-w-0">
-                <p className="px-title !text-[11px]" style={{ color: color(current.kind) }}><FormattedMessage id={`world.kind${KIND_KEY[current.kind]}`} /></p>
-                <p className="px-title !text-[20px]">{intl.formatMessage({ id: current.nameId })}</p>
-              </div>
+          <div key={current.id} className="sm:sticky sm:top-0 px-edict-slip relative p-4 flex flex-col gap-2 px-in-side" aria-live="polite">
+            <span aria-hidden className="px-stamp px-seal absolute top-3 right-3 w-11 h-11"><Mark a={current} size={3} /></span>
+            <div className="min-w-0 pr-12">
+              <p className="px-title !text-[11px]" style={{ color: color(current.kind) }}><FormattedMessage id={`world.kind${KIND_KEY[current.kind]}`} /></p>
+              <p className="px-edict text-[21px] leading-tight">{intl.formatMessage({ id: current.nameId })}</p>
             </div>
             <p className="text-[15px] leading-snug">{intl.formatMessage({ id: current.blurbId })}</p>
-            <p className="text-[13px] font-bold text-[var(--px-gold)]">◆ {current.place}</p>
+            <p className="px-edict !font-normal italic text-[14px] text-[var(--seal)] flex items-center gap-1.5"><PixelIcon name="gate" size={2} /> {current.place}</p>
             {badges[current.id] && (
-              <span className="self-start px-notch bg-[#0d0a08] px-2 py-0.5 px-title !text-[12px] text-[var(--px-sky)]">{badges[current.id]}</span>
+              <span className="self-start px-edict-badge px-2 py-1 text-[13px] leading-none">{badges[current.id]}</span>
             )}
-            <PixelButton className="mt-2 self-start px-menu-play" onClick={() => pick(current)}>
-              ▶ <FormattedMessage id="world.play" />
+            <PixelButton tone="red" className="mt-2 self-start px-menu-play" onClick={() => pick(current)}>
+              <PixelIcon name="play" size={2} /> <FormattedMessage id="world.play" />
             </PixelButton>
           </div>
         </div>
       </div>
 
-      <p className="hidden sm:flex justify-center gap-4 mt-3 px-title !text-[11px] text-[var(--px-muted)]">
+      <p className="hidden sm:flex justify-center gap-4 mt-4 px-title !text-[11px] text-[var(--px-muted)]">
         <span><kbd className="px-menu-key">↑↓</kbd> <FormattedMessage id="world.menuKeysMove" /></span>
         <span><kbd className="px-menu-key">↵</kbd> <FormattedMessage id="world.play" /></span>
       </p>

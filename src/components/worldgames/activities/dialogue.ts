@@ -8,6 +8,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'dialogue', skill: 'speaking', kind: 'practice', key: 'Dialogue',
-  emoji: '🎭', place: 'Chợ Đông Ba', order: 30,
+  emoji: '🎭', icon: 'stage', place: 'Chợ Đông Ba', order: 30,
   Screen: () => createElement(RolePlay, { source: 'dialogue' }),
 });

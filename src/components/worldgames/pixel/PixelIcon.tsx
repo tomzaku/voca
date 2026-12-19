@@ -523,6 +523,74 @@ const GRIDS = {
     '.########.',
     '..######..',
   ],
+  // Menu icons for activities (SkillMenu), in place of their emoji.
+  // An open book — learning new words, reading aloud.
+  book: [
+    '.###.###.',
+    '#...#...#',
+    '#.#.#.#.#',
+    '#...#...#',
+    '#.#.#.#.#',
+    '#########',
+  ],
+  // A lotus — review at Thiên Mụ.
+  lotus: [
+    '....#....',
+    '...###...',
+    '.#.###.#.',
+    '##.###.##',
+    '###.#.###',
+    '.#######.',
+    '..#####..',
+    '....#....',
+  ],
+  // An edict scroll on its rollers — history.
+  scroll: [
+    '#########',
+    '.#.....#.',
+    '.#.###.#.',
+    '.#.....#.',
+    '.#.###.#.',
+    '.#.....#.',
+    '#########',
+  ],
+  // A doctors' stele on its tortoise, as at Văn Miếu — writing.
+  stele: [
+    '..#####..',
+    '.#.....#.',
+    '.#.###.#.',
+    '.#.....#.',
+    '.#.###.#.',
+    '.#######.',
+    '#########',
+    '.#.....#.',
+  ],
+  // A teapot — talking over tea.
+  teapot: [
+    '....#.....',
+    '..#####...',
+    '#.#####.##',
+    '.########.',
+    '..######..',
+    '..######..',
+    '...####...',
+  ],
+  // Ngự Bình's peak — the level test.
+  mountain: [
+    '...#......',
+    '..###..#..',
+    '.#####.##.',
+    '##########',
+  ],
+  // A pair of notes — the sounds of English.
+  note: [
+    '..######',
+    '..#....#',
+    '..#....#',
+    '..#....#',
+    '###..###',
+    '###..###',
+  ],
   // A private message, as an envelope.
   mail: [
     '#########',

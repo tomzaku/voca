@@ -10,6 +10,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'comprehension', skill: 'listening', kind: 'practice', key: 'Comprehension',
-  emoji: '🎭', place: 'Duyệt Thị Đường', order: 30,
+  emoji: '🎭', icon: 'stage', place: 'Duyệt Thị Đường', order: 30,
   Screen,
 });

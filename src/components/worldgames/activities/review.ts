@@ -12,6 +12,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'review', skill: 'vocabulary', kind: 'learn', key: 'Review',
-  emoji: '🪷', place: 'Chùa Thiên Mụ', order: 20,
+  emoji: '🪷', icon: 'lotus', place: 'Chùa Thiên Mụ', order: 20,
   Screen,
 });

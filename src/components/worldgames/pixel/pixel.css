@@ -204,6 +204,122 @@
 }
 .px-pick:focus-visible { outline: 2px solid var(--px-select); outline-offset: 2px; }
 
+/* A court edict (HudCenter scroll): the keepers' menus are written like the
+   Nguyễn court's sắc phong — yellowed paper aged darker at the edges, a
+   vermilion double border, ink lettering, red seals — hung between two
+   lacquered rollers with gilt caps. On paper the HUD's light-on-dark
+   variables flip to ink, so anything inside written with them still reads. */
+.px-scroll {
+  --px-text: #2b1a0e;
+  --px-muted: #6b4f32;
+  --px-gold: #9e2419;          /* accents become vermilion ink */
+  --px-accent: #9e2419;
+  --px-select: #9e2419;
+  --px-jade: #2c6a4f;
+  --px-bad: #9e2419;
+  --px-sky: #23508e;
+  --px-good: #2f7a2f;
+  --px-trim: #8a5a2b;
+  --px-paper-2: rgba(120, 72, 24, 0.1);
+  --px-paper-3: rgba(120, 72, 24, 0.16);
+  --ink: #2b1a0e;
+  --seal: #a3261b;
+  position: relative;
+  color: var(--px-text);
+  text-shadow: none;
+  background-color: #e9d4a0;
+  background-image:
+    /* foxing: a few old stains */
+    radial-gradient(ellipse 30% 18% at 82% 14%, rgba(150, 95, 30, 0.14), transparent 70%),
+    radial-gradient(ellipse 22% 14% at 12% 78%, rgba(150, 95, 30, 0.12), transparent 70%),
+    /* the fibres of dó paper */
+    repeating-linear-gradient(93deg, rgba(110, 70, 20, 0.035) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(2deg, rgba(255, 250, 230, 0.25) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #ecd9a8, #e3c98e);
+  box-shadow:
+    inset 0 0 0 1px #8a5a2b,
+    inset 0 0 38px rgba(120, 70, 15, 0.38),
+    0 10px 24px rgba(0, 0, 0, 0.45);
+  scrollbar-color: #a3261b transparent;
+  scrollbar-width: thin;
+}
+/* The vermilion double border, a little in from the edge — on the
+   wrapper, so it stays put while the paper scrolls. */
+.px-scroll-unroll { position: relative; }
+.px-scroll-unroll::after {
+  content: "";
+  position: absolute;
+  inset: 22px 7px;
+  border: 4px double var(--seal, #a3261b);
+  box-shadow: 0 0 0 2px rgba(163, 38, 27, 0.2);
+  pointer-events: none;
+  z-index: 1;
+}
+/* A roller: dark lacquered wood, gilt knobs overhanging both ends. */
+.px-scroll-rod {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: 16px;
+  margin: 0 -6px;
+  background: linear-gradient(180deg, #7a3a1c 0, #4a1f0e 45%, #2a0f06 100%);
+  box-shadow: inset 0 0 0 2px #1a0905, inset 0 3px 0 -1px rgba(255, 210, 150, 0.35), 0 3px 6px rgba(0, 0, 0, 0.5);
+}
+.px-scroll-rod::before,
+.px-scroll-rod::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 12px;
+  height: 22px;
+  background: linear-gradient(180deg, #ffe3a0, #d9a441 45%, #8a5a1c);
+  box-shadow: inset 0 0 0 2px #2a1205;
+}
+.px-scroll-rod::before { left: -10px; }
+.px-scroll-rod::after { right: -10px; }
+/* Opening: the paper unrolls from the top roller down. */
+@keyframes px-unroll { from { clip-path: inset(0 0 calc(100% - 22px) 0); } to { clip-path: inset(0 0 0 0); } }
+.px-scroll-unroll { animation: px-unroll 0.42s steps(7) both; }
+
+/* Edict lettering: a serif with Vietnamese marks, in ink. */
+.px-edict { font-family: 'Noto Serif', Georgia, serif; font-weight: 600; letter-spacing: 0.01em; text-transform: none; }
+/* A red seal: the number keys and the skill's mark. */
+.px-seal {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--seal);
+  color: #f6e3b4;
+  box-shadow: inset 0 0 0 1px #6e140c, inset 0 0 0 2px rgba(246, 227, 180, 0.55);
+  font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800;
+}
+/* An ink rule with a lozenge in the middle, under the title. */
+.px-edict-rule { position: relative; height: 9px; margin: 10px auto 14px; width: 72%; }
+.px-edict-rule::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: linear-gradient(90deg, transparent, var(--seal) 18%, var(--seal) 82%, transparent); }
+.px-edict-rule::after { content: ""; position: absolute; left: 50%; top: 0; width: 9px; height: 9px; margin-left: -4.5px; background: var(--seal); transform: rotate(45deg); box-shadow: 0 0 0 2px #e9d4a0; }
+/* A menu line on the edict: bare paper, a vermilion brush mark when chosen. */
+.px-edict-row {
+  background: transparent;
+  color: var(--ink);
+  border-bottom: 1px dashed rgba(107, 79, 50, 0.35);
+  cursor: pointer;
+  transition: background 80ms steps(1);
+}
+.px-edict-row:hover, .px-edict-row[data-on="true"] {
+  background: linear-gradient(90deg, rgba(163, 38, 27, 0.14), rgba(163, 38, 27, 0.04) 70%, transparent);
+  box-shadow: inset 3px 0 0 var(--seal);
+}
+.px-edict-row:focus-visible { outline: 2px solid var(--seal); outline-offset: 1px; }
+/* The chosen line's description, on a slip of fresher paper pinned inside. */
+.px-edict-slip {
+  background: linear-gradient(180deg, rgba(255, 248, 225, 0.55), rgba(255, 248, 225, 0.25));
+  box-shadow: inset 0 0 0 1px rgba(138, 90, 43, 0.55), 2px 3px 0 rgba(120, 70, 15, 0.18);
+}
+/* A stamp on that slip, pressed a little crooked. */
+.px-stamp { transform: rotate(-7deg); opacity: 0.9; mix-blend-mode: multiply; }
+/* Key hints in ink, not the HUD's dark chip. */
+.px-scroll .px-menu-key { background: rgba(255, 248, 225, 0.5); color: var(--ink); box-shadow: inset 0 0 0 1px var(--px-muted); }
+/* A badge ("265 due"): stamped in outline. */
+.px-edict-badge { color: var(--seal); box-shadow: inset 0 0 0 1.5px var(--seal); font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 700; }
+
 /* The keeper's menu (SkillMenu): rows sliding in one after another, and a
    cursor that nudges at the highlighted row. */
 @keyframes px-row-in { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -294,5 +410,5 @@
 @media (prefers-reduced-motion: reduce) {
   .px-burst, .px-splash, .px-pop, .px-sink { animation: none !important; }
   .px-blink, .px-hop, .px-rise, .px-shake, .px-in-up, .px-in-down, .px-in-side, .px-sprite { animation: none !important; }
-  .px-menu-row, .px-menu-cursor, .px-menu-play { animation: none !important; }
+  .px-menu-row, .px-menu-cursor, .px-menu-play, .px-scroll-unroll { animation: none !important; }
 }

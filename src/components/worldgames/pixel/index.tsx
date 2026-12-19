@@ -115,8 +115,10 @@ export function HudSide({ title, footer, children }: { title: ReactNode; footer?
 }
 
 /** Centred, for a match board or a results card. `besideSide` keeps it
- *  clear of a HudSide panel on the right, `aboveDock` of a HudDock below. */
-export function HudCenter({ children, wide = false, besideSide = false, besideWide = false, aboveDock = false }: {
+ *  clear of a HudSide panel on the right, `aboveDock` of a HudDock below.
+ *  `scroll` draws it as a court edict — old paper between two rollers —
+ *  for the keepers' menus (see .px-scroll). */
+export function HudCenter({ children, wide = false, besideSide = false, besideWide = false, aboveDock = false, scroll = false }: {
   children: ReactNode;
   wide?: boolean;
   besideSide?: boolean;
@@ -124,14 +126,27 @@ export function HudCenter({ children, wide = false, besideSide = false, besideWi
   besideWide?: boolean;
   /** Keep clear of a HudDock at the bottom. */
   aboveDock?: boolean;
+  scroll?: boolean;
 }) {
   const chrome = useChromeSlot();
+  const width = wide ? 'max-w-[640px]' : 'max-w-[400px]';
   return (
     <div className={`px absolute inset-0 flex items-center justify-center p-2 pt-[7.25rem] pointer-events-none ${besideSide ? 'md:pr-[396px]' : ''} ${besideWide ? 'lg:pr-[calc(min(560px,44vw)+1rem)]' : ''} ${aboveDock ? 'pb-[9.5rem]' : ''}`}>
-      <div className={`px-notch px-frame w-full ${wide ? 'max-w-[640px]' : 'max-w-[400px]'} max-h-full overflow-y-auto p-5 pointer-events-auto px-in-up`}>
-        {chrome}
-        {children}
-      </div>
+      {scroll ? (
+        <div className={`w-full ${width} max-h-full flex flex-col pointer-events-auto px-scroll-unroll`}>
+          <span aria-hidden className="px-scroll-rod" />
+          <div className="px-scroll min-h-0 overflow-y-auto px-6 py-5 sm:px-8">
+            {chrome}
+            {children}
+          </div>
+          <span aria-hidden className="px-scroll-rod" />
+        </div>
+      ) : (
+        <div className={`px-notch px-frame w-full ${width} max-h-full overflow-y-auto p-5 pointer-events-auto px-in-up`}>
+          {chrome}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

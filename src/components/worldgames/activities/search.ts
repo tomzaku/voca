@@ -11,6 +11,6 @@ function Screen() {
 
 export default defineActivity({
   id: 'search', skill: 'vocabulary', kind: 'tool', key: 'Search',
-  emoji: '🔎', place: 'Tàng Thư Lâu', order: 50,
+  emoji: '🔎', icon: 'search', place: 'Tàng Thư Lâu', order: 50,
   Screen,
 });

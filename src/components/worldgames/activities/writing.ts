@@ -5,6 +5,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'writing', skill: 'writing', kind: 'practice', key: 'Stele',
-  emoji: '🪨', place: 'Văn Miếu', order: 10,
+  emoji: '🪨', icon: 'stele', place: 'Văn Miếu', order: 10,
   Screen: VanMieuStele,
 });
