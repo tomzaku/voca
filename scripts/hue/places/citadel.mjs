@@ -128,35 +128,58 @@ export function drawCitadel() {
     place(named(cv, 'ngoMon'), NGO_MON.x, NGO_MON.y, 3, { gaps: [54, 55] });
 
     // By night Ngọ Môn is lit as the real one is: the stone base in cool
-    // white light from below, its five passages glowing warm, Lầu Ngũ Phụng
-    // and its roofs washed orange-gold with every eave picked out. Lit from
-    // its painted picture where there is one (paint/lights.mjs); otherwise by
-    // hand from the code art's shape, with pale lanterns along the gallery.
-    // The searchlights fanning up behind it are the scene's (SEARCHLIGHTS).
-    if (!floodlight('ngoMon', NGO_MON.x * T, NGO_MON.y * T, (ph / T - 3) * T)) {
-      const ox = NGO_MON.x * T, oy = NGO_MON.y * T, cx = pw / 2;
+    // white light from below, its passages glowing warm, Lầu Ngũ Phụng's
+    // columns ablaze under roofs with every eave picked out. Drawn by hand
+    // over the gate as the 3D bake builds it (ngoMonB in hue3d/page.js — keep
+    // the two in step): a U of stone, its arms a tile nearer than the middle.
+    // Everything here is in tiles, a point `up` above the ground showing that
+    // many rows higher. The searchlights behind it are the scene's
+    // (SEARCHLIGHTS).
+    {
+      const cx = NGO_MON.x + w / 2, zs = NGO_MON.y + h, zm = zs - 0.95, top = 1.63;
       const cool = [205, 222, 255], warm = [255, 214, 120], amber = [255, 168, 64], eave = [255, 196, 96];
-      const fill = (layer, x0, y0, x1, y1, c, a) => {
-        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) layer.set(ox + x, oy + y, c, a);
+      // Above the row the buddy can stand behind, the light is over him too.
+      const fill = (x0, y0, x1, y1, c, a) => {
+        for (let y = Math.round(y0 * T); y < Math.round(y1 * T); y++) for (let x = Math.round(x0 * T); x < Math.round(x1 * T); x++) (y < (NGO_MON.y + 3) * T ? nightOver : night).set(x, y, c, a);
       };
-      for (let y = baseY; y < ph; y++) fill(night, 0, y, pw, y + 1, cool, 0.1 + 0.38 * ((y - baseY) / 40));
-      for (let x = 4; x < pw; x += 12) glow(ox + x, oy + ph - 2, [232, 240, 255], 3);
-      fill(night, 0, baseY - 2, pw, baseY, eave, 0.85);
-      for (const [dx, aw, ah, a] of [[0, 18, 22, 0.9], [-40, 10, 16, 0.75], [40, 10, 16, 0.75], [-75, 8, 13, 0.65], [75, 8, 13, 0.65]]) {
-        fill(night, cx + dx - aw / 2, ph - ah, cx + dx + aw / 2, ph, warm, a);
+      const line = (x0, x1, y) => {
+        fill(x0, y, x1, y + 1 / T, eave, 0.95);
+        for (let x = x0 + 0.15; x < x1; x += 0.4) glow(x * T, y * T, eave, 1, nightOver);
+      };
+      // The base, brighter toward the ground, and a lamp at the foot of each stretch.
+      for (const [x0, x1, z] of [[NGO_MON.x, NGO_MON.x + 2.7, zs], [cx - 3.3, cx + 3.3, zm], [NGO_MON.x + w - 2.7, NGO_MON.x + w, zs]]) {
+        for (let k = 0; k < 8; k++) fill(x0, z - 1.55 + k * 0.19, x1, z - 1.55 + (k + 1) * 0.19, cool, 0.1 + 0.05 * k);
+        for (let x = x0 + 0.35; x < x1; x += 0.8) glow(x * T, z * T - 2, [232, 240, 255], 3);
       }
-      // Above the roofs: the colonnade and the gallery above it ablaze…
-      fill(nightOver, 10, 44, pw - 10, 55, amber, 0.55);
-      fill(nightOver, 68, 18, pw - 68, 27, amber, 0.55);
-      // …the roofs themselves catching the light…
-      for (const [x0, x1, y0, y1] of [[6, 60, 31, 43], [pw - 60, pw - 6, 31, 43], [56, pw - 56, 27, 43], [63, pw - 63, 7, 18]]) fill(nightOver, x0, y0, x1, y1, amber, 0.22);
-      // …a line of light along each eave and the top ridge…
-      for (const [x0, x1, y] of [[6, 60, 43], [pw - 60, pw - 6, 43], [56, pw - 56, 43], [63, pw - 63, 19], [70, pw - 70, 6]]) {
-        fill(nightOver, x0, y, x1, y + 1, eave, 0.95);
-        for (let x = x0 + 2; x < x1; x += 6) glow(ox + x, oy + y, eave, 1, nightOver);
+      for (const [dx, aw, ah] of [[0, 1.3, 0.62], [-2.05, 0.8, 0.5], [2.05, 0.8, 0.5]]) {
+        fill(cx + dx - aw / 2, zm - ah, cx + dx + aw / 2, zm, warm, dx ? 0.75 : 0.9);
+        for (let k = 0; k < 8; k++) { const hw = (aw / 2) * Math.cos(Math.asin((k + 0.5) / 8)); fill(cx + dx - hw, zm - ah - ((k + 1) / 8) * (aw / 2), cx + dx + hw, zm - ah - (k / 8) * (aw / 2), warm, dx ? 0.75 : 0.9); }
       }
-      // …and pale lanterns along the gallery.
-      for (let x = 14; x < pw - 10; x += 10) glow(ox + x, oy + 47, [255, 240, 196], 2, nightOver);
+      // A roof catching the light: narrower toward its ridge.
+      const slope = (mx, w0, y0, w1, y1, a) => {
+        for (let k = 0; k < 8; k++) { const hw = w0 + (w1 - w0) * ((k + 0.5) / 8); fill(mx - hw, y0 + (y1 - y0) * ((k + 1) / 8), mx + hw, y0 + (y1 - y0) * (k / 8), amber, a); }
+      };
+      // The middle hall: both storeys' columns, the two yellow roofs, their eaves and the ridge.
+      const zf = zm - 0.22;
+      fill(cx - 2.7, zf - top - 0.8, cx + 2.7, zf - top, amber, 0.55);
+      fill(cx - 1.8, zf - 0.2 - top - 1.8, cx + 1.8, zf - 0.2 - top - 1.35, amber, 0.55);
+      slope(cx, 2.95, zf + 0.2 - top - 1.0, 2.3, zf - top - 1.75, 0.2);
+      slope(cx, 2.1, zf + 0.07 - top - 1.8, 1.2, zf - 0.55 - top - 2.4, 0.2);
+      line(cx - 2.95, cx + 2.95, zf + 0.2 - top - 1.0);
+      line(cx - 2.1, cx + 2.1, zf + 0.07 - top - 1.8);
+      line(cx - 1.2, cx + 1.2, zf - 0.55 - top - 2.4);
+      for (let x = cx - 2.5; x < cx + 2.6; x += 0.62) glow(x * T, (zf - top - 0.35) * T, [255, 240, 196], 2, nightOver);
+      // Each arm: its long pavilion and the roof raised over the south end.
+      for (const mx of [NGO_MON.x + 1.35, NGO_MON.x + w - 1.35]) {
+        const af = zs - 0.3;
+        fill(mx - 1.05, af - top - 0.72, mx + 1.05, af - top, amber, 0.55);
+        fill(mx - 0.65, af - 0.3 - top - 1.6, mx + 0.65, af - 0.3 - top - 1.25, amber, 0.55);
+        slope(mx, 1.25, af + 0.2 - top - 0.9, 0.9, af - top - 1.5, 0.18);
+        slope(mx, 0.85, af - 0.1 - top - 1.61, 0.15, af - 0.75 - top - 2.06, 0.18);
+        line(mx - 1.25, mx + 1.25, af + 0.2 - top - 0.9);
+        line(mx - 0.85, mx + 0.85, af - 0.1 - top - 1.61);
+        for (let x = mx - 0.8; x < mx + 0.9; x += 0.55) glow(x * T, (af - top - 0.3) * T, [255, 240, 196], 2, nightOver);
+      }
     }
   }
 

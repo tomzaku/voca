@@ -20,6 +20,10 @@ export const LABELS = [
   { text: 'Lăng Minh Mạng', x: 79, y: 112.6, place: 'minhMang' },
 ];
 
+/** Bửu Thành, Minh Mạng's own tomb: the round wall about the mound, in tiles (an ellipse, seen from above
+ *  and in front). */
+export const BUU_THANH = { cx: 79, cy: 92.1, rx: 2.6, ry: 1.4 };
+
 export function drawTombs() {
 
   // ── Khải Định (Ứng Lăng): dark weathered concrete climbing the hillside —
@@ -141,7 +145,7 @@ export function drawTombs() {
     archBridge(78, 93, 2, 3, 'ns');                               // Trung Đạo, over Tân Nguyệt
     // Bửu Thành: the round wall about the tomb mound, its pines.
     {
-      const cx = 79 * T, cy = 92.1 * T;
+      const cx = BUU_THANH.cx * T, cy = BUU_THANH.cy * T;
       ground.ellipse(cx, cy, 2.6 * T, 1.4 * T, O.face);
       ground.ellipse(cx, cy - 1, 2.4 * T, 1.25 * T, O.base);
       ground.ellipse(cx, cy - 2, 2 * T, 1 * T, [92, 130, 66]);

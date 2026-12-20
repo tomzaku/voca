@@ -191,7 +191,8 @@ const STANDING = {
 };
 /** What stands up from the ground — a building, a tree, a lamp — rather
  *  than lying on it: the 3D bake (../../hue3d) stands these up as cut-outs. */
-const stands = (e) => e.type === 'tree' || (e.type === 'structure' && e.solidRows > 0) || e.type in STANDING;
+// A side-wall gate tower blocks nothing — the road runs under it — but it is a building all the same.
+const stands = (e) => e.type === 'tree' || (e.type === 'structure' && (e.solidRows > 0 || e.cv.spec?.kind === 'sideGateTower')) || e.type in STANDING;
 /** A small standing thing on a canvas of its own, with a margin: the art,
  *  and where its top-left is on the map. */
 function smallArt(e) {

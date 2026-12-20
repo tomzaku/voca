@@ -14,12 +14,16 @@ export const STONE = {
   old: { base: [184, 176, 156], light: [208, 200, 180], face: [140, 130, 110], line: [164, 156, 136] },
 };
 
+/** Every terrace and flight of steps laid, in tiles, for the 3D bake (../../hue3d) to rail. */
+export const STONEWORK = [];
+
 /** A raised stone terrace: slabs on top, its front face along the bottom. The
  *  face row blocks except where `open` columns lead up steps. The slabs are
  *  big and weathered — each its own shade, lichen staining them in patches,
  *  moss in the joints, rain streaks down the face — so a wide court reads
  *  as old stone rather than a grid. */
 export function terrace(tx, ty, tw, th, pal, open = []) {
+  STONEWORK.push({ type: 'terrace', x: tx, y: ty, w: tw, h: th, open, dark: pal === STONE.dark });
   const x0 = tx * T, y0 = ty * T, x1 = (tx + tw) * T, y1 = (ty + th) * T;
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
@@ -48,6 +52,7 @@ export function terrace(tx, ty, tw, th, pal, open = []) {
 /** Steps up a terrace face; `dragons` gives them the balustrades of Khải
  *  Định's stairs, a dragon's body rippling down either side. */
 export function steps(tx, ty, tw, th, pal, dragons = false) {
+  STONEWORK.push({ type: 'steps', x: tx, y: ty, w: tw, h: th, dragons, dark: pal === STONE.dark });
   const x0 = tx * T, y0 = ty * T, x1 = (tx + tw) * T, y1 = (ty + th) * T;
   for (let y = y0; y < y1; y++) ground.rect(x0 + 3, y, x1 - x0 - 6, 1, (y - y0) % 3 === 0 ? pal.light : (y - y0) % 3 === 1 ? pal.base : pal.line);
   for (const [ex, dir] of [[x0, 1], [x1 - 3, -1]]) {

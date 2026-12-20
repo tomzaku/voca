@@ -17,6 +17,8 @@ import { K } from '../hue/hd/art.mjs';
 import { DETAIL, renderDetail } from '../hue/hd/render.mjs';
 import { drawnArt } from '../hue/hd/drawn.mjs';
 import { FLAG } from '../hue/places/citadel.mjs';
+import { BUU_THANH } from '../hue/places/tombs.mjs';
+import { STONEWORK } from '../hue/draw/tomb.mjs';
 
 /** Cells per tile: the land is classified on a grid this fine (2 map px). */
 export const N = 8;
@@ -143,7 +145,7 @@ export function describe({ trees3d = true } = {}) {
   }
   const views = DETAIL.map(({ key, x0, y0, x1, y1 }) => ({ key, x0, y0, x1, y1 }));
   return {
-    scene: { w: W, h: H, n: N, px: T * K, hillsY: HILLS_Y, cells, levels, sprites, trees, builds, lamps, benches, forest, bastion: BASTION, flag: { ...FLAG }, halfMoon: HALF_MOON, boardwalk: { y: BOARDWALK_Y, runs: BOARDWALK_RUNS }, bridges, views },
+    scene: { w: W, h: H, n: N, px: T * K, hillsY: HILLS_Y, cells, levels, sprites, trees, builds, lamps, benches, forest, bastion: BASTION, flag: { ...FLAG }, halfMoon: HALF_MOON, boardwalk: { y: BOARDWALK_Y, runs: BOARDWALK_RUNS }, bridges, buuThanh: BUU_THANH, stonework: STONEWORK, views },
     ground, art,
   };
 }

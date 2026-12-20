@@ -48,8 +48,10 @@ scene.background = new THREE.Color(0, 0, 0);
 const BASE = { w: -0.25, a: 0, p: 0, s: 0, f: 0.26, l: 0, g: 0.26, b: 0, W: 0.7, F: 0.26 };
 const height = new Float32Array(CW * CH), lvl = new Uint8Array(CW * CH), kind = new Uint8Array(CW * CH);
 for (let j = 0; j < CH; j++) {
-  const unit = j / N >= S.hillsY - 2 ? 26 / 64 : 12 / 16;
   for (let i = 0; i < CW; i++) {
+    // Ngự Bình's terraces are the tall ones; it stands alone north of the hills, between the tombs' mesas —
+    // which reach north of the hills' line too, and are the hills' height all the way.
+    const unit = j / N < S.hillsY - 2 && i / N > 45 && i / N < 68.8 ? 12 / 16 : 26 / 64;
     const c = S.cells[j][i], l = parseInt(S.levels[j][i], 36), k = j * CW + i;
     kind[k] = ch(c); lvl[k] = l;
     height[k] = BASE[c] + l * unit;
@@ -66,6 +68,8 @@ const kindAt = (x, z) => kind[at(Math.floor(x * N), Math.floor(z * N))];
 // the map, water pale in the shallows and deepening away from the bank,
 // with glints. Everything else — roads and their markings, paving, courts,
 // decks, the hills' rock — keeps the painted ground, pixel for pixel.
+/** Where the painted ground is grass, cell by cell: a paved court is land of the grass's kind too. */
+const PAINTED_GREEN = new Uint8Array(CW * CH);
 const groundTex = await (async () => {
   const img = await createImageBitmap(await (await fetch('/ground.png')).blob());
   const Q = PX / N, GW = CW * Q;   // painted px per cell, and across the map
@@ -99,6 +103,7 @@ const groundTex = await (async () => {
   }
   const lawn = (k) => kind[k] === ch('g') || kind[k] === ch('F');
   const green = (k) => avg[k * 3 + 1] > avg[k * 3] + 14 && avg[k * 3 + 1] > avg[k * 3 + 2] + 14;
+  for (let k = 0; k < CW * CH; k++) PAINTED_GREEN[k] = green(k) ? 1 : 0;
   // Something painted on the grass — a parterre, a paddy, a bed — keeps the painted grass around it too:
   // half of a hedge in the bake's green and half in the painter's is neither.
   const kept = new Uint8Array(CW * CH), R = 4;
@@ -386,23 +391,114 @@ function pavilionB(b, { tiers = null, gable = false, body = null, panel = null, 
     y += h + rh * 0.36; h *= 0.62; rh = h * 0.55; ins += Math.min(ww, dd) * 0.17;
   }
 }
-/** A gate: a brick mass with its arches, a watch pavilion on top. */
+// ── What every gate is made of ──
+const TRIM = lit('#f4ecd8', 1.5), PAVED = C('#cfc6b4'), GILT = lit('#e6b43c', 1.5);
+/** A block of a gate's base, from its north face z0 to its front zf: a plinth, the wall with its courses,
+ *  a coping, a parapet along the front. */
+function stoneBlock(bx, bw, z0, zf, e, bh, stone) {
+  const course = stone.clone().multiplyScalar(0.72);
+  box(bx, e, z0, bw, bh, zf - z0, stone);
+  box(bx - 0.03, e, zf, bw + 0.06, 0.14, 0.04, course);
+  for (let k = 1; k < 5; k++) box(bx, e + 0.14 + k * (bh - 0.14) / 5, zf, bw, 0.025, 0.012, course);
+  box(bx - 0.05, e + bh, z0 - 0.05, bw + 0.1, 0.08, zf - z0 + 0.1, PAVED);
+  box(bx, e + bh + 0.08, zf - 0.08, bw, 0.16, 0.08, TRIM);
+  for (let px = bx + 0.04; px < bx + bw; px += 0.52) box(px, e + bh + 0.08, zf - 0.1, 0.1, 0.24, 0.1, TRIM);
+}
+/** A passage in a front at zf: a pale surround, the dark way through, rounded at the crown. */
+function passage(ax, e, zf, aw, ah) {
+  for (const [g, col, out] of [[0.09, TRIM, 0.03], [0, HOLE, 0.05]]) {
+    box(ax - aw / 2 - g, e, zf, aw + g * 2, ah, out, col);
+    for (let k = 0; k < 6; k++) { const r = aw / 2 + g, hw = r * Math.cos(Math.asin((k + 0.5) / 6)); box(ax - hw, e + ah + (k / 6) * r, zf, hw * 2, r / 6 + 0.005, out, col); }
+  }
+}
+/** A storey of a gate's pavilion: red columns across the front, the wall and its gilt panels behind them. */
+function storey(sx, y, zf, sw, sd, h) {
+  const n = Math.max(2, Math.round(sw / 0.62) + 1);
+  box(sx + 0.08, y, zf - sd, sw - 0.16, h, sd - 0.14, lit('#9c3226', 1.5));
+  for (let k = 0; k < n; k++) prism(sx + 0.07 + (k / (n - 1)) * (sw - 0.14), y, zf - 0.07, 0.06, h, lit('#c8402c', 1.5), 6);
+  for (let k = 0; k < n - 1; k++) box(sx + 0.07 + ((k + 0.5) / (n - 1)) * (sw - 0.14) - 0.12, y + h * 0.28, zf - 0.13, 0.24, h * 0.44, 0.02, GILT);
+  box(sx + 0.04, y + h - 0.12, zf - 0.1, sw - 0.08, 0.12, 0.05, C('#2f7a6a'));
+}
+/** A gate: a base of pale brick with its rounded passages and a name board over the middle one, a watch
+ *  pavilion on top — two storeys where there is the height for it. A gate in a side wall is passed through
+ *  east to west, so its front is blank. */
 function gateB(b) {
-  const { d, tall } = size(b), { e, z0, z1 } = stand(b, d), x = b.x, w = b.w, bh = Math.min(1.8, tall * 0.5);
-  const base = rgb(b.wall).lerp(BRICK, 0.5);
-  box(x, e, z0, w, bh, d, base);
-  box(x - 0.06, e + bh, z0 - 0.06, w + 0.12, 0.12, d + 0.12, STONE_C);
-  for (let k = 0; k < w * 2; k++) box(x + k * 0.5 + 0.1, e + bh + 0.12, z1 - 0.14, 0.3, 0.16, 0.14, STONE_C);
+  const { d, tall } = size(b), { e, z0, z1 } = stand(b, d), x = b.x, w = b.w, cx = x + w / 2;
+  const bh = Math.min(1.7, Math.max(0.9, tall * 0.48)), y0 = e + bh + 0.08, avail = tall - bh;
+  stoneBlock(x, w, z0, z1, e, bh, rgb(b.wall).lerp(C('#ecd6ae'), 0.7).multiplyScalar(2.3));
   const arches = w >= 9 ? 5 : w >= 6 ? 3 : 1;
   for (let k = 0; k < arches; k++) {
-    const ax = x + ((k + 0.5) / arches) * w, big = k === (arches - 1) / 2, aw = Math.min(1.2, (w / arches) * 0.55) * (big ? 1 : 0.8), ah = bh * (big ? 0.5 : 0.4);
-    // The arch, in steps: the opening, then narrower courses to its crown.
-    const dark = C('#33262a');
-    box(ax - aw / 2, e, z1, aw, ah, 0.05, dark);
-    box(ax - aw * 0.42, e + ah, z1, aw * 0.84, aw * 0.16, 0.05, dark);
-    box(ax - aw * 0.3, e + ah + aw * 0.16, z1, aw * 0.6, aw * 0.12, 0.05, dark);
+    const big = k === (arches - 1) / 2, aw = Math.min(1.3, (w / arches) * 0.6) * (big ? 1 : 0.72), ah = Math.max(0.25, (big ? bh - 0.55 : bh - 0.75) - aw / 2);
+    passage(x + ((k + 0.5) / arches) * w, e, z1, aw, ah);
+    if (big && bh - ah - aw / 2 > 0.4) box(cx - aw * 0.32, e + ah + aw / 2 + 0.14, z1, aw * 0.64, 0.15, 0.05, GILT);
   }
-  pavilionB({ ...b, x: x + w * 0.14, w: w * 0.72, z: b.z - 0.25, h: tall - bh + d * 0.6, solid: Math.max(0.8, d - 0.5), lift: bh + 0.12 }, { tiers: tall - bh > 2 ? 2 : 1 });
+  // A low gate's pavilion is shallow and tight in the eaves, or its roof is all there is to see of it.
+  const low = avail < 1.2, tile = rgb(b.roof), pw = Math.min(w - 0.7, Math.max(w * 0.74, 2)), pd = Math.max(0.6, d - (low ? 0.55 : 0.4)), zf = z1 - 0.2, two = avail > 1.9;
+  const h1 = Math.min(0.95, avail * (two ? 0.34 : low ? 0.72 : 0.55)), r1 = Math.min(0.55, avail * (two ? 0.2 : low ? 0.4 : 0.36)), over = low ? 0.3 : 0.5;
+  storey(cx - pw / 2, y0, zf, pw, pd, h1);
+  roof(cx, y0 + h1, zf - pd / 2, pw + over, pd + over, r1, tile);
+  let ry = y0 + h1 + r1, rz = zf - pd / 2, rw = pw;
+  if (two) {
+    const h2 = Math.min(0.6, avail * 0.2), r2 = Math.min(0.55, avail * 0.2), y2 = y0 + h1 + r1 * 0.38;
+    rw = pw * 0.62;
+    storey(cx - rw / 2, y2, zf - 0.15, rw, Math.max(0.5, pd - 0.3), h2);
+    roof(cx, y2 + h2, rz, rw + 0.45, pd + 0.15, r2, tile);
+    ry = y2 + h2 + r2;
+  }
+  box(cx - 0.09, ry + 0.06, rz - 0.07, 0.18, 0.24, 0.14, C('#e0452c')); box(cx - 0.15, ry + 0.06, rz - 0.09, 0.3, 0.08, 0.18, C('#f2c040'));
+}
+/** A gate in the Citadel's west or east wall, passed through east to west: its passage is in the faces this
+ *  camera never sees, so it shows as a blank block of brick across the road, the watch pavilion on it. */
+function sideGateB(b) {
+  // The ground is the road's, not the wall the tower stands astride.
+  const e = heightAt(b.x + 0.2, b.z - 2), x = b.x + 0.4, w = b.w - 0.8, cx = b.x + b.w / 2, z1 = b.z - 0.6 + K * e, z0 = z1 - 2.7, bh = 1.3, y0 = e + bh + 0.08;
+  stoneBlock(x, w, z0, z1, e, bh, rgb(b.wall).lerp(C('#ecd6ae'), 0.7).multiplyScalar(2.3));
+  box(cx - 0.4, e + bh - 0.5, z1, 0.8, 0.16, 0.05, GILT);
+  storey(cx - 0.85, y0, z1 - 0.3, 1.7, 2.1, 0.7);
+  roof(cx, y0 + 0.7, z1 - 1.35, 2.15, 2.5, 0.55, rgb(b.roof));
+  box(cx - 0.08, y0 + 1.3, z1 - 1.42, 0.16, 0.22, 0.14, C('#f2c040'));
+}
+/** Ngọ Môn, the Imperial City's south gate: a stone base in a U, its arms reaching out toward whoever
+ *  comes — three passages through the middle (the emperor's the tallest; the other two open in the arms'
+ *  inner faces, which this camera never sees) — and Lầu Ngũ Phụng on top: a two-storey hall roofed in
+ *  imperial yellow over the middle, green-glazed galleries and pavilions out along the arms. */
+function ngoMonB(b) {
+  const { e, z1: zs } = stand(b, 1), x = b.x, w = b.w, cx = x + w / 2, arm = 2.7, bh = 1.55;
+  const zm = zs - 0.95, zn = zs - 2.6, y0 = e + bh + 0.08;
+  const stone = lit('#ecd6ae', 2.4), floor = PAVED, gold = GILT;
+  const yellow = C('#f0bc3c'), green = C('#52a47e');
+  // The forecourt between the arms, paved.
+  box(x + arm, e, zm, w - arm * 2, 0.02, 0.95, floor);
+  const block = (bx, bw, z0, zf) => stoneBlock(bx, bw, z0, zf, e, bh, stone);
+  block(x + arm, w - arm * 2, zn, zm);
+  for (const bx of [x, x + w - arm]) block(bx, arm, zn, zs);
+  const arch = (ax, zf, aw, ah) => passage(ax, e, zf, aw, ah);
+  arch(cx, zm, 1.3, 0.62); box(cx - 0.4, e + 1.3, zm, 0.8, 0.16, 0.05, gold);
+  for (const s of [-1, 1]) arch(cx + s * 2.05, zm, 0.8, 0.5);
+  // The galleries that join the middle hall to the arms.
+  for (const s of [-1, 1]) {
+    const gx = s < 0 ? x + 2.35 : cx + 2.75, gw = cx - 2.75 - (x + 2.35);
+    storey(gx, y0, zm - 0.4, gw, 0.8, 0.8);
+    roof(gx + gw / 2, y0 + 0.8, zm - 0.8, gw + 0.5, 1.1, 0.36, green, { gable: true });
+  }
+  // The arms: a long pavilion under one green roof, a second roof raised over its south end.
+  for (const ax of [x + 0.3, x + w - arm + 0.3]) {
+    const aw = arm - 0.6, zf = zs - 0.3, ad = zf - (zn + 0.45), mx = ax + aw / 2;
+    storey(ax, y0, zf, aw, ad, 0.9);
+    roof(mx, y0 + 0.9, zf - ad / 2, aw + 0.4, ad + 0.4, 0.45, green);
+    storey(mx - 0.65, y0 + 1.06, zf - 0.3, 1.3, 0.9, 0.55);
+    roof(mx, y0 + 1.61, zf - 0.75, 1.7, 1.3, 0.45, green);
+    box(mx - 0.07, y0 + 2.08, zf - 0.82, 0.14, 0.2, 0.14, gold);
+  }
+  // The middle hall, two storeys under yellow tile, gilt along its ridge.
+  const hw = 5.4, zf = zm - 0.22;
+  storey(cx - hw / 2, y0, zf, hw, 1.1, 1.0);
+  roof(cx, y0 + 1.0, zf - 0.55, hw + 0.5, 1.5, 0.5, yellow);
+  storey(cx - 1.8, y0 + 1.18, zf - 0.2, 3.6, 0.7, 0.62);
+  roof(cx, y0 + 1.8, zf - 0.55, 4.2, 1.25, 0.55, yellow);
+  const ry = y0 + 1.8 + 0.61;
+  box(cx - 0.1, ry, zf - 0.65, 0.2, 0.28, 0.16, C('#e0452c')); box(cx - 0.17, ry, zf - 0.67, 0.34, 0.08, 0.2, C('#f2c040'));
+  for (const s of [-1, 1]) box(cx + s * 1.1 - 0.07, ry, zf - 0.64, 0.14, 0.2, 0.14, C('#f2c040'));
 }
 /** Phước Duyên, Thiên Mụ's tower: seven eight-sided storeys of rose brick, each a little narrower, a flared
  *  grey-tiled eave over every one and a lit niche in its south face; a balustraded stone terrace under it
@@ -428,7 +524,181 @@ function towerB(b) {
   prism(cx, y, cz, r * 0.45, 0.14, gold); prism(cx, y + 0.14, cz, r * 0.3, 0.3, gold, 8, r * 0.34); prism(cx, y + 0.44, cz, r * 0.34, 0.2, gold, 8, 0.1);
   prism(cx, y + 0.64, cz, 0.07, 0.5, gold, 6, 0.02);
 }
-/** Stonework: a stele, an obelisk, a grave — a block, a cap. */
+// ── The tombs ──
+// Minh Mạng's in lacquer red and imperial yellow, Tự Đức's in weathered brick under dark tile, Khải Định's
+// all dark concrete — each read off the art's own colours.
+const SLATE = C('#5d5c66'), CONC = lit('#a9a8a2', 1.8), CONC_PALE = lit('#d6d4cc', 1.7), OLD = lit('#dccfb4', 1.9), BRICK_OLD = lit('#d0a888', 1.9);
+// Khải Định's hill is the dark one, whatever colour a thing's art happens to average to.
+const isDark = (b) => b.x > 25 && b.x < 44;
+// A wall's top is in the sun, where a colour run past white (`lit`) burns out.
+const COPING = C('#d6ccb8');
+/** A trụ biểu, the tall pillar that marks a tomb's honour court: a base, a tapering shaft, a lotus and its
+ *  bud on top. */
+function obeliskB(b) {
+  const { e, z1 } = stand(b, 0.5), cx = b.x + b.w / 2, cz = z1 - 0.45, c = isDark(b) ? CONC : OLD, pale = isDark(b) ? CONC_PALE : TRIM, h = Math.max(1.5, b.h - 1.0);
+  box(cx - 0.34, e, cz - 0.3, 0.68, 0.14, 0.6, c); box(cx - 0.26, e + 0.14, cz - 0.23, 0.52, 0.2, 0.46, pale);
+  frustum(cx, e + 0.34, cz, 0.38, 0.34, 0.24, 0.22, h, c);
+  for (const t of [0.3, 0.62]) box(cx - 0.2, e + 0.34 + h * t, cz + 0.12, 0.4, 0.05, 0.05, pale);
+  frustum(cx, e + 0.34 + h, cz, 0.22, 0.2, 0.42, 0.36, 0.1, pale);
+  prism(cx, e + 0.44 + h, cz, 0.15, 0.3, pale, 8, 0.02);
+}
+/** A stele pavilion (bi đình). Minh Mạng's and Tự Đức's are square, heavy-walled, an arch in each face with
+ *  the stele standing inside, under two roofs; Khải Định's is eight-sided, concrete columns round the stele. */
+function biDinhB(b) {
+  const { e, z1 } = stand(b, 1), cx = b.x + b.w / 2, tile = rgb(b.roof);
+  if (b.kind === 'biDinhKhaiDinh') {
+    const cz = z1 - 1.15, r = 1.0;
+    box(b.x, e, z1 - 2.0, b.w, 0.02, 2.0, C('#8a8a86'));                                // the terrace's own stone under it
+    prism(cx, e, cz, r + 0.3, 0.2, CONC);
+    for (let k = 0; k < 3; k++) box(cx - 0.45, e, cz + (r + 0.3) * 0.92 + k * 0.09, 0.9, 0.2 - k * 0.07, 0.09, CONC_PALE);
+    box(cx - 0.22, e + 0.2, cz + r * 0.5, 0.44, 0.75, 0.1, CONC_PALE);                  // the stele
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8; prism(cx + Math.sin(a) * r * 0.92, e + 0.2, cz + Math.cos(a) * r * 0.92, 0.1, 0.95, CONC, 6); }
+    prism(cx, e + 0.2, cz, r * 0.5, 0.95, HOLE);
+    prism(cx, e + 1.15, cz, r + 0.05, 0.1, CONC);
+    prism(cx, e + 1.25, cz, r + 0.25, 0.3, SLATE, 8, r * 0.62);
+    prism(cx, e + 1.55, cz, r * 0.6, 0.32, CONC_PALE);
+    prism(cx, e + 1.87, cz, r * 0.8, 0.4, SLATE, 8, 0.08);
+    prism(cx, e + 2.27, cz, 0.1, 0.3, CONC_PALE, 6, 0.02);
+    return;
+  }
+  const hw = Math.min(b.w / 2 - 0.3, 1.25), hd = 0.62, cz = z1 - 0.95, wall = isDark(b) ? CONC : b.kind === 'biDinhMinhMang' ? lit('#e8b078', 1.9) : BRICK_OLD, zf = cz + hd;
+  box(cx - hw - 0.3, e, cz - hd - 0.2, hw * 2 + 0.6, 0.2, hd * 2 + 0.5, PAVED);
+  for (let k = 0; k < 3; k++) box(cx - 0.5, e, zf + 0.3 + k * 0.09, 1, 0.2 - k * 0.07, 0.09, PAVED);
+  box(cx - hw, e + 0.2, cz - hd, hw * 2, 1.0, hd * 2, wall);
+  passage(cx, e + 0.2, zf, 0.8, 0.42);
+  box(cx - 0.2, e + 0.2, zf + 0.05, 0.4, 0.62, 0.03, TRIM); box(cx - 0.26, e + 0.2, zf + 0.05, 0.52, 0.1, 0.05, PAVED);   // the stele in its arch
+  for (const s of [-1, 1]) box(cx + s * (hw - 0.09) - 0.09, e + 0.2, zf, 0.18, 1.0, 0.05, TRIM);
+  box(cx - hw - 0.04, e + 1.12, zf - 0.02, hw * 2 + 0.08, 0.08, 0.08, TRIM);
+  roof(cx, e + 1.2, cz, hw * 2 + 0.6, hd * 2 + 0.55, 0.42, tile);
+  box(cx - hw * 0.55, e + 1.36, cz - hd * 0.5, hw * 1.1, 0.42, hd * 1.1, lit('#9c3226', 1.5));
+  for (let k = -1; k <= 1; k++) box(cx + k * hw * 0.34 - 0.1, e + 1.45, cz + hd * 0.6, 0.2, 0.2, 0.03, GILT);
+  roof(cx, e + 1.78, cz, hw * 1.1 + 0.55, hd * 1.1 + 0.5, 0.45, tile);
+  prism(cx, e + 2.25, cz, 0.09, 0.26, C('#f2c040'), 6, 0.02);
+}
+/** A tomb's temple — Sùng Ân, Hòa Khiêm — the Huế way: two halls one behind the other under two roofs that
+ *  meet in a gutter, on a stone terrace, the front all red columns and gilt panels. */
+function templeB(b) {
+  const { e, z1 } = stand(b, 1), x = b.x + 0.3, w = b.w - 0.6, cx = b.x + b.w / 2, tile = rgb(b.roof), zf = z1 - 0.4, y = e + 0.22;
+  box(x - 0.2, e, zf - 1.6, w + 0.4, 0.22, 1.9, PAVED);
+  for (let k = 0; k < 3; k++) box(cx - 0.55, e, zf + 0.3 + k * 0.09, 1.1, 0.2 - k * 0.07, 0.09, PAVED);
+  for (let px = x - 0.16; px < x + w + 0.2; px += 0.5) if (Math.abs(px + 0.05 - cx) > 0.6) box(px, y, zf + 0.2, 0.1, 0.2, 0.08, TRIM);
+  storey(x, y + 0.2, zf - 0.75, w, 0.75, 0.95);
+  roof(cx, y + 1.15, zf - 1.15, w + 0.45, 1.0, 0.5, tile, { gable: true });
+  storey(x, y, zf, w, 0.75, 0.8);
+  roof(cx, y + 0.8, zf - 0.38, w + 0.5, 1.1, 0.45, tile, { gable: true });
+  box(cx - 0.4, y + 0.82, zf + 0.12, 0.8, 0.2, 0.04, lit('#3a5a9a', 1.5)); box(cx - 0.3, y + 0.87, zf + 0.13, 0.6, 0.1, 0.04, GILT);   // its name board
+}
+/** Minh Lâu, the pavilion of light: square, two storeys and two roofs on a stepped terrace. */
+function minhLauB(b) {
+  const { e, z1 } = stand(b, 1), cx = b.x + b.w / 2, tile = rgb(b.roof), zf = z1 - 0.5;
+  box(cx - 1.75, e, zf - 1.3, 3.5, 0.16, 1.75, PAVED); box(cx - 1.5, e + 0.16, zf - 1.2, 3.0, 0.16, 1.5, PAVED);
+  for (let k = 0; k < 4; k++) box(cx - 0.5, e, zf + 0.3 + k * 0.08, 1, 0.32 - k * 0.08, 0.08, TRIM);
+  storey(cx - 1.25, e + 0.32, zf, 2.5, 1.0, 0.75);
+  roof(cx, e + 1.07, zf - 0.5, 3.0, 1.5, 0.42, tile);
+  storey(cx - 0.8, e + 1.23, zf - 0.2, 1.6, 0.6, 0.5);
+  roof(cx, e + 1.73, zf - 0.5, 2.1, 1.1, 0.5, tile);
+  prism(cx, e + 2.25, zf - 0.5, 0.1, 0.3, C('#f2c040'), 6, 0.02);
+}
+/** Xung Khiêm Tạ, where Tự Đức sat over the lake to write: an open pavilion out on piles over the water,
+ *  a low rail round its deck, dark tile over red columns. */
+function xungKhiemB(b) {
+  const cx = b.x + b.w / 2, e = heightAt(cx, b.z - 2.2), zb = b.z + K * e, x = b.x + 0.25, w = b.w - 0.5, wood = lit('#b07848', 1.6), z0 = zb - 1.45, z1 = zb - 0.35;
+  for (const px of [x + 0.1, cx, x + w - 0.1]) for (const pz of [z0 + 0.5, z1 - 0.08]) prism(px, e - 0.7, pz, 0.07, 0.7, C('#6a4a32'), 6);
+  box(x, e, z0, w, 0.12, z1 - z0, wood);
+  box(x, e + 0.12, z1 - 0.05, w, 0.05, 0.05, wood); box(x, e + 0.3, z1 - 0.05, w, 0.04, 0.05, wood);
+  for (let px = x; px <= x + w; px += w / 6) box(px - 0.025, e + 0.12, z1 - 0.05, 0.05, 0.2, 0.05, wood);
+  for (let k = 0; k < 4; k++) for (const pz of [z0 + 0.25, z1 - 0.22]) prism(x + 0.15 + (k / 3) * (w - 0.3), e + 0.12, pz, 0.06, 0.85, lit('#c8402c', 1.5), 6);
+  box(x + 0.1, e + 0.85, z1 - 0.28, w - 0.2, 0.12, 0.05, C('#2f7a6a'));
+  roof(cx, e + 0.97, (z0 + z1) / 2 - 0.1, w + 0.4, z1 - z0 + 0.1, 0.5, rgb(b.roof), { gable: true });
+}
+/** Tự Đức's grave: a plain stone house of a tomb on its plinth inside a brick wall, the way in through a
+ *  small gate with a bronze door. */
+function graveB(b) {
+  const { e, z1: zs } = stand(b, 1), x = b.x + 0.35, w = b.w - 0.7, cx = b.x + b.w / 2, z1 = zs - 0.15, z0 = z1 - 1.85, h = 0.6, t = 0.16;
+  const wall = (bx, bz, bw, bd) => { box(bx, e, bz, bw, h, bd, BRICK_OLD); box(bx - 0.03, e + h, bz - 0.03, bw + 0.06, 0.07, bd + 0.06, COPING); };
+  wall(x, z0, w, t); wall(x, z0, t, z1 - z0); wall(x + w - t, z0, t, z1 - z0);
+  wall(x, z1 - t, w / 2 - 0.5, t); wall(cx + 0.5, z1 - t, w / 2 - 0.5, t);
+  for (const s of [-1, 1]) { box(cx + s * 0.5 - 0.11, e, z1 - t - 0.03, 0.22, 0.95, t + 0.06, BRICK_OLD); frustum(cx + s * 0.5, e + 0.95, z1 - t / 2, 0.3, 0.3, 0.06, 0.06, 0.16, TRIM); }
+  box(cx - 0.39, e, z1 - t, 0.78, 0.7, 0.05, lit('#5c5a48', 1.5)); box(cx - 0.02, e, z1 - t, 0.04, 0.7, 0.06, GILT);
+  box(x + t, e, z0 + t, w - t * 2, 0.03, z1 - z0 - t * 2, PAVED);
+  const gz = (z0 + z1) / 2 - 0.1;
+  box(cx - 1.0, e, gz - 0.5, 2.0, 0.14, 1.0, OLD); box(cx - 0.85, e + 0.14, gz - 0.4, 1.7, 0.12, 0.8, OLD);
+  box(cx - 0.7, e + 0.26, gz - 0.3, 1.4, 0.34, 0.6, TRIM);
+  frustum(cx, e + 0.6, gz, 1.5, 0.7, 1.3, 0.06, 0.28, OLD);
+}
+/** Đại Hồng Môn, Minh Mạng's great red gate: a wall of three arches, the middle one the emperor's and shut
+ *  since his coffin passed, small yellow roofs stepped over it. */
+function daiHongMonB(b) {
+  const { e, z1 } = stand(b, 1), x = b.x, w = b.w, cx = x + w / 2, z0 = z1 - 0.9, zc = z1 - 0.45, wall = lit('#f2c478', 2.0), red = lit('#c8402c', 1.6), tile = rgb(b.roof);
+  box(x, e, z0, w, 1.2, 0.9, wall); box(cx - 1.35, e, z0, 2.7, 1.7, 0.9, wall);
+  box(x - 0.03, e, z1, w + 0.06, 0.12, 0.04, TRIM);
+  for (const px of [x, cx - 1.35, cx + 1.17, x + w - 0.18]) box(px, e, z1, 0.18, px > x && px < x + w - 0.2 ? 1.7 : 1.2, 0.05, red);
+  passage(cx, e, z1, 1.2, 0.62);
+  for (const s of [-1, 1]) passage(cx + s * 2.1, e, z1, 0.75, 0.42);
+  box(cx - 0.5, e + 1.3, z1, 1.0, 0.2, 0.05, red); box(cx - 0.4, e + 1.34, z1, 0.8, 0.12, 0.06, GILT);
+  for (const s of [-1, 1]) roof(cx + s * 2.15, e + 1.2, zc, 1.9, 1.2, 0.36, tile);
+  roof(cx, e + 1.7, zc, 3.1, 1.25, 0.4, tile);
+  box(cx - 0.7, e + 1.86, zc - 0.3, 1.4, 0.32, 0.6, red);
+  roof(cx, e + 2.18, zc, 1.9, 0.95, 0.36, tile);
+  box(cx - 0.08, e + 2.56, zc - 0.07, 0.16, 0.22, 0.14, C('#f2c040'));
+}
+/** Cung Thiên Định, Khải Định's palace at the top of the climb: dark concrete, five arched bays between
+ *  pilasters, a raised middle, slate roofs and a spire at every corner. */
+function thienDinhB(b) {
+  const { e, z1 } = stand(b, 1), x = b.x + 0.25, w = b.w - 0.5, cx = b.x + b.w / 2, zf = z1 - 0.45, y = e + 0.24;
+  box(x - 0.15, e, zf - 1.5, w + 0.3, 0.24, 1.85, CONC);
+  for (let k = 0; k < 3; k++) box(cx - 0.7, e, zf + 0.35 + k * 0.09, 1.4, 0.22 - k * 0.07, 0.09, CONC_PALE);
+  box(x, y, zf - 1.4, w, 1.15, 1.4, CONC);
+  for (let k = 0; k < 5; k++) passage(x + ((k + 0.5) / 5) * w, y, zf, 0.72, 0.42);
+  box(cx - 0.13, y + 0.08, zf + 0.05, 0.26, 0.34, 0.02, GILT);                          // a glint of the gilded hall inside
+  for (let k = 0; k <= 5; k++) box(x + (k / 5) * (w - 0.14), y, zf, 0.14, 1.15, 0.06, CONC_PALE);
+  box(x - 0.06, y + 1.15, zf - 1.46, w + 0.12, 0.1, 1.54, CONC_PALE);
+  roof(cx, y + 1.25, zf - 0.7, w + 0.3, 1.7, 0.36, SLATE);
+  box(cx - 1.6, y + 1.38, zf - 1.15, 3.2, 0.62, 0.95, CONC);
+  for (let k = -1; k <= 1; k++) { box(cx + k * 0.95 - 0.2, y + 1.5, zf - 0.2, 0.4, 0.38, 0.03, CONC_PALE); box(cx + k * 0.95 - 0.13, y + 1.52, zf - 0.2, 0.26, 0.3, 0.04, HOLE); }
+  roof(cx, y + 2.0, zf - 0.68, 3.6, 1.35, 0.45, SLATE);
+  for (const px of [x + 0.07, cx - 1.55, cx + 1.55, x + w - 0.07]) prism(px, y + 1.25, zf - 0.08, 0.09, 0.55, CONC_PALE, 6, 0.02);
+  prism(cx, y + 2.48, zf - 0.68, 0.1, 0.34, CONC_PALE, 6, 0.02);
+}
+/** Bửu Thành, Minh Mạng's own tomb: a round brick wall about a wooded mound, a locked bronze door facing the
+ *  bridge. (Its mound and pines are planted with the trees.) */
+function buuThanhB() {
+  const B = S.buuThanh, cy = B.cy + 0.1, e = heightAt(B.cx, cy + B.ry + 0.3), rx = B.rx - 0.1, rz = B.ry - 0.15, n = 56;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2, px = B.cx + Math.cos(a) * rx, pz = cy + Math.sin(a) * rz + K * e;
+    box(px - 0.17, e, pz - 0.09, 0.34, 0.62, 0.18, BRICK_OLD); box(px - 0.19, e + 0.62, pz - 0.11, 0.38, 0.07, 0.22, COPING);
+  }
+  const zd = cy + rz + K * e + 0.09;
+  for (const s of [-1, 1]) { box(B.cx + s * 0.5 - 0.12, e, zd - 0.2, 0.24, 1.0, 0.24, BRICK_OLD); frustum(B.cx + s * 0.5, e + 1.0, zd - 0.08, 0.32, 0.32, 0.06, 0.06, 0.16, TRIM); }
+  box(B.cx - 0.38, e, zd - 0.04, 0.76, 0.75, 0.05, lit('#5c5a48', 1.5)); box(B.cx - 0.02, e, zd - 0.04, 0.04, 0.75, 0.06, GILT);
+  box(B.cx - 0.5, e + 0.78, zd - 0.14, 1.0, 0.1, 0.18, TRIM);
+}
+/** What rails the tombs' stonework: a low balustrade along each terrace's front, open where steps come up;
+ *  and down Khải Định's stairs a dragon each side, its body rippling to the head at the foot. */
+function stoneworkB() {
+  for (const t of S.stonework) {
+    const c = t.dark ? CONC : OLD, pale = t.dark ? CONC_PALE : TRIM;
+    if (t.type === 'terrace') {
+      const zr = t.y + t.h - 0.42, e = heightAt(t.x + 0.5, zr - 0.5), z = zr + K * e;
+      for (let tx = t.x; tx < t.x + t.w; tx++) {
+        if (t.open.includes(tx)) continue;
+        box(tx, e + 0.2, z - 0.05, 1, 0.06, 0.07, pale);
+        for (const px of [tx, tx + 0.5]) box(px + 0.02, e, z - 0.06, 0.1, 0.3, 0.1, c);
+        if (t.open.includes(tx + 1) || tx === t.x + t.w - 1) box(tx + 0.86, e, z - 0.08, 0.14, 0.4, 0.14, pale);
+        if (t.open.includes(tx - 1) || tx === t.x) box(tx, e, z - 0.08, 0.14, 0.4, 0.14, pale);
+      }
+    } else if (t.dragons) {
+      const e = heightAt(t.x + t.w / 2, t.y + 0.5);
+      for (const px of [t.x + 0.02, t.x + t.w - 0.2]) {
+        for (let z = t.y; z < t.y + t.h - 0.3; z += 0.16) { const up = 0.2 + 0.07 * Math.sin((z - t.y) * 5); box(px, e, z + K * e, 0.18, up, 0.17, Math.round((z - t.y) / 0.16) % 2 ? CONC : CONC_PALE); }
+        const zh = t.y + t.h - 0.3 + K * e;
+        box(px - 0.04, e, zh, 0.26, 0.36, 0.28, CONC); box(px - 0.01, e + 0.36, zh + 0.02, 0.06, 0.12, 0.06, CONC_PALE); box(px + 0.13, e + 0.36, zh + 0.02, 0.06, 0.12, 0.06, CONC_PALE);
+        box(px + 0.02, e + 0.2, zh + 0.28, 0.05, 0.06, 0.02, GILT); box(px + 0.11, e + 0.2, zh + 0.28, 0.05, 0.06, 0.02, GILT);
+      }
+    }
+  }
+}
+/** Stonework: a stele — a block, a cap. */
 function stoneB(b) {
   const { e, z1 } = stand(b, 0.5), w = Math.min(b.w * 0.6, 0.9), cx = b.x + b.w / 2, c = rgb(b.wall).lerp(STONE_C, 0.5);
   box(cx - w / 2 - 0.1, e, z1 - 0.6, w + 0.2, 0.2, 0.5, STONE_C);
@@ -566,14 +836,19 @@ function boardwalkB() {
 }
 ZN = 0; boardwalkB();
 
-const GATES = ['gateTower', 'sideGateTower', 'tombGate', 'daiHongMon', 'ngoMon', 'daiCungMon'];
+const GATES = ['gateTower', 'tombGate', 'daiCungMon'];
 const PAVILIONS = ['thaiHoa', 'hienLam', 'theMieu', 'thaiMieu', 'dienTho', 'truongSanh', 'canChanh', 'sideHall', 'duyetThiDuong', 'tinhTamPavilion', 'phuVanLau',
-  'nghenhLuong', 'tangThuLau', 'vanMieu', 'minhLau', 'biDinh', 'biDinhKhaiDinh', 'biDinhMinhMang', 'xungKhiem', 'tombHall', 'thienDinh'];
+  'nghenhLuong', 'tangThuLau', 'vanMieu'];
+const TOMBS = { obelisk: obeliskB, biDinh: biDinhB, biDinhKhaiDinh: biDinhB, biDinhMinhMang: biDinhB, tombHall: templeB, minhLau: minhLauB, xungKhiem: xungKhiemB,
+  grave: graveB, daiHongMon: daiHongMonB, thienDinh: thienDinhB };
 const COLONIAL = ['saigonMorin', 'gaHue', 'anDinh'];
-const STONES = ['stele', 'obelisk', 'grave'];
+const STONES = ['stele'];
 for (const b of S.builds) {
   ZN = b.zn;
   if (b.kind === 'kyDai') kyDaiB();
+  else if (b.kind === 'ngoMon') ngoMonB(b);
+  else if (TOMBS[b.kind]) TOMBS[b.kind](b);
+  else if (b.kind === 'sideGateTower') sideGateB(b);
   else if (GATES.includes(b.kind)) gateB(b);
   else if (PAVILIONS.includes(b.kind)) pavilionB(b, { gable: b.kind === 'nghenhLuong' });
   else if (SCHOOLS[b.kind]) schoolB(b);
@@ -595,7 +870,8 @@ for (const b of S.builds) {
     prism(cx, e + 0.7, cz, 0.42, 0.3, C('#4a9f45'), 8, 0.5); prism(cx, e + 1.0, cz, 0.5, 0.35, C('#63b84f'), 8, 0.1);
   } else hallB(b);
 }
-ZN = 0;
+ZN = S.buuThanh.cy; buuThanhB();
+ZN = 0; stoneworkB();
 // Street lamps and benches.
 for (const l of S.lamps) {
   const e = heightAt(l.x, l.z), z = l.z + K * e;
@@ -688,6 +964,13 @@ function tree(t) {
   lumps.add(x - 0.46 * s, e + 1.2 * s, z + 0.24 * s, 0.36 * s, 0.3 * s, 0.34 * s, vary(light, 5), zn);
 }
 for (const t of S.trees) tree(t);
+// Bửu Thành's mound inside its wall, and the pines that have the emperor's grave to themselves.
+{
+  const B = S.buuThanh, cy = B.cy + 0.1, e = heightAt(B.cx, cy + B.ry + 0.3), zn = B.cy;
+  lumps.add(B.cx, e + 0.05, cy + K * e, B.rx - 0.45, 0.6, B.ry - 0.4, C('#5fae52'), zn);
+  lumps.add(B.cx - 0.3, e + 0.3, cy - 0.1 + K * e, B.rx - 1.1, 0.5, B.ry - 0.75, C('#74c05c'), zn);
+  for (const [dx, dz, h] of [[-1.3, 0.1, 1.5], [-0.5, -0.35, 1.9], [0.4, 0.15, 1.7], [1.2, -0.2, 1.5], [0, 0.5, 1.3]]) tree({ x: B.cx + dx, z: cy + dz - 0.25, w: 1.3, h, kind: 'pine', zn });
+}
 // The forest: a tree to every tile of it, crowding — its tiles block the way already.
 for (const [tx, ty] of S.forest) {
   const kinds = ['deep', 'leaf', 'deep', 'pine', 'bang', 'deep'];
@@ -696,7 +979,11 @@ for (const [tx, ty] of S.forest) {
 // On open grass: flowers, the odd shrub. Low, and nothing the buddy can't walk through.
 {
   const G = ch('g'), PETALS = ['#ffffff', '#ffd95e', '#f58fb0', '#f26b5b', '#c9a0f0'].map(C);
-  const open = (x, z) => kindAt(x, z) === G && kindAt(x, z + 0.2) === G && kindAt(x, z - 0.2) === G;
+  // Not under a building either: its floor is grass on the map, and a shrub would grow through it.
+  const built = (x, z) => S.builds.some((b) => x > b.x - 0.2 && x < b.x + b.w + 0.2 && z < b.z + 0.2 && z > b.z - Math.max(b.solid, 1) - 0.2);
+  // Nor on a court paved over the grass: a terrace's flagstones, a plaza.
+  const paved = (x, z) => !PAINTED_GREEN[at(Math.floor(x * N), Math.floor(z * N))];
+  const open = (x, z) => kindAt(x, z) === G && kindAt(x, z + 0.2) === G && kindAt(x, z - 0.2) === G && !built(x, z) && !paved(x, z) && !paved(x + 0.25, z + 0.2) && !paved(x - 0.25, z - 0.2);
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     if (hash(tx * 5, ty * 9) < 0.3) for (let k = 0; k < 3; k++) {
       const x = tx + hash(tx + k * 7, ty * 23), z = ty + hash(tx * 29, ty + k * 3);
