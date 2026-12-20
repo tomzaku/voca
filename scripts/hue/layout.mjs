@@ -129,13 +129,17 @@ export const RIVER_BRIDGES = [[19, 23], [32, 35], [66, 69], [75, 78]];
 // Hải lake, reached by one small bridge.
 export const LIBRARY = { lake: { x: 31, y: 19, w: 10, h: 11 }, island: { x: 32, y: 21, w: 8, h: 7 }, bridgeX: 35 };
 
+// Cầu bán nguyệt, the half-moon bridge: a walk that leaves the north bank, swings out over the river in
+// a half circle and comes back to it. (cx, cy) the circle's middle on the bank, r out to the walk's middle
+// line, `half` its half-width — all in tiles.
+export const HALF_MOON = { cx: 41, cy: 54.6, r: 2.6, half: 0.62 };
+export const onHalfMoon = (x, y) => y >= HALF_MOON.cy && Math.abs(Math.hypot(x - HALF_MOON.cx, y - HALF_MOON.cy) - HALF_MOON.r) <= HALF_MOON.half;
+
 export const LAKES = [
   { kind: 'ellipse', cx: 55 * T, cy: 9.8 * T, rx: 7 * T, ry: 2.3 * T },  // Tịnh Tâm
   { kind: 'rect', x: 49, y: 31, w: 5, h: 2 },                            // Thái Dịch lake, either side
   { kind: 'rect', x: 56, y: 31, w: 5, h: 2 },                            // of Trung Đạo, before Thái Hòa
   { kind: 'rect', ...LIBRARY.lake },
-  // The pond in the north riverside park, under Cầu bán nguyệt.
-  { kind: 'ellipse', cx: 41 * T, cy: 54 * T, rx: 2.4 * T, ry: 0.85 * T },
   // In the tomb hills: Lưu Khiêm at Tự Đức's; Trừng Minh either side of
   // Minh Mạng's axis, and the crescent of Tân Nguyệt round his tomb.
   { kind: 'ellipse', cx: 8 * T, cy: 103 * T, rx: 4.5 * T, ry: 2.6 * T },

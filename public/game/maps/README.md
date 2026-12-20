@@ -2,8 +2,10 @@
 
 ## Huế (`hue.tmj`) — the world
 
-Drawn entirely in code — no tileset art. `hue.tmj` and its images
-(`hue-ground.png`, `hue-over.png`, `hue-night.png`, `hue-tiles.png`) are
+Laid out and drawn in code, then baked in 3D (`scripts/hue3d`, needs
+Chrome): the land gets height, the buildings stand on it, and the light and
+shadows are real. `hue.tmj` and its images (`hue-ground.webp`,
+`hue-over.webp`, `hue-detail-*.webp`, `hue-night.png`, `hue-tiles.png`) are
 generated; don't edit them by hand. Regenerate with:
 
 ```

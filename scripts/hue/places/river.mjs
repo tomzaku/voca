@@ -180,12 +180,26 @@ export function drawRiver() {
           paint(x - side, sy + k, steel);
           paint(x + side, sy + k, steelShade);
           paint(x + side * 2, sy + k + 2, P.shadow, 0.25);
-          glow(x, sy + k, spanLights[s], k % 3 === 0 ? 2 : 1);
-          night.set(x + side, sy + k, spanLights[s]);
         }
         paintRect(base - 1, Math.floor(sy) - 1, 3, 3, steelShade); // where the arches meet
       }
       for (let y = Math.floor(y0); y < y1; y++) paint(base, y, steel);   // the chord along the deck
+    }
+    // Its night lights follow the arches as the 3D bake stands them (bridgeB in scripts/hue3d/page.js — keep
+    // the two in step): each span leans 0.95 of a tile out over the water and 0.3 up, six from end to end.
+    {
+      const by0 = Math.floor(y0) / T + 0.05, len = (Math.ceil(y1) / T - 0.05 - by0) / spans;
+      const bow = (t) => Math.sin(Math.PI * t) ** 0.75;
+      for (const side of [-1, 1]) for (let s = 0; s < spans; s++) {
+        const xe = side < 0 ? tx - 0.1 : tx + tw + 0.1, z0 = by0 + s * len + 0.12, l = len - 0.24;
+        const at = (t, f) => [(xe + side * 0.95 * f * bow(t)) * T, (z0 + t * l - 0.32 - 0.3 * f * bow(t)) * T];
+        for (let k = 0; k <= 60; k++) {
+          const t = k / 60, [ox, oy] = at(t, 1);
+          glow(ox, oy, spanLights[s], k % 4 === 0 ? 2 : 1);
+          // The glow it throws on the water beyond.
+          if (k % 3 === 0) night.set(Math.round(ox + side * 3), Math.round(oy + 4), spanLights[s], 0.3);
+        }
+      }
     }
     drawn.push({ type: 'ttSteel', x: sx0, y: sy0, art: steelwork });
   }

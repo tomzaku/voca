@@ -12,7 +12,7 @@ import { Canvas, hash, mix, noise } from '../core/canvas.mjs';
 import { P, STREET } from '../core/palette.mjs';
 import { drawn, ground, over } from '../core/world.mjs';
 import { cliff as cliffAt } from '../hills.mjs';
-import { H as MAP_H, T, W as MAP_W, isWater } from '../layout.mjs';
+import { H as MAP_H, RIVER_BRIDGES, T, W as MAP_W, isWater } from '../layout.mjs';
 import { grassColor, tinted } from '../paint/terrain.mjs';
 import { mountainRoad, shade } from '../paint/roads.mjs';
 import { WATER, waterColor } from '../paint/water.mjs';
@@ -48,7 +48,7 @@ const same = (d, i, c) => d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2
 
 /** Grass at detail size: three greens, blades, the odd flower; the hills'
  *  tint over it below the city. */
-function grassAt(X, Y, mx, my) {
+export function grassAt(X, Y, mx, my) {
   const c = flatGrassAt(X, Y);
   return tinted(c, mx, my);
 }
@@ -64,7 +64,7 @@ function flatGrassAt(X, Y) {
 
 /** Water at detail size: the map's own bands (paint/water.mjs), the grain
  *  and flecks finer. */
-function waterAt(X, Y, mx, my) {
+export function waterAt(X, Y, mx, my) {
   return waterColor(X, Y, mx, my, K);
 }
 const WATER_TONES = Object.values(WATER);
@@ -178,7 +178,38 @@ function houseArt(e) {
   return null;
 }
 
-export function renderDetail(write) {
+/** The small things drawn straight onto a patch: each one's box about its
+ *  point (width, height, how far up and left it reaches, map px). */
+const SMALL = {
+  lamp: [3, 13, 11, 1], lantern: [7, 14, 13, 1], bike: [13, 10, 9, 1], lotus: [9, 7, 4, 4], cyclo: [19, 15, 14, 1],
+  bed: [20, 10, 5, 10], bench: [13, 8, 5, 6], parkLamp: [3, 11, 9, 1],
+  sampan: [32, 13, 2, 3], dragonBoat: [50, 14, 2, 5],
+};
+/** Those of them that stand up from the ground, and what draws each. */
+const STANDING = {
+  lamp, lantern: pathLantern, bike: (g, X, Y, e) => bicycle(g, X, Y, e.frame), cyclo, bench, parkLamp,
+};
+/** What stands up from the ground — a building, a tree, a lamp — rather
+ *  than lying on it: the 3D bake (../../hue3d) stands these up as cut-outs. */
+const stands = (e) => e.type === 'tree' || (e.type === 'structure' && e.solidRows > 0) || e.type in STANDING;
+/** A small standing thing on a canvas of its own, with a margin: the art,
+ *  and where its top-left is on the map. */
+function smallArt(e) {
+  const [w, h, top, left] = SMALL[e.type], M = 2;
+  const cv = new Canvas((w + M * 2) * K, (h + M * 2) * K);
+  STANDING[e.type](cv, (left + M) * K, (top + M) * K, e);
+  return { art: cv, x: e.x - left - M, y: e.y - top - M };
+}
+
+/**
+ * Draw the patches, handing each to `write(key, ground, over)`.
+ *
+ * With `split`, what stands up is left off the patch and handed to
+ * `split.stand(e, art, x, y, overTo)` instead (map px; once per patch it
+ * shows in), so `ground` comes out as the bare land with only flat things
+ * on it.
+ */
+export function renderDetail(write, split = null) {
   return DETAIL.map(({ key, x0, y0, x1, y1 }) => {
     const ox = x0 * T, oy = y0 * T;
     const W = (x1 - x0) * T * K, H = (y1 - y0) * T * K;
@@ -236,8 +267,18 @@ export function renderDetail(write) {
         if (!inside(e, e.w, e.h)) continue;
         // A wide landing is paved like the walking street; a narrow one is a causeway.
         redraw.push({ e, art: e.paved ? paving(e.w * K, e.h * K, e.x * K, e.y * K) : causeway(e.w * K, e.h * K), bottom: e.y - 1500, overTo: 0 });
+      } else if (e.type === 'halfMoon') {
+        continue;   // the 3D bake's alone: its deck is the land there, its rails are built
       } else if (e.type === 'painted') {
-        const art = drawnArt(e.art, e.w * K, e.h * K);
+        let art = drawnArt(e.art, e.w * K, e.h * K);
+        // For the 3D bake a river bridge is its deck alone: the arches and piers painted lying beside it
+        // are built standing up there, and left in they show a second time on the banks.
+        const road = split && art && RIVER_BRIDGES.find(([a, b]) => a * 16 >= e.x - 1 && b * 16 <= e.x + e.w + 1);
+        if (road) {
+          const cut = new Canvas(art.w, art.h), X0 = (road[0] * 16 - e.x) * K, X1 = (road[1] * 16 - e.x) * K;
+          for (let Y = 0; Y < art.h; Y++) for (let X = X0; X < X1; X++) { const i = (Y * art.w + X) * 4; cut.d.set(art.d.subarray(i, i + 4), i); }
+          art = cut;
+        }
         if (art && inside(e, e.w, e.h)) redraw.push({ e, art, bottom: e.y + e.h, overTo: 0 });
       } else if (inside(e, 1, 1)) {
         redraw.push({ e, bottom: e.y });
@@ -263,11 +304,7 @@ export function renderDetail(write) {
       }
       else if (!art) {
         // Its box about (x, y): width, height, how far up and left it reaches.
-        const [w, h, top, left] = {
-          lamp: [3, 13, 11, 1], lantern: [7, 14, 13, 1], bike: [13, 10, 9, 1], lotus: [9, 7, 4, 4], cyclo: [19, 15, 14, 1],
-          bed: [20, 10, 5, 10], bench: [13, 8, 5, 6], parkLamp: [3, 11, 9, 1],
-          sampan: [32, 13, 2, 3], dragonBoat: [50, 14, 2, 5],
-        }[e.type];
+        const [w, h, top, left] = SMALL[e.type];
         for (let Y = (e.y - top - oy) * K; Y < (e.y - top + h - oy) * K; Y++) for (let X = (e.x - left - ox) * K; X < (e.x - left + w - ox) * K; X++) {
           if (X >= 0 && Y >= 0 && X < W && Y < H) clear[Y * W + X] = 1;
         }
@@ -311,6 +348,11 @@ export function renderDetail(write) {
     redraw.sort((a, b) => a.bottom - b.bottom);
     for (const { e, art, overTo } of redraw) {
       const X = (e.x - ox) * K, Y = (e.y - oy) * K;
+      if (split && stands(e)) {
+        if (art) split.stand(e, art, e.x, e.y, overTo ?? 0);
+        else { const s = smallArt(e); split.stand(e, s.art, s.x, s.y, 0); }
+        continue;
+      }
       if (art) {
         g.blit(art, X, Y);
         o.blit(art, X, Y, [0, overTo * K]);

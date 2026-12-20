@@ -1,16 +1,24 @@
 #!/usr/bin/env node
 // Generates the Huế world template: public/game/maps/hue.tmj plus the images
-// it paints with — hue-ground.png (everything, under the buddy), hue-over.png
-// (roofs, tower tops and tree crowns, drawn over the buddy so it can walk
-// behind them), hue-night.png (lights, shown only in dark mode — Trường
-// Tiền's six spans each glow their own colour) and hue-night-over.png (the
-// night lights on roofs and eaves, drawn over the over layer). Every pixel is drawn
-// here in code; there is no tileset art to license or keep in sync.
+// it paints with — hue-ground.webp (everything, under the buddy),
+// hue-over.webp (roofs, tower tops and tree crowns, drawn over the buddy so
+// it can walk behind them), the same two in detail as patches
+// (hue-detail-*.webp, listed in hue-detail.json), hue-night.png (lights,
+// shown only in dark mode — Trường Tiền's six spans each glow their own
+// colour) and hue-night-over.png (the night lights on roofs and eaves, drawn
+// over the over layer).
 //
-//   npm run map:hue [-- preview.png [--walls]]
+// The map is laid out and drawn here in code, flat. Its pictures are then
+// baked in 3D (scripts/hue3d): the same land with height, the buildings
+// standing on it, lit — which needs Chrome.
 //
-// The optional preview composites both layers with station slots marked (and
-// blocked tiles tinted with --walls), for checking a change without the app.
+//   npm run map:hue [-- preview.png [--walls]] [-- --no-bake]
+//   npm run map:hue -- view.png --view=40,37,84,71
+//
+// The optional preview composites the flat drawing with station slots marked
+// (and blocked tiles tinted with --walls), for checking a layout change
+// without the app; --no-bake skips the 3D pictures. --view bakes one view
+// (tiles x0,y0,x1,y1) to a PNG and writes nothing else.
 //
 // Same contract as every world template (see src/game/scenes/WorldScene.ts):
 //   - `walls` tile layer — any tile blocks movement (hidden, collision only)
@@ -94,7 +102,7 @@ import { buildWalls, walls } from './hue/collision.mjs';
 import { busRoads, checkBus, drawBusStops } from './hue/bus.mjs';
 import { nextId, objects, writeMeta } from './hue/meta.mjs';
 import { checkReach, seen } from './hue/check.mjs';
-import { renderDetail } from './hue/hd/render.mjs';
+import { bake, bakeView } from './hue3d/bake.mjs';
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 
@@ -140,8 +148,8 @@ const tmj = {
     tilewidth: T, tileheight: T, columns: 1, tilecount: 1, margin: 0, spacing: 0,
   }],
   layers: [
-    { id: 1, name: 'ground', type: 'imagelayer', image: 'hue-ground.png', x: 0, y: 0, opacity: 1, visible: true },
-    { id: 2, name: 'over', type: 'imagelayer', image: 'hue-over.png', x: 0, y: 0, opacity: 1, visible: true },
+    { id: 1, name: 'ground', type: 'imagelayer', image: 'hue-ground.webp', x: 0, y: 0, opacity: 1, visible: true },
+    { id: 2, name: 'over', type: 'imagelayer', image: 'hue-over.webp', x: 0, y: 0, opacity: 1, visible: true },
     { id: 5, name: 'night', type: 'imagelayer', image: 'hue-night.png', x: 0, y: 0, opacity: 1, visible: false },
     { id: 7, name: 'nightOver', type: 'imagelayer', image: 'hue-night-over.png', x: 0, y: 0, opacity: 1, visible: false },
     { id: 3, name: 'walls', type: 'tilelayer', x: 0, y: 0, width: W, height: H, opacity: 0.5, visible: false, data: walls },
@@ -150,28 +158,33 @@ const tmj = {
   ],
 };
 
+const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+const [previewPath] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+
+// One lit view only (tiles), to look at a change without baking the map.
+const view = flags.find((f) => f.startsWith('--view='));
+if (view) {
+  await bakeView(previewPath ?? 'view.png', view.slice(7).split(',').map(Number));
+  process.exit(0);
+}
+
 writeFileSync(mapFile('hue.tmj'), JSON.stringify(tmj));
 await Promise.all([
-  ground.png(mapFile('hue-ground.png')),
-  over.png(mapFile('hue-over.png')),
   tile.png(mapFile('hue-tiles.png')),
   night.png(mapFile('hue-night.png')),
   nightOver.png(mapFile('hue-night-over.png')),
 ]);
-// The high-detail patches, and the list the game loads them from.
-const patches = [];
-const detail = renderDetail((key, g, o) => patches.push(g.png(mapFile(`hue-detail-${key}-ground.png`)), o.png(mapFile(`hue-detail-${key}-over.png`))));
-await Promise.all(patches);
-writeFileSync(mapFile('hue-detail.json'), JSON.stringify(detail));
+// The map's pictures — the detail patches, the list the game loads them
+// from, and the whole map at 1× — baked in 3D from what was drawn above.
+if (!flags.includes('--no-bake')) await bake(fileURLToPath(MAPS));
 console.log(`hue.tmj ${W}×${H} — ${objects.length} meta points`);
 
 // Optional QA render: ground + over, blocked tiles tinted, slots marked.
-const previewPath = process.argv[2];
 if (previewPath) {
   const pv = new Canvas(PW, PH);
   pv.blit(ground, 0, 0);
   pv.blit(over, 0, 0);
-  if (process.argv.includes('--walls')) {
+  if (flags.includes('--walls')) {
     for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
       if (walls[ty * W + tx]) pv.rect(tx * T, ty * T, T, T, [255, 0, 0], 0.25);
       else if (!seen[ty * W + tx]) pv.rect(tx * T, ty * T, T, T, [0, 80, 255], 0.35); // open but cut off

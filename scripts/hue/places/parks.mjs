@@ -1,7 +1,7 @@
 // The riverside parks: the long lawns between the Hương and the streets on
 // both banks — Lê Duẩn's on the north, Lê Lợi's on the south — with their
 // winding paths (../roads.mjs PARK_PATHS), flower beds, benches and lamps;
-// Cầu bán nguyệt, the half-moon bridge over the north park's pond; Đài phun
+// Cầu bán nguyệt, the half-moon walk out over the river from the north park; Đài phun
 // nước, the fountain in the south park; and Cầu đi bộ gỗ lim, the ironwood
 // boardwalk along the south bank, under Phú Xuân and Trường Tiền bridges.
 
@@ -9,7 +9,7 @@ import { Canvas, hash } from '../core/canvas.mjs';
 import { P } from '../core/palette.mjs';
 import { deck, drawn, glow, ground, mark, place, used } from '../core/world.mjs';
 import { plankDeck } from '../draw/buildings.mjs';
-import { BOARDWALK_RUNS, BOARDWALK_Y, T, isWater } from '../layout.mjs';
+import { BOARDWALK_RUNS, BOARDWALK_Y, HALF_MOON, T, isWater, onHalfMoon } from '../layout.mjs';
 import { PARK_PATHS, ROADS, roadHit } from '../roads.mjs';
 
 /** Its names on the map (see meta.mjs). */
@@ -97,29 +97,18 @@ export function drawParks() {
   // In detail, red-railed timber (art/canalBridges).
   drawn.push({ type: 'painted', art: 'bridge-parkFoot', x: 80 * T, y: 53 * T, w: 4 * T, h: 2.25 * T });
 
-  // Cầu bán nguyệt: the half-moon bridge, seen side-on from the river — a
-  // steep stone arch over the pond, the deck and its balustrade riding high
-  // over it, the arch's reflection closing the circle.
+  // Cầu bán nguyệt: the half-moon bridge — not a bridge across anything but a walk out over the river and
+  // back, a half circle off the north bank. Walkable wherever a tile's middle is on it (and the tiles
+  // between, so the ring is never broken at a corner).
   {
-    const cv = new Canvas(4 * T, 2 * T);
-    const cx = 32, base = 30, r = 13;
-    for (let x = 0; x < cv.w; x++) {
-      const d = Math.abs(x + 0.5 - cx);
-      const deck = Math.round(base - 6 - Math.max(0, 15 - d * d / 22));     // the deck's hump
-      for (let y = deck; y < base; y++) {
-        const inArch = d < r && (base - y) < Math.sqrt(r * r - d * d);
-        if (!inArch) cv.set(x, y, y === deck ? [236, 232, 222] : (x + y) % 5 === 0 ? [168, 162, 150] : [206, 200, 188]);
-      }
-      if (x % 4 === 0) cv.rect(x, deck - 3, 1, 3, [226, 222, 212]);         // balusters
-      cv.set(x, deck - 3, [236, 232, 222]);
+    const { cx, cy, r, half } = HALF_MOON;
+    for (let ty = Math.floor(cy); ty <= Math.ceil(cy + r + half); ty++) for (let tx = Math.floor(cx - r - half); tx <= Math.ceil(cx + r + half); tx++) {
+      if (ty + 0.5 >= cy && Math.abs(Math.hypot(tx + 0.5 - cx, ty + 0.5 - cy) - r) <= 0.75) { mark(deck, tx, ty, 1, 1); mark(used, tx, ty, 1, 1); }
     }
-    for (let x = cx - r; x <= cx + r; x++) {
-      const h = Math.sqrt(Math.max(0, r * r - (x - cx) ** 2));
-      for (let y = 0; y < h * 0.45; y++) cv.set(x, base + y, [176, 170, 160], 0.35);  // its reflection
+    for (let y = Math.floor(cy * T); y < (cy + r + half) * T; y++) for (let x = Math.floor((cx - r - half) * T); x < (cx + r + half) * T; x++) {
+      if (onHalfMoon((x + 0.5) / T, (y + 0.5) / T)) ground.set(x, y, (x + y) % 7 === 0 ? [112, 70, 44] : [168, 110, 68]);
     }
-    cv.spec = { kind: 'halfMoon' };
-    place(cv, 39, 53, 0, { shadow: false });
-    mark(deck, 39, 53, 4, 2);
+    drawn.push({ type: 'halfMoon', ...HALF_MOON });
   }
 
   // Đài phun nước: a round basin, the fountain rising in tiers from its middle.
