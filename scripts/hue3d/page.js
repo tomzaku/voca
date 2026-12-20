@@ -539,6 +539,33 @@ function halfMoonB() {
 }
 ZN = 0; halfMoonB();
 
+/** Cầu đi bộ gỗ lim, the ironwood boardwalk along the south bank. Its planks are the land's; here what
+ *  makes it a walk over water: a post-and-rail fence down both sides (open where the steps come up), a
+ *  fascia board along each edge, piles in pairs under it, and a lantern post every few tiles. */
+function boardwalkB() {
+  const { y, runs } = S.boardwalk, post = lit('#7a4a2c', 1.5), rail = lit('#b47a45', 1.3), pile = lit('#5e3d26', 1.4), glass = lit('#ffd77a', 1.6);
+  const fence = (x0, x1, z) => {
+    const n = Math.max(1, Math.round((x1 - x0) / 0.5));
+    for (let k = 0; k <= n; k++) box(x0 + (k / n) * (x1 - x0) - 0.04, 0, z - 0.04, 0.08, 0.36, 0.08, post);
+    box(x0, 0.3, z - 0.035, x1 - x0, 0.06, 0.07, rail); box(x0, 0.15, z - 0.02, x1 - x0, 0.04, 0.04, rail);
+  };
+  for (const [a, b, step] of runs) {
+    const x0 = a + 0.04, x1 = b + 1 - 0.04, zn = y + 0.06, zs = y + 1 - 0.06;
+    fence(x0, x1, zn);
+    if (step > a) fence(x0, step - 0.02, zs);
+    if (step < b) fence(step + 1.02, x1, zs);
+    // The steps down to the bank, a rail each side.
+    for (const sx of [step + 0.04, step + 0.96]) { for (let k = 0; k <= 4; k++) box(sx - 0.04, 0, zs + k * 0.5 - 0.04, 0.08, 0.36, 0.08, post); box(sx - 0.035, 0.3, zs, 0.07, 0.06, 2, rail); }
+    box(a, -0.14, y - 0.03, b + 1 - a, 0.14, 0.06, post); box(a, -0.14, y + 0.97, b + 1 - a, 0.14, 0.06, post);
+    for (let x = a + 0.5; x < b + 1; x += 2) for (const z of [y + 0.12, y + 0.88]) if (kindAt(x, y + 1.3) === ch('w') || z < y + 0.5) prism(x, -0.3, z, 0.09, 0.3, pile, 6);
+    for (let x = a + 1.5; x < b + 1; x += 4) {
+      box(x - 0.035, 0, zn - 0.035, 0.07, 0.95, 0.07, post);
+      box(x - 0.1, 0.95, zn - 0.1, 0.2, 0.2, 0.2, glass); box(x - 0.13, 1.15, zn - 0.13, 0.26, 0.05, 0.26, post);
+    }
+  }
+}
+ZN = 0; boardwalkB();
+
 const GATES = ['gateTower', 'sideGateTower', 'tombGate', 'daiHongMon', 'ngoMon', 'daiCungMon'];
 const PAVILIONS = ['thaiHoa', 'hienLam', 'theMieu', 'thaiMieu', 'dienTho', 'truongSanh', 'canChanh', 'sideHall', 'duyetThiDuong', 'tinhTamPavilion', 'phuVanLau',
   'nghenhLuong', 'tangThuLau', 'vanMieu', 'minhLau', 'biDinh', 'biDinhKhaiDinh', 'biDinhMinhMang', 'xungKhiem', 'tombHall', 'thienDinh'];
