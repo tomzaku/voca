@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useWordUsage } from '../../hooks/useWordUsage';
+import { useWordDoodle } from '../../hooks/useWordDoodle';
+import { useIsPro } from '../../hooks/useProStatus';
 import { peekWord } from '../../hooks/useWordPeek';
 import { canScorePronunciation } from '../../lib/pronunciation';
 import { getLearnLanguage, getMotherLanguage } from '../../lib/languages';
@@ -22,6 +24,9 @@ export function PxWordReveal({ word }: { word: VocabularyWord }) {
   const w = useMemo(() => withSense(word, word.senses?.[senseIdx]), [word, senseIdx]);
   const headword = w.headword || w.word;
   const usage = useWordUsage(word.word);
+  const intl = useIntl();
+  const { isPro } = useIsPro();
+  const doodle = useWordDoodle(word, isPro);
   const ipas = Object.values(w.phonetics ?? {});
   const canSay = getLearnLanguage().toLowerCase() === 'english' && canScorePronunciation();
   const say = (text: string) => { stopSpeaking(); void speakText(text); };
@@ -29,6 +34,14 @@ export function PxWordReveal({ word }: { word: VocabularyWord }) {
   return (
     <div className="space-y-3">
       <div>
+        {/* The word's picture, on its own card so the dark ink reads on the HUD. */}
+        {doodle && (
+          <img
+            src={doodle}
+            alt={intl.formatMessage({ id: 'word.doodleAlt' }, { word: headword })}
+            className="float-right ml-3 mb-1 w-20 h-20 sm:w-28 sm:h-28 object-contain px-notch bg-[#f6efdc] p-1.5"
+          />
+        )}
         <div className="flex items-baseline gap-3 flex-wrap">
           <span className="px-num text-[44px] leading-none text-[var(--px-gold)] break-all">{headword}</span>
           <button onClick={() => say(headword)} className="text-[var(--px-sky)]" aria-label={headword}>

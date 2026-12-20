@@ -4,6 +4,9 @@ import type { useLearnRound } from '../../hooks/useLearnRound';
 import { useGameScore } from '../../hooks/useGameScore';
 import { choiceOptions, freeLetterPositions, guessMatches, isLetter, scrambleTiles, ONE_SHOT } from '../../lib/learnRules';
 import { getActiveWordList } from '../../lib/wordService';
+import { familyForms, maskAnswer } from '../../lib/answerMask';
+import { useWordDoodle } from '../../hooks/useWordDoodle';
+import { useIsPro } from '../../hooks/useProStatus';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playSelect, playWrong } from '../../lib/sfx';
 import type { VocabularyWord } from '../../types';
@@ -26,6 +29,9 @@ export function LearnRoundHud({ round, top, empty }: { round: LearnRound; top: R
   const intl = useIntl();
   const { win, breakStreak } = useGameScore();
   const { phase, wordData, answer, game } = round;
+  // Drawn (or found) in the background: the clue never waits for it.
+  const { isPro } = useIsPro();
+  const doodle = useWordDoodle(wordData ?? null, isPro);
 
   const solve = () => {
     win();
@@ -64,7 +70,6 @@ export function LearnRoundHud({ round, top, empty }: { round: LearnRound; top: R
     return <>{top}<Reveal wordData={wordData} solved={phase === 'solved'} onNext={() => void round.next()} /></>;
   }
 
-  const clue = wordData.shortDefinition?.trim() || wordData.definition;
   return (
     <>
       {top}
@@ -73,10 +78,7 @@ export function LearnRoundHud({ round, top, empty }: { round: LearnRound; top: R
           <PixelButton tone="sky" onClick={() => { stopSpeaking(); speakText(answer); }}>
             <PixelIcon name="speaker" size={2} /> <FormattedMessage id="games.listenAndSpell" />
           </PixelButton>
-        ) : clue}
-        {game === 'letters' && wordData.translation && (
-          <span className="block mt-2 text-[15px] text-[#9fe0e8]">· {wordData.translation}</span>
-        )}
+        ) : <Clue wordData={wordData} answer={answer} doodle={doodle} />}
       </HudBanner>
 
       {game === 'choice' && <ChoiceGame key={answer} answer={answer} onSolve={solve} onMiss={miss} />}
@@ -85,6 +87,37 @@ export function LearnRoundHud({ round, top, empty }: { round: LearnRound; top: R
         <TypeGame key={answer} answer={answer} reveal={game === 'letters'} speakOnStart={game === 'listen'} onSolve={solve} onMiss={miss} onGiveUp={giveUp} />
       )}
     </>
+  );
+}
+
+// ── The clue: enough to know what the word means before guessing it — its
+//    picture, the definition, your own language's word for it, and a sentence
+//    it's used in. The word itself is blanked wherever the text would say it
+//    (AI-written definitions and examples often do). Unlike the flash card,
+//    the picture shows while guessing: here the clue is one line over the
+//    map, and the picture is what makes it land. ──
+function Clue({ wordData, answer, doodle }: { wordData: VocabularyWord; answer: string; doodle: string | null }) {
+  const intl = useIntl();
+  const forms = familyForms(wordData.wordFamily);
+  const mask = (text: string) => maskAnswer(text, answer, forms);
+  const example = wordData.examples[0];
+  return (
+    <span className={`flex items-center gap-3 sm:gap-4 ${doodle ? 'text-left' : 'text-center'}`}>
+      {doodle && (
+        <img
+          src={doodle}
+          alt={intl.formatMessage({ id: 'world.learnPictureAlt' })}
+          className="shrink-0 w-[72px] h-[72px] sm:w-24 sm:h-24 object-contain px-notch bg-[#f6efdc] p-1.5 px-in-down"
+        />
+      )}
+      <span className="min-w-0">
+        <span className="block">{mask(wordData.shortDefinition?.trim() || wordData.definition)}</span>
+        {wordData.translation && <span className="block mt-1 text-[15px] sm:text-[16px] text-[#9fe0e8]">· {wordData.translation}</span>}
+        {example && (
+          <span className="block mt-1.5 text-[14px] sm:text-[15px] font-medium italic leading-snug text-white/85">“{mask(example)}”</span>
+        )}
+      </span>
+    </span>
   );
 }
 

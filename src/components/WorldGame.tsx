@@ -27,6 +27,8 @@ import { DEFAULT_LOOK, type Look } from '../game/wardrobe';
 import { KEEPERS } from './worldgames/keepers';
 import { KeeperMenu, KeeperTalk } from './worldgames/KeeperTalk';
 import { recordPlay } from './worldgames/menuMemory';
+import { usePlanToday } from './worldgames/usePlanToday';
+import { useCourse } from '../hooks/useCourse';
 import { CollectionsHall } from './worldgames/CollectionsHall';
 import { WorldLoading } from './worldgames/WorldLoading';
 import { HuntHud, HuntWindow } from './worldgames/HuntHud';
@@ -120,6 +122,20 @@ export function WorldGame() {
     });
     return () => { off(); recordPlay(activityId, tally.current); };
   }, [activityId]);
+
+  // Today's plan: reaching a task's activity ticks it — the app's own rule
+  // (course/PlanTracker), so the plan fills the same way wherever it's done.
+  // Tasks ticked by a result (words said well) wait for that result.
+  const plan = usePlanToday();
+  const planRef = useRef(plan);
+  useEffect(() => { planRef.current = plan; });
+  useEffect(() => {
+    for (const item of planRef.current.items) {
+      if (item.activity === activityId && item.task && !item.task.byResult && !item.done) useCourse.getState().markDone(item.key);
+    }
+  }, [activityId]);
+  /** Marks a skill's menu lines that are on today's plan and still to do. */
+  const planBadges = Object.fromEntries(plan.items.filter((i) => !i.done).map((i) => [i.activity, intl.formatMessage({ id: 'world.planTitle' })]));
 
   // The tailor's: what the buddy wears (null until the first visit, which is
   // where the world starts), and what's being tried on.
@@ -306,7 +322,7 @@ export function WorldGame() {
                     onPick={(activity) => setOpen({ skill: open.skill, activity })}
                     // Collections names the list you're studying, and asks
                     // for one until you've picked.
-                    extraBadges={{ collections: chosen && activeName ? activeName : intl.formatMessage({ id: 'world.collectionsPick' }) }}
+                    extraBadges={{ ...planBadges, collections: chosen && activeName ? activeName : intl.formatMessage({ id: 'world.collectionsPick' }) }}
                   />
                 ),
             }}

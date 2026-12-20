@@ -21,6 +21,8 @@ import { Kbd, PixelButton, PixelIcon, type PixelIconName } from './worldgames/pi
 import { PlaceEn, PlaceInfo } from './worldgames/PlaceInfo';
 import { RoomEntrance } from './worldgames/RoomEntrance';
 import { Mark, SKILL_ICON } from './worldgames/SkillMenu';
+import { PlanButton, PlanPanel } from './worldgames/PlanHud';
+import { usePlanToday } from './worldgames/usePlanToday';
 import { VendorTalk } from './worldgames/VendorTalk';
 import { PlaceMemorial } from './worldgames/PlaceMemorial';
 import { RideButton } from './worldgames/RideButton';
@@ -525,6 +527,19 @@ export function GameWorld({
     setDrawerOpen(false);
   };
 
+  // ── Today's plan (the scroll on the status bar) ── picking a line goes to
+  // its keeper and opens the task; a keeper with one waiting wears a "!".
+  const plan = usePlanToday();
+  const [planOpen, setPlanOpen] = useState(false);
+  const skillOf = (activityId: string) => skills.find((s) => s.activities.some((a) => a.id === activityId));
+  const goActivity = (activityId: string) => {
+    const skill = skillOf(activityId);
+    setPlanOpen(false);
+    if (skill) travelTo(featureNodeId(skill));
+    onOpenActivity(activityId);
+  };
+  const quests = [...new Set(plan.items.filter((i) => !i.done).map((i) => skillOf(i.activity)?.id).filter(Boolean))].sort().join(',');
+
   // ── Zoom ── the scene owns the value; this mirrors it for the buttons.
   const [zoom, setZoom] = useState<number>(1);
   const zoomBy = (step: number) =>
@@ -966,6 +981,7 @@ export function GameWorld({
         if (friendsOpen) { setFriendsOpen(false); return true; }
         if (menuOpen) { setMenuOpen(false); return true; }
         if (drawerOpen) { setDrawerOpen(false); return true; }
+        if (planOpen) { setPlanOpen(false); return true; }
       }
       if (k === '?' && !intro) { setKeysOpen(true); return true; }
       // P: open the keeper you're standing by, or play the game that's here.
@@ -1029,6 +1045,7 @@ export function GameWorld({
   // Progress changes (an answer, a new day of study) re-hoist the flag and
   // refloat the lanterns in the running scene.
   useEffect(() => { scene()?.setProgress(progress); }, [progress]);
+  useEffect(() => { if (sceneUp) scene()?.setQuests(quests ? quests.split(',') : []); }, [quests, sceneUp]);
   useEffect(() => { if (drawerOpen || atBusStop >= 0) setBusStops(scene()?.busStops() ?? []); }, [drawerOpen, atBusStop]);
 
   // The first position report means the scene is live — grab the layout then.
@@ -1181,8 +1198,9 @@ export function GameWorld({
             </button>
           )}
           {RIDE_SWITCH && <RideButton ride={ride} look={worn ?? DEFAULT_LOOK} onNext={nextRide} />}
+          <PlanButton plan={plan} open={planOpen} onToggle={() => { setPlaceToast(null); setDrawerOpen(false); setPlanOpen((o) => !o); }} />
           <button
-            onClick={() => { setPlaceToast(null); setDrawerOpen((o) => !o); }}
+            onClick={() => { setPlaceToast(null); setPlanOpen(false); setDrawerOpen((o) => !o); }}
             title={intl.formatMessage({ id: 'world.fastTravel' })}
             aria-label={intl.formatMessage({ id: 'world.fastTravel' })}
             aria-expanded={drawerOpen}
@@ -1262,6 +1280,14 @@ export function GameWorld({
             <PixelIcon name="minus" size={2} />
           </PixelButton>
         </div>
+      )}
+
+      {/* ── Today's plan ── */}
+      {planOpen && !panel && (
+        <>
+          <div className="absolute inset-0 z-10" onClick={() => setPlanOpen(false)} />
+          <PlanPanel plan={plan} onGo={goActivity} />
+        </>
       )}
 
       {/* ── Fast-travel list ── */}

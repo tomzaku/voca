@@ -160,6 +160,10 @@ interface KeeperNode {
   root: Phaser.GameObjects.Container;
   /** A warm glow on the ground at their feet, lit while the buddy is in reach. */
   ring: Phaser.GameObjects.Ellipse;
+  /** The skill they keep, and the "!" over their head while it has a plan
+   *  task waiting (setQuests). */
+  feature: string;
+  mark: Phaser.GameObjects.Container;
 }
 
 interface MapMeta {
@@ -528,6 +532,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ── React-facing API ──
+
+  /** The skills with one of today's plan tasks still to do: their keepers
+   *  wear a "!", as a quest-giver would, so it's clear who to walk up to. */
+  setQuests(skills: string[]) {
+    this.quests = new Set(skills);
+    for (const n of this.nodes) n.mark.setVisible(this.quests.has(n.feature));
+  }
+  private quests = new Set<string>();
 
   /** Swap in fresh progress (an answer landed, a day was studied). */
   setProgress(progress: WorldProgress) {
@@ -1235,8 +1247,25 @@ export class WorldScene extends Phaser.Scene {
       },
     );
 
+    const mark = this.questMark().setVisible(this.quests.has(f.id));
+    root.add(mark);
+
     layer.add(root);
-    this.nodes.push({ id: featureNodeId(f), x, y, root, ring });
+    this.nodes.push({ id: featureNodeId(f), x, y, root, ring, feature: f.id, mark });
+  }
+
+  /** A gold "!" in a little bubble, bobbing over a keeper's head. */
+  private questMark() {
+    const w = 18, h = 24;
+    const g = this.add.graphics();
+    g.fillStyle(0xf4cf7a, 1).fillRoundedRect(-w / 2, -h, w, h, 5).lineStyle(2, 0x1c120c, 1).strokeRoundedRect(-w / 2, -h, w, h, 5);
+    g.fillStyle(0xf4cf7a, 1).fillTriangle(-4, -1, 4, -1, 0, 5);
+    g.fillStyle(0x1c120c, 1).fillRect(-2, -h + 5, 4, 9).fillRect(-2, -h + 16, 4, 4);
+    const mark = this.add.container(0, -50, [g]);
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      this.tweens.add({ targets: mark, y: -56, duration: 520, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    }
+    return mark;
   }
 
   /** Outlined text for names on the map — readable on any ground, no box. */
