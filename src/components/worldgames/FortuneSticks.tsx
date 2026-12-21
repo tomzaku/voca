@@ -6,7 +6,7 @@ import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { drawFortune, todaysFortune, type Fortune } from '../../lib/fortunes';
 import { playSelect, playWin } from '../../lib/sfx';
 import { speakText } from '../../lib/tts';
-import { PixelButton, PixelIcon } from './pixel';
+import { HudClose, PixelButton, PixelIcon } from './pixel';
 
 const LUCK_TONE: Record<Fortune['luck'], string> = {
   great: 'text-[var(--px-gold)]',
@@ -57,7 +57,7 @@ export function FortuneSticks({ onClose }: { onClose: () => void }) {
             </p>
             <p className="text-[12px] opacity-80"><FormattedMessage id="world.fortuneHow" /></p>
           </div>
-          <PixelButton tone="paper" onClick={onClose} className="!px-2.5 !py-1 !text-[13px]"><FormattedMessage id="world.close" /></PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {!fortune && (

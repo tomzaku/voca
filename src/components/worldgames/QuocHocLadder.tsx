@@ -7,7 +7,7 @@ import {
 } from '../../lib/quocHocLadder';
 import { QUESTION_TYPES } from '../../lib/ladderQuestions';
 import { playCorrect, playSelect, playWin, playWrong } from '../../lib/sfx';
-import { PixelButton, PixelChip, PixelIcon, type PixelIconName } from './pixel';
+import { HudClose, PixelButton, PixelChip, PixelIcon, type PixelIconName } from './pixel';
 
 const LIFELINE_ICON: Record<Lifeline, PixelIconName> = { half: 'percent', class: 'people', swap: 'retry' };
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -91,7 +91,7 @@ export function QuocHocLadder({ onClose }: { onClose: () => void }) {
             <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="cap" size={2} /> <FormattedMessage id="world.ladderTitle" /></p>
             <p className="text-[12px] opacity-80"><FormattedMessage id="world.ladderHow" values={{ a: levelName(0), b: levelName(1), c: levelName(2) }} /></p>
           </div>
-          <PixelButton tone="paper" onClick={onClose} className="!px-2.5 !py-1 !text-[13px] shrink-0"><FormattedMessage id="world.close" /></PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {choosing ? (

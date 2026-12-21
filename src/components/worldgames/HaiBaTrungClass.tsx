@@ -19,7 +19,7 @@ import {
   type TestSummary,
 } from '../../lib/testsApi';
 import { PixelQuestion } from './HuntHud';
-import { PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
+import { HudClose, PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
 
 // Hai Bà Trưng's classroom, kept by the teacher in the forecourt: the work
 // you've been set and how your class stands. Its two boards —
@@ -51,7 +51,7 @@ export function HaiBaTrungClass({ onClose }: { onClose: () => void }) {
             <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="pencil" size={2} /> <FormattedMessage id="world.classTitle" /></p>
             <p className="text-[12px] opacity-80"><FormattedMessage id="world.classHow" /></p>
           </div>
-          <PixelButton tone="paper" onClick={onClose} className="!px-2.5 !py-1 !text-[13px] shrink-0"><FormattedMessage id="world.close" /></PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {!user ? (

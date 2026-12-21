@@ -986,6 +986,9 @@ export function GameWorld({
         if (k === 'n' || k === 'Escape') { answerInvite(false); return true; }
         return false;
       }
+      // Esc leaves whichever game you're playing here (foosball, pool, the
+      // fortune sticks…) — each has the × too, but none needs its own key.
+      if (playing && !match && k === 'Escape') { setPlaying(null); return true; }
       if (match || playing) return false;
       if (asking) { if (k === 'Escape') { cancelAsking(); return true; } return false; }
       if (keysOpen) { if (k === 'Escape' || k === '?') { setKeysOpen(false); return true; } return false; }

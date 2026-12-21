@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { playFireworkPop } from '../../lib/donTune';
 import { fetchQuestions, type WordQuestion } from '../../lib/questionsApi';
-import { PixelButton, PixelIcon, PixelLoader } from './pixel';
+import { HudClose, PixelButton, PixelIcon, PixelLoader } from './pixel';
 import { WordQuestionCard } from './WordQuestion';
 
 const ROUND = 10;
@@ -77,7 +77,7 @@ export function FireworksLaunch({ onClose, onLaunch }: { onClose: () => void; on
             </p>
             <p className="text-[12px] opacity-80"><FormattedMessage id="world.fireworksHow" /></p>
           </div>
-          <PixelButton tone="paper" onClick={onClose} className="!px-2.5 !py-1 !text-[13px]"><FormattedMessage id="world.close" /></PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {failed && <p className="text-[13px]"><FormattedMessage id="world.fireworksNoWords" /></p>}

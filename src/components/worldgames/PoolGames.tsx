@@ -8,7 +8,7 @@ import type { MatchLink } from '../../lib/worldLive';
 import { useWordQuestions } from '../../hooks/useWordQuestions';
 import { WordQuestionCard } from './WordQuestion';
 import { MatchWindow } from './MatchWindow';
-import { PixelButton, PixelIcon } from './pixel';
+import { HudClose, PixelButton, PixelIcon } from './pixel';
 import { GroupChip, PoolTable } from './PoolTable';
 
 // 8-ball at the street pool table: solo practice, and a match with another
@@ -100,7 +100,7 @@ export function PoolSolo({ onClose }: { onClose: () => void }) {
             <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="eightball" size={2} /> <FormattedMessage id="world.poolTitle" /></p>
             <p className="text-[12px] opacity-80"><FormattedMessage id="world.poolSoloHow" /></p>
           </div>
-          <PixelButton tone="paper" onClick={onClose} className="!px-2.5 !py-1 !text-[13px] shrink-0"><FormattedMessage id="world.close" /></PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] mb-2">
           <span><FormattedMessage id="world.poolShots" values={{ n: score }} /></span>

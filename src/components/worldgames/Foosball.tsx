@@ -3,7 +3,7 @@ import { FormattedMessage } from 'react-intl';
 import { arm, BALL_R, earnPower, FOOT_X, FOOT_Y, GOAL, H, menOf, newMatch, restart, step, W, WIN_SCORE, type FoosState, type Level } from '../../lib/foosball';
 import { playCorrect, playSelect, playWin, playWrong } from '../../lib/sfx';
 import type { WordQuestion } from '../../lib/questionsApi';
-import { PixelButton, PixelChip, PixelIcon } from './pixel';
+import { HudClose, PixelButton, PixelChip, PixelIcon } from './pixel';
 import { useWordQuestions } from '../../hooks/useWordQuestions';
 import { WordQuestionCard } from './WordQuestion';
 
@@ -168,7 +168,7 @@ export function Foosball({ onClose }: { onClose: () => void }) {
             <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="foos" size={2} /> <FormattedMessage id="world.foosTitle" /></p>
             <p className="text-[12px] opacity-80"><FormattedMessage id="world.foosHow" /></p>
           </div>
-          <PixelButton tone="paper" onClick={onClose} className="!px-2.5 !py-1 !text-[13px] shrink-0"><FormattedMessage id="world.close" /></PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {!level ? (
