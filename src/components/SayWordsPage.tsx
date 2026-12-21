@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useCollections } from '../hooks/useCollections';
 import { useSayWord, useSayWords } from '../hooks/useSayWords';
 import { canScorePronunciation } from '../lib/pronunciation';
+import { bareIpa } from '../lib/speechChunks';
 import { LevelMeter, PlayButton, SpelledResult } from './pronunciation/parts';
 import { TEXT, VERDICT_ID, tone } from './pronunciation/styles';
 
@@ -46,7 +47,8 @@ function OneWord({ word, onNext }: { word: string; onNext: () => void }) {
   }
   const recording = take.phase === 'recording';
   const working = take.phase === 'working';
-  const ipa = data.phonetics?.['en-US'] ?? ipas[0];
+  // Stored IPA carries its own slashes; drawn bare inside ours, or it reads //…//.
+  const ipa = bareIpa(data.phonetics?.['en-US'] ?? ipas[0] ?? '');
   const canSay = canScorePronunciation() && ipas.length > 0;
 
   return (

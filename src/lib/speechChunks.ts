@@ -40,11 +40,35 @@ export function clipHashInput(text: string, ipa?: string): string {
 }
 
 /**
- * IPA as Kokoro's tokenizer wants it: the stored IPA is eSpeak's, and these
- * are the few substitutions kokoro-js makes to eSpeak output itself.
+ * IPA as Kokoro's tokenizer wants it: eSpeak's style, which it was trained on.
+ * The stored IPA is dictionary style, with stress marks at the start of a
+ * syllable (/ˌpɜːrsɪˈkjuːʃən/); eSpeak puts them on the vowel
+ * (pˌɜːsɪkjˈuːʃən). A mark left in front of a consonant makes Kokoro add a
+ * sound there: "persecution" came out with something extra at the front.
+ * Syllable dots go too; Kokoro reads "." as a pause.
+ * The rest are the substitutions kokoro-js makes to eSpeak output itself.
  */
 export function kokoroPhonemes(ipa: string): string {
-  return ipa.replace(/ʲ/g, 'j').replace(/r/g, 'ɹ').replace(/x/g, 'k').replace(/ɬ/g, 'l');
+  return stressOnVowels(ipa).replace(/ʲ/g, 'j').replace(/r/g, 'ɹ').replace(/x/g, 'k').replace(/ɬ/g, 'l');
+}
+
+const VOWEL = /[aeiouyæɑɒɔəɚɛɜɝɞɪʊʌʏøœɐɘɵɤɯɨʉᵻ]/;
+
+/** Each ˈ/ˌ moved past the consonants after it to sit before its vowel. */
+function stressOnVowels(ipa: string): string {
+  const out = ipa.split('');
+  for (let i = 0; i < out.length; i++) {
+    const mark = out[i];
+    if (mark !== 'ˈ' && mark !== 'ˌ') continue;
+    let j = i + 1;
+    while (j < out.length && !VOWEL.test(out[j]) && !/[\sˈˌ.]/.test(out[j])) j++;
+    // A syllable with no vowel letter (a syllabic n̩) keeps its mark.
+    if (j >= out.length || !VOWEL.test(out[j]) || j === i + 1) continue;
+    out.splice(i, 1);
+    out.splice(j - 1, 0, mark);
+    i = j - 1;
+  }
+  return out.join('').replace(/\./g, '');
 }
 
 /** A long script as its sentences, so it can be played — and followed — one
