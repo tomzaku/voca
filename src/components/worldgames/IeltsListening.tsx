@@ -9,6 +9,7 @@ import { PixelButton, PixelChip, PixelIcon } from './pixel';
 import { markGiven, nextInLine } from './planNext';
 import { useFromPlan } from './world';
 import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
+import { MediaBar } from './pixel/MediaBar';
 
 // IELTS Listening in the Quốc Học exam hall — the Listen page's sections,
 // sat the way the real test runs: read the questions, play the recording
@@ -118,13 +119,17 @@ function Paper({ section, onSections }: { section: IeltsListeningSection; onSect
       line={section.description}
       shows={(
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <PixelButton tone="sky" onClick={toggle}>
-              <PixelIcon name={player.running ? 'close' : 'play'} size={2} />
-              <FormattedMessage id={player.running ? 'listening.stop' : 'world.ilPlay'} /> <span className="opacity-70 max-sm:hidden">␣</span>
-            </PixelButton>
+          {/* Line by line, as the test runs it. Jumping to a line opens once
+              you've handed in, with the transcript to read along. */}
+          <MediaBar
+            playing={player.running}
+            loading={player.status === 'loading'}
+            onToggle={toggle}
+            progress={{ kind: 'lines', at: player.index, total: lines.length, onLine: handedIn ? (i) => void player.playLine(i) : undefined }}
+          />
+          <div className="flex flex-wrap items-center gap-2 mt-2.5 empty:hidden">
             {player.running && player.index >= 0 && (
-              <span className="px-title !text-[12px] text-[var(--px-muted)]">{section.transcript[player.index]?.speaker}</span>
+              <span className="px-title !text-[12px] text-[var(--px-muted)] flex items-center gap-1.5"><PixelIcon name="speaker" size={1} /> {section.transcript[player.index]?.speaker}</span>
             )}
             {handedIn && (
               <>

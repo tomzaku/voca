@@ -7,6 +7,7 @@ import { splitSentences } from '../../lib/listeningRules';
 import { playSelect } from '../../lib/sfx';
 import { PixelButton, PixelChip, PixelIcon } from './pixel';
 import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
+import { MediaBar } from './pixel/MediaBar';
 import { markGiven, nextInLine } from './planNext';
 import { useFromPlan } from './world';
 
@@ -118,20 +119,21 @@ function Episode({ episode, onEpisodes, onRandom }: { episode: Episode; onEpisod
       line={episode.description}
       shows={(
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <PixelButton tone="sky" onClick={toggle}>
-              <PixelIcon name={player.running ? 'close' : 'play'} size={2} />
-              <FormattedMessage id={player.running ? 'listening.stop' : 'listening.play'} /> <span className="opacity-70 max-sm:hidden">␣</span>
-            </PixelButton>
+          {/* A recording scrubs by time; an episode read sentence by sentence
+              shows where it is in the script and jumps a line at a time. */}
+          <MediaBar
+            playing={player.running}
+            loading={player.loading}
+            onToggle={toggle}
+            progress={recorded
+              ? { kind: 'time', now: player.time, total: recorded.duration, onSeek: player.playAt }
+              : { kind: 'lines', at: player.index, total: sentences.length, onLine: (i) => { setAt(i); player.playFrom(i); } }}
+          />
+          <div className="mt-2.5">
             <PixelChip on={hidden} onClick={() => setHidden((h) => !h)}>
               <span className="inline-flex items-center gap-1.5"><PixelIcon name="eye" size={2} /><FormattedMessage id="world.podHideText" /></span>
             </PixelChip>
-            <span className="flex-1" />
-            {player.index >= 0 && (
-              <span className="text-[13px] font-bold tabular-nums text-[var(--px-muted)]">{player.index + 1} / {sentences.length}</span>
-            )}
           </div>
-          {recorded && <Scrubber time={player.time} duration={recorded.duration} onSeek={player.playAt} />}
           {/* Shorter while your side has the words or questions open, so the
               two boxes still fit the room together. */}
           <div ref={listRef} className={`mt-3 ${pane ? 'max-h-[16vh]' : 'max-h-[30vh]'} overflow-y-auto pr-1 text-[16px] leading-relaxed text-[#f6f1e6]`}>
@@ -187,22 +189,5 @@ function Episode({ episode, onEpisodes, onRandom }: { episode: Episode; onEpisod
         </ChatReply>
       )}
     />
-  );
-}
-
-/** Where the episode is, and a tap anywhere along it to jump there. */
-function Scrubber({ time, duration, onSeek }: { time: number; duration: number; onSeek: (seconds: number) => void }) {
-  const seek = (e: React.PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    onSeek(Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * duration);
-  };
-  return (
-    <div className="flex items-center gap-2 mt-3">
-      <span className="text-[13px] font-bold tabular-nums text-[var(--px-muted)] w-10 text-right">{clock(time)}</span>
-      <div onPointerDown={seek} className="flex-1 h-2 rounded-full cursor-pointer bg-black/40 relative overflow-hidden">
-        <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--px-gold)]" style={{ width: `${Math.min(100, (time / duration) * 100)}%` }} />
-      </div>
-      <span className="text-[13px] font-bold tabular-nums text-[var(--px-muted)] w-10">{clock(duration)}</span>
-    </div>
   );
 }

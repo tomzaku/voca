@@ -6,7 +6,8 @@ import { gradeDictation, scoreAnswers, type DictationGrade } from '../../lib/lis
 import { shuffle } from '../../lib/learnRules';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playSelect, playWrong } from '../../lib/sfx';
-import { HudCenter, HudSlot, HudTop, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { HudCenter, HudSlot, HudTop, PixelButton, PixelChip } from './pixel';
+import { MediaBar } from './pixel/MediaBar';
 import { ChatAnswers, ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 
 // The Listening building — Duyệt Thị Đường, the royal theatre. Two of the
@@ -51,13 +52,26 @@ export function DragonBoat({ initialMode = 'dictation' }: { initialMode?: Mode }
 
 /** Play/stop for a line of speech, tracking whether it's playing. */
 function useSpeech() {
-  const [playing, setPlaying] = useState(false);
+  // Loading (the voice is being fetched or synthesised) is kept apart from
+  // speaking, so the media bar's estimate starts when the voice does.
+  type State = 'idle' | 'loading' | 'speaking';
+  const [state, setState] = useState<State>('idle');
+  // Heard to the end (not stopped): the media bar fills up.
+  const [finished, setFinished] = useState(false);
+  // Which play this is: a stopped one finishing late mustn't reset the next.
+  const run = useRef(0);
+  const stop = () => { run.current++; stopSpeaking(); setState('idle'); };
   const toggle = (text: string) => {
-    if (playing) { stopSpeaking(); setPlaying(false); return; }
-    setPlaying(true);
-    void speakText(text, { onEnd: () => setPlaying(false) }).catch(() => setPlaying(false));
+    if (state !== 'idle') { stop(); return; }
+    const mine = ++run.current;
+    const set = (s: State) => { if (run.current === mine) setState(s); };
+    setState('loading');
+    setFinished(false);
+    void speakText(text, { onStart: () => set('speaking'), onEnd: () => { if (run.current === mine) setFinished(true); set('idle'); } })
+      .catch(() => {})
+      .finally(() => set('idle'));
   };
-  return { playing, toggle, stop: () => { stopSpeaking(); setPlaying(false); } };
+  return { playing: state !== 'idle', loading: state === 'loading', finished, toggle, stop };
 }
 
 // ── Dictation ──
@@ -106,10 +120,13 @@ function Dictation({ onScore }: { onScore: (n: ReactNode) => void }) {
       caption={<ChatCaption label={<FormattedMessage id="world.boatSays" />} aside={`${current.level} · ${current.topic}`} />}
       shows={(
         <>
-          <PixelButton tone="sky" onClick={() => speech.toggle(current.text)}>
-            <PixelIcon name="speaker" size={2} />
-            <FormattedMessage id={speech.playing ? 'listening.stop' : 'listening.play'} />
-          </PixelButton>
+          <MediaBar
+            playing={speech.playing}
+            loading={speech.loading}
+            onToggle={() => speech.toggle(current.text)}
+            progress={{ kind: 'estimate', text: current.text, done: speech.finished }}
+            hotkey={false}
+          />
           {grade && <p className="mt-3 text-[17px] leading-snug">{current.text}</p>}
         </>
       )}
@@ -244,11 +261,13 @@ function Comprehension({ onScore }: { onScore: (n: ReactNode) => void }) {
   });
 
   const player = (
-    <PixelButton tone="sky" onClick={() => speech.toggle(clip.script)}>
-      <PixelIcon name="speaker" size={2} />
-      <FormattedMessage id={speech.playing ? 'listening.stop' : 'listening.play'} />
-      <span className="opacity-70">· {clip.duration}</span>
-    </PixelButton>
+    <MediaBar
+      playing={speech.playing}
+      loading={speech.loading}
+      onToggle={() => speech.toggle(clip.script)}
+      progress={{ kind: 'estimate', text: clip.script, done: speech.finished }}
+      hotkey={false}
+    />
   );
 
   if (done) {
@@ -259,8 +278,8 @@ function Comprehension({ onScore }: { onScore: (n: ReactNode) => void }) {
         <p className={`px-num text-[40px] leading-none mt-2 ${score === clip.questions.length ? 'text-[var(--px-good)]' : 'text-[var(--px-gold)]'}`}>
           {score} / {clip.questions.length}
         </p>
-        <div className="flex flex-wrap gap-2 mt-4">
-          {player}
+        <div className="mt-4">{player}</div>
+        <div className="flex flex-wrap gap-2 mt-3">
           <PixelButton tone={transcript ? 'jade' : 'paper'} onClick={() => setTranscript((v) => !v)}>
             <FormattedMessage id={transcript ? 'listening.hideTranscript' : 'listening.showTranscript'} />
           </PixelButton>
