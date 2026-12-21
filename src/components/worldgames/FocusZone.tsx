@@ -3,7 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useFocus } from '../../hooks/useFocus';
 import { PRESETS, clock, minutesToday, phaseAt, secondsCounted, secondsLeft } from '../../lib/focusTimer';
 import { playSelect } from '../../lib/sfx';
-import { PixelButton, PixelChip } from './pixel';
+import { HudClose, PixelButton, PixelChip } from './pixel';
 
 // The Focus Zone on Ngự Bình: a pomodoro (work and breaks in turn, every
 // third break long) or free focus (a stopwatch), a note for what you're on,
@@ -36,9 +36,7 @@ export function FocusZone({ onClose }: { onClose: () => void }) {
             <p className="px-title !text-[18px] text-[var(--px-gold)]">🧘 <FormattedMessage id="world.focusTitle" /></p>
             <p className="text-[13px] text-[var(--px-muted)]"><FormattedMessage id="places.nguBinh" /></p>
           </div>
-          <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)] mt-1">
-            <FormattedMessage id="world.focusLeave" />
-          </button>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {/* Pomodoro or free focus. */}

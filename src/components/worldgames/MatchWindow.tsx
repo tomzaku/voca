@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useCompanion } from '../../hooks/useCompanion';
 import { DEFAULT_LOOK, type Look } from '../../game/wardrobe';
 import type { MatchLink } from '../../lib/worldLive';
 import { LookSprite } from './LookSprite';
 import { MatchChat } from './MatchChat';
-import { PixelButton, PixelIcon, PixelLoader, type PixelIconName } from './pixel';
+import { HudClose, PixelButton, PixelIcon, PixelLoader, type PixelIconName } from './pixel';
 
 // The frame the turn-based games with another player share (Word Caro, Word
 // Chain, Ô ăn quan…): the whole screen, the two of you along the top with
@@ -24,13 +24,13 @@ export function MatchShell({ link, icon, title, onClose, chat, children }: {
   chat: boolean;
   children: ReactNode;
 }) {
+  const intl = useIntl();
   return (
     <div className="px px-frame absolute inset-0 z-40 flex flex-col px-in-up" onKeyDown={(e) => e.stopPropagation()}>
       <div className="shrink-0 flex items-center justify-between gap-2 px-4 pt-[calc(0.75rem+var(--sat,0px))] pb-2 pl-[calc(1rem+var(--sal,0px))] pr-[calc(1rem+var(--sar,0px))]">
         <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name={icon} size={2} /> {title}</p>
-        <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)]">
-          <FormattedMessage id="world.focusLeave" />
-        </button>
+        {/* The same round × that closes every popup and keeper's box. */}
+        <HudClose inline onClick={onClose} label={intl.formatMessage({ id: 'world.focusLeave' })} />
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3">
         <div className="w-full max-w-[560px] mx-auto">{children}</div>

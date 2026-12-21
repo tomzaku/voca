@@ -8,7 +8,7 @@ import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { accuracy, parseRaceWords, playerProgress, raceWords, trainProgress, wpm } from '../../lib/typeRace';
 import type { MatchLink } from '../../lib/worldLive';
 import { LookSprite } from './LookSprite';
-import { PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
+import { HudClose, PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
 import { useWorld } from './world';
 
 // The type race at Ga Huế: race the train by typing your own words. The
@@ -133,9 +133,7 @@ export function TypeRace({ onClose, versus = null }: { onClose: () => void; vers
               {versus ? <FormattedMessage id="world.raceVersus" values={{ name: versus.peer.name }} /> : <FormattedMessage id="places.gaHue" />}
             </p>
           </div>
-          <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)] mt-1">
-            <FormattedMessage id="world.focusLeave" />
-          </button>
+          <HudClose inline onClick={onClose} />
         </div>
 
         {/* The track: you and the train. */}

@@ -10,7 +10,7 @@ import {
 import { STEP } from '../../lib/rooftop';
 import { playBoing, playCoin, playHurt, playJump, playStomp, playWin } from '../../lib/sfx';
 import type { MatchLink } from '../../lib/worldLive';
-import { Kbd, PixelButton, PixelIcon, PixelLoader } from './pixel';
+import { HudClose, Kbd, PixelButton, PixelIcon, PixelLoader } from './pixel';
 import { NetWait } from './NetWait';
 import './bugSwarm.css';
 import { SHIP_COLORS, SHOT_COLORS, drawBomb, drawDropIcon, drawDrone, drawFx, drawOverdrive, drawSlowTint, drawShot, engineEmber, explode, hitSpark, novaBlast, scorePop, stepFx, type Fx, WEAPON_COLOR } from './bugSwarmArt';
@@ -759,9 +759,7 @@ export function BugSwarm({ link, onClose }: { link: MatchLink | null; onClose: (
               <FormattedMessage id={`world.rooftopNet.${net}`} />
             </span>
           )}
-          <PixelButton size="sm" tone="paper" onClick={onClose}>
-            <FormattedMessage id="world.focusLeave" />
-          </PixelButton>
+          <HudClose inline onClick={onClose} />
         </div>
       </div>
 

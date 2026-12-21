@@ -10,7 +10,7 @@ import {
 import { STEP } from '../../lib/rooftop';
 import { playCoin, playHurt, playJump, playSelect, playStomp } from '../../lib/sfx';
 import type { MatchLink } from '../../lib/worldLive';
-import { Kbd, PixelButton, PixelIcon, PixelLoader } from './pixel';
+import { HudClose, Kbd, PixelButton, PixelIcon, PixelLoader } from './pixel';
 import { NetWait } from './NetWait';
 import { OWNER_COLORS, drawCursor, drawEnemy, drawGround, drawRange, drawShot, drawTower } from './citadelGuardDraw';
 
@@ -407,9 +407,7 @@ export function CitadelGuard({ link, onClose }: { link: MatchLink | null; onClos
             </span>
           )}
         </div>
-        <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)] shrink-0">
-          <FormattedMessage id="world.focusLeave" />
-        </button>
+        <HudClose inline onClick={onClose} />
       </div>
 
       <div ref={box} className="relative flex-1 min-h-0 flex items-center justify-center bg-black">

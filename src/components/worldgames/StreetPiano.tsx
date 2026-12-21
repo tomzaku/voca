@@ -3,7 +3,7 @@ import { FormattedMessage } from 'react-intl';
 import { CHAR_FOR, HIGH, KEY_FOR, LOW, PIANO_SONGS, isBlack, type PianoSong } from '../../lib/pianoSongs';
 import { playNote } from '../../lib/pianoSound';
 import { playWin } from '../../lib/sfx';
-import { PixelButton, PixelChip } from './pixel';
+import { HudClose, PixelButton, PixelChip } from './pixel';
 
 // The street piano on Phố đi bộ: play it with the mouse or the keyboard —
 // free, or a song, where the next key glows and the song moves on as you
@@ -93,9 +93,7 @@ export function StreetPiano({ onClose }: { onClose: () => void }) {
             <p className="px-title !text-[18px] text-[var(--px-gold)]">🎹 <FormattedMessage id="world.pianoTitle" /></p>
             <p className="text-[13px] text-[var(--px-muted)]"><FormattedMessage id="places.walkingStreet" /></p>
           </div>
-          <button onClick={onClose} className="px-title !text-[12px] text-[var(--px-muted)] hover:text-[var(--px-text)] mt-1">
-            <FormattedMessage id="world.focusLeave" />
-          </button>
+          <HudClose inline onClick={onClose} />
         </div>
 
         <div className="flex flex-wrap gap-1.5 mb-3">

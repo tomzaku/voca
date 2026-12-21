@@ -10,6 +10,7 @@
 // world draws across the top while a skill is open.
 
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import { useIntl } from 'react-intl';
 import { PixelIcon, type PixelIconName } from './PixelIcon';
 import { useChromeSlot } from './ActivityChrome';
 import './pixel.css';
@@ -150,13 +151,20 @@ export function HudCenter({ children, wide = false, besideSide = false, besideWi
 /** The round × in the top-right corner of a popup or a keeper's box — the
  *  one way of closing what's in front of you, wherever it is. Its parent
  *  must be positioned. */
-export function HudClose({ onClick, label }: { onClick: () => void; label?: string }) {
+export function HudClose({ onClick, label, inline = false }: {
+  onClick: () => void;
+  label?: string;
+  /** In a row of its own (a title bar) rather than pinned to the corner. */
+  inline?: boolean;
+}) {
+  const intl = useIntl();
+  const name = label ?? intl.formatMessage({ id: 'world.close' });
   return (
     <button
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      title={label}
-      aria-label={label}
-      className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full grid place-items-center text-[var(--px-muted)] bg-white/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] hover:text-[var(--px-gold)] hover:bg-white/10"
+      title={name}
+      aria-label={name}
+      className={`${inline ? 'relative shrink-0' : 'absolute top-2 right-2'} z-10 w-8 h-8 rounded-full grid place-items-center text-[var(--px-muted)] bg-white/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] hover:text-[var(--px-gold)] hover:bg-white/10`}
     >
       <PixelIcon name="close" size={2} />
     </button>
