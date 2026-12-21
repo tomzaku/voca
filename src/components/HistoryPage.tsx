@@ -6,7 +6,6 @@ import { useVocabularyStore } from '../hooks/useVocabulary';
 import { useAuth } from '../hooks/useAuth';
 import { useIsPro } from '../hooks/useProStatus';
 import { generateWordData } from '../lib/wordService';
-import { getRecentDailyWords } from '../lib/dailyWord';
 import { speakText, stopSpeaking, isTtsPlaying } from '../lib/tts';
 import { whyLine, wordBucket, BUCKET_META, BUCKET_ORDER } from '../lib/progress';
 import { isFilter } from '../lib/progressApi';
@@ -78,85 +77,6 @@ function groupLabel(intl: IntlShape, key: string): string {
   return key === 'unknown' ? intl.formatMessage({ id: 'history.earlier' }) : dayLabel(intl, key);
 }
 
-/** Word-of-the-Day — a big card for today, with previous days tucked behind a toggle. */
-function DailyWords() {
-  const intl = useIntl();
-  const days = useMemo(() => getRecentDailyWords(30), []);
-  const [showPast, setShowPast] = useState(false);
-  if (days.length === 0) return null;
-
-  const [today, ...past] = days;
-
-  return (
-    <section className="mb-8">
-      {/* Today — hero card */}
-      <Link
-        to={wordUrl(today.word)}
-        className="group block rounded-2xl border border-accent-cyan/30 bg-gradient-to-br from-accent-cyan/10 to-bg-card p-6 transition-all hover:border-accent-cyan/50"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-bold text-accent-cyan uppercase tracking-wider">
-            <FormattedMessage id="history.wordOfTheDay" />
-          </span>
-          <span className={`text-xs font-medium ${LEVEL_COLOR[today.level]}`}>{levelLabel(intl, today.level)}</span>
-        </div>
-        <div className="flex items-end justify-between gap-3">
-          <span className="font-display font-extrabold text-3xl text-text-primary group-hover:text-accent-cyan transition-colors">
-            {today.word}
-          </span>
-          <svg
-            width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-            strokeLinecap="round" strokeLinejoin="round"
-            className="mb-1 text-text-muted group-hover:text-accent-cyan group-hover:translate-x-0.5 transition-all"
-          >
-            <line x1="5" y1="12" x2="19" y2="12" />
-            <polyline points="12 5 19 12 12 19" />
-          </svg>
-        </div>
-      </Link>
-
-      {/* Previous days — collapsed by default */}
-      {past.length > 0 && (
-        <div className="mt-3">
-          <button
-            onClick={() => setShowPast((v) => !v)}
-            className="flex items-center gap-1.5 px-1 py-1 text-xs font-bold text-text-muted hover:text-text-primary transition-colors"
-          >
-            <svg
-              width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-              strokeLinecap="round" strokeLinejoin="round"
-              className={`transition-transform ${showPast ? 'rotate-90' : ''}`}
-            >
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-            {showPast
-              ? <FormattedMessage id="history.hidePreviousDays" />
-              : <FormattedMessage id="history.previousDays" values={{ count: past.length }} />}
-          </button>
-
-          {showPast && (
-            <div className="mt-2 rounded-xl border border-border bg-bg-card divide-y divide-border max-h-72 overflow-y-auto animate-fade-in">
-              {past.map(({ date, word, level }) => (
-                <Link
-                  key={date}
-                  to={wordUrl(word)}
-                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-bg-tertiary transition-colors"
-                >
-                  <span className="w-24 shrink-0 text-xs text-text-muted">{dayLabel(intl, date)}</span>
-                  <span className="flex-1 min-w-0 font-display font-bold text-accent-cyan truncate hover:underline">
-                    {word}
-                  </span>
-                  <span className={`text-[11px] font-medium ${LEVEL_COLOR[level]}`}>{levelLabel(intl, level)}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** The status pill on each row: which learning bucket the word is in, so with
  *  mixed filters checked you can still tell what you're looking at. */
 function bucketBadge(item: WordProgress) {
@@ -209,12 +129,20 @@ function TileBody({ icon, label, hint, color, pro }: {
   );
 }
 
-/** Title plus where every word stands — one bar split by learning bucket, so
- *  the page opens on progress rather than straight into a list. */
-function HistoryHeader({ counts }: { counts: Partial<Record<Filter, number>> }) {
+/** Title, where every word stands, and the tabs — one block, so each count is
+ *  on the page once. The bar is split by learning bucket and the tab row under
+ *  it is both its legend and the list's switch; a segment opens the same tab. */
+function HistoryHeader({ counts, checked, onToggle }: {
+  counts: Partial<Record<Filter, number>>;
+  checked: Set<Filter>;
+  onToggle: (id: Filter) => void;
+}) {
   const segments = BUCKET_ORDER.map((b) => ({ ...BUCKET_META[b], count: counts[BUCKET_META[b].tab] ?? 0 }));
   const total = segments.reduce((n, s) => n + s.count, 0);
   const mastered = counts.mastered ?? 0;
+  // On a bucket's tab the other segments fade — the bar then shows how much of
+  // the whole the current list is.
+  const narrowed = segments.some((s) => checked.has(s.tab));
   const intl = useIntl();
 
   return (
@@ -240,28 +168,26 @@ function HistoryHeader({ counts }: { counts: Partial<Record<Filter, number>> }) 
       </div>
 
       {total > 0 && (
-        <>
-          <div className="mt-4 h-2.5 rounded-full bg-bg-tertiary overflow-hidden flex">
-            {segments.map((s) => s.count > 0 && (
-              <div
-                key={s.tab}
-                className={`h-full ${s.bar}`}
-                style={{ width: `${(s.count / total) * 100}%` }}
-                title={`${intl.formatMessage({ id: s.labelId })}: ${s.count}`}
-              />
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {segments.map((s) => (
-              <span key={s.tab} className="flex items-center gap-1.5 text-[11px] font-bold text-text-muted">
-                <span className={`w-2 h-2 rounded-full ${s.bar}`} />
-                <FormattedMessage id={s.labelId} />
-                <span className="text-text-secondary">{s.count}</span>
-              </span>
-            ))}
-          </div>
-        </>
+        <div className="mt-4 h-2.5 flex gap-0.5 rounded-full overflow-hidden">
+          {segments.map((s) => s.count > 0 && (
+            <button
+              key={s.tab}
+              type="button"
+              onClick={() => onToggle(s.tab)}
+              aria-label={`${intl.formatMessage({ id: s.labelId })}: ${s.count}`}
+              title={`${intl.formatMessage({ id: s.labelId })}: ${s.count}`}
+              // Grown by count, with a floor so a five-word bucket is still a
+              // visible, clickable sliver beside one of five hundred.
+              className={`h-full basis-0 min-w-1.5 cursor-pointer transition-opacity hover:opacity-100 ${s.bar} ${narrowed && !checked.has(s.tab) ? 'opacity-25' : ''}`}
+              style={{ flexGrow: s.count }}
+            />
+          ))}
+        </div>
       )}
+
+      <div className="mt-3">
+        <FilterChips checked={checked} counts={counts} onToggle={onToggle} />
+      </div>
     </header>
   );
 }
@@ -270,22 +196,19 @@ export function HistoryPage() {
   const intl = useIntl();
   const { user } = useAuth();
   const store = useVocabularyStore();
-  // Multi-select filters, held in the URL so a link can point at one of them
-  // ("/history?tab=struggling" from the flash card's status tag) and so a
-  // reload keeps the view. Comma-separated; absent means the Recent default,
-  // empty means the user unchecked everything.
+  // Which list is showing, held in the URL so a link can point at one
+  // ("/history?tab=struggling" from the flash card's status tag) and a reload
+  // keeps the view. One tab at a time; absent or unrecognised means Recent.
+  // It stays a set because that's what the query layer takes — and an old
+  // link with several ("?tab=saved,struggling") opens on its first.
   const [params, setParams] = useSearchParams();
   const checked = useMemo(() => {
-    const raw = params.get('tab');
-    if (raw === null) return new Set<Filter>(['recent']);
-    return new Set<Filter>(raw.split(',').map((s) => s.trim()).filter(isFilter));
+    const first = (params.get('tab') ?? '').split(',').map((s) => s.trim()).find(isFilter);
+    return new Set<Filter>([first ?? 'recent']);
   }, [params]);
   const toggleFilter = (id: Filter) => {
-    const next = new Set(checked);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
     const p = new URLSearchParams(params);
-    p.set('tab', [...next].join(','));
+    p.set('tab', id);
     setParams(p, { replace: true });
   };
 
@@ -429,16 +352,11 @@ export function HistoryPage() {
 
   return (
     <div className="max-w-page mx-auto px-4 py-8">
-      <HistoryHeader counts={counts} />
+      <HistoryHeader counts={counts} checked={checked} onToggle={(id) => { toggleFilter(id); setExpanded(null); }} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_19rem] gap-6 items-start">
         {/* ── Left: word lists ── */}
         <div className="min-w-0">
-
-      {/* ── Filters — check any mix of lists; the words (and games) follow ── */}
-      <div className="mb-5">
-        <FilterChips checked={checked} counts={counts} onToggle={(id) => { toggleFilter(id); setExpanded(null); }} />
-      </div>
 
       {initialLoading ? (
         <div className="py-16 flex items-center justify-center gap-2 text-sm text-text-muted">
@@ -666,10 +584,9 @@ export function HistoryPage() {
       )}
         </div>
 
-        {/* ── Right: review + word of the day ── */}
+        {/* ── Right: what's due ── */}
         <aside className="lg:sticky lg:top-20">
           <ReviewPanel onQuiz={openReviewQuiz} />
-          <DailyWords />
         </aside>
       </div>
     </div>
