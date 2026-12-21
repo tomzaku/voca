@@ -3,7 +3,9 @@
 // than baked by scripts/generate-hue-map.mjs.
 //
 //   cailuong  a cải lương stage on Phố đi bộ, next to the street piano —
-//             red curtains, a painted backdrop, two performers in costume
+//             red curtains, a painted backdrop, two performers in costume.
+//             Not a play spot: the performers are the speaking keeper, whose
+//             slot is before the stage (scripts/hue/layout.mjs FEATURES)
 //   fortune   a fortune-stick table before Thiên Mụ's hall, by its incense,
 //             kept by a monk of the pagoda
 //   pool      a street pool table (bi-a vỉa hè) in the market square's games
@@ -34,7 +36,6 @@ export const FIREWORKS_PADS = [{ x: 53.2, y: 41.4 }, { x: 57.3, y: 41.3 }];
 
 /** The spots, in map tiles: where you stand to play. */
 export const EXTRA_PLAYS: { game: string; x: number; y: number; festive?: boolean }[] = [
-  { game: 'cailuong', x: 59.3, y: 64.75 },
   { game: 'fortune', x: 13.2, y: 48.4 },
   { game: 'pool', x: 55.5, y: 74.7 },
   { game: 'foosball', x: 59.5, y: 74.9 },
@@ -47,6 +48,10 @@ export const EXTRA_PLAYS: { game: string; x: number; y: number; festive?: boolea
 
 /** Where the stage stands: its front edge's centre, in tiles. */
 const STAGE = { x: 59.3, y: 64.2 };
+/** The two performers on it — the speaking keeper (WorldScene draws the
+ *  plan's "!" over each): how far either side of the middle they stand and how
+ *  far up from the stage's front edge its floor is, in art pixels. */
+export const STAGE_CAST = { x: STAGE.x, y: STAGE.y, dx: [-9, 9], floor: 12 };
 /** What the stage covers, in tiles — the Tết lantern strings keep clear of it. */
 export const STAGE_AREA = { x0: STAGE.x - 2, x1: STAGE.x + 2, y0: STAGE.y - 3, y1: STAGE.y };
 /** The fortune table, beside Thiên Mụ's door. */
@@ -225,8 +230,8 @@ export function buildExtras(ctx: ExtrasContext) {
   const stage = scene.add.image(STAGE.x * k, STAGE.y * k, 'extra-stage').setOrigin(0.5, 1).setScale(scale).setDepth(depth.ground);
   ctx.tinted.push(stage);
   // Two performers in the middle of a scene, swaying as they sing.
-  const floor = STAGE.y * k - 12 * scale;
-  [[-9, 3], [9, 7]].forEach(([dx, look], i) => {
+  const floor = STAGE.y * k - STAGE_CAST.floor * scale;
+  STAGE_CAST.dx.map((dx, i) => [dx, [3, 7][i]]).forEach(([dx, look], i) => {
     const p = ctx.performer(STAGE.x * k + dx * scale, floor, look).setDepth(depth.actors).setFlipX(i === 1);
     ctx.tinted.push(p);
     if (!ctx.calm) scene.tweens.add({ targets: p, angle: { from: -4, to: 4 }, duration: 1300 + i * 260, yoyo: true, repeat: -1, ease: 'sine.inOut' });

@@ -16,6 +16,7 @@ export default {
   'world.podHideText': 'Ẩn chữ',
   'world.podEpisodes': 'Các tập',
   'world.ilPick': 'Chọn phần thi',
+  'world.ilAsk': 'Mình làm phần nào đây? Chọn phần thi, rồi chọn một bài nghe nhé.',
   'world.ilPlay': 'Phát băng',
   'world.ilHandIn': 'Nộp bài',
   'world.ilSections': 'Các phần',

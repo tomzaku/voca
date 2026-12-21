@@ -122,7 +122,7 @@ export function HudSide({ title, footer, children }: { title: ReactNode; footer?
 
 /** Centred, for a match board or a results card. `besideSide` keeps it
  *  clear of a HudSide panel on the right, `aboveDock` of a HudDock below. */
-export function HudCenter({ children, wide = false, besideSide = false, besideWide = false, aboveDock = false }: {
+export function HudCenter({ children, wide = false, besideSide = false, besideWide = false, aboveDock = false, onClose, closeLabel }: {
   children: ReactNode;
   wide?: boolean;
   besideSide?: boolean;
@@ -130,16 +130,36 @@ export function HudCenter({ children, wide = false, besideSide = false, besideWi
   besideWide?: boolean;
   /** Keep clear of a HudDock at the bottom. */
   aboveDock?: boolean;
+  /** Puts the round close button in the popup's corner (HudClose). */
+  onClose?: () => void;
+  closeLabel?: string;
 }) {
   const chrome = useChromeSlot();
   const width = wide ? 'max-w-[640px]' : 'max-w-[400px]';
   return (
     <div className={`px absolute inset-0 flex items-center justify-center p-2 pt-[7.25rem] pointer-events-none ${besideSide ? 'md:pr-[396px]' : ''} ${besideWide ? 'lg:pr-[calc(min(560px,44vw)+1rem)]' : ''} ${aboveDock ? 'pb-[9.5rem]' : ''}`}>
-      <div className={`px-notch px-frame w-full ${width} max-h-full overflow-y-auto p-5 pointer-events-auto px-in-up`}>
+      <div className={`relative px-notch px-frame w-full ${width} max-h-full overflow-y-auto p-5 pointer-events-auto px-in-up`}>
+        {onClose && <HudClose onClick={onClose} label={closeLabel} />}
         {chrome}
         {children}
       </div>
     </div>
+  );
+}
+
+/** The round × in the top-right corner of a popup or a keeper's box — the
+ *  one way of closing what's in front of you, wherever it is. Its parent
+ *  must be positioned. */
+export function HudClose({ onClick, label }: { onClick: () => void; label?: string }) {
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      title={label}
+      aria-label={label}
+      className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full grid place-items-center text-[var(--px-muted)] bg-white/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] hover:text-[var(--px-gold)] hover:bg-white/10"
+    >
+      <PixelIcon name="close" size={2} />
+    </button>
   );
 }
 

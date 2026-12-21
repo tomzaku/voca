@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { Canvas } from '../hue/core/canvas.mjs';
 import { drawn } from '../hue/core/world.mjs';
-import { T, W, H, PW, PH, HILLS_Y, BASTION, RIVER_BRIDGES, HALF_MOON, BOARDWALK_RUNS, BOARDWALK_Y, isWater, onHalfMoon } from '../hue/layout.mjs';
+import { T, W, H, PW, PH, HILLS_Y, BASTION, RIVER_BRIDGES, HALF_MOON, BOARDWALK_RUNS, BOARDWALK_Y, WHARF, isWater, onHalfMoon } from '../hue/layout.mjs';
 import { level } from '../hue/hills.mjs';
 import { ROADS, roadHit } from '../hue/roads.mjs';
 import { K } from '../hue/hd/art.mjs';
@@ -145,7 +145,7 @@ export function describe({ trees3d = true } = {}) {
   }
   const views = DETAIL.map(({ key, x0, y0, x1, y1 }) => ({ key, x0, y0, x1, y1 }));
   return {
-    scene: { w: W, h: H, n: N, px: T * K, hillsY: HILLS_Y, cells, levels, sprites, trees, builds, lamps, benches, forest, bastion: BASTION, flag: { ...FLAG }, halfMoon: HALF_MOON, boardwalk: { y: BOARDWALK_Y, runs: BOARDWALK_RUNS }, bridges, buuThanh: BUU_THANH, stonework: STONEWORK, views },
+    scene: { w: W, h: H, n: N, px: T * K, hillsY: HILLS_Y, cells, levels, sprites, trees, builds, lamps, benches, forest, bastion: BASTION, flag: { ...FLAG }, halfMoon: HALF_MOON, boardwalk: { y: BOARDWALK_Y, runs: BOARDWALK_RUNS }, wharf: WHARF, bridges, buuThanh: BUU_THANH, stonework: STONEWORK, views },
     ground, art,
   };
 }

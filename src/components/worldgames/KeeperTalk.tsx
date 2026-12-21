@@ -44,15 +44,16 @@ export function KeeperTalk({ keeper, look, recap, onAction, onOther }: {
 /** The skill's menu, with the keeper's notes on its cards — and any the
  *  world adds (the collection you're studying) — and what they'd do next
  *  marked as their suggestion. `start`: the activity you've just left. */
-export function KeeperMenu({ keeper, skill, onPick, start, extraBadges = {} }: {
+export function KeeperMenu({ keeper, skill, onPick, start, extraBadges = {}, onClose }: {
   keeper: KeeperDef;
   skill: WorldSkill;
   onPick: (a: WorldActivity) => void;
   start?: string;
   extraBadges?: Record<string, ReactNode>;
+  onClose?: () => void;
 }) {
   const badges = keeper.useBadges();
   // The advice may name one of an activity's modes; the menu lists activities.
   const suggested = findActivity(keeper.useAdvice().action)?.activity.id;
-  return <SkillMenu skill={skill} badges={{ ...badges, ...extraBadges }} suggested={suggested} start={start} onPick={onPick} />;
+  return <SkillMenu skill={skill} badges={{ ...badges, ...extraBadges }} suggested={suggested} start={start} onPick={onPick} onClose={onClose} />;
 }

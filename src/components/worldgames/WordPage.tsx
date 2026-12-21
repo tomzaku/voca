@@ -1,22 +1,30 @@
+import { useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import type { VocabularyWord } from '../../types';
 import { HudCenter, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { WordPractice } from './WordPractice';
 
 // A word's full page in the world — the library's search result and a row
 // opened from the tomb's history. Saving goes through the same store as the
-// app's bookmark, and "learn it" hands the word to the archive's word desk.
+// app's bookmark, and "practise it" opens the word's practice in its place.
 
 /** A word's page, as the library would keep it. */
-export function WordPage({ data, onLearn, onSearch, besideSide = false }: { data: VocabularyWord; onLearn: (word: string) => void; onSearch: (word: string) => void; besideSide?: boolean }) {
+export function WordPage({ data, onSearch, besideSide = false }: { data: VocabularyWord; onSearch: (word: string) => void; besideSide?: boolean }) {
   const { user } = useAuth();
   const saved = useVocabularyStore((s) => s.progress[data.word]?.bookmarked ?? false);
   const setBookmarked = useVocabularyStore((s) => s.setBookmarked);
   const word = data.headword || data.word;
   const ipa = data.phonetics?.['en-US'] ?? Object.values(data.phonetics ?? {})[0];
   const related = [...(data.synonyms ?? []).slice(0, 4), ...(data.collocations ?? []).slice(0, 2)];
+  // Which word is being practised: a search for another word closes it.
+  const [practising, setPractising] = useState<string | null>(null);
+
+  if (practising === data.word) {
+    return <HudCenter wide besideSide={besideSide}><WordPractice word={data} onBack={() => setPractising(null)} /></HudCenter>;
+  }
 
   return (
     <HudCenter wide besideSide={besideSide}>
@@ -39,8 +47,8 @@ export function WordPage({ data, onLearn, onSearch, besideSide = false }: { data
         </div>
       )}
       <div className="flex gap-2 mt-5">
-        <PixelButton tone="red" className="flex-1" onClick={() => onLearn(data.word)}>
-          <PixelIcon name="sword" size={2} /> <FormattedMessage id="world.searchLearnHere" />
+        <PixelButton tone="red" className="flex-1" onClick={() => { stopSpeaking(); setPractising(data.word); }}>
+          <PixelIcon name="sword" size={2} /> <FormattedMessage id="world.searchPractise" />
         </PixelButton>
         <PixelButton tone={saved ? 'jade' : 'paper'} onClick={() => setBookmarked(data.word, !saved, user?.id)}>
           <PixelIcon name={saved ? 'check' : 'star'} size={2} />

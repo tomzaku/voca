@@ -35,7 +35,7 @@ const ringAround = (cx, cy, rx, ry, n) => Array.from({ length: n + 2 }, (_, i) =
  *  parks' between the Citadel's moat and Lê Duẩn. */
 export const PARK_PATHS = [
   [1, 95, 54],
-  [1, 53.5, 64.2], [75, 96, 64.2],
+  [1, 50, 64.2], [75, 96, 64.2],
   [29, 79, 50.2],                       // clear of the moat's V round Kỳ Đài
 ];
 /** A gently winding line from x0 to x1 about row y. */
@@ -158,7 +158,9 @@ export const ROADS = [
   box(50, 67, 16, 11, 'stone', { court: true }),                  // the food market's square, down to the canal
   // Phố đi bộ Nguyễn Đình Chiểu: the walking street along the south bank,
   // from under Phú Xuân bridge to Trường Tiền, by the ironwood boardwalk.
-  road('stone', 1.6, [[53.5, 64.2], [75, 64.2]], { court: true }),       // from the bus stop to Trường Tiền
+  // It starts west of the boardwalk's steps, so they come down onto paving and
+  // the park's grass ends behind them rather than part-way along the bank.
+  road('stone', 3.4, [[50, 63.3], [75, 63.3]], { court: true }),         // from the boardwalk's steps to Trường Tiền; wide enough for the stage and its name
 ];
 
 /** Where (x, y) px lies on a road: its signed offset from the centre line and

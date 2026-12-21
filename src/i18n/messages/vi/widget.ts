@@ -2,6 +2,7 @@ import type en from '../en/widget';
 
 export default {
   'widget.tabWord': 'Từ',
+  'widget.tabSay': 'Đọc từ',
   'widget.tabSearch': 'Tra từ',
   'widget.tabImprove': 'Sửa bài',
   'widget.tabPodcast': 'Podcast',

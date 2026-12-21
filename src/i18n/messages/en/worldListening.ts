@@ -18,6 +18,7 @@ export default {
   'world.podHideText': 'Hide text',
   'world.podEpisodes': 'Episodes',
   'world.ilPick': 'Pick a test section',
+  'world.ilAsk': 'Which section shall we sit? Pick a part, then a recording.',
   'world.ilPlay': 'Play recording',
   'world.ilHandIn': 'Hand in',
   'world.ilSections': 'Sections',

@@ -5,6 +5,6 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'shadow', skill: 'speaking', kind: 'learn', key: 'Shadow',
-  emoji: '🔁', icon: 'retry', place: 'Phố đi bộ', order: 20,
+  emoji: '🔁', icon: 'retry', place: 'Sân khấu cải lương', order: 20,
   Screen: Shadowing,
 });

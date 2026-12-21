@@ -45,7 +45,7 @@ describe('activity registry', () => {
     // One place to practise speaking: a card elsewhere is how they got lost.
     const speaking = ACTIVITIES.filter((a) => a.skill === 'speaking');
     expect(speaking.map((a) => a.id)).toEqual(expect.arrayContaining(['dialogue', 'ielts-speaking', 'speak', 'speak-friend']));
-    expect(speaking.filter((a) => a.place !== 'Phố đi bộ').map((a) => a.id)).toEqual([]);
+    expect(speaking.filter((a) => a.place !== 'Sân khấu cải lương').map((a) => a.id)).toEqual([]);
   });
   it('keeps every listening activity on the dragon boat', () => {
     const listening = ACTIVITIES.filter((a) => a.skill === 'listening');
@@ -60,7 +60,7 @@ describe('activity registry', () => {
   it('gives grammar a skill of its own, at Quốc Học', () => {
     // It was a card under Writing, where people couldn't find it.
     const grammar = ACTIVITIES.filter((a) => a.skill === 'grammar');
-    expect(grammar.map((a) => a.id)).toEqual(['grammar']);
+    expect(grammar.map((a) => a.id).sort()).toEqual(['grammar', 'grammar-practice']);
     expect(grammar.filter((a) => a.place !== 'Quốc Học').map((a) => a.id)).toEqual([]);
   });
   it('keeps every vocabulary activity, collections included, at Tàng Thư Lâu', () => {

@@ -97,7 +97,8 @@ interface Props {
   /** Your portrait in the status bar: you — your clothes and your buddy. */
   onOpenProfile: () => void;
   /** An activity picked straight from the travel drawer. */
-  onOpenActivity: (activityId: string) => void;
+  /** `fromPlan`: picked from today's plan rather than a menu. */
+  onOpenActivity: (activityId: string, fromPlan?: boolean) => void;
   /** The buddy reached a named place on the map, or left it (its `places` id,
    *  or null) — a treasure hunt's station opens when its landmark is reached. */
   onLandmark?: (place: string | null) => void;
@@ -279,7 +280,7 @@ const INTRO_SEEN = 'voca-world-intro-seen';
 // A game's mark on its card: a pixel icon where the kit has one, else an emoji.
 const PLAYS: Record<string, { emoji?: string; icon?: PixelIconName }> = {
   piano: { emoji: '🎹' }, race: { icon: 'train' }, fish: { emoji: '🎣' },
-  cailuong: { icon: 'stage' }, fortune: { icon: 'sticks' }, fireworks: { icon: 'firework' }, pool: { icon: 'eightball' }, foosball: { icon: 'foos' }, swarm: { icon: 'bolt' }, ladder: { icon: 'cap' }, classroom: { icon: 'pencil' }, train: { icon: 'train' },
+  fortune: { icon: 'sticks' }, fireworks: { icon: 'firework' }, pool: { icon: 'eightball' }, foosball: { icon: 'foos' }, swarm: { icon: 'bolt' }, ladder: { icon: 'cap' }, classroom: { icon: 'pencil' }, train: { icon: 'train' },
 };
 
 /** Where Ga Huế's trains will go, in the board's order (world.train.<id>). */
@@ -536,7 +537,7 @@ export function GameWorld({
     const skill = skillOf(activityId);
     setPlanOpen(false);
     if (skill) travelTo(featureNodeId(skill));
-    onOpenActivity(activityId);
+    onOpenActivity(activityId, true);
   };
   const quests = [...new Set(plan.items.filter((i) => !i.done).map((i) => skillOf(i.activity)?.id).filter(Boolean))].sort().join(',');
 
@@ -987,7 +988,6 @@ export function GameWorld({
       // P: open the keeper you're standing by, or play the game that's here.
       if (k === 'p' && !paused && !intro && !focusOpen && !memorial && !personCard && !busRide && busTicket === null) {
         if (nearestFeature) { onOpenFeature(nearestFeature); return true; }
-        if (playHere === 'cailuong') { const f = features.find((x) => x.id === 'speaking'); if (f) onOpenFeature(f); return true; }
         if (playHere && playHere !== 'train') { setPlaying(playHere); return true; }
       }
       return false;
@@ -1063,7 +1063,7 @@ export function GameWorld({
 
   // The đờn tune off the cải lương stage: heard while you stand by it, not
   // once you're up performing (the voices need the quiet).
-  const byStage = atPlay === 'cailuong' && !playing;
+  const byStage = nearestFeature?.id === 'speaking' && !playing;
   useEffect(() => {
     if (byStage) startDonTune(); else stopDonTune();
   }, [byStage]);
@@ -1650,13 +1650,7 @@ export function GameWorld({
           title={<FormattedMessage id={`world.${playHere}Title`} />}
           subtitle={<FormattedMessage id={`world.${playHere}Blurb`} />}
         >
-          {/* The stage is where speaking lives: it opens the speaking room,
-              the same as Cô Ba beside it. */}
-          {playHere === 'cailuong' ? (
-            <PixelButton tone="gold" block onClick={() => { const f = features.find((x) => x.id === 'speaking'); if (f) onOpenFeature(f); }}><FormattedMessage id="world.cailuongGo" /> <Kbd>P</Kbd></PixelButton>
-          ) : (
-            <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
-          )}
+          <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
         </WorldCard>
       )}
       {!panel && playing === 'piano' && <StreetPiano onClose={() => setPlaying(null)} />}

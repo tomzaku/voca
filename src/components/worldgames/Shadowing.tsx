@@ -8,7 +8,8 @@ import { shuffle } from '../../lib/learnRules';
 import { shadowLines } from '../../lib/speakingRules';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playSelect, playWrong } from '../../lib/sfx';
-import { HudBanner, HudDock, HudTop, PixelButton, PixelIcon } from './pixel';
+import { HudTop, PixelButton, PixelIcon } from './pixel';
+import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 import { PX_TONE, PxPronStatus, PxSounds, PxWordChip } from './PxPronunciation';
 
 // Shadowing at Đông Ba market: hear a line from the Speak page's dialogues and say
@@ -85,14 +86,19 @@ export function Shadowing() {
         </div>
       </HudTop>
 
-      <HudBanner key={line} label={<FormattedMessage id="world.shadowSay" />}>
-        <span className="flex items-start gap-3">
-          <span className="flex-1 text-[19px]">{line}</span>
-          <button onClick={play} className="text-[var(--px-sky)] shrink-0 mt-1" aria-label={line}><PixelIcon name="speaker" size={3} /></button>
-        </span>
-      </HudBanner>
+      <KeeperChat
+        key={line}
+        skill="speaking"
+        caption={<ChatCaption label={<FormattedMessage id="world.shadowSay" />} />}
+        shows={(
+          <span className="flex items-start gap-3">
+            <span className="flex-1 text-[19px] font-bold leading-snug">{line}</span>
+            <button onClick={play} className="text-[var(--px-sky)] shrink-0 mt-1" aria-label={line}><PixelIcon name="speaker" size={3} /></button>
+          </span>
+        )}
+        reply={(
+          <ChatReply>
 
-      <HudDock>
         {grade && (
           <div>
             {scored ? (
@@ -157,7 +163,9 @@ export function Shadowing() {
           )}
           <PixelButton tone={grade ? 'gold' : 'paper'} onClick={next}><FormattedMessage id="flashcard.next" /> <span className="max-sm:hidden">↵</span></PixelButton>
         </div>
-      </HudDock>
+          </ChatReply>
+        )}
+      />
     </>
   );
 }

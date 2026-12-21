@@ -14,8 +14,8 @@ import { WordPage } from './WordPage';
 // the header's search (lib/wordSearch: query clean-up, cache-first lookup,
 // "did you mean" for non-words, the typed-out examples), but drawn as a HUD
 // in the world: the search bar docked on top, the word's page opening in the
-// middle, and "learn it" sending the word to the archive's word desk instead of
-// leaving the game for the flash card.
+// middle, and "practise it" staying with that word instead of leaving the game
+// for the flash card.
 
 type State =
   | { name: 'idle' }
@@ -24,7 +24,7 @@ type State =
   | { name: 'unknown'; word: string; suggestions: string[] }
   | { name: 'error'; query: string };
 
-export function LibrarySearch({ onLearn }: { onLearn: (word: string) => void }) {
+export function LibrarySearch() {
   const intl = useIntl();
   const { user } = useAuth();
   const recordView = useVocabularyStore((s) => s.recordView);
@@ -118,7 +118,7 @@ export function LibrarySearch({ onLearn }: { onLearn: (word: string) => void }) 
         </HudCenter>
       )}
 
-      {state.name === 'found' && <WordPage data={state.data} onLearn={onLearn} onSearch={(w) => void search(w)} />}
+      {state.name === 'found' && <WordPage data={state.data} onSearch={(w) => void search(w)} />}
     </>
   );
 }

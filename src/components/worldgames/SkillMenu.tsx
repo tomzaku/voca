@@ -43,7 +43,7 @@ export function Mark({ a, size }: { a: WorldActivity; size: number }) {
     : <span className="leading-none" style={{ fontSize: size * 8 }}>{a.emoji}</span>;
 }
 
-export function SkillMenu({ skill, onPick, badges = {}, suggested, start }: {
+export function SkillMenu({ skill, onPick, badges = {}, suggested, start, onClose }: {
   skill: WorldSkill;
   onPick: (a: WorldActivity) => void;
   /** Where you stand in an activity ("265 due"), shown on its row and in the panel. */
@@ -52,6 +52,8 @@ export function SkillMenu({ skill, onPick, badges = {}, suggested, start }: {
   suggested?: string;
   /** Where the cursor starts: the activity you've just left. */
   start?: string;
+  /** Leaving the keeper: the close button in the menu's corner. */
+  onClose?: () => void;
 }) {
   const intl = useIntl();
   const kinds = KINDS.filter(({ kind }) => skill.activities.some((a) => a.kind === kind));
@@ -88,7 +90,7 @@ export function SkillMenu({ skill, onPick, badges = {}, suggested, start }: {
   const color = (k: ActivityKind) => KINDS.find((x) => x.kind === k)!.color;
 
   return (
-    <HudCenter wide>
+    <HudCenter wide onClose={onClose} closeLabel={intl.formatMessage({ id: 'world.close' })}>
       <div className="flex flex-col items-center text-center pt-1 pb-4">
         <span className="w-12 h-12 mb-2 rounded-full flex items-center justify-center text-[var(--px-gold)] bg-[radial-gradient(circle_at_50%_35%,#3a4670,#161b2e)] shadow-[0_0_0_2px_rgba(244,207,122,0.8),0_4px_12px_rgba(0,0,0,0.4)]">
           {SKILL_ICON[skill.id] ? <PixelIcon name={SKILL_ICON[skill.id]} size={3} /> : <span className="text-[22px]">{skill.emoji}</span>}

@@ -26,6 +26,7 @@ export default {
   'world.menuKeysMove': 'Choose',
   'world.menuSuggested': 'Suggested',
   'world.menuNew': 'New',
+  'world.askYou': 'You',
   'world.menuBest': 'Best {right}/{total}',
   'world.menuPlays': '{count, plural, one {Played once} other {Played # times}}',
   'world.menuNotTried': 'Not tried yet',

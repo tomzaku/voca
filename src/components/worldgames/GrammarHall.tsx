@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { GRAMMAR_LESSONS, GRAMMAR_LEVELS, bareWord, drawRound, drillAnswer, roundSize, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
 import { isCompleted, useGrammarProgress } from '../../hooks/useGrammarProgress';
 import { useLocale } from '../../i18n/locale';
@@ -7,11 +7,15 @@ import { PASS_SCORE } from '../../lib/grammarApi';
 import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { speakText } from '../../lib/tts';
 import { HudCenter, PixelButton, PixelIcon } from './pixel';
+import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
+import { useChromeClose } from './pixel/ActivityChrome';
 
 // Grammar with Thầy Đồ at Văn Miếu: the app's Grammar course (data/grammar),
 // one lesson at a time — the rule, its examples, then the drills — saved to
 // the same progress as the Grammar page (useGrammarProgress), so a lesson
-// passed here is passed there.
+// passed here is passed there. It opens on the lesson you're up to, not the
+// list: the day's plan sends you here to do one, and the list is one close
+// away. Every screen closes from its corner — a step back, or out from the list.
 
 type Step = { at: 'list' } | { at: 'learn'; lesson: GrammarLesson } | { at: 'practice'; lesson: GrammarLesson } | { at: 'result'; lesson: GrammarLesson; results: boolean[] };
 
@@ -26,9 +30,13 @@ function Marked({ text }: { text: string }) {
 }
 
 export function GrammarHall() {
-  const [step, setStep] = useState<Step>({ at: 'list' });
+  const [step, setStep] = useState<Step>(() => {
+    const { records } = useGrammarProgress.getState();
+    const upNext = GRAMMAR_LESSONS.find((l) => !isCompleted(records[l.id]));
+    return upNext ? { at: 'learn', lesson: upNext } : { at: 'list' };
+  });
   if (step.at === 'learn') return <Learn lesson={step.lesson} onPractice={() => setStep({ at: 'practice', lesson: step.lesson })} onBack={() => setStep({ at: 'list' })} />;
-  if (step.at === 'practice') return <Practice lesson={step.lesson} onDone={(results) => setStep({ at: 'result', lesson: step.lesson, results })} />;
+  if (step.at === 'practice') return <Practice lesson={step.lesson} onBack={() => setStep({ at: 'learn', lesson: step.lesson })} onDone={(results) => setStep({ at: 'result', lesson: step.lesson, results })} />;
   if (step.at === 'result') {
     const n = GRAMMAR_LESSONS.indexOf(step.lesson), next = GRAMMAR_LESSONS[n + 1];
     return <Result lesson={step.lesson} results={step.results} onRetry={() => setStep({ at: 'practice', lesson: step.lesson })} onNext={next ? () => setStep({ at: 'learn', lesson: next }) : null} onList={() => setStep({ at: 'list' })} />;
@@ -36,14 +44,41 @@ export function GrammarHall() {
   return <List onOpen={(lesson) => setStep({ at: 'learn', lesson })} />;
 }
 
+/** Practice from the keeper's menu: drills straight away, no rule to read
+ *  first — a mixed round from every lesson you've passed, or the first
+ *  lesson's until one is. Nothing is saved: a mixed round is no lesson's
+ *  attempt, and passing a lesson is the lessons' business. */
+export function GrammarPractice() {
+  const [round, setRound] = useState(0);
+  const [results, setResults] = useState<boolean[] | null>(null);
+  // What was passed when the screen opened; each round draws afresh from it.
+  const [pool] = useState<GrammarLesson>(() => {
+    const { records } = useGrammarProgress.getState();
+    const passed = GRAMMAR_LESSONS.filter((l) => isCompleted(records[l.id]));
+    const from = passed.length ? passed : GRAMMAR_LESSONS.slice(0, 1);
+    return { ...from[0], drills: from.flatMap((l) => l.drills) };
+  });
+  const leave = useChromeClose();
+  if (!results) return <Practice key={round} lesson={pool} onBack={null} onDone={setResults} />;
+  const correct = results.filter(Boolean).length;
+  return (
+    <HudCenter onClose={leave ?? undefined}>
+      <p className="px-title !text-[12px] text-[var(--px-muted)] text-center"><FormattedMessage id="world.actGrammarPractice" /></p>
+      <p className={`px-title !text-[40px] text-center my-2 px-num ${correct === results.length ? 'text-[var(--px-good)]' : 'text-[var(--px-gold)]'}`}>{correct} / {results.length}</p>
+      <PixelButton tone="gold" block onClick={() => { setResults(null); setRound((r) => r + 1); }}><FormattedMessage id="grammar.tryAgain" /></PixelButton>
+    </HudCenter>
+  );
+}
+
 function List({ onOpen }: { onOpen: (l: GrammarLesson) => void }) {
   const tr = useTr();
   const records = useGrammarProgress((s) => s.records);
   const upNext = GRAMMAR_LESSONS.find((l) => !isCompleted(records[l.id]));
   const done = GRAMMAR_LESSONS.filter((l) => isCompleted(records[l.id])).length;
+  const leave = useChromeClose();
   return (
-    <HudCenter wide>
-      <div className="flex items-baseline justify-between gap-3 mb-3">
+    <HudCenter wide onClose={leave ?? undefined}>
+      <div className="flex items-baseline justify-between gap-3 mb-3 pr-9">
         <p className="px-title !text-[18px] text-[var(--px-gold)]"><FormattedMessage id="grammar.title" /></p>
         <span className="text-[13px] text-[var(--px-muted)] px-num"><FormattedMessage id="grammar.progress" values={{ done, total: GRAMMAR_LESSONS.length }} /></span>
       </div>
@@ -97,8 +132,10 @@ function Section({ title, children }: { title: ReactNode; children: ReactNode })
 
 function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPractice: () => void; onBack: () => void }) {
   const tr = useTr();
+  const intl = useIntl();
+  useChromeClose();
   return (
-    <HudCenter wide>
+    <HudCenter wide onClose={onBack} closeLabel={intl.formatMessage({ id: 'grammar.allLessons' })}>
       <p className="px-title !text-[11px] text-[var(--px-accent)]">{lesson.level}</p>
       <p className="px-title !text-[19px] text-[var(--px-gold)] mb-3 leading-tight">{tr(lesson.title)}</p>
       <Section title={<FormattedMessage id="grammar.form" />}>
@@ -122,8 +159,7 @@ function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPracti
       <Section title={<FormattedMessage id="grammar.viNoteTitle" />}>
         <p className="text-[13px] leading-snug text-[var(--px-muted)]">{tr(lesson.viNote)}</p>
       </Section>
-      <div className="flex gap-2 mt-4">
-        <PixelButton tone="paper" onClick={onBack}><FormattedMessage id="grammar.allLessons" /></PixelButton>
+      <div className="mt-4">
         <PixelButton tone="gold" block onClick={onPractice}>▶ <FormattedMessage id="grammar.practice" values={{ count: roundSize(lesson) }} /></PixelButton>
       </div>
     </HudCenter>
@@ -132,7 +168,7 @@ function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPracti
 
 const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
-function Practice({ lesson, onDone }: { lesson: GrammarLesson; onDone: (results: boolean[]) => void }) {
+function Practice({ lesson, onBack, onDone }: { lesson: GrammarLesson; onBack: (() => void) | null; onDone: (results: boolean[]) => void }) {
   // A fresh draw from the lesson's pool each round (a retry remounts this).
   const [drills] = useState(() => drawRound(lesson));
   const [i, setI] = useState(0);
@@ -145,54 +181,77 @@ function Practice({ lesson, onDone }: { lesson: GrammarLesson; onDone: (results:
     setResults((r) => [...r, ok]);
   };
   const next = () => (i + 1 < drills.length ? setI(i + 1) : onDone(results));
-  const label = drill.kind === 'choice' ? 'grammar.drillChoice' : drill.kind === 'error' ? 'grammar.drillError' : 'grammar.drillOrder';
   return (
-    <HudCenter wide>
-      <div className="flex justify-between px-title !text-[12px] text-[var(--px-muted)] mb-3">
-        <span><FormattedMessage id={label} /></span>
-        <span className="px-num">{i + 1} / {drills.length}</span>
-      </div>
-      <DrillView key={i} drill={drill} answered={answered} grade={grade} />
-      {answered && (
-        <div className="mt-4">
-          <p className={`font-bold text-[14px] mb-2 ${results[i] ? 'text-[var(--px-good)]' : 'text-[var(--px-bad)]'}`}>
-            {results[i] ? <FormattedMessage id="grammar.correct" /> : <><FormattedMessage id="grammar.notQuite" /> <span className="text-[var(--px-text)]">{drillAnswer(drill)}</span></>}
-          </p>
-          <PixelButton tone="gold" block onClick={next}>
-            <FormattedMessage id={i + 1 < drills.length ? 'grammar.next' : 'grammar.seeResult'} />
-          </PixelButton>
-        </div>
+    <DrillView
+      key={i}
+      drill={drill}
+      answered={answered}
+      grade={grade}
+      progress={`${i + 1} / ${drills.length}`}
+      onClose={onBack}
+      // Whether you had it, and the answer if not — the teacher's to say.
+      verdict={answered && (
+        <p className={`font-bold text-[15px] ${results[i] ? 'text-[var(--px-good)]' : 'text-[var(--px-bad)]'}`}>
+          {results[i] ? <FormattedMessage id="grammar.correct" /> : <><FormattedMessage id="grammar.notQuite" /> <span className="text-[var(--px-text)]">{drillAnswer(drill)}</span></>}
+        </p>
       )}
-    </HudCenter>
+      onward={answered && (
+        <PixelButton tone="gold" block onClick={next}>
+          <FormattedMessage id={i + 1 < drills.length ? 'grammar.next' : 'grammar.seeResult'} />
+        </PixelButton>
+      )}
+    />
   );
 }
 
-function DrillView({ drill, answered, grade }: { drill: Drill; answered: boolean; grade: (ok: boolean) => void }) {
+/** One drill as a chat with the teacher: what to do and the sentence are
+ *  theirs (then their verdict), what you tap or build is yours. */
+function DrillView({ drill, answered, grade, progress, onClose, verdict, onward }: {
+  drill: Drill;
+  answered: boolean;
+  grade: (ok: boolean) => void;
+  progress: string;
+  /** Back to the lesson's rule; none leaves the activity. */
+  onClose: (() => void) | null;
+  verdict: ReactNode;
+  onward: ReactNode;
+}) {
+  const intl = useIntl();
   const [picked, setPicked] = useState<number | null>(null);
   const [built, setBuilt] = useState<number[]>([]);
   const pool = useMemo(() => (drill.kind === 'order' ? shuffle(drill.chunks.map((c, k) => ({ c, k }))) : []), [drill]);
+  const task = intl.formatMessage({ id: drill.kind === 'choice' ? 'grammar.drillChoice' : drill.kind === 'error' ? 'grammar.drillError' : 'grammar.drillOrder' });
+  const chat = (shows: ReactNode, reply: ReactNode) => (
+    <KeeperChat
+      skill="grammar"
+      onClose={onClose ?? undefined}
+      caption={<ChatCaption aside={progress} />}
+      line={task}
+      shows={(shows || verdict) && <div className="space-y-2">{shows}{verdict}</div>}
+      reply={<ChatReply>{reply}{onward}</ChatReply>}
+    />
+  );
 
   if (drill.kind === 'choice') {
     const [before, after] = drill.prompt.split('___');
-    return (
-      <>
-        <p className="text-[19px] font-bold text-center mb-4">
-          {before}<span className="inline-block min-w-16 border-b-2 border-[var(--px-gold)] text-[var(--px-gold)]">{picked !== null ? drill.options[picked] : '\u00a0'}</span>{after}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {drill.options.map((o, k) => (
-            <PixelButton key={o} size="sm" tone={answered ? (k === drill.answer ? 'good' : k === picked ? 'bad' : 'paper') : 'paper'} disabled={answered} onClick={() => { setPicked(k); grade(k === drill.answer); }}>
-              {k + 1}. {o}
-            </PixelButton>
-          ))}
-        </div>
-      </>
+    return chat(
+      <p className="text-[19px] font-bold">
+        {before}<span className="inline-block min-w-16 border-b-2 border-[var(--px-gold)] text-[var(--px-gold)]">{picked !== null ? drill.options[picked] : '\u00a0'}</span>{after}
+      </p>,
+      <div className="flex flex-wrap gap-2">
+        {drill.options.map((o, k) => (
+          <PixelButton key={o} size="sm" tone={answered ? (k === drill.answer ? 'good' : k === picked ? 'bad' : 'paper') : 'paper'} disabled={answered} onClick={() => { setPicked(k); grade(k === drill.answer); }}>
+            {k + 1}. {o}
+          </PixelButton>
+        ))}
+      </div>,
     );
   }
 
   if (drill.kind === 'error') {
     const words = drill.sentence.split(' ');
-    return (
+    return chat(
+      null,
       <p className="text-[19px] font-bold text-center leading-loose">
         {words.map((w, k) => {
           const wrong = bareWord(w) === drill.wrong;
@@ -201,26 +260,27 @@ function DrillView({ drill, answered, grade }: { drill: Drill; answered: boolean
             <button key={k} type="button" disabled={answered} onClick={() => { setPicked(k); grade(wrong); }} className={`mx-1 ${state}`}>{w}</button>
           );
         })}
-      </p>
+      </p>,
     );
   }
 
   const placed = new Set(built);
   const check = () => grade(built.map((k) => drill.chunks[k]).join(' ') === drill.chunks.join(' '));
-  return (
+  return chat(
+    null,
     <>
-      <div className="px-inset px-notch min-h-12 p-2 mb-3 flex flex-wrap gap-1.5">
+      <div className="px-inset px-notch min-h-12 p-2 flex flex-wrap gap-1.5">
         {built.map((k) => (
           <button key={k} type="button" disabled={answered} onClick={() => setBuilt((b) => b.filter((x) => x !== k))} className="px-notch px-frame px-2.5 py-1 font-bold text-[15px]">{drill.chunks[k]}</button>
         ))}
       </div>
-      <div className="flex flex-wrap justify-center gap-1.5 mb-3">
+      <div className="flex flex-wrap justify-center gap-1.5">
         {pool.filter(({ k }) => !placed.has(k)).map(({ c, k }) => (
           <button key={k} type="button" disabled={answered} onClick={() => setBuilt((b) => [...b, k])} className="px-notch px-frame px-2.5 py-1 font-bold text-[15px] hover:brightness-110">{c}</button>
         ))}
       </div>
       {!answered && <PixelButton tone="sky" block disabled={built.length < drill.chunks.length} onClick={check}><FormattedMessage id="grammar.check" /></PixelButton>}
-    </>
+    </>,
   );
 }
 
@@ -229,6 +289,7 @@ function Result({ lesson, results, onRetry, onNext, onList }: { lesson: GrammarL
   const recordAttempt = useGrammarProgress((s) => s.recordAttempt);
   const correct = results.filter(Boolean).length;
   const pass = (correct / results.length) * 100 >= PASS_SCORE;
+  useChromeClose();
   // Saved once, as the result first shows.
   const saved = useRef(false);
   useEffect(() => {
@@ -238,7 +299,7 @@ function Result({ lesson, results, onRetry, onNext, onList }: { lesson: GrammarL
     if (pass) playWin();
   }, [recordAttempt, lesson.id, correct, results.length, pass]);
   return (
-    <HudCenter>
+    <HudCenter onClose={onList}>
       <p className="px-title !text-[12px] text-[var(--px-muted)] text-center">{tr(lesson.title)}</p>
       <p className={`px-title !text-[40px] text-center my-2 px-num ${pass ? 'text-[var(--px-good)]' : 'text-[var(--px-gold)]'}`}>{correct} / {results.length}</p>
       <p className="text-center font-bold mb-4">

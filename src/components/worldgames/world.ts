@@ -9,8 +9,9 @@ export interface WorldApi {
   /** Words the activities draw from: the collection you study, or all you have. */
   wordPool: string[];
   openActivity: (id: string) => void;
-  /** Hand a word to the archive's word desk, which plays it next. */
-  learnWord: (word: string) => void;
+  /** The open activity was picked from today's plan: start on its next
+   *  thing rather than its list (the list is still one close away). */
+  fromPlan: boolean;
   /** Has this learner ever chosen a collection. */
   chosen: boolean;
   /** The collection being studied, and how much of it is done (%). */
@@ -29,6 +30,11 @@ export interface WorldApi {
 }
 
 export const WorldContext = createContext<WorldApi | null>(null);
+
+/** For screens also shown outside the world (the role-plays): false there. */
+export function useFromPlan(): boolean {
+  return useContext(WorldContext)?.fromPlan ?? false;
+}
 
 export function useWorld(): WorldApi {
   const api = useContext(WorldContext);

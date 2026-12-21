@@ -3,6 +3,7 @@ import type { Catalog } from '../..';
 // The /widget page, shown inside another app's card (components/widget).
 export default {
   'widget.tabWord': 'Word',
+  'widget.tabSay': 'Say words',
   'widget.tabSearch': 'Search',
   'widget.tabImprove': 'Improve',
   'widget.tabPodcast': 'Podcast',

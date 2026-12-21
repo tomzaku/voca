@@ -17,8 +17,7 @@ export const PLAN_ACTIVITY: Record<string, string> = {
   comprehension: 'comprehension',
   'read-aloud': 'read-aloud',
   shadowing: 'shadow',
-  // Said from the word card, which the archive's desk shows.
-  'say-words': 'learn',
+  'say-words': 'say-words',
 };
 
 /** The day's new words are learnt at the archive. */

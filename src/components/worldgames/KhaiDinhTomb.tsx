@@ -12,7 +12,7 @@ import { WordPage } from './WordPage';
 // The same lists as the History page (useProgressQuery: the server's filtered,
 // paged rows, with the store standing in until they land; the same filters,
 // counts, buckets and "why it's here" lines), carved into a side panel; a
-// word opens its page in the middle, with "learn it" sending it to Tàng Thư Lâu.
+// word opens its page in the middle, where it can be practised.
 
 /** Each bucket's colour in the world's palette. */
 const BUCKET_COLOR: Record<WordBucket, string> = {
@@ -23,7 +23,7 @@ const BUCKET_COLOR: Record<WordBucket, string> = {
   dismissed: 'var(--px-muted)',
 };
 
-export function KhaiDinhTomb({ onLearn }: { onLearn: (word: string) => void }) {
+export function KhaiDinhTomb() {
   const intl = useIntl();
   const [filter, setFilter] = useState<Filter>('recent');
   const checked = useMemo(() => new Set<Filter>([filter]), [filter]);
@@ -88,7 +88,7 @@ export function KhaiDinhTomb({ onLearn }: { onLearn: (word: string) => void }) {
 
       {open && (
         open.data ? (
-          <WordPage data={open.data} onLearn={onLearn} onSearch={(w) => void openWord(w)} besideSide />
+          <WordPage data={open.data} onSearch={(w) => void openWord(w)} besideSide />
         ) : (
           <HudCenter besideSide>
             {open.failed

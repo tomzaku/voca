@@ -718,6 +718,129 @@ function stallsB(b) {
     for (let s = 0; s < 3; s++) box(x + 0.2 + s * 0.3, e + 0.55, z + 0.5, 0.16, 0.12, 0.16, [C('#e8553e'), C('#f2c14e'), C('#7fbf5a')][s]);
   }
 }
+/** A window of the colonial houses: shutters in a pale surround, a round head over it. */
+function archWindow(wx, y, zf, ww, wh, shutter, trim) {
+  box(wx - ww / 2 - 0.04, y - 0.04, zf, ww + 0.08, wh + 0.06, 0.03, trim);
+  box(wx - ww / 2, y, zf, ww, wh, 0.045, shutter);
+  box(wx - 0.008, y, zf, 0.016, wh, 0.05, trim);
+  for (let k = 0; k < 3; k++) { const hw = (ww / 2 + 0.04) * Math.cos(Math.asin((k + 0.5) / 3)); box(wx - hw, y + wh + 0.02 + k * 0.04, zf, hw * 2, 0.045, 0.03, k ? trim : shutter); }
+}
+/** Cung An Định, Khải Định's palace on the An Cựu canal: Khải Tường Lâu, three ochre storeys picked out in
+ *  cream — arched windows behind green shutters, a balcony and a stepped pediment over the door, a crowned
+ *  tower at each end, a balustrade round the roof — and before it Trung Lập, the eight-sided pavilion. */
+const AD_WALL = lit('#f0b040', 1.8), AD_TRIM = lit('#fff3d8', 1.5), AD_SHUT = lit('#3f8078', 1.5), AD_ROOF = C('#b8563c'), AD_PAV = lit('#e87e38', 1.7);
+function anDinhB(b) {
+  const { e, z1 } = stand(b, 1), cx = b.x + b.w / 2, x = b.x + 0.55, w = b.w - 1.1, zf = z1 - 1.55, d = 1.3;
+  const y0 = e + 0.18, fh = 0.78, wh = fh * 3, tw = 1.15, cw = 2.0, out = 0.2;
+  box(x - 0.3, e, zf - d - 0.1, w + 0.6, 0.18, d + 0.5, STONE_C);
+  for (let k = 0; k < 2; k++) box(cx - 0.8, e, zf + 0.4 + k * 0.09, 1.6, 0.16 - k * 0.07, 0.09, AD_TRIM);
+  box(x, y0, zf - d, w, wh, d, AD_WALL);
+  roof(cx, y0 + wh + 0.02, zf - d / 2, w - 0.5, d - 0.1, 0.5, AD_ROOF);
+  // The balustrade round the roof, and a cornice under each floor.
+  box(x - 0.03, y0 + wh - 0.03, zf, w + 0.06, 0.07, 0.07, AD_TRIM);
+  box(x, y0 + wh + 0.04, zf - 0.05, w, 0.05, 0.05, AD_TRIM); box(x, y0 + wh + 0.2, zf - 0.05, w, 0.04, 0.05, AD_TRIM);
+  for (let px = x + 0.05; px < x + w; px += 0.17) box(px, y0 + wh + 0.09, zf - 0.04, 0.05, 0.11, 0.03, AD_TRIM);
+  for (let f = 1; f < 3; f++) box(x - 0.02, y0 + f * fh - 0.03, zf, w + 0.04, 0.055, 0.05, AD_TRIM);
+  const floor = (wx, f, zz, ww = 0.26) => archWindow(wx, y0 + f * fh + 0.2, zz, ww, 0.34, AD_SHUT, AD_TRIM);
+  // The fronts between the towers and the middle bay: two windows a floor, a pilaster between.
+  for (const s of [-1, 1]) {
+    const a = cx + s * (cw / 2), c = cx + s * (w / 2 - tw), span = c - a;
+    for (let f = 0; f < 3; f++) for (const t of [0.27, 0.73]) floor(a + span * t, f, zf);
+    box(a + span * 0.5 - 0.04, y0, zf, 0.08, wh, 0.04, AD_TRIM);
+  }
+  // The end towers: a step out from the front and a floor's head taller, each under a small tiled crown.
+  for (const tx of [x, x + w - tw]) {
+    const tc = tx + tw / 2, top = y0 + wh + 0.36;
+    box(tx, y0, zf - 0.75, tw, wh + 0.36, 0.75 + out, AD_WALL);
+    for (const px of [tx, tx + tw - 0.08]) box(px, y0, zf + out, 0.08, wh + 0.36, 0.03, AD_TRIM);
+    for (let f = 1; f < 3; f++) box(tx - 0.02, y0 + f * fh - 0.03, zf + out, tw + 0.04, 0.055, 0.05, AD_TRIM);
+    for (let f = 0; f < 3; f++) floor(tc, f, zf + out, 0.34);
+    box(tx - 0.05, top - 0.02, zf - 0.8, tw + 0.1, 0.09, 0.85 + out + 0.05, AD_TRIM);
+    box(tc - 0.13, wh + y0 + 0.02, zf + out, 0.26, 0.22, 0.03, AD_TRIM);
+    frustum(tc, top + 0.07, zf - 0.28, tw - 0.1, 0.8, 0.5, 0.36, 0.3, AD_ROOF);
+    frustum(tc, top + 0.37, zf - 0.28, 0.5, 0.36, 0.06, 0.06, 0.55, AD_ROOF.clone().lerp(C('#4a2410'), 0.22));
+    prism(tc, top + 0.9, zf - 0.28, 0.045, 0.26, GILT, 6, 0.01);
+  }
+  // The middle bay: the arched door, a balcony over it, a stepped pediment with a gilt crest.
+  box(cx - cw / 2, y0, zf - 0.3, cw, wh + 0.12, 0.3 + out, AD_WALL);
+  for (const px of [cx - cw / 2, cx - cw / 6 - 0.04, cx + cw / 6 - 0.04, cx + cw / 2 - 0.08]) box(px, y0, zf + out, 0.08, wh + 0.12, 0.035, AD_TRIM);
+  passage(cx, y0, zf + out, 0.4, 0.34);
+  for (const s of [-1, 1]) { floor(cx + s * cw / 3, 0, zf + out, 0.24); for (let f = 1; f < 3; f++) floor(cx + s * cw / 3, f, zf + out, 0.24); }
+  for (let f = 1; f < 3; f++) floor(cx, f, zf + out, 0.3);
+  box(cx - cw / 2 - 0.05, y0 + fh - 0.05, zf + out, cw + 0.1, 0.06, 0.16, AD_TRIM);
+  box(cx - cw / 2 - 0.05, y0 + fh + 0.13, zf + out + 0.13, cw + 0.1, 0.035, 0.03, AD_TRIM);
+  for (let px = cx - cw / 2; px < cx + cw / 2; px += 0.14) box(px, y0 + fh + 0.01, zf + out + 0.135, 0.04, 0.12, 0.02, AD_TRIM);
+  box(cx - cw / 2 - 0.04, y0 + 2 * fh - 0.03, zf + out, cw + 0.08, 0.055, 0.05, AD_TRIM);
+  for (let k = 0; k < 4; k++) box(cx - (cw / 2 + 0.05) * (1 - k * 0.22), y0 + wh + 0.12 + k * 0.11, zf + out - 0.12, (cw + 0.1) * (1 - k * 0.22), 0.11, 0.14, AD_TRIM);
+  box(cx - 0.14, y0 + wh + 0.2, zf + out + 0.02, 0.28, 0.2, 0.02, GILT);
+  prism(cx, y0 + wh + 0.56, zf + out - 0.05, 0.05, 0.22, GILT, 6, 0.01);
+  // Trung Lập: eight columns on a stone base, a lattice frieze, a dark roof in two lifts.
+  const cz = z1 - 0.62, py = e + 0.16;
+  prism(cx, e, cz, 0.78, 0.16, STONE_C, 8);
+  prism(cx, py, cz, 0.42, 0.5, HOLE, 8);
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8; prism(cx + Math.sin(a) * 0.52, py, cz + Math.cos(a) * 0.52, 0.055, 0.56, AD_PAV, 6); }
+  prism(cx, py + 0.56, cz, 0.6, 0.12, AD_PAV, 8); prism(cx, py + 0.6, cz, 0.61, 0.04, AD_TRIM, 8);
+  prism(cx, py + 0.68, cz, 0.86, 0.2, SLATE, 8, 0.44); prism(cx, py + 0.88, cz, 0.36, 0.1, AD_PAV, 8);
+  prism(cx, py + 0.98, cz, 0.5, 0.26, SLATE, 8, 0.05); prism(cx, py + 1.24, cz, 0.05, 0.16, GILT, 6, 0.01);
+}
+/** Chợ Đông Ba: the market round its bell tower — a long hall behind, a wing down each side, the yard
+ *  between them full of stalls under awnings and umbrellas, and the gate with the market's name on the road. */
+const DB_WALL = lit('#f4e2b4', 1.75), DB_TILE = C('#cc5238'), DB_TOWER = C('#8f8478'), DB_SIGN = lit('#2a6cb4', 1.6);
+const AWNINGS = [C('#d8503e'), C('#3f9a8c'), C('#eab83c'), C('#7c62b0'), C('#3d7ec8')];
+function dongBaB(b) {
+  const { e, z1 } = stand(b, 1), x = b.x + 0.25, w = b.w - 0.5, cx = b.x + b.w / 2, y0 = e + 0.08;
+  const zb = z1 - 4.5, ww = 1.9, wl = 3.5, zw = zb + wl;
+  box(x, e, zb - 1.2, w, 0.08, 5.6, PAVED);
+  // The hall behind: two floors of shuttered bays.
+  box(x, y0, zb - 1.2, w, 1.35, 1.2, DB_WALL);
+  roof(cx, y0 + 1.35, zb - 0.6, w + 0.35, 1.55, 0.6, DB_TILE);
+  box(x - 0.02, y0 + 0.66, zb, w + 0.04, 0.05, 0.04, AD_TRIM);
+  for (let k = 0; k < 9; k++) for (let f = 0; f < 2; f++) {
+    const wx = x + ww + ((k + 0.5) / 9) * (w - 2 * ww);
+    if (f) archWindow(wx, y0 + 0.84, zb, 0.22, 0.26, AD_SHUT, AD_TRIM); else passage(wx, y0, zb, 0.3, 0.3);
+  }
+  // The wings: lower, a door in each end, a row of shop bays facing the yard.
+  for (const wx of [x, x + w - ww]) {
+    box(wx, y0, zb, ww, 0.9, wl, DB_WALL);
+    roof(wx + ww / 2, y0 + 0.9, zb + wl / 2, ww + 0.3, wl + 0.3, 0.55, DB_TILE);
+    box(wx - 0.02, y0 + 0.82, zw, ww + 0.04, 0.08, 0.05, AD_TRIM);
+    for (const t of [0.25, 0.75]) passage(wx + ww * t, y0, zw, 0.36, 0.3);
+  }
+  // The bell tower in the middle of the yard: three storeys stepping in, an eave round each, a clock.
+  const cz = z1 - 2.5;
+  let ty = y0;
+  for (const [tw, th, rw, rh] of [[1.25, 1.2, 1.62, 0.22], [0.95, 1.0, 1.28, 0.2], [0.68, 0.8, 1.0, 0.5]]) {
+    box(cx - tw / 2, ty, cz - tw / 2, tw, th, tw, DB_WALL);
+    for (const px of [cx - tw / 2, cx + tw / 2 - 0.07]) box(px, ty, cz + tw / 2, 0.07, th, 0.03, AD_TRIM);
+    passage(cx, ty + (ty === y0 ? 0 : 0.14), cz + tw / 2, tw * 0.34, th * 0.36);
+    box(cx - tw / 2 - 0.03, ty + th - 0.07, cz + tw / 2, tw + 0.06, 0.07, 0.04, AD_TRIM);
+    roof(cx, ty + th, cz, rw, rw, rh, DB_TOWER);
+    ty += th + rh * 0.36;
+  }
+  prism(cx, ty + 0.3, cz, 0.05, 0.3, GILT, 6, 0.01);
+  // The clock, on the second storey's front.
+  box(cx - 0.17, y0 + 1.2 + 0.22 * 0.36 + 0.58, cz + 0.475, 0.34, 0.34, 0.03, HOLE); box(cx - 0.13, y0 + 1.2 + 0.22 * 0.36 + 0.62, cz + 0.48, 0.26, 0.26, 0.04, WHITE);
+  // The yard's stalls: a counter of goods under a striped awning, two rows either side of the tower.
+  let n = 0;
+  for (const zs of [zb + 0.9, zb + 2.2]) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
+    const sx = cx + s * (1.25 + k * 1.2) - 0.5, a = AWNINGS[n++ % AWNINGS.length];
+    box(sx, y0, zs, 1.0, 0.32, 0.4, C('#b98a57'));
+    for (let g = 0; g < 3; g++) box(sx + 0.1 + g * 0.3, y0 + 0.32, zs + 0.1, 0.2, 0.1, 0.2, [C('#e8553e'), C('#f2c14e'), C('#7fbf5a')][(g + n) % 3]);
+    for (const px of [sx + 0.03, sx + 0.93]) box(px, y0, zs - 0.08, 0.04, 0.8, 0.04, C('#6a4a34'));
+    for (let q = 0; q < 4; q++) quad([sx - 0.06 + q * 0.28, y0 + 0.92, zs - 0.14], [sx - 0.06 + q * 0.28, y0 + 0.68, zs + 0.6], [sx + 0.22 + q * 0.28, y0 + 0.68, zs + 0.6], [sx + 0.22 + q * 0.28, y0 + 0.92, zs - 0.14], q % 2 ? WHITE : a);
+  }
+  // Out front: the gate with its blue name board, and umbrella sellers along the road.
+  for (const s of [-1, 1]) { box(cx + s * 1.25 - 0.13, y0, z1 - 0.62, 0.26, 1.05, 0.26, DB_WALL); box(cx + s * 1.25 - 0.17, y0 + 1.05, z1 - 0.66, 0.34, 0.07, 0.34, DB_TILE); }
+  box(cx - 1.3, y0 + 0.78, z1 - 0.56, 2.6, 0.36, 0.12, DB_SIGN);
+  box(cx - 1.34, y0 + 1.14, z1 - 0.6, 2.68, 0.06, 0.2, DB_TILE);
+  for (let k = 0; k < 9; k++) if (k !== 3) box(cx - 1.08 + k * 0.25, y0 + 0.88, z1 - 0.44, 0.15, 0.17, 0.01, WHITE);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const ux = cx + s * (2.1 + k * 0.95), uz = z1 - 0.5, a = AWNINGS[(k * 2 + (s > 0 ? 1 : 0)) % AWNINGS.length];
+    box(ux - 0.02, y0, uz - 0.02, 0.04, 0.7, 0.04, C('#6a4a34'));
+    prism(ux, y0 + 0.62, uz, 0.42, 0.2, a, 8, 0.03);
+    box(ux - 0.28, y0, uz + 0.1, 0.56, 0.2, 0.28, C('#b98a57')); box(ux - 0.2, y0 + 0.2, uz + 0.14, 0.4, 0.08, 0.2, [C('#f2c14e'), C('#7fbf5a'), C('#e8553e')][k]);
+  }
+}
 /** Kỳ Đài: three brick terraces on the arrowhead bastion, and the flag. */
 function kyDaiB() {
   const B = S.bastion, e = heightAt(B.x0 + 1, B.y0 + 0.5), z = (v) => v + K * e, tiers = [BRICK, C('#ab9684'), C('#b5a08e')];
@@ -834,14 +957,36 @@ function boardwalkB() {
     }
   }
 }
-ZN = 0; boardwalkB();
+/** The dragon boat's wharf, built like the boardwalk it stands beside: a rail down each side — the west one
+ *  open where the boat lies alongside — piles under it, mooring posts at the gap, and a lantern at each
+ *  corner of its head. */
+function wharfB() {
+  const { x, y, w, h } = S.wharf, post = lit('#7a4a2c', 1.5), rail = lit('#b47a45', 1.3), pile = lit('#5e3d26', 1.4), glass = lit('#ffd77a', 1.6);
+  const xw = x + 0.06, xe = x + w - 0.06, zn = y + 0.06, zs = y + h - 0.7, gap = [y + 0.5, y + 1.5];
+  const fence = (px, z0, z1) => {
+    const n = Math.max(1, Math.round((z1 - z0) / 0.5));
+    for (let k = 0; k <= n; k++) box(px - 0.04, 0, z0 + (k / n) * (z1 - z0) - 0.04, 0.08, 0.36, 0.08, post);
+    box(px - 0.035, 0.3, z0, 0.07, 0.06, z1 - z0, rail); box(px - 0.02, 0.15, z0, 0.04, 0.04, z1 - z0, rail);
+  };
+  fence(xe, zn, zs); fence(xw, gap[1], zs); fence(xw, zn, gap[0]);
+  for (let k = 0; k <= 4; k++) box(xw + (k / 4) * (xe - xw) - 0.04, 0, zn - 0.04, 0.08, 0.36, 0.08, post);
+  box(xw, 0.3, zn - 0.035, xe - xw, 0.06, 0.07, rail); box(xw, 0.15, zn - 0.02, xe - xw, 0.04, 0.04, rail);
+  box(x - 0.03, -0.14, y, 0.06, 0.14, h - 0.6, post); box(x + w - 0.03, -0.14, y, 0.06, 0.14, h - 0.6, post);
+  for (let z = y + 0.3; z < y + h - 0.8; z += 1.5) for (const px of [x + 0.12, x + w - 0.12]) if (kindAt(px, z) !== ch('g')) prism(px, -0.3, z, 0.09, 0.3, pile, 6);
+  for (const z of gap) { prism(xw, 0, z, 0.08, 0.5, pile, 6); prism(xw, 0.5, z, 0.11, 0.06, rail, 6); }
+  for (const px of [xw, xe]) {
+    box(px - 0.035, 0, zn - 0.035, 0.07, 0.95, 0.07, post);
+    box(px - 0.1, 0.95, zn - 0.1, 0.2, 0.2, 0.2, glass); box(px - 0.13, 1.15, zn - 0.13, 0.26, 0.05, 0.26, post);
+  }
+}
+ZN = 0; boardwalkB(); wharfB();
 
 const GATES = ['gateTower', 'tombGate', 'daiCungMon'];
 const PAVILIONS = ['thaiHoa', 'hienLam', 'theMieu', 'thaiMieu', 'dienTho', 'truongSanh', 'canChanh', 'sideHall', 'duyetThiDuong', 'tinhTamPavilion', 'phuVanLau',
   'nghenhLuong', 'tangThuLau', 'vanMieu'];
 const TOMBS = { obelisk: obeliskB, biDinh: biDinhB, biDinhKhaiDinh: biDinhB, biDinhMinhMang: biDinhB, tombHall: templeB, minhLau: minhLauB, xungKhiem: xungKhiemB,
   grave: graveB, daiHongMon: daiHongMonB, thienDinh: thienDinhB };
-const COLONIAL = ['saigonMorin', 'gaHue', 'anDinh'];
+const COLONIAL = ['saigonMorin', 'gaHue'];
 const STONES = ['stele'];
 for (const b of S.builds) {
   ZN = b.zn;
@@ -856,10 +1001,12 @@ for (const b of S.builds) {
   // Thiên Mụ's hall and bell pavilion in the pagoda's own colours: grey tile, cream walls, gilt lattice.
   else if (b.kind === 'thienMuHall') pavilionB({ ...b, roof: [112, 110, 126] }, { tiers: 1, body: lit('#f0e2c0', 1.5), panel: lit('#e0b040', 1.5), crest: true });
   else if (b.kind === 'thienMuBell') pavilionB({ ...b, roof: [112, 110, 126] }, { tiers: 2, bell: true, crest: true });
+  else if (b.kind === 'anDinh') anDinhB(b);
+  else if (b.kind === 'market') dongBaB(b);
   else if (COLONIAL.includes(b.kind)) hallB(b, { wings: true });
   else if (b.kind === 'thienMuTower') towerB(b);
   else if (STONES.includes(b.kind)) stoneB(b);
-  else if (b.kind === 'foodStall' || b.kind === 'cheStall' || b.kind === 'market') stallsB(b);
+  else if (b.kind === 'foodStall' || b.kind === 'cheStall') stallsB(b);
   else if (b.kind === 'fountain') {
     const { e, z1 } = stand(b, 1), cx = b.x + b.w / 2, cz = z1 - 0.9;
     prism(cx, e, cz, 0.85, 0.24, STONE_C, 12); prism(cx, e + 0.2, cz, 0.72, 0.06, C('#6cc6ee'), 12);

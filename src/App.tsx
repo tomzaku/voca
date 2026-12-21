@@ -38,6 +38,7 @@ const CollectionPresentPage = lazy(() => import('./components/CollectionDetailPa
 const WritingLegacyRedirect = lazy(() => import('./components/WritingPage').then((m) => ({ default: m.WritingLegacyRedirect })));
 const WritingPage = lazy(() => import('./components/WritingPage').then((m) => ({ default: m.WritingPage })));
 const WorldGame = lazy(() => import('./components/WorldGame').then((m) => ({ default: m.WorldGame })));
+const SayWordsPage = lazy(() => import('./components/SayWordsPage'));
 const PlanPage = lazy(() => import('./components/PlanPage').then((m) => ({ default: m.PlanPage })));
 const LevelTestPage = lazy(() => import('./components/LevelTestPage').then((m) => ({ default: m.LevelTestPage })));
 const TakeQuiz = lazy(() => import('./components/TakeQuiz').then((m) => ({ default: m.TakeQuiz })));
@@ -143,6 +144,7 @@ export default function App() {
             <Route path="/world" element={<WorldGame />} />
             <Route path="/level-test" element={<LevelTestPage />} />
             <Route path="/plan" element={<PlanPage />} />
+            <Route path="/say" element={<SayWordsPage />} />
             <Route path="/quizzes" element={<MyQuizzes />} />
             <Route path="/quiz/:id" element={<TakeQuiz />} />
             <Route path="/quiz/:id/results" element={<QuizResults />} />

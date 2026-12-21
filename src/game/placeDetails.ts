@@ -233,22 +233,22 @@ export const PLACE_DETAILS: Record<string, PlaceDetail> = {
   },
   dishComHen: {
     photos: [
-      { src: 'places/dishComHen-1.webp', w: 600, h: 800, author: 'Phương Huy', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:L%E1%BB%85_h%E1%BB%99i_%E1%BA%A9m_th%E1%BB%B1c_C%E1%BB%ADa_Vi%E1%BB%87t_th4n2023_%C4%91%E1%BA%B7c_s%E1%BA%A3n_c%C6%A1m_h%E1%BA%BFn_V%C4%A9_D%E1%BA%A1_(1).jpg' },
+      { src: 'places/dishComHen-1.webp', w: 800, h: 536, author: 'Lucas Jans', license: 'CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:H%E1%BA%BFn_tr%E1%BB%99n.jpg' },
     ],
   },
   dishBanhBeo: {
     photos: [
-      { src: 'places/dishBanhBeo-1.webp', w: 800, h: 600, author: 'Yun Huang Yong', license: 'CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:Banh_beo_Thien_Mu.jpg' },
+      { src: 'places/dishBanhBeo-1.webp', w: 800, h: 533, author: 'Christopher Crouzet', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:B%C3%A1nh_B%C3%A8o,_Da_Nang,_Vietnam.jpg' },
     ],
   },
   dishBanhLoc: {
     photos: [
-      { src: 'places/dishBanhLoc-1.webp', w: 800, h: 600, author: 'Phương Huy', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:B%C3%A1nh_l%E1%BB%8Dc_M%E1%BB%B9_Ch%C3%A1nh_(h%C3%ACnh_g%E1%BB%91c)_(2).jpg' },
+      { src: 'places/dishBanhLoc-1.webp', w: 800, h: 681, author: 'Vietcuongdao', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:B%C3%A1nh_b%E1%BB%99t_l%E1%BB%8Dc_saigonnais.jpg' },
     ],
   },
   dishNemLui: {
     photos: [
-      { src: 'places/dishNemLui-1.webp', w: 506, h: 800, author: 'Phương Huy', license: 'CC0', page: 'https://commons.wikimedia.org/wiki/File:AE_li%C3%AAn_hoan,_Nem_l%E1%BB%A5i_%E1%BB%9F_B%C3%ACnh_T%C3%A2n,_ng8th2n2020_(1).jpg' },
+      { src: 'places/dishNemLui-1.webp', w: 600, h: 800, author: 'Phương Huy', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Nh%C3%A0_m%C3%ACnh_L%E1%BB%85_30th4n2023_(ch%E1%BA%A1o_nem_l%E1%BB%A5i)_(1).jpg' },
     ],
   },
   dishBanhKhoai: {
@@ -263,7 +263,7 @@ export const PLACE_DETAILS: Record<string, PlaceDetail> = {
   },
   dishPho: {
     photos: [
-      { src: 'places/dishPho-1.webp', w: 800, h: 600, author: 'Andy Li', license: 'CC0', page: 'https://commons.wikimedia.org/wiki/File:Pho_Bo_by_Banh_%26_Mee_in_Kirkgate_Market.jpg' },
+      { src: 'places/dishPho-1.webp', w: 800, h: 600, author: 'Andy Li', license: 'CC0', page: 'https://commons.wikimedia.org/wiki/File:Beef_Pho_(M)_-_Milk_No_Sugar.jpg' },
     ],
   },
   dishXoi: {
@@ -278,7 +278,7 @@ export const PLACE_DETAILS: Record<string, PlaceDetail> = {
   },
   dishBunHen: {
     photos: [
-      { src: 'places/dishBunHen-1.webp', w: 800, h: 556, author: 'Phương Huy', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:B%C3%BAn_h%E1%BA%BFn_Mai_X%C3%A1_n%C4%83m_2018.jpg' },
+      { src: 'places/dishBunHen-1.webp', w: 785, h: 800, author: 'Phương Huy', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Ch%E1%BA%AFt_ch%E1%BA%AFt_trong_m%C3%B3n_b%C3%BAn_h%E1%BA%BFn_Mai_X%C3%A1,_T%E1%BA%BFt_n%C4%83m_2019_(2).jpg' },
     ],
   },
   dishBanhUot: {
@@ -288,7 +288,7 @@ export const PLACE_DETAILS: Record<string, PlaceDetail> = {
   },
   dishBanhMi: {
     photos: [
-      { src: 'places/dishBanhMi-1.webp', w: 600, h: 800, author: 'Chainwit', license: 'CC BY 4.0', page: 'https://commons.wikimedia.org/wiki/File:B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_(2024)_-_img_04.jpg' },
+      { src: 'places/dishBanhMi-1.webp', w: 800, h: 450, author: 'Bahnfrend', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:B%C3%A1nh_M%C3%AC_Truy%E1%BB%81n_Th%E1%BB%91ng,_Hem_Street_Food,_2026_(01).jpg' },
     ],
   },
   dishCaPheMuoi: {

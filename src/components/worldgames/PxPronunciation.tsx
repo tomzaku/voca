@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { usePronunciationCheck } from '../../hooks/usePronunciationCheck';
 import { useScoredTake } from '../../hooks/useScoredTake';
@@ -128,10 +128,13 @@ function MicRow({ take, label, hint, done, empty }: { take: Take; label: string;
 }
 
 /** Say the word and see each of its sounds scored. */
-export function PxSayWord({ ipas, word }: { ipas: string[]; word: string }) {
+export function PxSayWord({ ipas, word, onScore }: { ipas: string[]; word: string; /** A try was scored (0–100). */ onScore?: (score: number) => void }) {
   const intl = useIntl();
   const take = usePronunciationCheck(ipas, word);
   const result = take.phase === 'idle' ? take.result : null;
+  const onScoreRef = useRef(onScore);
+  useEffect(() => { onScoreRef.current = onScore; });
+  useEffect(() => { if (result) onScoreRef.current?.(result.score); }, [result]);
   const hint = pronunciationModelCached()
     ? intl.formatMessage({ id: 'pron.hint' })
     : intl.formatMessage({ id: 'pron.firstTime' }, { mb: PHONEME_MODEL_MB });

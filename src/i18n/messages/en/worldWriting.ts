@@ -20,6 +20,8 @@ export default {
   'world.actIeltsWritingBlurb': 'Write a Task 1 or 2 against the clock, get a band',
   'world.actGrammar': 'Grammar lessons',
   'world.actGrammarBlurb': 'A rule, its examples, then drills — A1 to C2',
+  'world.actGrammarPractice': 'Grammar practice',
+  'world.actGrammarPracticeBlurb': 'Ten mixed drills from the lessons you’ve passed',
   'world.actImprove': 'Improve writing',
   'world.actImproveBlurb': 'Any text, polished with a template',
   'world.scribeWorking': 'The scribe is revising…',

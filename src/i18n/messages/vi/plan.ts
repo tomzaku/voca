@@ -41,7 +41,7 @@ export default {
   'plan.focus.wordsOnly': 'Chỉ học từ — không có bài luyện',
   'plan.focus.reset': 'Đặt lại',
   'plan.say.title': 'Đọc to từ của hôm nay',
-  'plan.say.hint': '{n} từ mỗi ngày, đạt {pass}% trở lên khi đọc thử trên thẻ từ',
+  'plan.say.hint': '{n} từ mỗi ngày, đạt {pass}% trở lên',
   'plan.say.offHint': 'Tắt — kế hoạch sẽ không yêu cầu đọc to từ',
   'plan.say.all': 'Tất cả',
   'plan.cal.prev': 'Tháng trước',

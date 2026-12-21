@@ -5,13 +5,15 @@ import { gradeDictation, scoreAnswers, type DictationGrade } from '../../lib/lis
 import { shuffle } from '../../lib/learnRules';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playSelect, playWrong } from '../../lib/sfx';
-import { HudActionBar, HudBanner, HudCenter, HudDock, HudSlot, HudTop, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { HudCenter, HudSlot, HudTop, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { ChatAnswers, ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 
 // The Listening building — Duyệt Thị Đường, the royal theatre. Two of the
 // Listen page's drills, on the same sentences and clips and graded by the
 // same rules (lib/listeningRules): Dictation, where Ông Sáu says a
 // sentence and you type it, and Comprehension, where a clip plays and its
-// questions sit on hotkeys 1–4. Switch between them in the top bar.
+// questions sit on hotkeys 1–4. Switch between them in the top bar. Both
+// are a chat with the keeper (KeeperChat): the clip is theirs, the answer yours.
 
 export type Mode = 'dictation' | 'comprehension';
 
@@ -95,16 +97,21 @@ function Dictation({ onScore }: { onScore: (n: ReactNode) => void }) {
   };
 
   return (
-    <>
-      <HudBanner key={current.id} label={<FormattedMessage id="world.boatSays" />} aside={`${current.level} · ${current.topic}`}>
-        <PixelButton tone="sky" onClick={() => speech.toggle(current.text)}>
-          <PixelIcon name="speaker" size={2} />
-          <FormattedMessage id={speech.playing ? 'listening.stop' : 'listening.play'} />
-        </PixelButton>
-        {grade && <p className="mt-3 text-[17px]">{current.text}</p>}
-      </HudBanner>
-
-      <HudDock>
+    <KeeperChat
+      key={current.id}
+      skill="listening"
+      caption={<ChatCaption label={<FormattedMessage id="world.boatSays" />} aside={`${current.level} · ${current.topic}`} />}
+      shows={(
+        <>
+          <PixelButton tone="sky" onClick={() => speech.toggle(current.text)}>
+            <PixelIcon name="speaker" size={2} />
+            <FormattedMessage id={speech.playing ? 'listening.stop' : 'listening.play'} />
+          </PixelButton>
+          {grade && <p className="mt-3 text-[17px] leading-snug">{current.text}</p>}
+        </>
+      )}
+      reply={(
+        <ChatReply>
         {grade && (
           <div>
             <p className={`px-title mb-2 ${grade.passed ? 'text-[var(--px-good)]' : 'text-[var(--px-bad)]'}`}>
@@ -149,8 +156,9 @@ function Dictation({ onScore }: { onScore: (n: ReactNode) => void }) {
             </PixelButton>
           )}
         </form>
-      </HudDock>
-    </>
+        </ChatReply>
+      )}
+    />
   );
 }
 
@@ -239,17 +247,20 @@ function Comprehension({ onScore }: { onScore: (n: ReactNode) => void }) {
   }
 
   return (
-    <>
-      <HudBanner key={`${clip.id}-${q}`} label={clip.title} aside={`${q + 1} / ${clip.questions.length} · ${clip.level}`}>
-        <div className="mb-3">{player}</div>
-        {question.question}
-      </HudBanner>
-      <HudActionBar key={`${clip.id}-a${q}`}>
-        {question.options.map((opt, i) => {
-          const state = picked === null ? 'idle' : i === question.correctIndex ? 'good' : i === picked ? 'bad' : 'dim';
-          return <HudSlot key={opt} hotkey={String(i + 1)} state={state} onClick={() => pick(i)}>{opt}</HudSlot>;
-        })}
-      </HudActionBar>
-    </>
+    <KeeperChat
+      key={`${clip.id}-${q}`}
+      skill="listening"
+      caption={<ChatCaption label={clip.title} aside={`${q + 1} / ${clip.questions.length} · ${clip.level}`} />}
+      line={question.question}
+      shows={player}
+      reply={(
+        <ChatAnswers>
+          {question.options.map((opt, i) => {
+            const state = picked === null ? 'idle' : i === question.correctIndex ? 'good' : i === picked ? 'bad' : 'dim';
+            return <HudSlot key={opt} hotkey={String(i + 1)} state={state} onClick={() => pick(i)}>{opt}</HudSlot>;
+          })}
+        </ChatAnswers>
+      )}
+    />
   );
 }

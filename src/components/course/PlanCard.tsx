@@ -108,14 +108,13 @@ export function PlanCard() {
             return (
               <li key={t.key}>
                 {t.byResult ? (
-                  // Words are said on their cards ("Say it"), so it opens the day's words.
-                  <button onClick={studyStage} className={`w-full text-left ${row}`}>
+                  <Link to={taskHref(t)} className={row}>
                     <Check done={done} />
                     {name}
                     <span className="text-xs font-bold text-text-muted tabular-nums">
                       {done ? t.count : Math.min(said, t.count ?? 0)}/{t.count}
                     </span>
-                  </button>
+                  </Link>
                 ) : (
                   <Link to={taskHref(t)} className={row}>
                     <Check done={done} />

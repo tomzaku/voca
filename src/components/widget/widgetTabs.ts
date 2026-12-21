@@ -12,9 +12,10 @@ import { WidgetWriting } from './WidgetWriting';
 import { WidgetIeltsWriting } from './WidgetIeltsWriting';
 import { WidgetDialogue } from './WidgetDialogue';
 import { WidgetIeltsSpeaking } from './WidgetIeltsSpeaking';
+import { WidgetSay } from './WidgetSay';
 
 export type TabId = 'word' | 'search' | 'improve' | 'podcast' | 'conversation' | 'dictation' | 'grammar' | 'comprehension' | 'ielts-listening'
-  | 'writing' | 'ielts-writing' | 'dialogue' | 'ielts-speaking';
+  | 'writing' | 'ielts-writing' | 'dialogue' | 'ielts-speaking' | 'say';
 
 export interface WidgetTab {
   id: TabId;
@@ -31,6 +32,7 @@ export const WIDGET_TABS: WidgetTab[] = [
   { id: 'search', icon: 'lucide:search', labelId: 'widget.tabSearch', Component: WidgetSearch },
   { id: 'improve', icon: 'lucide:sparkles', labelId: 'widget.tabImprove', Component: WidgetImprove },
   { id: 'podcast', icon: 'lucide:headphones', labelId: 'widget.tabPodcast', Component: WidgetPodcast, task: 'podcast' },
+  { id: 'say', icon: 'lucide:audio-lines', labelId: 'widget.tabSay', Component: WidgetSay, task: 'say-words' },
   { id: 'conversation', icon: 'lucide:mic', labelId: 'widget.tabConversation', Component: WidgetConversation, task: 'conversation' },
   { id: 'dialogue', icon: 'lucide:messages-square', labelId: 'widget.tabDialogue', Component: WidgetDialogue, task: 'dialogue' },
   { id: 'comprehension', icon: 'lucide:ear', labelId: 'widget.tabComprehension', Component: WidgetComprehension, task: 'comprehension' },

@@ -5,7 +5,7 @@ import { Canvas, hash, mix, noise } from '../core/canvas.mjs';
 import { P, ROOF, STREET } from '../core/palette.mjs';
 import { deck, drawn, glow, ground, mark, night, used } from '../core/world.mjs';
 import { bridgeDeck, lamps, plankDeck } from '../draw/buildings.mjs';
-import { BANK_N, BANK_S, BRIDGE_Y0, BRIDGE_Y1, EAST_GATE_Y, ISLETS, T, isletE, onBoardwalk } from '../layout.mjs';
+import { BANK_N, BANK_S, BRIDGE_Y0, BRIDGE_Y1, EAST_GATE_Y, ISLETS, T, WHARF, isletE, onBoardwalk } from '../layout.mjs';
 import { streetBridge } from '../paint/roads.mjs';
 
 /** Trường Tiền's own deck, not a street's: a paved walkway with its
@@ -210,8 +210,8 @@ export function drawRiver() {
   // The dragon-boat wharf, out from the south bank's park opposite Phu Văn
   // Lâu, and a boat moored alongside it.
   {
-    plankDeck(48, 57, 2, 6);
-    const x0 = 48 * T, x1 = 50 * T, y0 = 57 * T + 6;
+    plankDeck(WHARF.x, WHARF.y, WHARF.w, WHARF.h);
+    const x0 = WHARF.x * T, x1 = (WHARF.x + WHARF.w) * T, y0 = WHARF.y * T + 6;
     for (const [px, py] of [[x0, y0], [x1 - 2, y0], [x0, y0 + 40], [x1 - 2, y0 + 40]]) ground.rect(px, py, 2, 3, [96, 66, 44]);
   }
   {

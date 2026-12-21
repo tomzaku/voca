@@ -78,8 +78,14 @@ export function useLearnRound(playable: RealGuessGameMode[], pickWord?: () => st
       recent.current = [...recent.current, picked.word].slice(-20);
       const all = useVocabularyStore.getState().progress;
       let g = smartPick(all[picked.word], recentAccuracy(all));
-      // Climb back down the ladder to something this screen can draw.
-      if (!playable.includes(g)) g = g === 'speak' && playable.includes('listen') ? 'listen' : playable[0];
+      // Something this screen can draw: 'speak' as 'listen' where there's no
+      // speaking, and — on a screen that only asks by choice or aloud — any
+      // rung above recognising the word is saying it.
+      if (!playable.includes(g)) {
+        g = g === 'speak' && playable.includes('listen') ? 'listen'
+          : g !== 'choice' && playable.includes('speak') ? 'speak'
+            : playable[0];
+      }
       setGame(g);
       setWordData(data);
       setPhase('guessing');
@@ -111,5 +117,12 @@ export function useLearnRound(playable: RealGuessGameMode[], pickWord?: () => st
     setPhase('gaveUp');
   };
 
-  return { phase, wordData, answer, game, mistakes, miss, solve, giveUp, next };
+  /** Shown the word without being graded on it — a spoken round turned down
+   *  (no place to talk). Nothing is recorded, so the word comes round again. */
+  const pass = () => {
+    if (!wordData || phase !== 'guessing') return;
+    setPhase('gaveUp');
+  };
+
+  return { phase, wordData, answer, game, mistakes, miss, solve, giveUp, pass, next };
 }

@@ -99,7 +99,7 @@ export function TaskDoneCard() {
         <div className="mt-6 flex flex-col gap-2">
           {next && (
             <Link
-              to={next === 'words' || next.byResult ? '/' : taskHref(next)}
+              to={next === 'words' ? '/' : taskHref(next)}
               onClick={close}
               className="btn-3d flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent-purple text-bg-primary font-bold"
             >

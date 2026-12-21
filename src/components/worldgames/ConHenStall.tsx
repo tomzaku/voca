@@ -6,7 +6,8 @@ import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
 import { highlightPhrases, phrasesUsed, pickQuestion } from '../../lib/conversationRules';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playSelect } from '../../lib/sfx';
-import { HudCenter, PixelBar, PixelButton, PixelIcon } from './pixel';
+import { HudCenter, HudTop, PixelBar, PixelButton, PixelIcon } from './pixel';
+import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 
 // The Speak building — a chè stall in Đông Ba market. The seller asks one of the
 // Speak page's Short Conversation questions (same bank, same "practised"
@@ -94,7 +95,6 @@ export function ConHenStall() {
   // where you are.
   const header = (
     <PixelBar
-      className="mb-4"
       pct={(practised / speakingQuestions.length) * 100}
       color="var(--px-jade)"
       label={intl.formatMessage({ id: 'world.speakPracticed' }, { count: `${practised} / ${speakingQuestions.length}` })}
@@ -102,7 +102,7 @@ export function ConHenStall() {
   );
 
   if (!question) {
-    return <HudCenter wide>{header}<p className="text-center"><FormattedMessage id="world.speakAllDone" /></p></HudCenter>;
+    return <><HudTop>{header}</HudTop><HudCenter wide><p className="text-center"><FormattedMessage id="world.speakAllDone" /></p></HudCenter></>;
   }
 
   const phrases = question.usefulPhrases ?? [];
@@ -114,132 +114,123 @@ export function ConHenStall() {
         : intl.formatMessage({ id: 'games.speakChecking' })
       : notHeard ? intl.formatMessage({ id: 'world.speakNotHeard' }) : null;
   const say = (text: string) => { stopSpeaking(); void speakText(text.replace(/\.{2,}|…/g, ' ')); };
-  const divider = 'mt-4 pt-4 border-t-2 border-[var(--px-ink)]';
+  const dashed = 'mt-3 pt-3 border-t border-dashed border-white/15';
 
-  // One dialog, top to bottom in the order you use it: the question, your
-  // answer and the phrases it used, the samples, then what to do next. Pieces
-  // floating at different widths around the room read as unrelated.
+  // A chat, like every keeper's: the question, the phrases worth using and
+  // (when asked for) their sample answers are the seller's, on the left; what
+  // you said, which phrases it used, and the mic are yours, on the right.
   return (
-    <HudCenter wide>
-      {header}
-
-      <section key={question.id} className="px-inset px-notch px-4 py-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mb-1">
-          <span className="px-title !text-[12px] text-[var(--px-accent)] whitespace-nowrap"><FormattedMessage id="world.speakAsks" /></span>
-          <span className="px-title !text-[12px] text-[var(--px-muted)]">
-            {question.topic} · {intl.formatMessage({ id: `conversation.level${question.difficulty[0].toUpperCase()}${question.difficulty.slice(1)}` })}
-          </span>
-        </div>
-        <div className="flex items-start gap-3">
-          <p className="flex-1 min-w-0 text-[17px] sm:text-[19px] leading-snug">{question.question}</p>
-          <button onClick={() => say(question.question)} className="text-[var(--px-sky)] shrink-0 mt-1" aria-label={question.question}>
-            <PixelIcon name="speaker" size={3} />
-          </button>
-        </div>
-      </section>
-
-      {reply ? (
-        <section className="mt-4">
-          {reply.heard && (
-            <>
-              <p className="px-title !text-[12px] text-[var(--px-muted)] mb-1.5"><FormattedMessage id="world.speakYouSaid" /></p>
-              <p className="px-inset px-notch px-4 py-3 text-[16px] leading-relaxed mb-4">
-                <Marked text={reply.heard} phrases={phrases} onSay={say} />
-              </p>
-            </>
-          )}
-          {phrases.length > 0 && (
-            <>
-              <PhraseHeading used={reply.used.length} total={phrases.length} />
-              <PhraseChips phrases={phrases} used={reply.used} onSay={say} />
-              {reply.used.length === 0 && (
-                <p className="text-[13px] text-[var(--px-muted)] mt-2"><FormattedMessage id="world.speakTryOne" /></p>
-              )}
-            </>
-          )}
-        </section>
-      ) : phrases.length > 0 && (
-        <section className="mt-4">
-          <p className="px-title !text-[12px] text-[var(--px-muted)] mb-1.5"><FormattedMessage id="world.speakPhrases" /></p>
-          <PhraseChips phrases={phrases} onSay={say} />
-        </section>
-      )}
-
-      {(recording && recorder.live) || status || noMic ? (
-        <section className="mt-4 space-y-1.5">
-          {recording && recorder.live && (
-            <p className="text-[16px] leading-snug opacity-90">
-              <span className="px-title !text-[12px] text-[var(--px-muted)] mr-2"><FormattedMessage id="world.speakYouSaid" /></span>
-              “{recorder.live}”
-            </p>
-          )}
-          {status && <p className={`px-title ${recording ? 'text-[var(--px-bad)] px-blink' : 'text-[var(--px-muted)]'}`}>{status}</p>}
-          {noMic && (
-            <p className="text-[14px] text-[var(--px-muted)]">
-              <FormattedMessage id={recorder.phase === 'denied' ? 'games.speakDenied' : 'games.speakUnsupported'} />
-            </p>
-          )}
-        </section>
-      ) : null}
-
-      {samples && (
-        <section className={divider}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-2.5">
-            <p className="px-title text-[var(--px-accent)]"><FormattedMessage id="world.speakSamples" /></p>
-            {phrases.length > 0 && <p className="text-[12px] text-[var(--px-muted)]"><FormattedMessage id="world.speakSamplesHint" /></p>}
-          </div>
-          <div className="space-y-2.5">
-            {question.sampleAnswers.map((a) => (
-              <div key={a.label} className="px-inset px-notch px-4 py-3">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="px-title !text-[12px] text-[var(--px-muted)]">{a.label}</span>
-                  <button onClick={() => say(a.answer)} className="text-[var(--px-sky)]" aria-label={a.label}>
-                    <PixelIcon name="speaker" size={2} />
-                  </button>
-                </div>
-                <p className="text-[15px] leading-relaxed"><Marked text={a.answer} phrases={phrases} onSay={say} /></p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Pinned to the dialog's foot so a long sample never scrolls the
-          buttons away. Before an answer speaking is the move, after it moving
-          on is — the big button changes job rather than both shouting. */}
-      {/* Inset by the frame's 5px border — the frame is an inset shadow, so a
-          footer reaching the edge would paint over it. */}
-      <div className={`${divider} sticky -bottom-[15px] -mx-[15px] -mb-[15px] px-[15px] pb-[15px] bg-[var(--px-paper)] flex flex-wrap gap-2 [&>*]:max-sm:!px-3`}>
-        {reply && !recording ? (
+    <>
+      <HudTop>{header}</HudTop>
+      <KeeperChat
+        key={question.id}
+        skill="speaking"
+        caption={(
+          <ChatCaption
+            label={<FormattedMessage id="world.speakAsks" />}
+            aside={`${question.topic} · ${intl.formatMessage({ id: `conversation.level${question.difficulty[0].toUpperCase()}${question.difficulty.slice(1)}` })}`}
+          />
+        )}
+        shows={(
           <>
-            <PixelButton tone="gold" className="flex-1 max-sm:basis-full" onClick={next}>
-              <FormattedMessage id="world.speakNext" /> <span className="max-sm:hidden">↵</span>
-            </PixelButton>
-            {!noMic && (
-              <PixelButton tone="paper" className="max-sm:flex-1" onClick={toggleRecording} disabled={busy}>
-                <PixelIcon name="mic" size={2} /> <FormattedMessage id="world.speakAgain" /> <span className="opacity-70 max-sm:hidden">␣</span>
-              </PixelButton>
+            <div className="flex items-start gap-3">
+              <p className="flex-1 min-w-0 text-[17px] sm:text-[19px] font-bold leading-snug">{question.question}</p>
+              <button onClick={() => say(question.question)} className="text-[var(--px-sky)] shrink-0 mt-1" aria-label={question.question}>
+                <PixelIcon name="speaker" size={3} />
+              </button>
+            </div>
+            {!reply && phrases.length > 0 && (
+              <div className={dashed}>
+                <p className="px-title !text-[12px] text-[var(--px-muted)] mb-1.5"><FormattedMessage id="world.speakPhrases" /></p>
+                <PhraseChips phrases={phrases} onSay={say} />
+              </div>
+            )}
+            {samples && (
+              <div className={dashed}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-2.5">
+                  <p className="px-title text-[var(--px-accent)]"><FormattedMessage id="world.speakSamples" /></p>
+                  {phrases.length > 0 && <p className="text-[12px] text-[var(--px-muted)]"><FormattedMessage id="world.speakSamplesHint" /></p>}
+                </div>
+                <div className="space-y-2.5">
+                  {question.sampleAnswers.map((a) => (
+                    <div key={a.label} className="px-inset px-notch px-4 py-3">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="px-title !text-[12px] text-[var(--px-muted)]">{a.label}</span>
+                        <button onClick={() => say(a.answer)} className="text-[var(--px-sky)]" aria-label={a.label}>
+                          <PixelIcon name="speaker" size={2} />
+                        </button>
+                      </div>
+                      <p className="text-[15px] leading-relaxed"><Marked text={a.answer} phrases={phrases} onSay={say} /></p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </>
-        ) : noMic ? (
-          <PixelButton tone="red" className="flex-1 max-sm:basis-full" onClick={saidIt}>
-            <PixelIcon name="check" size={2} /> <FormattedMessage id="world.speakSaidIt" />
-          </PixelButton>
-        ) : (
-          <PixelButton tone={recording ? 'bad' : 'red'} className="flex-1 max-sm:basis-full" onClick={toggleRecording} disabled={busy}>
-            <PixelIcon name="mic" size={2} />
-            <FormattedMessage id={recording ? 'world.speakStop' : 'world.speakAnswer'} />
-            <span className="opacity-70 max-sm:hidden">␣</span>
-          </PixelButton>
         )}
-        <PixelButton tone={samples ? 'jade' : 'paper'} className="max-sm:flex-1" onClick={() => setSamples((v) => !v)} aria-pressed={samples}>
-          <FormattedMessage id={samples ? 'world.speakHideSamples' : 'world.speakSamples'} />
-        </PixelButton>
-        {!reply && (
-          <PixelButton tone="paper" className="max-sm:flex-1" onClick={next}><FormattedMessage id="world.speakSkip" /></PixelButton>
+        reply={(
+          <ChatReply>
+            {reply && (
+              <div>
+                {reply.heard && (
+                  <p className="px-inset px-notch px-4 py-3 text-[16px] leading-relaxed mb-3">
+                    <Marked text={reply.heard} phrases={phrases} onSay={say} />
+                  </p>
+                )}
+                {phrases.length > 0 && (
+                  <>
+                    <PhraseHeading used={reply.used.length} total={phrases.length} />
+                    <PhraseChips phrases={phrases} used={reply.used} onSay={say} />
+                    {reply.used.length === 0 && (
+                      <p className="text-[13px] text-[var(--px-muted)] mt-2"><FormattedMessage id="world.speakTryOne" /></p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            {recording && recorder.live && <p className="text-[16px] leading-snug opacity-90">“{recorder.live}”</p>}
+            {status && <p className={`px-title ${recording ? 'text-[var(--px-bad)] px-blink' : 'text-[var(--px-muted)]'}`}>{status}</p>}
+            {noMic && (
+              <p className="text-[14px] text-[var(--px-muted)]">
+                <FormattedMessage id={recorder.phase === 'denied' ? 'games.speakDenied' : 'games.speakUnsupported'} />
+              </p>
+            )}
+            {/* Before an answer speaking is the move, after it moving on is —
+                the big button changes job rather than both shouting. */}
+            <div className="flex flex-wrap gap-2 [&>*]:max-sm:!px-3">
+              {reply && !recording ? (
+                <>
+                  <PixelButton tone="gold" className="flex-1 max-sm:basis-full" onClick={next}>
+                    <FormattedMessage id="world.speakNext" /> <span className="max-sm:hidden">↵</span>
+                  </PixelButton>
+                  {!noMic && (
+                    <PixelButton tone="paper" className="max-sm:flex-1" onClick={toggleRecording} disabled={busy}>
+                      <PixelIcon name="mic" size={2} /> <FormattedMessage id="world.speakAgain" /> <span className="opacity-70 max-sm:hidden">␣</span>
+                    </PixelButton>
+                  )}
+                </>
+              ) : noMic ? (
+                <PixelButton tone="red" className="flex-1 max-sm:basis-full" onClick={saidIt}>
+                  <PixelIcon name="check" size={2} /> <FormattedMessage id="world.speakSaidIt" />
+                </PixelButton>
+              ) : (
+                <PixelButton tone={recording ? 'bad' : 'red'} className="flex-1 max-sm:basis-full" onClick={toggleRecording} disabled={busy}>
+                  <PixelIcon name="mic" size={2} />
+                  <FormattedMessage id={recording ? 'world.speakStop' : 'world.speakAnswer'} />
+                  <span className="opacity-70 max-sm:hidden">␣</span>
+                </PixelButton>
+              )}
+              <PixelButton tone={samples ? 'jade' : 'paper'} className="max-sm:flex-1" onClick={() => setSamples((v) => !v)} aria-pressed={samples}>
+                <FormattedMessage id={samples ? 'world.speakHideSamples' : 'world.speakSamples'} />
+              </PixelButton>
+              {!reply && (
+                <PixelButton tone="paper" className="max-sm:flex-1" onClick={next}><FormattedMessage id="world.speakSkip" /></PixelButton>
+              )}
+            </div>
+          </ChatReply>
         )}
-      </div>
-    </HudCenter>
+      />
+    </>
   );
 }
 

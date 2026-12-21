@@ -24,6 +24,7 @@ export default {
   'world.menuKeysMove': 'Chọn',
   'world.menuSuggested': 'Gợi ý',
   'world.menuNew': 'Mới',
+  'world.askYou': 'Bạn',
   'world.menuBest': 'Tốt nhất {right}/{total}',
   'world.menuPlays': 'Đã chơi {count} lần',
   'world.menuNotTried': 'Chưa thử',

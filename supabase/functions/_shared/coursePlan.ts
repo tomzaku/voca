@@ -143,7 +143,7 @@ export function sayTask(goal: number, day: string, share?: number): TaskSpec | n
   const n = sayCount(goal, share ?? DEFAULT_SAY_SHARE);
   if (!n || day < SAY_SINCE) return null;
   return {
-    key: SAY_KEY, skill: 'speaking', labelId: 'plan.task.sayWords', path: '/', byResult: true, count: n,
+    key: SAY_KEY, skill: 'speaking', labelId: 'plan.task.sayWords', path: '/say', byResult: true, count: n,
     name: n === 1 ? 'saying one of today’s words aloud' : `saying ${n} of today’s words aloud`,
   };
 }

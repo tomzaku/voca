@@ -1,9 +1,9 @@
 import { useIntl } from 'react-intl';
 import { REAL_GUESS_GAMES, type RealGuessGameMode } from '../../hooks/useGuessGame';
 
-/** The guess games the world can draw (LearnRoundHud). The smart ladder's
- *  'speak' plays as 'listen' until the world has a speaking screen. */
-export const PLAYABLE_GAMES: RealGuessGameMode[] = ['choice', 'letters', 'listen', 'scramble'];
+/** How the vocabulary keeper asks for a word (LearnRoundHud): pick it out, or
+ *  say it aloud. A word you've picked out once is asked aloud the next time. */
+export const PLAYABLE_GAMES: RealGuessGameMode[] = ['choice', 'speak'];
 
 /** The name of the game being played, for a building's top bar. */
 export function useGameLabel(game: RealGuessGameMode): string {

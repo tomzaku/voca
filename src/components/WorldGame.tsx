@@ -87,7 +87,9 @@ export function WorldGame() {
   // `mode`: which of an activity's modes is showing (its first if unset).
   // `from`: on the menu, the activity you've just come back from — its
   // cursor starts there rather than on the keeper's suggestion.
-  const [open, setOpen] = useState<{ skill: WorldSkill; activity: WorldActivity | null; mode?: string; from?: string } | null>(
+  // `fromPlan`: opened from a line of today's plan, so the activity starts on
+  // its next thing instead of asking which.
+  const [open, setOpen] = useState<{ skill: WorldSkill; activity: WorldActivity | null; mode?: string; from?: string; fromPlan?: boolean } | null>(
     // …unless they've come for a treasure hunt, which shouldn't wait on a fitting.
     () => (useCompanion.getState().dress === null && !huntCode ? findActivity('wardrobe') : null),
   );
@@ -104,9 +106,9 @@ export function WorldGame() {
     const skill = WORLD_SKILLS.find((x) => x.id === 'you');
     if (skill) { setOpen({ skill, activity: null }); setTalk(null); }
   };
-  const openActivity = (id: string) => {
+  const openActivity = (id: string, fromPlan = false) => {
     const found = findActivity(id);
-    if (found) { setOpen(found); setTalk(null); }
+    if (found) { setOpen({ ...found, fromPlan }); setTalk(null); }
   };
 
   // Answers given in the activity open now, for the keeper's recap — and, on
@@ -149,18 +151,12 @@ export function WorldGame() {
   const leaveTailor = (look: Look) => { setDress(look); setTrying(null); setOpen(null); };
 
   // Search lives in the library: the header's search (button, ⌘K) opens
-  // it here instead of the app's modal, and "learn it" hands the word to the
-  // archive's word desk, which plays it next.
+  // it here instead of the app's modal.
   useEffect(() => useWordSearch.subscribe((s, prev) => {
     if (s.openCount === prev.openCount) return;
     const found = findActivity('search');
     if (found) setOpen(found);
   }), []);
-  const openStall = () => openActivity('learn');
-  const learnAtDongBa = (word: string) => {
-    useWordSearch.getState().requestSearch(word);
-    openStall();
-  };
 
   const study = (s: WorldStation) => {
     setActive(s.id);
@@ -224,7 +220,7 @@ export function WorldGame() {
         keeper={keeper}
         look={keeperLookFor(WORLD_SKILLS.findIndex((s) => s.id === skill.id))}
         recap={talk.recap}
-        onAction={openActivity}
+        onAction={(id) => openActivity(id)}
         onOther={() => setTalk(null)}
       />
     );
@@ -233,8 +229,8 @@ export function WorldGame() {
   /** What the activities' screens take from the world (./worldgames/world.ts). */
   const world: WorldApi = {
     wordPool,
-    openActivity,
-    learnWord: learnAtDongBa,
+    openActivity: (id) => openActivity(id),
+    fromPlan: !!open?.fromPlan,
     chosen,
     activeCollection: active ? { name: active.name, pct: active.pct } : null,
     collectionsHall,
@@ -320,6 +316,7 @@ export function WorldGame() {
                     skill={open.skill}
                     start={open.from}
                     onPick={(activity) => setOpen({ skill: open.skill, activity })}
+                    onClose={() => setOpen(null)}
                     // Collections names the list you're studying, and asks
                     // for one until you've picked.
                     extraBadges={{ ...planBadges, collections: chosen && activeName ? activeName : intl.formatMessage({ id: 'world.collectionsPick' }) }}

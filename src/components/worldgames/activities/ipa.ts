@@ -8,7 +8,7 @@ import { defineActivity } from '../activity';
 
 export default defineActivity({
   id: 'ipa', skill: 'speaking', kind: 'learn', key: 'Ipa',
-  emoji: '🎶', icon: 'note', place: 'Phố đi bộ', order: 10,
+  emoji: '🎶', icon: 'note', place: 'Sân khấu cải lương', order: 10,
   modes: [
     { id: 'ipa-learn', nameId: 'world.modeLearn', icon: 'eye', Screen: IpaChart },
     { id: 'ipa-practice', nameId: 'world.modePractice', icon: 'sword', Screen: DuyetThiDuong },

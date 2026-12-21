@@ -41,7 +41,7 @@ export default {
   'plan.focus.wordsOnly': 'Words only — no practice sessions',
   'plan.focus.reset': 'Reset',
   'plan.say.title': 'Say today’s words aloud',
-  'plan.say.hint': '{n, plural, one {# word} other {# words}} a day, scoring {pass}% or better with Say it on the word card',
+  'plan.say.hint': '{n, plural, one {# word} other {# words}} a day, scoring {pass}% or better',
   'plan.say.offHint': 'Off — your plan won’t ask you to say words aloud',
   'plan.say.all': 'All',
   'plan.cal.prev': 'Previous month',

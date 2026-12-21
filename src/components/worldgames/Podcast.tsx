@@ -6,6 +6,8 @@ import { clock } from '../../lib/podcastAudio';
 import { splitSentences } from '../../lib/listeningRules';
 import { playSelect } from '../../lib/sfx';
 import { HudCenter, HudDock, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { markGiven, nextInLine } from './planNext';
+import { useFromPlan } from './world';
 
 // Podcasts at the royal theatre — the Listen page's episodes, followed a
 // sentence at a time (lib/listeningRules splitSentences) so the line being
@@ -18,7 +20,11 @@ import { HudCenter, HudDock, PixelButton, PixelChip, PixelIcon } from './pixel';
 type Pane = 'script' | 'words' | 'discuss';
 
 export function Podcast() {
-  const [episode, setEpisode] = useState<Episode | null>(null);
+  // From today's plan: straight into the next episode, not the list.
+  const fromPlan = useFromPlan();
+  const [episode, setEpisode] = useState<Episode | null>(() => (fromPlan ? nextInLine('podcast', podcasts) : null));
+  const [given] = useState(episode);
+  useEffect(() => { if (given) markGiven('podcast', given.id); }, [given]);
   const open = (e: Episode) => { playSelect(); setEpisode(e); };
   const random = () => {
     const pool = podcasts.filter((p) => p.id !== episode?.id);

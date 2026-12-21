@@ -3,7 +3,8 @@ import { FormattedMessage } from 'react-intl';
 import { pairKey, pairPool, randomRound, type PairRound } from '../../lib/ipaRules';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playWrong } from '../../lib/sfx';
-import { HudActionBar, HudBanner, HudSlot, HudTop, PixelButton, PixelIcon } from './pixel';
+import { HudSlot, HudTop, PixelButton, PixelIcon } from './pixel';
+import { ChatAnswers, ChatCaption, KeeperChat } from './KeeperChat';
 
 // The IPA building — Duyệt Thị Đường, the royal theatre where court music
 // played; here it trains the ear. The IPA page's minimal-pairs drill (the
@@ -64,7 +65,11 @@ export function DuyetThiDuong() {
         </div>
       </HudTop>
 
-      <HudBanner key={pairKey(round.pair)} label={<FormattedMessage id="world.ipaWhich" />} aside={<span className="normal-case tracking-normal">/{a.symbol}/ · /{b.symbol}/</span>}>
+      <KeeperChat
+        key={`${pairKey(round.pair)}-${round.correct}`}
+        skill="speaking"
+        caption={<ChatCaption label={<FormattedMessage id="world.ipaWhich" />} aside={<span className="normal-case tracking-normal">/{a.symbol}/ · /{b.symbol}/</span>} />}
+        shows={(
         <div className="flex flex-wrap items-center gap-3">
           <PixelButton tone="sky" onClick={() => play(round.pair[round.correct].word)}>
             <PixelIcon name="speaker" size={2} /> <FormattedMessage id="listening.play" />
@@ -82,9 +87,9 @@ export function DuyetThiDuong() {
             <span className="text-[14px] text-[var(--px-muted)]"><FormattedMessage id="world.ipaReplay" /></span>
           )}
         </div>
-      </HudBanner>
-
-      <HudActionBar pair key={`${pairKey(round.pair)}-${round.correct}`}>
+        )}
+        reply={(
+          <ChatAnswers compact>
         {round.order.map((side, i) => {
           const s = round.pair[side];
           const state = !picked ? 'idle' : side === round.correct ? 'good' : side === picked ? 'bad' : 'dim';
@@ -95,7 +100,9 @@ export function DuyetThiDuong() {
             </HudSlot>
           );
         })}
-      </HudActionBar>
+          </ChatAnswers>
+        )}
+      />
     </>
   );
 }

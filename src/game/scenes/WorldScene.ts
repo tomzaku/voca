@@ -21,7 +21,7 @@ import {
 } from '../textures';
 import { tourOrder, TOUR_STOP_MS } from '../busTour';
 import { buildFestive, type FestiveDecor } from '../festiveDecor';
-import { buildExtras, EXTRA_PLAYS, FIREWORKS_PADS, STAGE_AREA } from '../worldExtras';
+import { buildExtras, EXTRA_PLAYS, FIREWORKS_PADS, STAGE_AREA, STAGE_CAST } from '../worldExtras';
 
 export interface WorldSceneData {
   /** Walking, or riding a bicycle or a xích lô (game/vehicles.ts). */
@@ -989,16 +989,13 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * The flag on Kỳ Đài, flying at the top of its pole as the real one does,
-   * and the city's picture of the learner's progress: a paper lantern on the
-   * river for each mastered word, as many as the map has spots for. Both
-   * move gently — the flag waves, the lanterns bob — and glow through the
-   * night veil.
+   * waving. (The river once carried a paper lantern for each mastered word;
+   * they were taken off it — the count is on the status bar — and the map's
+   * lantern spots now only place the water's glints.)
    */
   private buildProgress() {
     for (const item of this.progressItems) item.destroy();
     this.progressItems = [];
-    const { mastered } = this.args.progress;
-
     const flag = this.meta.flag;
     if (flag) {
       const g = this.add.graphics();
@@ -1012,21 +1009,6 @@ export class WorldScene extends Phaser.Scene {
       const banner = this.add.container(flag.x, flag.y, [g]).setDepth(DEPTH_OVER + 1);
       this.tweens.add({ targets: banner, scaleX: { from: 1, to: 0.9 }, duration: 900, yoyo: true, repeat: -1, ease: 'sine.inOut' });
       this.progressItems.push(banner);
-    }
-
-    const count = Math.min(mastered, this.meta.lanterns.length);
-    for (let i = 0; i < count; i++) {
-      const { x, y } = this.meta.lanterns[i];
-      const g = this.add.graphics();
-      g.fillStyle(0xffc070, 0.28).fillCircle(0, 0, 14);
-      g.fillStyle(0x3a2a20, 1).fillRect(-5, -9, 10, 2).fillRect(-5, 7, 10, 2);
-      g.fillStyle(0xe8553f, 1).fillRect(-6, -7, 12, 14);
-      g.fillStyle(0xffd27a, 1).fillRect(-2, -4, 4, 8);
-      const lantern = this.add.container(x, y, [g]).setDepth(DEPTH_LIGHTS + 1);
-      // Each bobs and drifts on its own clock, so the river never moves in step.
-      this.tweens.add({ targets: lantern, y: y - 3, duration: 1800 + (i * 137) % 900, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-      this.tweens.add({ targets: lantern, x: x + 8 - (i % 3) * 8, duration: 7000 + (i * 389) % 4000, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-      this.progressItems.push(lantern);
     }
   }
 
@@ -1214,10 +1196,15 @@ export class WorldScene extends Phaser.Scene {
     // The map paints the building itself — this is its keeper at the door,
     // dressed for their trade and carrying its tool (game/keeperLooks.ts), so
     // you can tell who's who by looking; a keeper with no dress is a villager.
-    root.add(this.add.ellipse(0, 2, 26, 7, 0x000000, 0.25));
+    // Speaking's keeper is the pair already performing on the cải lương
+    // stage behind this spot (worldExtras.ts), so nobody is drawn here.
+    const staged = f.id === 'speaking';
+    if (!staged) root.add(this.add.ellipse(0, 2, 26, 7, 0x000000, 0.25));
     const dress = KEEPER_DRESS[f.id];
     const row = keeperSpriteRow(f.id);
-    if (row >= 0) {
+    if (staged) {
+      // nobody: see above
+    } else if (row >= 0) {
       const sprite = this.add.sprite(0, 2, KEEPERS_KEY, row * 2).setOrigin(0.5, 1).setScale(SCALE);
       sprite.play({ key: keeperAnim(this, row), delay: (x * 7 + y) % 700 });
       root.add(sprite);
@@ -1247,7 +1234,12 @@ export class WorldScene extends Phaser.Scene {
       },
     );
 
-    const mark = this.questMark().setVisible(this.quests.has(f.id));
+    // The stage's keeper is two people, so each wears the mark — placed from
+    // where they stand on the stage, not from this spot before it.
+    const mark = staged
+      ? this.add.container(STAGE_CAST.x * this.tilePx - x, STAGE_CAST.y * this.tilePx - y - STAGE_CAST.floor * SCALE - 2, STAGE_CAST.dx.map((dx) => this.add.container(dx * SCALE, 0, [this.questMark()])))
+      : this.questMark();
+    mark.setVisible(this.quests.has(f.id));
     root.add(mark);
 
     layer.add(root);

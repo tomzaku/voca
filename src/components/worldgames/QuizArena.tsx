@@ -11,9 +11,10 @@ import {
   type Question, type WordResult,
 } from '../../lib/quizEngine';
 import {
-  HudActionBar, HudBanner, HudCenter, HudSide, HudSlot, HudTop,
+  HudCenter, HudSide, HudSlot, HudTop,
   PixelBar, PixelButton, PixelChip, PixelHeading, PixelHearts, PixelIcon, PixelLoader, PixelOption, PixelStat,
 } from './pixel';
+import { ChatAnswers, ChatCaption, KeeperChat } from './KeeperChat';
 import { PixelMatchBoard } from './pixel/PixelMatchBoard';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { useAuth } from '../../hooks/useAuth';
@@ -404,30 +405,33 @@ export function QuizArena({ words }: { words: string[] }) {
         </HudCenter>
       ) : (
         <>
-          <HudBanner key={`q${index}`} label={ask} aside={`${index + 1} / ${total}`}>
-            {question.type === 'listen' ? (
+          <KeeperChat
+            key={`q${index}`}
+            skill="vocabulary"
+            caption={<ChatCaption label={ask} aside={`${index + 1} / ${total}`} />}
+            line={question.type === 'listen' ? undefined : question.prompt}
+            shows={question.type === 'listen' && (
               <PixelButton tone="sky" onClick={() => { stopSpeaking(); speakText(question.word); }}>
                 <PixelIcon name="speaker" size={2} /> <FormattedMessage id="games.replaySound" />
               </PixelButton>
-            ) : (
-              question.prompt
             )}
-          </HudBanner>
-
-          <HudActionBar key={`a${index}`}>
-            {question.options.map((opt, i) => {
-              const decided = picked !== null;
-              const show = decided && reveal === 'each';
-              const isAnswer = opt === question.word;
-              const state = !decided ? 'idle' : !show ? 'dim'
-                : isAnswer ? 'good' : picked === opt ? 'bad' : 'dim';
-              return (
-                <HudSlot key={opt} hotkey={String(i + 1)} state={state} onClick={() => choose(opt)}>
-                  {opt}
-                </HudSlot>
-              );
-            })}
-          </HudActionBar>
+            reply={(
+              <ChatAnswers>
+                {question.options.map((opt, i) => {
+                  const decided = picked !== null;
+                  const show = decided && reveal === 'each';
+                  const isAnswer = opt === question.word;
+                  const state = !decided ? 'idle' : !show ? 'dim'
+                    : isAnswer ? 'good' : picked === opt ? 'bad' : 'dim';
+                  return (
+                    <HudSlot key={opt} hotkey={String(i + 1)} state={state} onClick={() => choose(opt)}>
+                      {opt}
+                    </HudSlot>
+                  );
+                })}
+              </ChatAnswers>
+            )}
+          />
         </>
       )}
     </>

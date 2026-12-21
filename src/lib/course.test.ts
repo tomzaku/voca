@@ -203,7 +203,7 @@ describe('saying the day’s words', () => {
 
   it('is ticked by a good try, never by a visit, and the log accepts it', () => {
     const task = say(plain, 10)!;
-    expect(visitMatches(task, '/', null)).toBe(false);
+    expect(visitMatches(task, '/say', null)).toBe(false);
     expect(TASK_KEYS.has(SAY_KEY)).toBe(true);
   });
 

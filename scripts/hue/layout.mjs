@@ -113,10 +113,10 @@ export const NGO_MON = { x: 49, y: 34, w: 12, h: 6 };         // in the Imperial
 // their own.
 export const FEATURES = [
   ['vocabulary', 34, 26.8, 'Tàng Thư Lâu'],      // on its island, beside the bridge
-  ['speaking', 61.8, 64.6, 'Phố đi bộ'],         // beside the cải lương stage
+  ['speaking', 59.3, 64.1, 'Sân khấu cải lương'],  // before the cải lương stage: its performers are the keeper
   ['listening', 48.6, 58.8, 'Thuyền rồng'],      // on the wharf, the dragon boat alongside
   ['writing', 20, 44.5, 'Văn Miếu'],
-  ['grammar', 38.5, 69.4, 'Quốc Học'],           // in the school's forecourt
+  ['grammar', 44.5, 69.4, 'Quốc Học'],           // in the school's forecourt, east of the gate — the quiz teacher has the west
   ['you', 13, 12.5, 'Nhà vườn An Hiên'],
 ];
 // Arrive at the south end of Trường Tiền.
@@ -182,10 +182,23 @@ export const inLake = (x, y) => !inTileRect(x, y, LIBRARY.island) && LAKES.some(
   l.kind === 'ellipse' ? inEllipse(x, y, l.cx, l.cy, l.rx, l.ry)
   : l.kind === 'crescent' ? y > l.cy && inEllipse(x, y, l.cx, l.cy, l.rx, l.ry) && !inEllipse(x, y, l.cx, l.inner.cy, l.inner.rx, l.inner.ry)
   : inTileRect(x, y, l));
+// The walking street's promenade is built out into the river as a quay: from
+// the boardwalk's west steps to Trường Tiền the south bank is one straight
+// line at PROMENADE.y, north of the river's own wandering edge. Its ends are
+// square — a slanted or eased edge bakes to a staircase — and each is hidden:
+// the west by the boardwalk's steps, the east under the bridge. (The
+// boardwalk's row is still over water beyond it.)
+export const PROMENADE = { x0: 50, x1: 76.5, y: 62.3 };
+const onPromenade = (x, y) => x >= PROMENADE.x0 * T && x < PROMENADE.x1 * T && y >= PROMENADE.y * T && y < 64 * T;
 export const inRiver = (x, y) => {
   const { d, s } = nearest(RIVER, x, y);
-  return d < riverHalfWidth(s) && !onIslet(x, y);
+  return d < riverHalfWidth(s) && !onIslet(x, y) && !onPromenade(x, y) && !atWharfFoot(x, y);
 };
+/** The dragon boat's wharf, out from the south bank: its planks, in tiles. */
+export const WHARF = { x: 48, y: 57, w: 2, h: 6 };
+// The bank comes out to meet the wharf's last plank: the river's edge wanders
+// just short of it here, which left a strip of water to step over.
+const atWharfFoot = (x, y) => x >= (WHARF.x - 0.6) * T && x < PROMENADE.x0 * T && y >= (WHARF.y + WHARF.h - 0.15) * T && y < 64 * T;
 export const inCanal = (x, y) => CANALS.some((c) => nearest(c, x, y).d < CANAL_HW);
 export const isWater = (x, y) => inRiver(x, y) || inCanal(x, y) || inMoat(x, y) || inLake(x, y) || inStream(x, y);
 

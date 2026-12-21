@@ -2,56 +2,63 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { useLearnRound } from '../../hooks/useLearnRound';
 import { useGameScore } from '../../hooks/useGameScore';
-import { choiceOptions, freeLetterPositions, guessMatches, isLetter, scrambleTiles, ONE_SHOT } from '../../lib/learnRules';
-import { getActiveWordList } from '../../lib/wordService';
-import { familyForms, maskAnswer } from '../../lib/answerMask';
 import { useWordDoodle } from '../../hooks/useWordDoodle';
 import { useIsPro } from '../../hooks/useProStatus';
+import { choiceOptions, guessMatches } from '../../lib/learnRules';
+import { getActiveWordList } from '../../lib/wordService';
+import { familyForms, maskAnswer } from '../../lib/answerMask';
+import { canScorePronunciation } from '../../lib/pronunciation';
+import { getLearnLanguage } from '../../lib/languages';
+import { SAY_PASS } from '../../lib/course';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { playCorrect, playSelect, playWrong } from '../../lib/sfx';
 import type { VocabularyWord } from '../../types';
-import {
-  HudActionBar, HudBanner, HudCenter, HudDock, HudSlot,
-  PixelButton, PixelIcon, PixelLetter, PixelLoader,
-} from './pixel';
+import { HudCenter, HudSlot, PixelButton, PixelIcon, PixelLoader } from './pixel';
+import { ChatAnswers, ChatReply, KeeperChat } from './KeeperChat';
+import { PxSayWord } from './PxPronunciation';
 import { PxWordReveal } from './PxWordReveal';
 
-// One Learn round after another, as a HUD around the map: the clue in a
-// banner on top, the guess game docked at the bottom, the word revealed in
-// the middle once it's solved or given away. The rules are the flash card's
-// (useLearnRound for picking and grading, learnRules for the games); the
-// buildings that use this — Tàng Thư Lâu's desk, Thiên Mụ's review — only bring
-// their own top bar and what to show when there's nothing left to play.
+// One Learn round after another, as a chat with the vocabulary keeper: what
+// they say (the question, and what helps you answer it) is their bubble on
+// the left under their name, your reply is yours on the right — so it's never
+// in doubt who a box belongs to (KeeperChat). The word is shown in full once it's answered. Two ways of
+// asking — pick the word out of four from its meaning, or (a word you've
+// already picked out once) say it aloud, which can be turned down when
+// there's nowhere to talk. Picking and grading are the flash card's
+// (useLearnRound); the buildings that use this — Tàng Thư Lâu's desk, Thiên
+// Mụ's review — bring their own top bar and what to show when nothing's left.
 
 export type LearnRound = ReturnType<typeof useLearnRound>;
 
+const SKILL = 'vocabulary';
+
+// Whether your own language's word is kept back while you guess — harder,
+// since the meaning then has to be read in the language you're learning. A
+// per-device habit, like a remembered tab, so it lives in localStorage.
+const HIDE_KEY = 'voca.world.hideTranslation';
+function useHideTranslation(): [boolean, () => void] {
+  const [hide, setHide] = useState(() => {
+    try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; }
+  });
+  const toggle = () => setHide((h) => {
+    try { localStorage.setItem(HIDE_KEY, h ? '0' : '1'); } catch { /* private mode: just for this sitting */ }
+    return !h;
+  });
+  return [hide, toggle];
+}
+/** How long the keeper's verdict stays up before the word is shown in full. */
+const VERDICT_MS = 1100;
+
 export function LearnRoundHud({ round, top, empty }: { round: LearnRound; top: ReactNode; empty: ReactNode }) {
-  const intl = useIntl();
   const { win, breakStreak } = useGameScore();
   const { phase, wordData, answer, game } = round;
-  // Drawn (or found) in the background: the clue never waits for it.
+  // Drawn (or found) in the background: the question never waits for it.
   const { isPro } = useIsPro();
   const doodle = useWordDoodle(wordData ?? null, isPro);
 
-  const solve = () => {
-    win();
-    playCorrect();
-    stopSpeaking();
-    setTimeout(() => speakText(answer), 250);
-    round.solve();
-  };
-  const giveUp = () => {
-    breakStreak();
-    playWrong();
-    stopSpeaking();
-    setTimeout(() => speakText(answer), 250);
-    round.giveUp();
-  };
-  const miss = () => {
-    playWrong();
-    round.miss();
-    if (ONE_SHOT[game]) giveUp();
-  };
+  const sayAnswer = () => { stopSpeaking(); setTimeout(() => speakText(answer), 250); };
+  const solve = () => { win(); sayAnswer(); round.solve(); };
+  const giveUp = () => { breakStreak(); sayAnswer(); round.giveUp(); };
 
   // Enter moves on once the word is revealed.
   useEffect(() => {
@@ -73,196 +80,187 @@ export function LearnRoundHud({ round, top, empty }: { round: LearnRound; top: R
   return (
     <>
       {top}
-      <HudBanner label={intl.formatMessage({ id: 'world.learnClue' })} aside={wordData.partOfSpeech}>
-        {game === 'listen' ? (
-          <PixelButton tone="sky" onClick={() => { stopSpeaking(); speakText(answer); }}>
-            <PixelIcon name="speaker" size={2} /> <FormattedMessage id="games.listenAndSpell" />
-          </PixelButton>
-        ) : <Clue wordData={wordData} answer={answer} doodle={doodle} />}
-      </HudBanner>
-
-      {game === 'choice' && <ChoiceGame key={answer} answer={answer} onSolve={solve} onMiss={miss} />}
-      {game === 'scramble' && <ScrambleGame key={answer} answer={answer} onSolve={solve} onMiss={miss} onGiveUp={giveUp} />}
-      {(game === 'letters' || game === 'listen') && (
-        <TypeGame key={answer} answer={answer} reveal={game === 'letters'} speakOnStart={game === 'listen'} onSolve={solve} onMiss={miss} onGiveUp={giveUp} />
-      )}
+      {game === 'speak'
+        ? <SayRound key={wordData.word} wordData={wordData} answer={answer} doodle={doodle} onSolve={solve} onMiss={round.miss} onPass={round.pass} />
+        : <ChoiceRound key={wordData.word} wordData={wordData} answer={answer} doodle={doodle} onSolve={solve} onMiss={() => { round.miss(); giveUp(); }} />}
     </>
   );
 }
 
-// ── The clue: enough to know what the word means before guessing it — its
-//    picture, the definition, your own language's word for it, and a sentence
-//    it's used in. The word itself is blanked wherever the text would say it
-//    (AI-written definitions and examples often do). Unlike the flash card,
-//    the picture shows while guessing: here the clue is one line over the
-//    map, and the picture is what makes it land. ──
-function Clue({ wordData, answer, doodle }: { wordData: VocabularyWord; answer: string; doodle: string | null }) {
+/** The word's picture, on a pale card so its dark ink reads on the HUD. */
+function Picture({ src, alt }: { src: string; alt: string }) {
+  return <img src={src} alt={alt} className="shrink-0 w-[72px] h-[72px] sm:w-24 sm:h-24 object-contain px-notch bg-[#f6efdc] p-1.5" />;
+}
+
+// ── Pick it out: the keeper gives the meaning, you choose the word among
+//    four (tap, or 1–4). One guess — then they say whether it was. ──
+function ChoiceRound({ wordData, answer, doodle, onSolve, onMiss }: {
+  wordData: VocabularyWord;
+  answer: string;
+  doodle: string | null;
+  onSolve: () => void;
+  onMiss: () => void;
+}) {
   const intl = useIntl();
+  const options = useMemo(() => choiceOptions(answer, getActiveWordList().map((w) => w.word)), [answer]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hideTranslation, toggleTranslation] = useHideTranslation();
+  // Kept back only while guessing: once you've answered, it's part of the answer.
+  const hidden = hideTranslation && picked === null;
+  // The word is blanked wherever the text would say it — AI-written
+  // definitions and examples often do.
   const forms = familyForms(wordData.wordFamily);
   const mask = (text: string) => maskAnswer(text, answer, forms);
   const example = wordData.examples[0];
-  return (
-    <span className={`flex items-center gap-3 sm:gap-4 ${doodle ? 'text-left' : 'text-center'}`}>
-      {doodle && (
-        <img
-          src={doodle}
-          alt={intl.formatMessage({ id: 'world.learnPictureAlt' })}
-          className="shrink-0 w-[72px] h-[72px] sm:w-24 sm:h-24 object-contain px-notch bg-[#f6efdc] p-1.5 px-in-down"
-        />
-      )}
-      <span className="min-w-0">
-        <span className="block">{mask(wordData.shortDefinition?.trim() || wordData.definition)}</span>
-        {wordData.translation && <span className="block mt-1 text-[15px] sm:text-[16px] text-[#9fe0e8]">· {wordData.translation}</span>}
-        {example && (
-          <span className="block mt-1.5 text-[14px] sm:text-[15px] font-medium italic leading-snug text-white/85">“{mask(example)}”</span>
-        )}
-      </span>
-    </span>
-  );
-}
-
-// ── Choice: the word among four, on hotkeys 1–4 ──
-function ChoiceGame({ answer, onSolve, onMiss }: { answer: string; onSolve: () => void; onMiss: () => void }) {
-  const options = useMemo(() => choiceOptions(answer, getActiveWordList().map((w) => w.word)), [answer]);
-  const [picked, setPicked] = useState<string | null>(null);
+  const right = picked !== null && guessMatches(picked, answer);
 
   const pick = (opt: string) => {
     if (picked) return;
-    playSelect();
     setPicked(opt);
-    // Let the right/wrong colours show before the round moves on.
-    setTimeout(() => (guessMatches(opt, answer) ? onSolve() : onMiss()), 600);
+    const ok = guessMatches(opt, answer);
+    if (ok) playCorrect(); else playWrong();
+    // Let the keeper's verdict be read before the round moves on.
+    setTimeout(() => (ok ? onSolve() : onMiss()), VERDICT_MS);
   };
 
   useEffect(() => {
     if (picked) return;
     const onKey = (e: KeyboardEvent) => {
-      const opt = options[Number(e.key) - 1];
-      if (opt) { e.preventDefault(); pick(opt); }
+      const byNumber = options[Number(e.key) - 1];
+      if (byNumber) { e.preventDefault(); pick(byNumber); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const line = picked === null
+    ? intl.formatMessage({ id: 'world.askChoice' }, { clue: mask(wordData.shortDefinition?.trim() || wordData.definition) })
+    : intl.formatMessage({ id: right ? 'world.askRight' : 'world.askWrong' }, { word: answer });
+
   return (
-    <HudActionBar>
-      {options.map((opt, i) => {
-        const state = !picked ? 'idle' : guessMatches(opt, answer) ? 'good' : opt === picked ? 'bad' : 'dim';
-        return <HudSlot key={opt} hotkey={String(i + 1)} state={state} onClick={() => pick(opt)}>{opt}</HudSlot>;
-      })}
-    </HudActionBar>
+    <KeeperChat
+      skill={SKILL}
+      line={line}
+      // What helps the meaning land: its picture, your own language's word
+      // for it, and a sentence it's used in.
+      shows={(doodle || wordData.translation || example) && (
+        <div className="flex items-center gap-3">
+          {doodle && <Picture src={doodle} alt={intl.formatMessage({ id: 'world.learnPictureAlt' })} />}
+          <div className="min-w-0">
+            {wordData.partOfSpeech && <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--px-muted)]">{wordData.partOfSpeech}</p>}
+            {wordData.translation && (
+              <p className="flex items-center gap-2 text-[17px] font-bold text-[var(--px-sky)] leading-snug">
+                {hidden
+                  ? <span className="text-[14px] font-semibold text-[var(--px-muted)]"><FormattedMessage id="world.askTranslationHidden" /></span>
+                  : <span className="min-w-0">{wordData.translation}</span>}
+                <button
+                  onClick={(e) => { e.stopPropagation(); playSelect(); toggleTranslation(); }}
+                  aria-pressed={hideTranslation}
+                  title={intl.formatMessage({ id: hideTranslation ? 'world.askTranslationShow' : 'world.askTranslationHide' })}
+                  aria-label={intl.formatMessage({ id: hideTranslation ? 'world.askTranslationShow' : 'world.askTranslationHide' })}
+                  className={`shrink-0 p-1 rounded hover:text-[var(--px-gold)] ${hideTranslation ? 'text-[var(--px-gold)]' : 'text-[var(--px-muted)] opacity-70'}`}
+                >
+                  <PixelIcon name="eye" size={2} />
+                </button>
+              </p>
+            )}
+            {example && <p className="mt-1 text-[14px] italic leading-snug text-[var(--px-muted)]">“{mask(example)}”</p>}
+          </div>
+        </div>
+      )}
+      reply={(
+        <ChatAnswers compact>
+          {options.map((opt, i) => {
+            const state = picked === null ? 'idle' : guessMatches(opt, answer) ? 'good' : opt === picked ? 'bad' : 'dim';
+            return <HudSlot key={opt} hotkey={String(i + 1)} state={state} onClick={() => pick(opt)}>{opt}</HudSlot>;
+          })}
+        </ChatAnswers>
+      )}
+    />
   );
 }
 
-// ── Unscramble: tap (or type) the tiles in order ──
-function ScrambleGame({ answer, onSolve, onMiss, onGiveUp }: { answer: string; onSolve: () => void; onMiss: () => void; onGiveUp: () => void }) {
-  const tiles = useMemo(() => scrambleTiles(answer), [answer]);
-  const [picked, setPicked] = useState<number[]>([]);
-  const [wrong, setWrong] = useState(false);
-  const built = picked.map((id) => tiles.find((t) => t.id === id)!.char);
-
-  const place = (id: number) => {
-    if (wrong || picked.includes(id)) return;
-    const next = [...picked, id];
-    setPicked(next);
-    if (next.length < answer.length) { playSelect(); return; }
-    const attempt = next.map((pid) => tiles.find((t) => t.id === pid)!.char).join('');
-    if (guessMatches(attempt, answer)) { onSolve(); return; }
-    setWrong(true);
-    onMiss();
-    setTimeout(() => { setWrong(false); setPicked([]); }, 700);
-  };
-
-  // Typing works too: a letter takes the first unused tile that carries it.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Backspace') { e.preventDefault(); setPicked((p) => p.slice(0, -1)); return; }
-      if (e.key.length !== 1) return;
-      const tile = tiles.find((t) => !picked.includes(t.id) && t.char.toLowerCase() === e.key.toLowerCase());
-      if (tile) { e.preventDefault(); place(tile.id); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-
-  return (
-    <HudDock>
-      <div className={`flex flex-wrap justify-center gap-1.5 ${wrong ? 'px-shake' : ''}`}>
-        {answer.split('').map((_, i) => (
-          <PixelLetter key={i} char={built[i]} state={built[i] === undefined ? 'blank' : wrong ? 'bad' : 'shown'} />
-        ))}
-      </div>
-      <div className="flex flex-wrap justify-center gap-1.5">
-        {tiles.map((t) => <PixelLetter key={t.id} char={t.char} state={picked.includes(t.id) ? 'used' : 'tile'} onClick={() => place(t.id)} />)}
-      </div>
-      <div className="flex justify-center gap-2">
-        <PixelButton tone="paper" onClick={() => setPicked((p) => p.slice(0, -1))} disabled={picked.length === 0}>
-          <FormattedMessage id="world.learnBackspace" />
-        </PixelButton>
-        <PixelButton tone="paper" onClick={onGiveUp}><FormattedMessage id="world.learnGiveUp" /></PixelButton>
-      </div>
-    </HudDock>
-  );
-}
-
-// ── Letters / Listen: type the whole word. Letters shows 40% of it (one
-//    guess); Listen shows only blanks and lets you try again. ──
-function TypeGame({ answer, reveal, speakOnStart, onSolve, onMiss, onGiveUp }: {
+// ── Say it aloud: the word is shown, with how it's said and what it means,
+//    and the keeper asks to hear it. Where this device can score a voice
+//    (desktop), a good enough try answers the round; elsewhere you say it and
+//    tell them so. Either way it can be turned down — nowhere to talk — and
+//    a try that falls short is never held against the word. ──
+function SayRound({ wordData, answer, doodle, onSolve, onMiss, onPass }: {
+  wordData: VocabularyWord;
   answer: string;
-  reveal: boolean;
-  speakOnStart: boolean;
+  doodle: string | null;
   onSolve: () => void;
   onMiss: () => void;
-  onGiveUp: () => void;
+  onPass: () => void;
 }) {
   const intl = useIntl();
-  const given = useMemo(() => (reveal ? freeLetterPositions(answer) : new Set<number>()), [answer, reveal]);
-  const [guess, setGuess] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const ipas = Object.values(wordData.phonetics ?? {});
+  const scored = getLearnLanguage().toLowerCase() === 'english' && canScorePronunciation() && ipas.length > 0;
+  const [score, setScore] = useState<number | null>(null);
+  const passed = score !== null && score >= SAY_PASS;
+  const hear = () => { stopSpeaking(); void speakText(answer); };
 
+  // They say it first, so it's heard before it's asked for.
   useEffect(() => {
-    if (speakOnStart) speakText(answer);
-  }, [answer, speakOnStart]);
+    const t = setTimeout(() => { void speakText(answer); }, 400);
+    return () => clearTimeout(t);
+  }, [answer]);
 
-  const check = () => {
-    if (!guess.trim() || wrong) return;
-    if (guessMatches(guess, answer)) { onSolve(); return; }
-    setWrong(true);
-    onMiss(); // ends the round in Letters (one guess); Listen lets you retry
-    setTimeout(() => { setWrong(false); setGuess(''); }, 700);
+  const onScore = (s: number) => {
+    setScore(s);
+    if (s >= SAY_PASS) { playCorrect(); setTimeout(onSolve, VERDICT_MS); } else onMiss();
   };
 
+  const line = intl.formatMessage(
+    { id: score === null ? 'world.askSay' : passed ? 'world.askSaidWell' : 'world.askSayAgain' },
+    { word: answer },
+  );
+
   return (
-    <HudDock>
-      <div className={`flex flex-wrap justify-center gap-1.5 ${wrong ? 'px-shake' : ''}`}>
-        {answer.split('').map((c, i) => {
-          const known = !isLetter(c) || given.has(i);
-          return <PixelLetter key={i} char={c} state={known ? 'given' : 'blank'} />;
-        })}
-      </div>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); check(); }}>
-        <input
-          autoFocus
-          value={guess}
-          onChange={(e) => setGuess(e.target.value)}
-          placeholder={intl.formatMessage({ id: 'world.learnTypeHere' })}
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          className={`px-inset px-notch flex-1 min-w-0 px-3 py-2.5 text-[20px] font-bold text-[var(--px-text)] placeholder:text-[var(--px-muted)] focus:outline-none ${wrong ? 'px-shake' : ''}`}
-        />
-        <PixelButton type="submit" tone="jade" disabled={!guess.trim()}>
-          <FormattedMessage id="world.learnCheck" />
-        </PixelButton>
-        {!reveal && (
-          <PixelButton type="button" tone="paper" onClick={onGiveUp}><FormattedMessage id="world.learnGiveUp" /></PixelButton>
-        )}
-      </form>
-    </HudDock>
+    <KeeperChat
+      skill={SKILL}
+      line={line}
+      shows={(
+        <div className="flex items-center gap-3.5">
+          {doodle && <Picture src={doodle} alt={intl.formatMessage({ id: 'world.learnPictureAlt' })} />}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <span className="px-num text-[36px] sm:text-[44px] leading-none text-[var(--px-gold)] break-all">{answer}</span>
+              <button onClick={hear} className="text-[var(--px-sky)]" aria-label={answer} title={intl.formatMessage({ id: 'world.askHear' })}>
+                <PixelIcon name="speaker" size={3} />
+              </button>
+            </div>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-[15px] text-[var(--px-muted)]">
+              {[...new Set(ipas)].slice(0, 2).map((ipa) => <span key={ipa}>/{ipa}/</span>)}
+              {wordData.partOfSpeech && <span>{wordData.partOfSpeech}</span>}
+            </p>
+            {wordData.translation && <p className="mt-1 text-[16px] font-bold text-[var(--px-sky)] leading-snug">{wordData.translation}</p>}
+            <p className="text-[14px] leading-snug text-[#dfe3ef]">{wordData.shortDefinition?.trim() || wordData.definition}</p>
+          </div>
+        </div>
+      )}
+      reply={(
+        <ChatReply>
+          {scored && <PxSayWord ipas={ipas} word={answer} onScore={onScore} />}
+          {!passed && (
+            <div className="flex flex-wrap justify-end gap-2">
+              <PixelButton tone="paper" onClick={() => { playSelect(); onPass(); }}>
+                <FormattedMessage id={score === null ? 'world.askNotNow' : 'world.askMoveOn'} />
+              </PixelButton>
+              {!scored && (
+                <PixelButton tone="jade" onClick={() => { playCorrect(); onSolve(); }}>
+                  <PixelIcon name="mic" size={2} /> <FormattedMessage id="world.askSaidIt" />
+                </PixelButton>
+              )}
+            </div>
+          )}
+        </ChatReply>
+      )}
+    />
   );
 }
 
-// ── The word, once it's solved or given away: the flash card's full picture ──
+// ── The word, once it's answered or passed on: the flash card's full picture ──
 function Reveal({ wordData, solved, onNext }: { wordData: VocabularyWord; solved: boolean; onNext: () => void }) {
   return (
     <HudCenter wide>

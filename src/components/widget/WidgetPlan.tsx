@@ -31,8 +31,6 @@ export function usePlanToday() {
 export function useOpenTask(onOpenTab: (tab: TabId) => void) {
   const markDone = useCourse((s) => s.markDone);
   return (task: PlanTask) => {
-    // Said on the word card, which is the word tab; ticked only by a good try.
-    if (task.byResult) return onOpenTab('word');
     const tab = tabForTask(task.key);
     if (tab) return onOpenTab(tab.id);
     markDone(task.key);

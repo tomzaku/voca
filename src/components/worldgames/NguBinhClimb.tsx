@@ -4,7 +4,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useCollections } from '../../hooks/useCollections';
 import { useLevelTest, type LevelResult } from '../../hooks/useLevelTest';
 import { playWin } from '../../lib/sfx';
-import { HudBanner, HudCenter, HudDock, HudTop, PixelBar, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { HudCenter, HudTop, PixelBar, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 
 // The Level test building — the climb up Ngự Bình. The same "tap the words
 // you know" test as onboarding and Find my level (useLevelTest: the same
@@ -62,11 +63,13 @@ function Climb({ onDone }: { onDone: (r: LevelResult) => void }) {
         </div>
       </HudTop>
 
-      <HudBanner key={phaseIdx} label={<FormattedMessage id={phase.nameId} />} aside={<FormattedMessage id={phase.descriptionId} />}>
-        <FormattedMessage id="levelTest.tapKnown" />
-      </HudBanner>
-
-      <HudDock>
+      <KeeperChat
+        key={phaseIdx}
+        skill="vocabulary"
+        caption={<ChatCaption label={<FormattedMessage id={phase.nameId} />} aside={<FormattedMessage id={phase.descriptionId} />} />}
+        line={intl.formatMessage({ id: 'levelTest.tapKnown' })}
+        reply={(
+          <ChatReply>
         <div className="flex flex-wrap justify-center gap-2">
           {words.map(({ word }, i) => (
             <PixelChip key={word} on={known.has(word)} onClick={() => test.toggle(word)}>
@@ -85,7 +88,9 @@ function Climb({ onDone }: { onDone: (r: LevelResult) => void }) {
             <FormattedMessage id={advances ? 'levelTest.nextRound' : 'levelTest.seeLevel'} /> <span className="max-sm:hidden">↵</span>
           </PixelButton>
         </div>
-      </HudDock>
+          </ChatReply>
+        )}
+      />
     </>
   );
 }
