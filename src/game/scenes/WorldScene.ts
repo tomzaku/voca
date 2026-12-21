@@ -1470,21 +1470,35 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** A speech bubble over a buddy — another player's (`id`) or yours (null):
-   *  a wave, or chat. It fades after a while. */
+   *  a wave, or chat. It fades after a while. Drawn like the landing page's
+   *  (public/home, .say-b): a white pill with a soft drop shadow, bold ink
+   *  text and a small tail, popping in rather than appearing — yours tinted
+   *  sky (.tk-say.mine) so you can tell your lines from theirs at a glance. */
   bubble(id: string | null, text: string) {
     const target = id ? this.others.get(id)?.rig : this.buddy;
     if (!target) return;
     const prev = id ? this.others.get(id)?.bubble : this.myBubble;
     prev?.destroy();
     const t = this.add.text(0, 0, text, {
-      fontFamily: FONT, fontSize: '12px', color: '#1c120c', wordWrap: { width: 160 }, align: 'center', resolution: this.args.dpr,
+      fontFamily: FONT, fontSize: '12px', fontStyle: '700', color: '#1d1d2f', wordWrap: { width: 160 }, align: 'center', resolution: this.args.dpr,
     }).setOrigin(0.5, 1);
-    const pad = 6, w = t.width + pad * 2, h = t.height + pad * 2;
+    const padX = 9, padY = 5, w = t.width + padX * 2, h = t.height + padY * 2;
+    // A pill on one line, softly rounded once the text wraps.
+    const r = Math.min(12, h / 2);
+    const fill = id ? 0xffffff : 0xdff8ff;
     const g = this.add.graphics();
-    g.fillStyle(0xfff8e8, 0.96).fillRoundedRect(-w / 2, -h, w, h, 6).lineStyle(2, 0x1c120c, 1).strokeRoundedRect(-w / 2, -h, w, h, 6);
-    g.fillStyle(0xfff8e8, 1).fillTriangle(-5, -1, 5, -1, 0, 7);
-    t.setPosition(0, -pad);
-    this.hang(id, target, this.add.container(0, -64, [g, t]), Math.min(9000, 2500 + text.length * 80));
+    // A soft shadow: a few widening, fainter layers below the bubble.
+    for (const [grow, alpha] of [[0, 0.22], [2, 0.12], [4, 0.06]] as const) {
+      g.fillStyle(0x000000, alpha).fillRoundedRect(-w / 2 - grow, -h + 3 - grow / 2, w + grow * 2, h + grow, r + grow);
+    }
+    g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h, w, h, r);
+    g.fillTriangle(-5, -1, 5, -1, 0, 5);
+    t.setPosition(0, -padY);
+    const bubble = this.add.container(0, -64, [g, t]);
+    this.hang(id, target, bubble, Math.min(9000, 2500 + text.length * 80));
+    // Pop in: up from a little below, a touch small, and settle.
+    bubble.setAlpha(0).setScale(0.9).setY(-58);
+    this.tweens.add({ targets: bubble, alpha: 1, scale: 1, y: -64, duration: 220, ease: 'Back.easeOut' });
   }
   private myBubble?: Phaser.GameObjects.Container;
 
@@ -1492,7 +1506,8 @@ export class WorldScene extends Phaser.Scene {
   private hang(id: string | null, target: Phaser.GameObjects.Container, b: Phaser.GameObjects.Container, ms: number) {
     target.add(b);
     if (id) { const o = this.others.get(id); if (o) o.bubble = b; } else this.myBubble = b;
-    this.tweens.add({ targets: b, alpha: 0, delay: ms, duration: 600, onComplete: () => b.destroy() });
+    // Drifts up a little as it fades, the way the landing page's bubbles leave.
+    this.tweens.add({ targets: b, alpha: 0, y: b.y - 4, delay: ms, duration: 600, onComplete: () => b.destroy() });
   }
 
   /** A reaction (../reactions): its pixel icon popping up in a bubble, and
