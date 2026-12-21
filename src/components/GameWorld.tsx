@@ -212,6 +212,16 @@ function Minimap({ snap, initial, listeners }: {
 
 /** The card at the bottom when the buddy reaches a building, a plot or a
  *  collection — the world's version of a dialogue box. */
+/** Ready-made openers for the world's chat: in English, since that's what it's for. */
+const QUICK_LINES = [
+  'Hi! Anyone want to practise English? 👋',
+  'Want to practise speaking? 🎤',
+  'Anyone up for Word Duel? ⚔️',
+  "Me! Let's play 🙋",
+  'Call me? 📞',
+  'Where is everyone? 🗺️',
+];
+
 /** A line of chat: who (you in gold), and what they said. */
 /** A line of chat. Private ones (`dm`) are pink and say who they're between;
  *  a tap on one you received replies to its sender. */
@@ -380,7 +390,13 @@ export function GameWorld({
   const [peerCard, setPeerCard] = useState<{ id: string; name: string } | null>(null);
   /** The card listing the world's keys ("?"). */
   const [keysOpen, setKeysOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+  // Open from the start, so the world reads as a place to talk; the keys
+  // only stop moving you while you're typing in it.
+  const [chatOpen, setChatOpen] = useState(true);
+  const [chatFocused, setChatFocused] = useState(false);
+  const chatTyping = chatOpen && chatFocused;
+  const chatInput = useRef<HTMLInputElement>(null);
+  const openChat = () => { setChatOpen(true); requestAnimationFrame(() => chatInput.current?.focus()); };
   const [chatText, setChatText] = useState('');
   const [reactOpen, setReactOpen] = useState(false);
   const [chatHidden, setChatHidden] = useState(false);
@@ -421,7 +437,7 @@ export function GameWorld({
   };
   const messagePeer = (id: string, name: string) => {
     if (isFriend(id)) { openFriendChat(id, name); return; }
-    setDmTo({ id, name }); setPeerCard(null); setReactOpen(false); setChatOpen(true);
+    setDmTo({ id, name }); setPeerCard(null); setReactOpen(false); openChat();
   };
   const chatHiddenRef = useRef(chatHidden);
   useEffect(() => { chatHiddenRef.current = chatHidden; }, [chatHidden]);
@@ -556,8 +572,8 @@ export function GameWorld({
   // preventDefault space/arrows the panel's inputs need.
   useEffect(() => {
     const kb = gameRef.current?.input.keyboard;
-    if (kb) kb.enabled = !paused && busTicket === null && !focusOpen && !playing && !chatOpen && !match && !memorial && !intro && !askName;
-  }, [paused, busTicket, focusOpen, playing, chatOpen, match, memorial, intro, askName]);
+    if (kb) kb.enabled = !paused && busTicket === null && !focusOpen && !playing && !chatTyping && !match && !memorial && !intro && !askName;
+  }, [paused, busTicket, focusOpen, playing, chatTyping, match, memorial, intro, askName]);
 
   // The world fills the screen: the frame stretches from wherever it starts
   // (the top, full-screen) to the bottom of the window, never below MIN_H.
@@ -860,8 +876,9 @@ export function GameWorld({
   }, [giftNote]);
 
   const [dmSending, setDmSending] = useState(false);
-  const sendChat = () => {
-    const text = chatText.trim();
+  /** Send what's typed, or one of the ready-made lines. */
+  const sendChat = (line?: string) => {
+    const text = (line ?? chatText).trim();
     if (!text) return;
     if (dmTo) {
       if (dmSending) return;
@@ -938,12 +955,12 @@ export function GameWorld({
   // 1–6 react and "/" opens the chat, while walking about (not typing, not in
   // a game or a skill).
   useEffect(() => {
-    if (panel || chatOpen || playing || match || busTicket !== null || focusOpen || memorial) return;
+    if (panel || playing || match || busTicket !== null || focusOpen || memorial) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return;
       if (e.key === '/') {
         // preventDefault so the "/" isn't typed into the box it opens.
-        e.preventDefault(); setReactOpen(false); setChatOpen(true);
+        e.preventDefault(); setReactOpen(false); openChat();
         return;
       }
       const r = REACTIONS[Number(e.key) - 1];
@@ -951,7 +968,7 @@ export function GameWorld({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [panel, chatOpen, playing, match, busTicket, focusOpen, memorial, react]);
+  }, [panel, playing, match, busTicket, focusOpen, memorial, react]);
 
   // The cards' keys: Esc closes whatever card is up, and a card's buttons
   // each have a letter. Caught before the world's own keys (capture), so Enter
@@ -994,14 +1011,14 @@ export function GameWorld({
     };
   });
   useEffect(() => {
-    if (panel || chatOpen) return;
+    if (panel) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return;
       if (cardKeys.current(e.key.length === 1 ? e.key.toLowerCase() : e.key)) { e.preventDefault(); e.stopPropagation(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [panel, chatOpen]);
+  }, [panel]);
 
   // First time here and signed out: the welcome, once the world has drawn
   // (and auth has had its say, so a signed-in visitor never sees it flash) —
@@ -1537,14 +1554,24 @@ export function GameWorld({
               ))}
             </div>
           ))}
+          {/* Lines to start with, one tap to send, as the home page shows them. */}
+          {chatOpen && user && !chatText && !dmTo && (
+            <div className="flex gap-1 overflow-x-auto pointer-events-auto [scrollbar-width:none]">
+              {QUICK_LINES.map((l) => (
+                <button key={l} type="button" onClick={() => sendChat(l)} className="px-notch shrink-0 bg-black/55 hover:bg-black/75 px-2 py-0.5 text-[13px] text-[#cfe8ff]">
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex items-end gap-1.5">
-            <PixelButton tone={chatOpen ? 'gold' : 'paper'} onClick={() => setChatOpen((o) => !o)} title={intl.formatMessage({ id: 'world.liveChat' })} className="relative !px-2.5 !py-0 !h-[2.6rem] !text-[13px] px-num shrink-0 pointer-events-auto">
+            <PixelButton tone={chatOpen ? 'gold' : 'paper'} onClick={() => (chatOpen ? setChatOpen(false) : openChat())} title={intl.formatMessage({ id: 'world.liveChat' })} className="relative !px-2.5 !py-0 !h-[2.6rem] !text-[13px] px-num shrink-0 pointer-events-auto">
               💬 {players}
               {dmUnread && <span className="absolute -top-1 -right-1 w-3 h-3 bg-[#f08ac8] shadow-[0_0_0_2px_#000]" aria-label={intl.formatMessage({ id: 'world.dmUnread' })} />}
             </PixelButton>
             {/* Reactions: the picker, opening upward; 1–6 do the same. A
                 guest has these too — the one thing they can send. */}
-            {!chatOpen && (
+            {(
               <div className="relative pointer-events-auto">
                 {reactOpen && (
                   <div className="absolute bottom-full left-0 mb-1.5 px-notch px-frame p-1 grid grid-cols-6 gap-1 w-max">
@@ -1597,18 +1624,20 @@ export function GameWorld({
                   </button>
                 )}
                 <input
-                  autoFocus
+                  ref={chatInput}
+                  onFocus={() => setChatFocused(true)}
+                  onBlur={() => setChatFocused(false)}
                   value={chatText}
                   maxLength={120}
                   onChange={(e) => setChatText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') sendChat();
-                    if (e.key === 'Escape') { if (dmTo) setDmTo(null); else setChatOpen(false); }
+                    if (e.key === 'Escape') { if (dmTo) setDmTo(null); else e.currentTarget.blur(); }
                   }}
                   placeholder={dmTo ? intl.formatMessage({ id: 'world.dmSay' }, { name: dmTo.name }) : intl.formatMessage({ id: 'world.liveSay' })}
                   className="px-inset px-notch flex-1 min-w-0 px-3 text-[14px] bg-transparent outline-none"
                 />
-                <PixelButton tone="jade" onClick={sendChat} disabled={dmSending} className="!px-3 !py-0 !text-[13px]"><FormattedMessage id="world.liveSend" /></PixelButton>
+                <PixelButton tone="jade" onClick={() => sendChat()} disabled={dmSending} className="!px-3 !py-0 !text-[13px]"><FormattedMessage id="world.liveSend" /></PixelButton>
                 <PixelButton tone="paper" onClick={() => setChatHidden((h) => !h)} title={intl.formatMessage({ id: chatHidden ? 'world.liveShowChat' : 'world.liveHideChat' })} className="!px-2.5 !py-0 !text-[13px]">
                   {chatHidden ? '🔕' : '🔔'}
                 </PixelButton>
