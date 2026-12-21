@@ -17,6 +17,8 @@
 //             trips out of town, none running yet
 //   ladder    a quiz podium in Quốc Học's forecourt, inside the gate —
 //             fifteen general questions, easy to hard, and a teacher by it
+//   study     a study-room board in Hai Bà Trưng's forecourt, east of the gate — pick a
+//             room and talk with whoever's studying in it (StudyRooms)
 //   classroom a class noticeboard in Hai Bà Trưng's forecourt, west of the
 //             gate — the tests you've been set and your teams' boards, kept
 //             by a teacher in a white áo dài
@@ -41,6 +43,7 @@ export const EXTRA_PLAYS: { game: string; x: number; y: number; festive?: boolea
   { game: 'foosball', x: 59.5, y: 74.9 },
   { game: 'swarm', x: 63.0, y: 74.9 },
   { game: 'ladder', x: 37.0, y: 69.5 },
+  { game: 'study', x: 31.2, y: 69.5 },
   { game: 'classroom', x: 25.0, y: 69.5 },
   { game: 'train', x: 18.4, y: 75.6 },
   ...FIREWORKS_PADS.map((p) => ({ game: 'fireworks', ...p, festive: true })),
@@ -80,6 +83,8 @@ const ARCADE = { x: 63.0, y: 74.4 };
 const BOARD = { x: 18.4, y: 75.4 };
 /** The quiz podium, in Quốc Học's forecourt west of the gate. */
 const PODIUM = { x: 36.0, y: 70.0 };
+/** The study-room board, in Hai Bà Trưng's forecourt east of the gate. */
+const STUDY = { x: 31.2, y: 70.0 };
 /** The class noticeboard, in Hai Bà Trưng's forecourt west of the gate. */
 const NOTICE = { x: 24.0, y: 70.0 };
 
@@ -206,6 +211,18 @@ function makeTextures(scene: Phaser.Scene) {
     px(12, 3, 2, 2, '#ffd23f'); px(12, 2, 1, 1, '#ffd23f'); px(13, 5, 1, 1, '#ffd23f');
     for (const x of [3, 8]) px(x + 0.5, 2, 1, 1, '#d42a2a');                // pins
   });
+  // The study rooms' board, a tile high like the podium: a green chalkboard
+  // in a wooden frame on an easel, a white chalk list of the rooms, and a
+  // row of little round faces in the corner — someone's in there.
+  canvasTexture(scene, 'extra-study', 16, 16, (px) => {
+    px(2, 10, 2, 6, '#5a3a24'); px(12, 10, 2, 6, '#5a3a24'); px(7, 11, 2, 5, '#4a2e1c'); // the easel's legs
+    px(0, 0, 16, 11, '#8a5a34'); px(0, 0, 16, 1, '#b07a48');                // the frame
+    px(1, 1, 14, 9, '#2f5a46');                                             // chalkboard
+    for (const y of [2, 4, 6]) { px(2, y, 1, 1, '#f6f1e4'); px(4, y, 5, 1, '#d8e4dc'); }
+    px(10, 7, 1, 2, '#ffd23f'); px(12, 7, 1, 2, '#8ab8ff'); px(14, 7, 1, 2, '#ff9a8a');   // faces
+    px(10, 6, 1, 1, '#f0c8a0'); px(12, 6, 1, 1, '#f0c8a0'); px(14, 6, 1, 1, '#f0c8a0');
+    px(1, 10, 14, 1, '#6a4428');                                            // the chalk ledge
+  });
   // A station's departures board: a dark panel in a green frame on two
   // posts, three lines of amber lettering and a little clock over it.
   canvasTexture(scene, 'extra-board', 18, 20, (px) => {
@@ -263,6 +280,9 @@ export function buildExtras(ctx: ExtrasContext) {
 
   const podium = scene.add.image(PODIUM.x * k, PODIUM.y * k, 'extra-podium').setOrigin(0.5, 1).setScale(scale).setDepth(depth.ground);
   ctx.tinted.push(podium);
+
+  const study = scene.add.image(STUDY.x * k, STUDY.y * k, 'extra-study').setOrigin(0.5, 1).setScale(scale).setDepth(depth.ground);
+  ctx.tinted.push(study);
 
   const notice = scene.add.image(NOTICE.x * k, NOTICE.y * k, 'extra-notice').setOrigin(0.5, 1).setScale(scale).setDepth(depth.ground);
   ctx.tinted.push(notice);

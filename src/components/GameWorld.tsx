@@ -36,6 +36,8 @@ import { PoolMatch, PoolSolo } from './worldgames/PoolGames';
 import { Foosball } from './worldgames/Foosball';
 import { QuocHocLadder } from './worldgames/QuocHocLadder';
 import { HaiBaTrungClass } from './worldgames/HaiBaTrungClass';
+import { StudyRooms } from './worldgames/StudyRooms';
+import type { StudyRoomId } from '../lib/studyRoom';
 import { FireworksLaunch } from './worldgames/FireworksLaunch';
 import { startDonTune, stopDonTune } from '../lib/donTune';
 import { useFestive } from '../hooks/useFestive';
@@ -291,7 +293,7 @@ const INTRO_SEEN = 'voca-world-intro-seen';
 // A game's mark on its card: a pixel icon where the kit has one, else an emoji.
 const PLAYS: Record<string, { emoji?: string; icon?: PixelIconName }> = {
   piano: { emoji: '🎹' }, race: { icon: 'train' }, fish: { emoji: '🎣' },
-  fortune: { icon: 'sticks' }, fireworks: { icon: 'firework' }, pool: { icon: 'eightball' }, foosball: { icon: 'foos' }, swarm: { icon: 'bolt' }, ladder: { icon: 'cap' }, classroom: { icon: 'pencil' }, train: { icon: 'train' },
+  fortune: { icon: 'sticks' }, fireworks: { icon: 'firework' }, pool: { icon: 'eightball' }, foosball: { icon: 'foos' }, swarm: { icon: 'bolt' }, ladder: { icon: 'cap' }, classroom: { icon: 'pencil' }, study: { icon: 'people' }, train: { icon: 'train' },
 };
 
 /** Where Ga Huế's trains will go, in the board's order (world.train.<id>). */
@@ -476,6 +478,9 @@ export function GameWorld({
   // The playground: the game the buddy is at, and the one open.
   const [atPlay, setAtPlay] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
+  // The Hai Bà Trưng study room you're in, if any: kept here, not in its board,
+  // so you stay in the call after folding the board away and walking off.
+  const [studyRoom, setStudyRoom] = useState<StudyRoomId | null>(null);
   const [focusOpen, setFocusOpen] = useState(false);
   const focusTimer = useFocus((s) => s.timer);
   const rain = useFocus((s) => s.rain);
@@ -826,6 +831,9 @@ export function GameWorld({
     // Their answer, and the call, come in the city: leave the building first.
     askToTalk: (to, name) => { panel?.onClose(); askToPlay(to, name, 'talk'); },
   };
+  // Who you are in a study room: signed in only, like talking in the city.
+  useEffect(() => { if (!user) setStudyRoom(null); }, [user]);
+  const studyMe = useMemo(() => (user ? { id: user.id, name: playerName, look: worn ?? DEFAULT_LOOK } : null), [user?.id, playerName, worn]); // eslint-disable-line react-hooks/exhaustive-deps
   const cancelAsking = () => {
     if (asking) liveRef.current?.send({ kind: 'reply', to: asking.to, id: asking.id, ok: false });
     setAsking(null);
@@ -1698,7 +1706,7 @@ export function GameWorld({
           title={<FormattedMessage id={`world.${playHere}Title`} />}
           subtitle={<FormattedMessage id={`world.${playHere}Blurb`} />}
         >
-          <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id="world.play" /> <Kbd>P</Kbd></PixelButton>
+          <PixelButton tone="gold" block onClick={() => setPlaying(playHere)}><FormattedMessage id={playHere === 'study' ? 'world.study.show' : 'world.play'} /> <Kbd>P</Kbd></PixelButton>
         </WorldCard>
       )}
       {!panel && playing === 'piano' && <StreetPiano onClose={() => setPlaying(null)} />}
@@ -1710,6 +1718,17 @@ export function GameWorld({
       {!panel && playing === 'swarm' && <BugSwarm link={null} onClose={() => setPlaying(null)} />}
       {!panel && playing === 'ladder' && <QuocHocLadder onClose={() => setPlaying(null)} />}
       {!panel && playing === 'classroom' && <HaiBaTrungClass onClose={() => setPlaying(null)} />}
+      {(studyRoom || (!panel && playing === 'study')) && (
+        <StudyRooms
+          me={studyMe}
+          open={!panel && playing === 'study'}
+          room={studyRoom}
+          onRoom={setStudyRoom}
+          onOpen={() => setPlaying('study')}
+          onClose={() => setPlaying(null)}
+          signIn={user ? undefined : () => void signInWithGoogle()}
+        />
+      )}
       {!panel && playing === 'fireworks' && festive && (
         <FireworksLaunch onClose={() => setPlaying(null)} onLaunch={(word, big) => scene()?.launchFirework(word, big)} />
       )}
