@@ -27,5 +27,13 @@ export const FUN_GAMES: PeerGame[] = [
   { game: 'guard', icon: 'gate', title: 'world.guardTitle' },
 ];
 
+/** The duo games on offer when you tap another player — a few, so each can
+ *  be made good rather than many half-done (chosen 2026-12-21). The others
+ *  stay defined above, so an invite from an older app still opens; to bring
+ *  one back, add it here. */
+const OFFERED: MatchGame[] = ['talk', 'duel', 'caro', 'chain'];
+export const OFFERED_LEARN = LEARN_GAMES.filter((g) => OFFERED.includes(g.game));
+export const OFFERED_FUN = FUN_GAMES.filter((g) => OFFERED.includes(g.game));
+
 /** Every game two players can play, by its id. */
 export const PEER_GAMES = Object.fromEntries([...LEARN_GAMES, ...FUN_GAMES].map((g) => [g.game, g])) as Record<MatchGame, PeerGame>;

@@ -6,7 +6,7 @@ import type { FriendStatus } from '../../lib/friendsApi';
 import type { MatchGame } from '../../lib/worldLive';
 import { GlassCard } from './GlassCard';
 import { LookSprite } from './LookSprite';
-import { FUN_GAMES, LEARN_GAMES } from './peerGames';
+import { OFFERED_FUN, OFFERED_LEARN } from './peerGames';
 import { Kbd, PixelButton, PixelIcon } from './pixel';
 
 function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -78,7 +78,7 @@ export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoT
 
         <Section title={<FormattedMessage id="world.peerLearn" />}>
           <ul className="space-y-1">
-            {LEARN_GAMES.map((g) => (
+            {OFFERED_LEARN.map((g) => (
               <li key={g.game}>
                 <button onClick={() => onAsk(g.game)} disabled={!!guest} className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-bg-hover disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent">
                   <span className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${g.game === 'talk' ? 'bg-accent-cyan text-bg-primary' : 'bg-accent-cyan/15 text-accent-cyan'}`}>
@@ -94,16 +94,16 @@ export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoT
           </ul>
         </Section>
 
-        <Section title={<FormattedMessage id="world.peerPlay" />}>
+        {OFFERED_FUN.length > 0 && <Section title={<FormattedMessage id="world.peerPlay" />}>
           <div className="grid grid-cols-3 gap-2">
-            {FUN_GAMES.map((g) => (
+            {OFFERED_FUN.map((g) => (
               <PixelButton key={g.game} size="sm" tone="paper" className="flex-col !gap-1 !text-[12px]" onClick={() => onAsk(g.game)} disabled={!!guest}>
                 <PixelIcon name={g.icon} size={2} />
                 <span className="leading-tight text-center"><FormattedMessage id={g.title} /></span>
               </PixelButton>
             ))}
           </div>
-        </Section>
+        </Section>}
 
         <Section title={<FormattedMessage id="world.peerHi" />}>
           <div className="grid grid-cols-2 gap-2">
