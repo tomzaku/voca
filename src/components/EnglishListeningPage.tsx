@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import TextareaAutosize from 'react-textarea-autosize';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   dictationSentences, dictationTopics, type DictationSentence,
@@ -400,23 +401,35 @@ function DictationTab() {
             </button>
           </div>
 
-          <textarea
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            disabled={checked}
-            placeholder={intl.formatMessage({ id: 'listening.typeWhatYouHear' })}
-            rows={2}
-            className="w-full bg-transparent border-2 border-border rounded-xl px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-green/60 resize-none leading-relaxed disabled:opacity-70"
-          />
-
-          {checked && (
-            <div className="mt-3 p-3 rounded-lg bg-bg-tertiary/50 border border-border">
-              <div className="flex items-center justify-between mb-2">
-                <span className={`text-sm font-bold ${passed ? 'text-accent-green' : accuracy >= 60 ? 'text-accent-orange' : 'text-accent-red'}`}>
-                  <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: accuracy / 100 }} />
-                </span>
-              </div>
-              <p className="text-sm leading-relaxed">
+          {/* Until checked it's the input, growing a line at a time so the
+              whole sentence stays in view; once checked the input gives way
+              to the answer — a locked textbox read as something to edit. */}
+          {!checked ? (
+            <TextareaAutosize
+              autoFocus
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter checks; Shift+Enter is still a line break.
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  check();
+                }
+              }}
+              placeholder={intl.formatMessage({ id: 'listening.typeWhatYouHear' })}
+              minRows={2}
+              maxRows={10}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              className="w-full bg-transparent border-2 border-border rounded-xl px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-green/60 resize-none leading-relaxed break-words"
+            />
+          ) : (
+            <div className="rounded-xl border-2 border-border bg-bg-tertiary/40 px-4 py-3">
+              <span className={`text-sm font-bold ${passed ? 'text-accent-green' : accuracy >= 60 ? 'text-accent-orange' : 'text-accent-red'}`}>
+                <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: accuracy / 100 }} />
+              </span>
+              <p className="mt-2 text-base leading-relaxed break-words">
                 {gradedWords.map(({ word: w, ok }, i) => (
                   <span key={i}>
                     <button
@@ -428,6 +441,12 @@ function DictationTab() {
                   </span>
                 ))}
               </p>
+              <div className="mt-3 pt-3 border-t border-border">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                  <FormattedMessage id="listening.youTyped" />
+                </span>
+                <p className="mt-0.5 text-sm text-text-secondary leading-relaxed whitespace-pre-wrap break-words">{typed}</p>
+              </div>
             </div>
           )}
 
@@ -442,6 +461,7 @@ function DictationTab() {
               </button>
             ) : (
               <button
+                autoFocus
                 onClick={next}
                 className="px-4 py-2 rounded-lg text-sm font-bold border-2 border-accent-green bg-accent-green text-bg-primary hover:bg-accent-green/90 transition-all cursor-pointer"
               >

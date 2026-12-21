@@ -63,6 +63,7 @@ export default {
   'listening.loading': 'Đang tải…',
   'listening.typeWhatYouHear': 'Gõ những gì bạn nghe…',
   'listening.wordAccuracy': 'Đúng {accuracy, number, percent} số từ',
+  'listening.youTyped': 'Bạn đã gõ',
   'listening.check': 'Kiểm tra',
   'listening.nextSentence': 'Câu tiếp →',
   'listening.questions': 'Câu hỏi',
