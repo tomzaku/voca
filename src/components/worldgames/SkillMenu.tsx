@@ -146,7 +146,7 @@ export function SkillMenu({ skill, onPick, badges = {}, suggested, start, onClos
         </div>
 
         <div className="hidden sm:block">
-          <div key={current.id} className="sm:sticky sm:top-0 px-inset px-notch relative p-4 flex flex-col gap-2 px-in-side" aria-live="polite">
+          <div key={current.id} className="sm:sticky sm:top-0 px-inset px-notch relative p-4 flex flex-col gap-2 px-swap" aria-live="polite">
             <span aria-hidden className="absolute top-4 right-4 w-11 h-11 rounded-full flex items-center justify-center bg-white/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]" style={{ color: color(current.kind) }}><Mark a={current} size={3} /></span>
             <div className="min-w-0 pr-12">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: color(current.kind) }}><FormattedMessage id={`world.kind${KIND_KEY[current.kind]}`} /></p>
