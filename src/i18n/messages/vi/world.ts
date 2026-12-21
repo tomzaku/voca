@@ -22,7 +22,7 @@ export default {
   'world.menu': 'Menu',
   'world.menuApp': 'Về Voca',
   'world.menuSettings': 'Cài đặt',
-  'world.statusYou': 'Bạn — trang phục và bạn đồng hành',
+  'world.statusYou': 'Bạn — tên, trang phục và bạn đồng hành',
   'world.loadingTagline': 'Học tiếng Anh ở cố đô',
   'world.ride.walk': 'Đi bộ',
   'world.ride.bike': 'Xe đạp',

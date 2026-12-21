@@ -59,12 +59,12 @@ function Swatches({ colours, value, onPick }: { colours: readonly string[]; valu
   );
 }
 
-export function TailorShop({ initial, firstVisit, name, onRename, onChange, onDone }: {
+// Your name isn't the tailor's business: it's changed from your portrait in
+// the HUD (ProfileCard), and asked of a guest on arrival (WorldGuestName).
+export function TailorShop({ initial, firstVisit, onChange, onDone }: {
   initial: Look;
   /** The learner's first time in the world: the shop is how it starts. */
   firstVisit: boolean;
-  name: string;
-  onRename: (name: string) => void;
   /** Every pick, so the room can dress your buddy in it. */
   onChange: (look: Look) => void;
   onDone: (look: Look) => void;
@@ -72,11 +72,6 @@ export function TailorShop({ initial, firstVisit, name, onRename, onChange, onDo
   const intl = useIntl();
   const [look, setLook] = useState(initial);
   const [tab, setTab] = useState<Tab>('outfit');
-  const [buddyName, setBuddyName] = useState(name);
-  // A name given while the shop is open (a guest's, asked over it on a first
-  // visit) shows here, rather than being undone by stepping out.
-  const [given, setGiven] = useState(name);
-  if (name !== given) { setGiven(name); setBuddyName(name); }
   const wear = (next: Look) => {
     playSelect();
     setLook(next);
@@ -87,10 +82,7 @@ export function TailorShop({ initial, firstVisit, name, onRename, onChange, onDo
     const outfit = any(GARMENT_IDS);
     wear({ hair: any(HAIR_STYLES), hairColor: any(HAIR_COLORS), outfit, outfitColor: any(GARMENTS[outfit]), hat: any(HATS), back: any(BACKS) });
   };
-  const done = () => {
-    if (buddyName.trim() !== name) onRename(buddyName.trim());
-    onDone(look);
-  };
+  const done = () => onDone(look);
 
   const colourTitle = (
     <p className="px-title !text-[12px] text-[var(--px-accent)] mt-1 mb-2"><FormattedMessage id="world.tailorColour" /></p>
@@ -116,15 +108,6 @@ export function TailorShop({ initial, firstVisit, name, onRename, onChange, onDo
         <p className="pr-9 text-[13px] text-[var(--px-muted)] leading-snug">
           <FormattedMessage id={firstVisit ? 'world.tailorWelcome' : 'world.tailorAgain'} />
         </p>
-
-        <input
-          value={buddyName}
-          onChange={(e) => setBuddyName(e.target.value.slice(0, 24))}
-          onKeyDown={(e) => e.stopPropagation()}
-          aria-label={intl.formatMessage({ id: 'world.tailorName' })}
-          placeholder={intl.formatMessage({ id: 'world.tailorNamePlaceholder' })}
-          className="px-inset px-notch w-full px-3 py-2 text-[16px] font-bold text-[var(--px-text)] placeholder:text-[var(--px-muted)] focus:outline-none"
-        />
 
         <div className="flex gap-1.5">
           {TABS.map((t) => (

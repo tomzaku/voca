@@ -55,6 +55,7 @@ import { AskingCard, InviteCard } from './worldgames/MatchInviteCards';
 import { WorldLoading } from './worldgames/WorldLoading';
 import { WorldIntro, type IntroStop } from './worldgames/WorldIntro';
 import { WorldGuestName } from './worldgames/WorldGuestName';
+import { ProfileCard } from './worldgames/ProfileCard';
 import { BusTicket } from './worldgames/BusTicket';
 import { FocusZone } from './worldgames/FocusZone';
 import { StreetPiano } from './worldgames/StreetPiano';
@@ -378,6 +379,9 @@ export function GameWorld({
   // What you're called in the world: the name you gave at the tailor's, else
   // the one on your Google account — never the buddy animal's.
   const playerName = buddyName || accountName(user) || intl.formatMessage({ id: 'profile.defaultName' });
+  // Your portrait's card: rename yourself there (ProfileCard).
+  const [profileOpen, setProfileOpen] = useState(false);
+  const closeProfile = useCallback(() => setProfileOpen(false), []);
   // The welcome, for someone new and signed out — once per device, and again
   // from the ⓘ button beside Sign in.
   const [intro, setIntro] = useState(false);
@@ -1148,7 +1152,9 @@ export function GameWorld({
       {!panel && <div className="absolute inset-x-0 top-0 h-[calc(8rem+var(--sat))] z-10 px-topfade" />}
       {!panel && (
         <button
-          onClick={onOpenProfile}
+          onClick={() => setProfileOpen((o) => !o)}
+          data-profile-toggle
+          aria-expanded={profileOpen}
           title={intl.formatMessage({ id: 'world.statusYou' })}
           className="px px-out absolute top-[calc(0.75rem+var(--sat))] left-[calc(0.75rem+var(--sal))] z-30 flex items-center gap-3 text-left group"
         >
@@ -1168,6 +1174,16 @@ export function GameWorld({
             </span>
           </span>
         </button>
+      )}
+      {!panel && profileOpen && (
+        <ProfileCard
+          name={buddyName}
+          fallback={accountName(user) || intl.formatMessage({ id: 'profile.defaultName' })}
+          onRename={renameBuddy}
+          onWardrobe={() => { closeProfile(); onOpenActivity('wardrobe'); }}
+          onMore={() => { closeProfile(); onOpenProfile(); }}
+          onClose={closeProfile}
+        />
       )}
       {!panel && (
         <div className="px absolute top-[calc(0.75rem+var(--sat))] right-[calc(0.75rem+var(--sar))] z-30 flex flex-wrap justify-end items-center gap-2.5 max-w-[calc(100%-13.5rem)] sm:max-w-none">

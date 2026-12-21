@@ -21,8 +21,6 @@ import { QuizSetup } from './QuizSetup';
 import { useWordSearch } from '../hooks/useWordSearch';
 import { ActivityChromeProvider, type Chrome } from './worldgames/pixel/ActivityChrome';
 import { useCompanion } from '../hooks/useCompanion';
-import { useAuth } from '../hooks/useAuth';
-import { accountName } from '../lib/accountName';
 import { DEFAULT_LOOK, type Look } from '../game/wardrobe';
 import { KEEPERS } from './worldgames/keepers';
 import { KeeperMenu, KeeperTalk } from './worldgames/KeeperTalk';
@@ -143,9 +141,6 @@ export function WorldGame() {
   // where the world starts), and what's being tried on.
   const dress = useCompanion((s) => s.dress);
   const setDress = useCompanion((s) => s.setDress);
-  const buddyName = useCompanion((s) => s.name);
-  const { user } = useAuth();
-  const rename = useCompanion((s) => s.rename);
   const [trying, setTrying] = useState<Look | null>(null);
   const firstVisit = dress === null;
   const leaveTailor = (look: Look) => { setDress(look); setTrying(null); setOpen(null); };
@@ -237,8 +232,6 @@ export function WorldGame() {
     tailor: {
       initial: dress ?? DEFAULT_LOOK,
       firstVisit,
-      name: buddyName || accountName(user),
-      rename,
       tryOn: setTrying,
       done: leaveTailor,
     },

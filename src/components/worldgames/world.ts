@@ -22,8 +22,6 @@ export interface WorldApi {
   tailor: {
     initial: Look;
     firstVisit: boolean;
-    name: string;
-    rename: (name: string) => void;
     tryOn: (look: Look) => void;
     done: (look: Look) => void;
   };

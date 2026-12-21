@@ -12,8 +12,6 @@ function Screen() {
   return createElement(TailorShop, {
     initial: tailor.initial,
     firstVisit: tailor.firstVisit,
-    name: tailor.name,
-    onRename: tailor.rename,
     onChange: tailor.tryOn,
     onDone: tailor.done,
   });
