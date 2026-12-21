@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import TextareaAutosize from 'react-textarea-autosize';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { comprehensionClips, dictationSentences } from '../../data/englishListening';
 import { gradeDictation, scoreAnswers, type DictationGrade } from '../../lib/listeningRules';
@@ -66,9 +67,10 @@ function Dictation({ onScore }: { onScore: (n: ReactNode) => void }) {
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState('');
   const [grade, setGrade] = useState<DictationGrade | null>(null);
+  const [showTyped, setShowTyped] = useState(false);
   const [tally, setTally] = useState({ passed: 0, attempted: 0 });
   const speech = useSpeech();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const current = order[index % order.length];
 
   // Ông Sáu says each new sentence as it comes up.
@@ -93,6 +95,7 @@ function Dictation({ onScore }: { onScore: (n: ReactNode) => void }) {
     playSelect();
     setTyped('');
     setGrade(null);
+    setShowTyped(false);
     setIndex((i) => i + 1);
   };
 
@@ -112,50 +115,74 @@ function Dictation({ onScore }: { onScore: (n: ReactNode) => void }) {
       )}
       reply={(
         <ChatReply>
+        {/* Once graded, the input gives way to the result: the graded words,
+            or — on the toggle — what was typed in their place. Only Next is
+            left to press. */}
         {grade && (
           <div>
-            <p className={`px-title mb-2 ${grade.passed ? 'text-[var(--px-good)]' : 'text-[var(--px-bad)]'}`}>
-              <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: grade.accuracy / 100 }} />
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {grade.words.map((w, i) => (
-                <button
-                  key={i}
-                  onClick={() => void speakText(w.word)}
-                  className="px-notch px-2 py-0.5 text-[15px] font-bold cursor-pointer hover:brightness-125"
-                  style={{
-                    background: w.ok ? '#1f4a25' : '#4d1a16',
-                    boxShadow: `inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px ${w.ok ? 'var(--px-good)' : 'var(--px-bad)'}`,
-                  }}
-                >
-                  {w.word}
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className={`px-title ${grade.passed ? 'text-[var(--px-good)]' : 'text-[var(--px-bad)]'}`}>
+                <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: grade.accuracy / 100 }} />
+              </p>
+              <PixelChip on={showTyped} onClick={() => setShowTyped((v) => !v)}>
+                <FormattedMessage id={showTyped ? 'listening.showAnswer' : 'listening.youTyped'} />
+              </PixelChip>
             </div>
+            {showTyped ? (
+              <p className="px-inset px-notch px-3 py-2.5 text-[18px] font-bold leading-snug whitespace-pre-wrap break-words text-[var(--px-text)]">{typed}</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {grade.words.map((w, i) => (
+                  <button
+                    key={i}
+                    onClick={() => void speakText(w.word)}
+                    className="px-notch px-2 py-0.5 text-[15px] font-bold cursor-pointer hover:brightness-125"
+                    style={{
+                      background: w.ok ? '#1f4a25' : '#4d1a16',
+                      boxShadow: `inset 0 0 0 2px var(--px-ink), inset 0 0 0 3px ${w.ok ? 'var(--px-good)' : 'var(--px-bad)'}`,
+                    }}
+                  >
+                    {w.word}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (grade) next(); else check(); }}>
-          <input
-            ref={inputRef}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            readOnly={!!grade}
-            placeholder={intl.formatMessage({ id: 'listening.typeWhatYouHear' })}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            className="px-inset px-notch flex-1 min-w-0 px-3 py-2.5 text-[18px] font-bold text-[var(--px-text)] placeholder:text-[var(--px-muted)] focus:outline-none"
-          />
-          {grade ? (
-            <PixelButton type="submit" tone="red">
+        {grade ? (
+          <div className="flex justify-end">
+            <PixelButton tone="red" autoFocus onClick={next}>
               <FormattedMessage id="flashcard.next" /> <span className="max-sm:hidden">↵</span>
             </PixelButton>
-          ) : (
+          </div>
+        ) : (
+          <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); check(); }}>
+            {/* Grows a line at a time so the whole sentence stays in view.
+                Enter checks; Shift+Enter breaks the line. */}
+            <TextareaAutosize
+              ref={inputRef}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  check();
+                }
+              }}
+              placeholder={intl.formatMessage({ id: 'listening.typeWhatYouHear' })}
+              minRows={1}
+              maxRows={8}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              className="px-inset px-notch flex-1 min-w-0 px-3 py-2.5 text-[18px] font-bold leading-snug text-[var(--px-text)] placeholder:text-[var(--px-muted)] focus:outline-none resize-none break-words"
+            />
             <PixelButton type="submit" tone="jade" disabled={!typed.trim()}>
               <FormattedMessage id="listening.check" />
             </PixelButton>
-          )}
-        </form>
+          </form>
+        )}
         </ChatReply>
       )}
     />
