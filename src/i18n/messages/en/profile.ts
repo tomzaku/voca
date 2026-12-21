@@ -32,7 +32,7 @@ export default {
   'profile.dayRemindersAria': '{day} reminders',
   'profile.enableReminders': 'Enable reminders',
   'profile.blocked': 'Notifications are blocked for Voca. To turn them on, open your browser\'s site settings for this page and allow notifications.',
-  'profile.iosInstall': 'On iPhone and iPad, reminders work once Voca is on your Home Screen — tap Share, then "Add to Home Screen", and open it from there.',
+  'profile.iosInstall': 'On iPhone and iPad, reminders work once Voca is on your Home Screen — in Safari tap ⋯ next to the address bar, then Share, then "Add to Home Screen" (leave "Open as Web App" on), and open it from there. On iOS 18 or earlier, Share is right in the toolbar.',
   'profile.noSchedule': 'No schedule set',
   'profile.scheduleEveryDay': 'Every day at {at}',
   'profile.scheduleWeekdays': 'Weekdays at {at}',

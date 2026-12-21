@@ -32,7 +32,7 @@ export default {
   'profile.dayRemindersAria': 'Nhắc vào {day}',
   'profile.enableReminders': 'Bật nhắc nhở',
   'profile.blocked': 'Thông báo của Voca đang bị chặn. Để bật lại, hãy mở cài đặt trang web của trình duyệt cho trang này và cho phép thông báo.',
-  'profile.iosInstall': 'Trên iPhone và iPad, nhắc nhở chỉ hoạt động khi Voca có trên Màn hình chính — chạm Chia sẻ, chọn "Thêm vào MH chính", rồi mở Voca từ đó.',
+  'profile.iosInstall': 'Trên iPhone và iPad, nhắc nhở chỉ hoạt động khi Voca có trên Màn hình chính — trong Safari chạm ⋯ cạnh thanh địa chỉ, chọn Chia sẻ, rồi "Thêm vào MH chính" (giữ "Mở dưới dạng ứng dụng web" bật), rồi mở Voca từ đó. Trên iOS 18 trở về trước, nút Chia sẻ nằm ngay trên thanh công cụ.',
   'profile.noSchedule': 'Chưa đặt lịch',
   'profile.scheduleEveryDay': 'Hằng ngày lúc {at}',
   'profile.scheduleWeekdays': 'Ngày thường lúc {at}',
