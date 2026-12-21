@@ -54,6 +54,12 @@ export interface WorldProgress {
 }
 
 const SPEED = 360;      // buddy speed, px/s
+/** How far the camera closes on the buddy in one 60 fps frame. Phaser applies
+ *  a follow lerp per frame, not per second, so update() rescales it by the
+ *  frame's length: at 30 fps (an iPhone in Low Power Mode, or warm) a fixed
+ *  0.12 lets the camera trail twice as far, then lurch back when frames
+ *  recover — the walk reads as laggy though the buddy's own speed is right. */
+const FOLLOW_LERP = 0.12;
 /** Every player's buddy, yours and others', is drawn at one size. */
 const PLAYER_SCALE = 1.3;
 const BUS_SPEED = 520;   // the bus, px/s
@@ -515,7 +521,7 @@ export class WorldScene extends Phaser.Scene {
       repeat: -1,
     });
 
-    this.cameras.main.startFollow(this.buddy, true, 0.12, 0.12);
+    this.cameras.main.startFollow(this.buddy, true, FOLLOW_LERP, FOLLOW_LERP);
     this.ready = true;
     this.setFestive(this.festiveWanted);
 
@@ -685,7 +691,7 @@ export class WorldScene extends Phaser.Scene {
       // Fast travel can land in another area — move the camera's room with it.
       this.enterArea(this.areaIndexFor(spot.y));
       // Re-follow to snap the camera instead of lerping across the map.
-      cam.startFollow(this.buddy, true, 0.12, 0.12);
+      cam.startFollow(this.buddy, true, FOLLOW_LERP, FOLLOW_LERP);
       cam.fadeIn(200, r, g, b);
     });
     cam.fadeOut(150, r, g, b);
@@ -751,7 +757,7 @@ export class WorldScene extends Phaser.Scene {
         ?? { x: door.x, y: south ? door.y + lead : door.y - lead };
       this.buddy.setPosition(spot.x, spot.y);
       this.enterArea(next);
-      cam.startFollow(this.buddy, true, 0.12, 0.12);
+      cam.startFollow(this.buddy, true, FOLLOW_LERP, FOLLOW_LERP);
       cam.fadeIn(220, r, g, b);
       this.crossing = false;
     });
@@ -2305,6 +2311,8 @@ export class WorldScene extends Phaser.Scene {
   update(time: number, dtMs: number) {
     if (!this.ready) return;
     const dt = Math.min(dtMs / 1000, 0.05);
+    const follow = 1 - Math.pow(1 - FOLLOW_LERP, Math.min(dtMs, 100) / (1000 / 60));
+    this.cameras.main.setLerp(follow, follow);
 
     if (time - this.sweepClock > SWEEP_MS) {
       this.sweepClock = time;
