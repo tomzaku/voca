@@ -103,7 +103,7 @@ function Conversation({ conv, onDone, onNext }: { conv: IeltsConversation; onDon
         <div className="flex-1 min-w-0">
           <button
             type="button"
-            onClick={() => openInVoca('/speaking?tab=ielts')}
+            onClick={() => openInVoca('/speaking/ielts')}
             title={t('widget.openWord')}
             className="block w-full text-left text-sm font-semibold leading-snug truncate hover:underline underline-offset-[3px] cursor-pointer"
           >

@@ -1,4 +1,5 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -6,7 +7,7 @@ import { dialogues, dialogueTopics, type Dialogue } from '../data/englishDialogu
 import { useSpeakingProgress, isPracticed } from '../hooks/useSpeakingProgress';
 import { CONV_VOICE_A, CONV_VOICE_B } from '../lib/tts';
 import { PracticeButton } from './PracticeButton';
-import { PlayerBar, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines, useListOpen, ListRail } from './scriptPractice';
+import { PlayerBar, PracticeDock, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines } from './scriptPractice';
 import { useScriptPlayer, type Mode, type Speaker } from '../hooks/useScriptPlayer';
 import { finishPlanTask } from '../hooks/useCourse';
 
@@ -46,6 +47,7 @@ const LEVEL_LABEL: Record<Level, string> = {
 };
 
 /* ─── List ───────────────────────────────────────────────────── */
+/** Every dialogue, grouped by topic — the column beside the open one. */
 function DialogueList({ items, activeId, onSelect }: {
   items: Dialogue[];
   activeId: string;
@@ -63,12 +65,12 @@ function DialogueList({ items, activeId, onSelect }: {
   return (
     <div className="space-y-4">
       {groups.map((g) => (
-        <div key={g.topic}>
-          <p className="flex items-center gap-1.5 px-2.5 mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
-            <Icon icon={topicIcon(g.topic)} width={12} />
+        <section key={g.topic}>
+          <h2 className="flex items-center gap-1.5 px-1 mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">
+            <Icon icon={topicIcon(g.topic)} width={13} />
             {g.topic}
-          </p>
-          <div className="space-y-0.5">
+          </h2>
+          <div className="space-y-1">
             {g.items.map((d) => {
               const on = d.id === activeId;
               const done = isPracticed(progress[d.id]);
@@ -77,8 +79,8 @@ function DialogueList({ items, activeId, onSelect }: {
                   key={d.id}
                   onClick={() => onSelect(d.id)}
                   aria-current={on ? 'true' : undefined}
-                  className={`w-full flex items-start gap-2.5 px-2.5 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
-                    on ? 'bg-accent-cyan/10' : 'hover:bg-bg-hover/60'
+                  className={`w-full flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                    on ? 'border-accent-cyan/50 bg-accent-cyan/10' : 'border-transparent hover:bg-bg-hover/60'
                   }`}
                 >
                   <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 border ${
@@ -87,9 +89,7 @@ function DialogueList({ items, activeId, onSelect }: {
                     <Icon icon={done ? 'lucide:check' : 'lucide:messages-square'} width={13} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className={`block text-[13px] leading-snug ${on ? 'font-semibold text-text-primary' : 'font-medium text-text-secondary'}`}>
-                      {d.title}
-                    </span>
+                    <span className={`block text-[13px] leading-snug ${on ? 'font-semibold text-text-primary' : 'font-medium text-text-secondary'}`}>{d.title}</span>
                     <span className="flex items-center gap-1.5 mt-1 text-[11px] text-text-muted">
                       <span className={`text-[10px] px-1.5 rounded border ${LEVEL_CLASS[d.level]}`}><FormattedMessage id={LEVEL_LABEL[d.level]} /></span>
                       <FormattedMessage id="conversation.lineCount" values={{ count: d.lines.length }} /> · {d.duration}
@@ -99,23 +99,27 @@ function DialogueList({ items, activeId, onSelect }: {
               );
             })}
           </div>
-        </div>
+        </section>
       ))}
     </div>
   );
 }
 
 /* ─── The open dialogue ──────────────────────────────────────── */
-function DialogueView({ dialogue, onBack, onNext }: {
+function DialogueView({ dialogue, focused, onBack, onNext, onPlay }: {
   dialogue: Dialogue;
+  /** On a page of its own — the list is gone and Back is always offered. */
+  focused: boolean;
   onBack: () => void;
   onNext: () => void;
+  /** Play pressed: this dialogue takes the page. */
+  onPlay: () => void;
 }) {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions[dialogue.id]);
   const { markPracticed, clearPracticed } = useSpeakingProgress();
   const done = isPracticed(progress);
-  const [mode, setMode] = useState<Mode>('listen');
+  const [mode, setMode] = useState<Mode>('b');
   // Per dialogue — the parent keys this view by id, so switching resets it.
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
 
@@ -139,34 +143,31 @@ function DialogueView({ dialogue, onBack, onNext }: {
   const [showLines, setShowLines] = useShowLines();
   const player = useScriptPlayer(lines, mode === 'listen' ? null : mode, finish, shadow);
 
+  // Leaving the focused page (the Back button, or the browser's) ends the run
+  // — the list is back and the conversation shouldn't carry on beside it.
+  // `stop` is stable, so this runs only when `focused` flips — Play starts the
+  // run a beat before the URL (and so `focused`) catches up, and a re-run in
+  // between would stop it at once.
+  const { stop } = player;
+  useEffect(() => { if (!focused) stop(); }, [focused, stop]);
+
   const reveal = (i: number) => setRevealed((prev) => new Set(prev).add(i));
   const continueTurn = () => { reveal(player.index); player.resume(); };
 
   const pickMode = (m: Mode) => { setMode(m); setRevealed(new Set()); freshRun(); };
-  const modes: { id: Mode; label: string; icon: string }[] = [
-    { id: 'listen', label: intl.formatMessage({ id: 'conversation.listen' }), icon: 'lucide:headphones' },
-    { id: 'a', label: intl.formatMessage({ id: 'conversation.beRole' }, { role: dialogue.speakers.a.toLowerCase() }), icon: 'lucide:drama' },
-    {
-      id: 'b',
-      label: dialogue.speakers.b === 'You'
-        ? intl.formatMessage({ id: 'conversation.beYourself' })
-        : intl.formatMessage({ id: 'conversation.beRole' }, { role: dialogue.speakers.b.toLowerCase() }),
-      icon: 'lucide:drama',
-    },
-  ];
   const myRole = mode === 'listen' ? null : dialogue.speakers[mode];
   const partner = mode === 'b' ? dialogue.speakers.a : dialogue.speakers.b;
 
   const replay = () => { freshRun(); setRevealed(new Set()); void player.playFrom(0); };
 
   return (
-    <article className="min-w-0" data-wide={mode !== 'listen' || undefined}>
+    <article className="min-w-0">
       <TurnLogLayout log={log} active={mode !== 'listen' && player.running} lines={lines} matchScript={true} onReplay={replay}>
       <button
         onClick={onBack}
-        className="lg:hidden flex items-center gap-1 mb-3 text-xs font-semibold text-text-muted hover:text-text-primary cursor-pointer"
+        className={`${focused ? 'flex' : 'flex lg:hidden'} items-center gap-1.5 mb-3 text-sm font-semibold text-text-muted hover:text-text-primary cursor-pointer`}
       >
-        <Icon icon="lucide:arrow-left" width={14} /> <FormattedMessage id="conversation.allDialogues" />
+        <Icon icon="lucide:arrow-left" width={16} /> <FormattedMessage id="conversation.allDialogues" />
       </button>
 
       {/* Header */}
@@ -193,7 +194,6 @@ function DialogueView({ dialogue, onBack, onNext }: {
         </div>
       </header>
 
-      <PlayerBar modes={modes} mode={mode} onMode={pickMode} player={player} total={lines.length} shadow={shadow} onShadow={setShadow} showLines={showLines} onShowLines={setShowLines} handsFree={handsFree} onHandsFree={setHandsFree} onStart={freshRun} />
 
       {myRole && !shadow && (
         <p className="mt-3 px-1 text-xs text-text-muted leading-relaxed">
@@ -218,24 +218,6 @@ function DialogueView({ dialogue, onBack, onNext }: {
         showAll={shadow || showLines}
         onReveal={(i) => (player.status === 'waiting' && player.index === i ? continueTurn() : reveal(i))}
       />
-
-      {player.status === 'waiting' && (
-        <YourTurnBar
-          key={player.index}
-          title={intl.formatMessage({ id: 'conversation.yourTurn' })}
-          hint={shadow
-            ? intl.formatMessage({ id: 'speaking.shadowHint' })
-            : intl.formatMessage({ id: 'conversation.sayLineHint' }, { role: myRole?.toLowerCase() ?? '' })}
-          onContinue={continueTurn}
-          say={lines[player.index]?.text}
-          continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}
-          onAnswered={() => reveal(player.index)}
-          scripted
-          handsFree={handsFree}
-          onResult={(r) => record(player.index, r)}
-          resultInDrawer={!log.hidden}
-        />
-      )}
 
       <InlineTurnSummary log={log} lines={lines} matchScript={true} onReplay={replay} />
 
@@ -276,30 +258,71 @@ function DialogueView({ dialogue, onBack, onNext }: {
           <FormattedMessage id="conversation.nextDialogue" /> <Icon icon="lucide:arrow-right" width={14} />
         </button>
       </div>
+
+      {/* Your turn and the cast, docked at the foot of the script. */}
+      <PracticeDock>
+        {player.status === 'waiting' && (
+          <YourTurnBar
+            key={player.index}
+            title={intl.formatMessage({ id: 'conversation.yourTurn' })}
+            hint={shadow
+              ? intl.formatMessage({ id: 'speaking.shadowHint' })
+              : intl.formatMessage({ id: 'conversation.sayLineHint' }, { role: myRole?.toLowerCase() ?? '' })}
+            onContinue={continueTurn}
+            say={lines[player.index]?.text}
+            continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}
+            onAnswered={() => reveal(player.index)}
+            scripted
+            handsFree={handsFree}
+            onResult={(r) => record(player.index, r)}
+            resultInDrawer={!log.hidden}
+          />
+        )}
+        <PlayerBar names={dialogue.speakers} roles={['a', 'b']} mode={mode} onMode={pickMode} player={player} total={lines.length} shadow={shadow} onShadow={setShadow} showLines={showLines} onShowLines={setShowLines} handsFree={handsFree} onHandsFree={setHandsFree} onStart={() => { freshRun(); onPlay(); }} />
+      </PracticeDock>
       </TurnLogLayout>
     </article>
   );
 }
 
 /* ─── The tab ────────────────────────────────────────────────── */
+/**
+ * Browsing is a list beside the open dialogue, so one can be picked and read
+ * straight away. Pressing Play gives that dialogue the page: the list goes and
+ * Back returns to it. Which dialogue has the page lives in the URL (`?d=<id>`),
+ * so the browser's Back leaves it too and a dialogue can be linked to.
+ */
 export function DailyDialogueTab() {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions);
   const [level, setLevel] = useState<Level | 'all'>('all');
+  const [params, setParams] = useSearchParams();
+  const focusedId = dialogues.find((d) => d.id === params.get('d'))?.id ?? null;
   // The first unpractised dialogue, so desktop never opens on an empty pane.
-  const [activeId, setActiveId] = useState<string>(
-    () => (dialogues.find((d) => !isPracticed(useSpeakingProgress.getState().questions[d.id])) ?? dialogues[0]).id,
+  const [pickedId, setPickedId] = useState<string>(
+    () => focusedId ?? (dialogues.find((d) => !isPracticed(useSpeakingProgress.getState().questions[d.id])) ?? dialogues[0]).id,
   );
   // Mobile shows the list or the dialogue, not both; desktop ignores this.
-  const [reading, setReading] = useState(false);
-  const [listOpen, setListOpen] = useListOpen();
+  const [reading, setReading] = useState(focusedId !== null);
+
+  const active = dialogues.find((d) => d.id === (focusedId ?? pickedId)) ?? dialogues[0];
+  const focused = focusedId !== null;
 
   const visible = useMemo(() => dialogues.filter((d) => level === 'all' || d.level === level), [level]);
   const practiced = dialogues.filter((d) => isPracticed(progress[d.id])).length;
-  const active = dialogues.find((d) => d.id === activeId) ?? dialogues[0];
+
+  /** Give `id` the page, or (null) hand it back to the list. */
+  const focus = useCallback((id: string | null, replace = false) => {
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (id) p.set('d', id);
+      else p.delete('d');
+      return p;
+    }, { replace });
+  }, [setParams]);
 
   const select = useCallback((id: string) => {
-    setActiveId(id);
+    setPickedId(id);
     setReading(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -307,55 +330,59 @@ export function DailyDialogueTab() {
   /** The next dialogue in list order, preferring ones not yet practiced. */
   const next = useCallback(() => {
     const pool = visible.length ? visible : dialogues;
-    const at = pool.findIndex((d) => d.id === activeId);
+    const at = pool.findIndex((d) => d.id === active.id);
     const ordered = [...pool.slice(at + 1), ...pool.slice(0, Math.max(at, 0))];
     const pick = ordered.find((d) => !isPracticed(progress[d.id])) ?? ordered[0];
-    if (pick) select(pick.id);
-  }, [visible, activeId, progress, select]);
+    if (!pick) return;
+    select(pick.id);
+    // Already on a page of its own: the next one takes that page over.
+    if (focused) focus(pick.id, true);
+  }, [visible, active, progress, select, focused, focus]);
 
   return (
-    <div className={`lg:grid ${listOpen ? 'lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-6' : 'lg:grid-cols-[48px_minmax(0,1fr)] lg:gap-4'}`}>
-      {/* Minimised on a desktop: a rail of dialogues, so the conversation gets the room. */}
-      {!listOpen && (
-        <aside className="hidden lg:block lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto [scrollbar-width:none]">
-          <ListRail
-            items={visible.map((d) => ({ id: d.id, title: d.title, done: isPracticed(progress[d.id]), active: d.id === activeId }))}
-            onExpand={() => setListOpen(true)}
-            onSelect={select}
+    <div className={focused ? '' : 'lg:grid lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-6'}>
+      {!focused && (
+        <aside className={`${reading ? 'hidden lg:block' : ''} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-4`}>
+          <ProgressCard done={practiced} total={dialogues.length}>
+            <div className="flex gap-1 mt-3">
+              {(['all', 'Easy', 'Medium'] as const).map((l) => (
+                <button
+                  key={l}
+                  onClick={() => setLevel(l)}
+                  aria-pressed={level === l}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    level === l
+                      ? l === 'all' ? 'bg-accent-cyan text-bg-primary border-accent-cyan' : LEVEL_CLASS[l]
+                      : 'bg-bg-tertiary text-text-muted border-transparent hover:text-text-secondary'
+                  }`}
+                >
+                  {intl.formatMessage({ id: l === 'all' ? 'conversation.allLevels' : LEVEL_LABEL[l] })}
+                </button>
+              ))}
+            </div>
+          </ProgressCard>
+
+          <PracticeButton
+            topic="Everyday Dialogues"
+            focus="Role-play a short everyday conversation with me. You start."
+            label={intl.formatMessage({ id: 'conversation.randomRolePlayWithAi' })}
           />
+
+          <DialogueList items={visible} activeId={active.id} onSelect={select} />
         </aside>
       )}
-      <aside className={`${reading ? 'hidden lg:block' : ''} ${listOpen ? '' : 'lg:hidden'} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-4`}>
-        <ProgressCard done={practiced} total={dialogues.length} onCollapse={() => setListOpen(false)}>
-          <div className="flex gap-1 mt-3">
-            {(['all', 'Easy', 'Medium'] as const).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLevel(l)}
-                aria-pressed={level === l}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  level === l
-                    ? l === 'all' ? 'bg-accent-cyan text-bg-primary border-accent-cyan' : LEVEL_CLASS[l]
-                    : 'bg-bg-tertiary text-text-muted border-transparent hover:text-text-secondary'
-                }`}
-              >
-                {intl.formatMessage({ id: l === 'all' ? 'conversation.allLevels' : LEVEL_LABEL[l] })}
-              </button>
-            ))}
-          </div>
-        </ProgressCard>
 
-        <PracticeButton
-          topic="Everyday Dialogues"
-          focus="Role-play a short everyday conversation with me. You start."
-          label={intl.formatMessage({ id: 'conversation.randomRolePlayWithAi' })}
+      {/* Same place in the tree either way, so pressing Play widens this view
+          rather than remounting it — the run that Play started carries on. */}
+      <section className={`${focused || reading ? '' : 'hidden lg:block'} min-w-0`}>
+        <DialogueView
+          key={active.id}
+          dialogue={active}
+          focused={focused}
+          onBack={() => (focused ? (setPickedId(active.id), focus(null)) : setReading(false))}
+          onNext={next}
+          onPlay={() => { if (!focused) { setPickedId(active.id); focus(active.id); } }}
         />
-
-        <DialogueList items={visible} activeId={activeId} onSelect={select} />
-      </aside>
-
-      <section className={`${reading ? '' : 'hidden lg:block'} min-w-0`}>
-        <DialogueView key={active.id} dialogue={active} onBack={() => setReading(false)} onNext={next} />
       </section>
     </div>
   );

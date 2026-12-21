@@ -3,9 +3,10 @@
 // page. With every page in the rail it ran to ~25 rows and outgrew a laptop
 // screen. Both read this list, so they can't drift apart.
 
-// `tab` targets a `?tab=` sub-page rather than a distinct route (Speak and
-// Listen). Those pages canonicalize the param on load, so this exact pair is
-// what's in the URL once they've mounted, which keeps the active check exact.
+// `tab` targets a `?tab=` sub-page rather than a distinct route (Listen). That
+// page canonicalizes the param on load, so this exact pair is what's in the
+// URL once it's mounted, which keeps the active check exact. Speak and Writing
+// give each sub-page its own path instead (`/speaking/ielts`).
 // `labelId` is a message id, formatted at render time.
 export type NavItem = { to: string; labelId: string; icon: string; tab?: string };
 
@@ -44,11 +45,11 @@ export const NAV_SECTIONS: NavSection[] = [
     labelId: 'app.navSpeak',
     icon: 'lucide:mic',
     items: [
-      { to: '/speaking', tab: 'conversation', labelId: 'app.navConversation', icon: 'lucide:message-square' },
-      { to: '/speaking', tab: 'dialogue', labelId: 'app.navDialogue', icon: 'lucide:message-circle' },
-      { to: '/speaking', tab: 'ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:users' },
-      { to: '/speaking', tab: 'read', labelId: 'app.navReadAloud', icon: 'lucide:align-left' },
-      { to: '/speaking', tab: 'video', labelId: 'app.navVideoShadow', icon: 'lucide:clapperboard' },
+      { to: '/speaking/conversation', labelId: 'app.navConversation', icon: 'lucide:message-square' },
+      { to: '/speaking/dialogue', labelId: 'app.navDialogue', icon: 'lucide:message-circle' },
+      { to: '/speaking/ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:users' },
+      { to: '/speaking/read', labelId: 'app.navReadAloud', icon: 'lucide:align-left' },
+      { to: '/speaking/video', labelId: 'app.navVideoShadow', icon: 'lucide:clapperboard' },
       { to: '/ipa', labelId: 'app.navIpaSounds', icon: 'lucide:audio-lines' },
     ],
   },

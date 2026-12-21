@@ -1,13 +1,13 @@
 // "Speaking" — Pro feature on /history: pick up to MAX_WORDS words (starting
 // from the same smart-sampling the Quiz button uses, then hand-adjustable)
 // and an optional topic, and an AI writes a short scripted dialogue that uses
-// them. Rendered with the same bubble UI as the "Daily Dialogue" tab
-// (EnglishSpeakingPage.tsx) — ReadAloudVoice/PlaySequence are reused from
-// there rather than duplicated. Generated dialogues are stored server-side
+// them. An open dialogue is practised with the same player as the "Daily
+// Dialogue" tab (scriptPractice.tsx): take a part and say it, or only listen.
+// Generated dialogues are stored server-side
 // (`speaking` resource), so reopening this view shows history instead of
 // paying for a new AI call.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl, type IntlShape } from 'react-intl';
@@ -23,7 +23,11 @@ import {
   fetchSpeakingDialogues,
   type SpeakingDialogue,
 } from '../lib/speakingApi';
-import { ReadAloudVoice, PlaySequence } from './EnglishSpeakingPage';
+import {
+  PlayerBar, PracticeDock, Transcript, YourTurnBar, InlineTurnSummary,
+  useTurnLog, useShadowing, useHandsFree, useShowLines,
+} from './scriptPractice';
+import { useScriptPlayer, type Mode } from '../hooks/useScriptPlayer';
 import { PeekText } from './PeekText';
 import { useGameWordPool } from '../hooks/useGameWordPool';
 import { FilterTabs } from './FilterTabs';
@@ -75,6 +79,126 @@ function DialogueLineText({ text }: { text: string }) {
         ),
       )}
     </>
+  );
+}
+
+const TONES = { a: 'green', b: 'cyan' } as const;
+
+/**
+ * One generated dialogue, practised like a daily dialogue: the script as a
+ * chat, with the cast and Play docked under it. It opens with the learner as
+ * the second speaker — these are their own review words, and saying them is
+ * the point — and "Listen only" is one switch away.
+ *
+ * A finished role-play is practice only: it doesn't reschedule the words the
+ * way a quiz answer does, since a line read aloud says little about recall.
+ */
+function GeneratedDialogue({ dialogue, onDelete }: { dialogue: SpeakingDialogue; onDelete: () => void }) {
+  const intl = useIntl();
+  const [mode, setMode] = useState<Mode>('b');
+  const [revealed, setRevealed] = useState<Set<number>>(new Set());
+
+  // Spoken and scored without the `[[ ]]` markers; the bubbles keep them, as
+  // the highlight on each review word. Memoised: the player stops whenever
+  // its lines change identity.
+  const lines = useMemo(
+    () => dialogue.lines.map((l) => ({ speaker: l.speaker, text: plainText(l.text), voice: SPEAKING_VOICES[l.speaker] })),
+    [dialogue],
+  );
+
+  const log = useTurnLog();
+  const { fresh: freshRun, record, finish: endRun } = log;
+  const [handsFree, setHandsFree] = useHandsFree();
+  const [shadow, setShadow] = useShadowing();
+  const [showLines, setShowLines] = useShowLines();
+
+  const finish = useCallback(() => {
+    if (mode === 'listen') return;
+    endRun();
+  }, [mode, endRun]);
+  const player = useScriptPlayer(lines, mode === 'listen' ? null : mode, finish, shadow);
+
+  const reveal = (i: number) => setRevealed((prev) => new Set(prev).add(i));
+  const continueTurn = () => { reveal(player.index); player.resume(); };
+  const pickMode = (m: Mode) => { setMode(m); setRevealed(new Set()); freshRun(); };
+  const replay = () => { freshRun(); setRevealed(new Set()); void player.playFrom(0); };
+  const myRole = mode === 'listen' ? null : dialogue.speakers[mode];
+
+  return (
+    <article className="min-w-0">
+      <header className="rounded-xl border border-border bg-bg-card p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold text-text-primary leading-tight">{dialogue.title}</h2>
+            <p className="mt-1.5 text-sm text-text-secondary leading-relaxed">{dialogue.situation}</p>
+          </div>
+          <button
+            onClick={onDelete}
+            title={intl.formatMessage({ id: 'speaking.deleteConversation' })}
+            aria-label={intl.formatMessage({ id: 'speaking.deleteConversation' })}
+            className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-text-muted hover:text-accent-red hover:bg-accent-red/10 transition-colors"
+          >
+            <Icon icon="lucide:trash-2" />
+          </button>
+        </div>
+        {dialogue.words.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted mr-1"><FormattedMessage id="speaking.wordsPracticed" /></span>
+            {dialogue.words.map((w) => (
+              <span key={w} className="text-xs px-2 py-0.5 rounded-full bg-accent-green/10 text-accent-green font-semibold">{w}</span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <Transcript
+        lines={lines}
+        names={dialogue.speakers}
+        tones={TONES}
+        mode={mode}
+        player={player}
+        revealed={revealed}
+        showAll={shadow || showLines}
+        onReveal={(i) => (player.status === 'waiting' && player.index === i ? continueTurn() : reveal(i))}
+        renderText={(_, i) => <DialogueLineText text={dialogue.lines[i].text} />}
+      />
+
+      <InlineTurnSummary log={log} lines={lines} matchScript onReplay={replay} always />
+
+      <PracticeDock>
+        {player.status === 'waiting' && (
+          <YourTurnBar
+            key={player.index}
+            title={intl.formatMessage({ id: 'conversation.yourTurn' })}
+            hint={shadow
+              ? intl.formatMessage({ id: 'speaking.shadowHint' })
+              : intl.formatMessage({ id: 'conversation.sayLineHint' }, { role: myRole?.toLowerCase() ?? '' })}
+            onContinue={continueTurn}
+            say={lines[player.index]?.text}
+            continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}
+            onAnswered={() => reveal(player.index)}
+            scripted
+            handsFree={handsFree}
+            onResult={(r) => record(player.index, r)}
+          />
+        )}
+        <PlayerBar
+          names={dialogue.speakers}
+          roles={['a', 'b']}
+          mode={mode}
+          onMode={pickMode}
+          player={player}
+          total={lines.length}
+          shadow={shadow}
+          onShadow={setShadow}
+          showLines={showLines}
+          onShowLines={setShowLines}
+          handsFree={handsFree}
+          onHandsFree={setHandsFree}
+          onStart={freshRun}
+        />
+      </PracticeDock>
+    </article>
   );
 }
 
@@ -178,77 +302,7 @@ export function SpeakingPractice({ words: explicitWords, onBack }: Props) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-8">
         {header}
-        <div className="rounded-lg border border-border bg-bg-card overflow-hidden">
-          <div className="px-5 py-4 bg-bg-tertiary/50 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[15px] font-medium text-text-primary leading-relaxed">{active.title}</p>
-              <p className="text-xs text-text-secondary mt-1">{active.situation}</p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <PlaySequence
-                lines={active.lines.map((l) => ({ text: plainText(l.text), voice: SPEAKING_VOICES[l.speaker] }))}
-                tone="green"
-              />
-              <button
-                onClick={() => remove(active.id)}
-                title={intl.formatMessage({ id: 'speaking.deleteConversation' })}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-accent-red hover:bg-accent-red/10 transition-colors"
-              >
-                <Icon icon="lucide:trash-2" />
-              </button>
-            </div>
-          </div>
-
-          <div className="px-5 py-4 space-y-4">
-            {active.lines.map((l, i) => (
-              <div key={i} className="flex gap-3">
-                <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 ${
-                    l.speaker === 'a' ? 'bg-accent-green/15 text-accent-green' : 'bg-accent-cyan/15 text-accent-cyan'
-                  }`}
-                >
-                  {(l.speaker === 'a' ? active.speakers.a : active.speakers.b).charAt(0).toUpperCase()}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <span
-                    className={`text-[10px] font-semibold block mb-1 ${
-                      l.speaker === 'a' ? 'text-accent-green' : 'text-accent-cyan'
-                    }`}
-                  >
-                    {l.speaker === 'a' ? active.speakers.a : active.speakers.b}
-                  </span>
-                  <p className="text-sm text-text-secondary leading-relaxed">
-                    <DialogueLineText text={l.text} />
-                  </p>
-                </div>
-                <div className="shrink-0 mt-5">
-                  <ReadAloudVoice
-                    text={plainText(l.text)}
-                    voice={SPEAKING_VOICES[l.speaker]}
-                    tone={l.speaker === 'a' ? 'orange' : 'cyan'}
-                    voiceLabel={l.speaker === 'a' ? active.speakers.a : active.speakers.b}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {active.words.length > 0 && (
-            <div className="px-5 py-3 bg-accent-yellow/5 border-t border-accent-yellow/10">
-              <p className="text-xs font-semibold text-accent-yellow mb-2"><FormattedMessage id="speaking.wordsPracticed" /></p>
-              <div className="flex flex-wrap gap-1.5">
-                {active.words.map((w) => (
-                  <span
-                    key={w}
-                    className="text-xs px-2.5 py-1 rounded-full bg-accent-yellow/10 text-text-secondary border border-accent-yellow/15"
-                  >
-                    {w}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <GeneratedDialogue key={active.id} dialogue={active} onDelete={() => remove(active.id)} />
       </div>
     );
   }

@@ -7,6 +7,7 @@ import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import type { SilenceStop } from '../hooks/useVoiceRecorder';
 import { gradeDictation } from '../lib/listeningRules';
 import { TEXT, tone } from './pronunciation/styles';
+import { ToggleSwitch } from './ToggleSwitch';
 import type { SentenceScore } from '../lib/phonemeScore';
 
 // Shared pieces for practising a two-person script — Daily Dialogue and IELTS
@@ -25,8 +26,59 @@ const TONE: Record<Tone, { avatar: string; name: string; bubble: string; ring: s
 };
 
 /* ─── Mode switch + play button (sticky) ─────────────────────── */
-export function PlayerBar({ modes, mode, onMode, player, total, shadow, onShadow, showLines, onShowLines, handsFree, onHandsFree, onStart }: {
-  modes: { id: Mode; label: string; icon: string }[];
+
+/** One practice option in the bar's menu: what it's called, what it does, a switch. */
+function OptionRow({ label, hint, checked, onChange }: {
+  label: string; hint: string; checked: boolean; onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-bg-tertiary transition-colors cursor-pointer"
+    >
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-bold text-text-primary">{label}</span>
+        <span className="block text-[11px] text-text-muted leading-snug">{hint}</span>
+      </span>
+      <ToggleSwitch checked={checked} />
+    </button>
+  );
+}
+
+/**
+ * Everything you do to a script, docked at the foot of it: your turn (when it
+ * is one) above the cast and Play. Sticky rather than fixed, so it keeps the
+ * script's own column — beside a list, or the takes drawer — and comes to rest
+ * under the last thing on the page instead of covering it.
+ */
+export function PracticeDock({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[5] mt-4 space-y-2">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The cast and the Play button — the same question the world's role-play
+ * asks: who plays whom. Voca's part on the left, yours on the right (tap it to
+ * take the other), and "Listen only" as its own switch, since listening isn't
+ * a part. The part you'd take is remembered while you only listen, so the
+ * switch gives it back.
+ *
+ * Shadow, Show lines and Hands-free are preferences set once and remembered
+ * across scripts, so they sit behind one button; in the menu each has room for
+ * the sentence saying what it does. How far through a run you are is the line
+ * along the bar's top edge.
+ */
+export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, onShadow, showLines, onShowLines, handsFree, onHandsFree, onStart }: {
+  /** What each side is called — "Barista", "Customer". */
+  names: Record<Speaker, string>;
+  /** The sides a learner can take: both in a dialogue, only the candidate in an exam. */
+  roles: Speaker[];
   mode: Mode;
   onMode: (m: Mode) => void;
   player: ScriptPlayer;
@@ -45,78 +97,156 @@ export function PlayerBar({ modes, mode, onMode, player, total, shadow, onShadow
 }) {
   const intl = useIntl();
   const starting = player.status === 'loading' && player.index === 0;
+  const stepping = player.running && player.index >= 0;
+
+  const listening = mode === 'listen';
+  // The part you'd take — kept while you're only listening.
+  const [side, setSide] = useState<Speaker>(mode === 'listen' ? roles[0] : mode);
+  const other: Speaker = side === 'a' ? 'b' : 'a';
+  const canSwap = roles.includes(other);
+  const take = (s: Speaker) => { setSide(s); onMode(s); };
+
+  // The options only shape a role-play — there's nothing to set while listening.
+  const hasOptions = !listening && !!(onShadow || onShowLines || onHandsFree);
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menu]);
+
+  const partLabel = 'block text-[10px] font-bold uppercase tracking-wider truncate';
+  const partName = 'block text-sm font-extrabold truncate';
+  const yourPart = (
+    <>
+      <span className="flex-1 min-w-0">
+        <span className={`${partLabel} ${listening ? 'text-text-muted' : 'text-accent-cyan'}`}><FormattedMessage id="speaking.castYou" /></span>
+        <span className={`${partName} text-text-primary`}>{names[side]}</span>
+      </span>
+      {!listening && canSwap && (
+        <span className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold text-accent-cyan bg-bg-card group-hover:bg-accent-cyan/15">
+          <Icon icon="lucide:arrow-left-right" width={12} /> <FormattedMessage id="speaking.castSwitch" />
+        </span>
+      )}
+    </>
+  );
+  const yourPartClass = `group flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 text-left transition-colors ${
+    listening ? 'border-dashed border-border opacity-60 hover:opacity-100' : 'border-accent-cyan/60 bg-accent-cyan/10'
+  }`;
+
   return (
-    <div className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-[5] mt-3 p-2 rounded-xl border border-border bg-bg-card/90 backdrop-blur shadow-sm flex flex-wrap items-center gap-2">
-      <div className="flex gap-0.5 p-0.5 rounded-lg bg-bg-tertiary overflow-x-auto [scrollbar-width:none]" role="radiogroup" aria-label={intl.formatMessage({ id: 'speaking.howToPractice' })}>
-        {modes.map((m) => (
+    <div className="relative p-2 rounded-2xl border border-border bg-bg-card/95 backdrop-blur shadow-lg flex flex-wrap items-center gap-2">
+      {stepping && (
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={player.index + 1}
+          title={`${player.index + 1}/${total}`}
+          className="absolute left-4 right-4 top-0 h-0.5 rounded-full bg-bg-tertiary overflow-hidden"
+        >
+          <div className="h-full rounded-full bg-accent-cyan transition-[width] duration-300" style={{ width: `${((player.index + 1) / total) * 100}%` }} />
+        </div>
+      )}
+
+      {/* The cast: who Voca plays and who you play. */}
+      <div className="basis-full sm:basis-0 sm:flex-1 min-w-0 flex items-stretch gap-2">
+        <div className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-bg-tertiary">
+          <span className={`${partLabel} text-text-muted`}><FormattedMessage id="speaking.castApp" /></span>
+          <span className={`${partName} text-text-secondary`}>{listening ? `${names.a} · ${names.b}` : names[other]}</span>
+        </div>
+        {/* Your part is the one that changes, so the way to change it is on
+            your card. While only listening, tapping it takes the part. */}
+        {listening || canSwap ? (
           <button
-            key={m.id}
-            role="radio"
-            aria-checked={mode === m.id}
-            onClick={() => onMode(m.id)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              mode === m.id ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-secondary'
-            }`}
+            type="button"
+            onClick={() => take(listening ? side : other)}
+            title={listening ? undefined : intl.formatMessage({ id: 'speaking.castSwitch' })}
+            className={`${yourPartClass} cursor-pointer`}
           >
-            <Icon icon={m.icon} width={13} /> {m.label}
+            {yourPart}
           </button>
-        ))}
+        ) : (
+          <div className={yourPartClass}>{yourPart}</div>
+        )}
       </div>
-      {mode !== 'listen' && onShadow && (
+
+      <div className="basis-full sm:basis-auto flex items-center gap-2">
         <button
-          onClick={() => onShadow(!shadow)}
-          aria-pressed={!!shadow}
-          title={intl.formatMessage({ id: 'speaking.shadowTitle' })}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-            shadow ? 'bg-accent-cyan/10 text-accent-cyan' : 'text-text-muted hover:text-text-secondary'
-          }`}
+          type="button"
+          role="switch"
+          aria-checked={listening}
+          onClick={() => onMode(listening ? side : 'listen')}
+          className="flex items-center gap-2 pl-1 pr-2 text-xs font-bold text-text-secondary whitespace-nowrap cursor-pointer"
         >
-          <Icon icon={shadow ? 'lucide:eye' : 'lucide:eye-off'} width={13} />
-          <FormattedMessage id="speaking.shadow" />
+          <ToggleSwitch checked={listening} />
+          <FormattedMessage id="speaking.listenOnly" />
         </button>
-      )}
-      {mode !== 'listen' && !shadow && onShowLines && (
-        <button
-          onClick={() => onShowLines(!showLines)}
-          aria-pressed={!!showLines}
-          title={intl.formatMessage({ id: 'speaking.showLinesTitle' })}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-            showLines ? 'bg-accent-cyan/10 text-accent-cyan' : 'text-text-muted hover:text-text-secondary'
-          }`}
-        >
-          <Icon icon="lucide:align-left" width={13} />
-          <FormattedMessage id="speaking.showLines" />
-        </button>
-      )}
-      {mode !== 'listen' && onHandsFree && (
-        <button
-          onClick={() => onHandsFree(!handsFree)}
-          aria-pressed={!!handsFree}
-          title={intl.formatMessage({ id: 'speaking.handsFreeTitle' })}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-            handsFree ? 'bg-accent-cyan/10 text-accent-cyan' : 'text-text-muted hover:text-text-secondary'
-          }`}
-        >
-          <Icon icon={handsFree ? 'lucide:toggle-right' : 'lucide:toggle-left'} width={14} />
-          <FormattedMessage id="speaking.handsFree" />
-        </button>
-      )}
-      <div className="ml-auto flex items-center gap-2">
-        {player.running && player.index >= 0 && (
-          <span className="text-[11px] tabular-nums text-text-muted">{player.index + 1}/{total}</span>
+        <span className="flex-1" />
+        {hasOptions && (
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenu((v) => !v)}
+              aria-haspopup="true"
+              aria-expanded={menu}
+              aria-label={intl.formatMessage({ id: 'speaking.options' })}
+              title={intl.formatMessage({ id: 'speaking.options' })}
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                menu ? 'bg-bg-tertiary text-text-primary' : 'text-text-muted hover:text-text-primary hover:bg-bg-tertiary'
+              }`}
+            >
+              <Icon icon="lucide:sliders-horizontal" width={16} />
+            </button>
+            {menu && (
+              <div className="absolute right-0 bottom-full mb-2 w-72 max-w-[calc(100vw-2rem)] p-1.5 rounded-xl border border-border bg-bg-card shadow-xl animate-fade-in">
+                {onShadow && (
+                  <OptionRow
+                    label={intl.formatMessage({ id: 'speaking.shadow' })}
+                    hint={intl.formatMessage({ id: 'speaking.shadowTitle' })}
+                    checked={!!shadow}
+                    onChange={onShadow}
+                  />
+                )}
+                {!shadow && onShowLines && (
+                  <OptionRow
+                    label={intl.formatMessage({ id: 'speaking.showLines' })}
+                    hint={intl.formatMessage({ id: 'speaking.showLinesTitle' })}
+                    checked={!!showLines}
+                    onChange={onShowLines}
+                  />
+                )}
+                {onHandsFree && (
+                  <OptionRow
+                    label={intl.formatMessage({ id: 'speaking.handsFree' })}
+                    hint={intl.formatMessage({ id: 'speaking.handsFreeTitle' })}
+                    checked={!!handsFree}
+                    onChange={onHandsFree}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         )}
         <button
           onClick={() => { if (player.running) player.stop(); else { onStart?.(); void player.playFrom(0); } }}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+          className={`flex items-center gap-1.5 h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
             player.running ? 'bg-bg-tertiary text-text-primary hover:bg-bg-hover' : 'bg-accent-cyan text-bg-primary hover:opacity-90'
           }`}
         >
           <Icon
             icon={starting ? 'lucide:loader-circle' : player.running ? 'lucide:square' : 'lucide:play'}
-            width={13}
+            width={15}
             className={starting ? 'animate-spin' : ''}
           />
-          {intl.formatMessage({ id: player.running ? 'speaking.stop' : mode === 'listen' ? 'speaking.playAll' : 'speaking.startRolePlay' })}
+          {intl.formatMessage({ id: player.running ? 'speaking.stop' : listening ? 'speaking.playAll' : 'speaking.startRolePlay' })}
         </button>
       </div>
     </div>
@@ -222,8 +352,6 @@ function useStoredFlag(key: string, fallback: boolean) {
 export const useShadowing = () => useStoredFlag('voca.shadowScript', true);
 export const useShowLines = () => useStoredFlag('voca.showScriptLines', false);
 export const useHandsFree = () => useStoredFlag('voca.handsFreeScript', true);
-/** The script list beside the conversation: full (default) or a slim rail. */
-export const useListOpen = () => useStoredFlag('voca.scriptListOpen', true);
 
 /**
  * With `say`, the bar records the turn: the mic opens by itself as the turn
@@ -419,15 +547,17 @@ export function TurnLogLayout({ log, active, lines, matchScript, onReplay, child
 }
 
 /** The end-of-run summary under the transcript, for screens without the drawer. */
-export function InlineTurnSummary({ log, lines, matchScript, onReplay }: {
+export function InlineTurnSummary({ log, lines, matchScript, onReplay, always = false }: {
   log: TurnLog;
   lines: ScriptLine[];
   matchScript: boolean;
   onReplay: () => void;
+  /** No drawer on this page at any width — the summary is always the inline one. */
+  always?: boolean;
 }) {
   if (!log.finished || log.hidden || !log.results.size) return null;
   return (
-    <div className="xl:hidden">
+    <div className={always ? '' : 'xl:hidden'}>
       <TurnSummary variant="inline" lines={lines} results={log.results} latest={log.latest} finished matchScript={matchScript} onReplay={onReplay} onClose={log.hide} />
     </div>
   );
@@ -602,64 +732,15 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
   );
 }
 
-/* ─── The script list, minimised ──────────────────────────────── */
-/** Desktop only: one icon per script — ticked once practised — and the way back to the full list. */
-export function ListRail({ items, onExpand, onSelect }: {
-  items: { id: string; title: string; done: boolean; active: boolean }[];
-  onExpand: () => void;
-  onSelect: (id: string) => void;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-bg-card py-2">
-      <button
-        onClick={onExpand}
-        className="w-8 h-8 mb-1 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
-        aria-label={intl.formatMessage({ id: 'speaking.listExpand' })}
-        title={intl.formatMessage({ id: 'speaking.listExpand' })}
-      >
-        <Icon icon="lucide:panel-left-open" width={18} />
-      </button>
-      {items.map((it) => (
-        <button
-          key={it.id}
-          onClick={() => onSelect(it.id)}
-          aria-current={it.active ? 'true' : undefined}
-          title={it.title}
-          aria-label={it.title}
-          className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-            it.done ? 'bg-accent-green text-bg-primary border-accent-green' : it.active ? 'border-accent-cyan/60 text-accent-cyan bg-accent-cyan/10' : 'border-border text-text-muted hover:text-text-secondary'
-          } ${it.active ? 'ring-2 ring-accent-cyan/50' : ''}`}
-        >
-          <Icon icon={it.done ? 'lucide:check' : 'lucide:messages-square'} width={13} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /* ─── Sidebar progress card ──────────────────────────────────── */
-export function ProgressCard({ done, total, children, onCollapse }: {
+export function ProgressCard({ done, total, children }: {
   done: number;
   total: number;
   children?: React.ReactNode;
-  /** Desktop: minimise the list this card heads. */
-  onCollapse?: () => void;
 }) {
-  const intl = useIntl();
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="relative rounded-xl border border-border bg-bg-card p-4">
-      {onCollapse && (
-        <button
-          onClick={onCollapse}
-          className="hidden lg:flex absolute top-2.5 right-2.5 w-7 h-7 rounded-lg items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
-          aria-label={intl.formatMessage({ id: 'speaking.listCollapse' })}
-          title={intl.formatMessage({ id: 'speaking.listCollapse' })}
-        >
-          <Icon icon="lucide:panel-left-close" width={15} />
-        </button>
-      )}
+    <div className="rounded-xl border border-border bg-bg-card p-4">
       <div className="flex items-end justify-between gap-3 mb-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted"><FormattedMessage id="speaking.yourProgress" /></p>

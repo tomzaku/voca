@@ -26,6 +26,7 @@ const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => 
 const LoginPage = lazy(() => import('./components/LoginPage').then((m) => ({ default: m.LoginPage })));
 const ProfilePage = lazy(() => import('./components/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const EnglishSpeakingPage = lazy(() => import('./components/EnglishSpeakingPage').then((m) => ({ default: m.EnglishSpeakingPage })));
+const SpeakingLegacyRedirect = lazy(() => import('./components/EnglishSpeakingPage').then((m) => ({ default: m.SpeakingLegacyRedirect })));
 const EnglishListeningPage = lazy(() => import('./components/EnglishListeningPage').then((m) => ({ default: m.EnglishListeningPage })));
 const IpaPage = lazy(() => import('./components/IpaPage').then((m) => ({ default: m.IpaPage })));
 const GrammarPage = lazy(() => import('./components/GrammarPage').then((m) => ({ default: m.GrammarPage })));
@@ -118,7 +119,9 @@ export default function App() {
           <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<FlashCard />} />
-            <Route path="/speaking" element={<EnglishSpeakingPage />} />
+            {/* Old shape (`?tab=ielts`) — send it to the equivalent path, keeping any other query params. */}
+            <Route path="/speaking" element={<SpeakingLegacyRedirect />} />
+            <Route path="/speaking/:tab" element={<EnglishSpeakingPage />} />
             <Route path="/ipa" element={<IpaPage />} />
             <Route path="/listening" element={<EnglishListeningPage />} />
             <Route path="/history" element={<HistoryPage />} />

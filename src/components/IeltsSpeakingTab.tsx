@@ -5,7 +5,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { ieltsConversations, ieltsTopics, type IeltsConversation } from '../data/englishIelts';
 import { useSpeakingProgress, isPracticed } from '../hooks/useSpeakingProgress';
 import { PracticeButton } from './PracticeButton';
-import { PlayerBar, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines, useListOpen, ListRail } from './scriptPractice';
+import { PlayerBar, PracticeDock, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines } from './scriptPractice';
 import { useScriptPlayer, type Mode, type ScriptLine } from '../hooks/useScriptPlayer';
 import { IELTS_TURN_SECONDS, parseCueCard } from '../lib/speakingRules';
 import { finishPlanTask } from '../hooks/useCourse';
@@ -188,16 +188,18 @@ function ConversationList({ items, activeId, onSelect }: {
 }
 
 /* ─── The open conversation ──────────────────────────────────── */
-function ConversationView({ conv, onBack, onNext }: {
+function ConversationView({ conv, onBack, onNext, onPlaying }: {
   conv: IeltsConversation;
   onBack: () => void;
   onNext: () => void;
+  /** A run started or ended — the list makes way while one is going. */
+  onPlaying: (playing: boolean) => void;
 }) {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions[conv.id]);
   const { markPracticed, clearPracticed } = useSpeakingProgress();
   const done = isPracticed(progress);
-  const [mode, setMode] = useState<Mode>('listen');
+  const [mode, setMode] = useState<Mode>('b');
   // Per conversation — the parent keys this view by id, so switching resets it.
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
   const meta = PART_META[conv.part];
@@ -224,6 +226,7 @@ function ConversationView({ conv, onBack, onNext }: {
   const [shadow, setShadow] = useShadowing();
   const [showLines, setShowLines] = useShowLines();
   const player = useScriptPlayer(lines, mode === 'listen' ? null : mode, finish, shadow);
+  useEffect(() => { onPlaying(player.running); }, [player.running, onPlaying]);
 
   const reveal = (i: number) => setRevealed((prev) => new Set(prev).add(i));
   const continueTurn = () => { reveal(player.index); player.resume(); };
@@ -258,7 +261,7 @@ function ConversationView({ conv, onBack, onNext }: {
   const replay = () => { freshRun(); setRevealed(new Set()); void player.playFrom(0); };
 
   return (
-    <article className="min-w-0" data-wide={mode !== 'listen' || undefined}>
+    <article className="min-w-0">
       <TurnLogLayout log={log} active={mode !== 'listen' && player.running} lines={lines} matchScript={shadow} onReplay={replay}>
       <button
         onClick={onBack}
@@ -294,21 +297,6 @@ function ConversationView({ conv, onBack, onNext }: {
         </div>
       </header>
 
-      <PlayerBar
-        modes={[
-          { id: 'listen', label: intl.formatMessage({ id: 'speaking.listen' }), icon: 'lucide:headphones' },
-          { id: 'b', label: intl.formatMessage({ id: 'speaking.ieltsBeCandidate' }), icon: 'lucide:mic' },
-        ]}
-        mode={mode}
-        onMode={pickMode}
-        player={player}
-        total={lines.length}
-        shadow={shadow}
-        onShadow={setShadow} showLines={showLines} onShowLines={setShowLines}
-        handsFree={handsFree}
-        onHandsFree={setHandsFree}
-        onStart={freshRun}
-      />
 
       {mode === 'b' && !shadow && (
         <p className="mt-3 px-1 text-xs text-text-muted leading-relaxed">
@@ -327,25 +315,6 @@ function ConversationView({ conv, onBack, onNext }: {
         onReveal={(i) => (player.status === 'waiting' && player.index === i ? continueTurn() : reveal(i))}
         renderText={renderText}
       />
-
-      {player.status === 'waiting' && (
-        <YourTurnBar
-          key={player.index}
-          title={intl.formatMessage({ id: 'speaking.ieltsYourAnswer' })}
-          hint={intl.formatMessage({ id: shadow ? 'speaking.shadowHint' : conv.part === 'Part 2' ? 'speaking.ieltsHintPart2' : 'speaking.ieltsHintDefault' })}
-          onContinue={continueTurn}
-          say={lines[player.index]?.text}
-          continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}
-          onAnswered={() => reveal(player.index)}
-          scripted={shadow}
-          handsFree={handsFree}
-          onResult={(r) => record(player.index, r)}
-          resultInDrawer={!log.hidden}
-          silence={shadow ? undefined : ANSWER_SILENCE}
-        >
-          <TurnTimer part={conv.part} />
-        </YourTurnBar>
-      )}
 
       <InlineTurnSummary log={log} lines={lines} matchScript={shadow} onReplay={replay} />
 
@@ -386,6 +355,41 @@ function ConversationView({ conv, onBack, onNext }: {
           <FormattedMessage id="speaking.nextConversation" /> <Icon icon="lucide:arrow-right" width={14} />
         </button>
       </div>
+
+      {/* Your answer and the cast, docked at the foot of the script. */}
+      <PracticeDock>
+        {player.status === 'waiting' && (
+          <YourTurnBar
+            key={player.index}
+            title={intl.formatMessage({ id: 'speaking.ieltsYourAnswer' })}
+            hint={intl.formatMessage({ id: shadow ? 'speaking.shadowHint' : conv.part === 'Part 2' ? 'speaking.ieltsHintPart2' : 'speaking.ieltsHintDefault' })}
+            onContinue={continueTurn}
+            say={lines[player.index]?.text}
+            continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}
+            onAnswered={() => reveal(player.index)}
+            scripted={shadow}
+            handsFree={handsFree}
+            onResult={(r) => record(player.index, r)}
+            resultInDrawer={!log.hidden}
+            silence={shadow ? undefined : ANSWER_SILENCE}
+          >
+            <TurnTimer part={conv.part} />
+          </YourTurnBar>
+        )}
+        <PlayerBar
+          names={{ a: intl.formatMessage({ id: NAME_IDS.a }), b: intl.formatMessage({ id: NAME_IDS.b }) }}
+          roles={['b']}
+          mode={mode}
+          onMode={pickMode}
+          player={player}
+          total={lines.length}
+          shadow={shadow}
+          onShadow={setShadow} showLines={showLines} onShowLines={setShowLines}
+          handsFree={handsFree}
+          onHandsFree={setHandsFree}
+          onStart={freshRun}
+        />
+      </PracticeDock>
       </TurnLogLayout>
     </article>
   );
@@ -403,7 +407,9 @@ export function IeltsSpeakingTab() {
   );
   // Mobile shows the list or the conversation, not both; desktop ignores this.
   const [reading, setReading] = useState(false);
-  const [listOpen, setListOpen] = useListOpen();
+  // While a conversation plays, a desktop drops the list so it has the full
+  // width; it's back the moment the run stops or ends.
+  const [playing, setPlaying] = useState(false);
 
   const visible = useMemo(
     () => ieltsConversations.filter((c) => (part === 'all' || c.part === part) && (topic === 'all' || c.topic === topic)),
@@ -437,19 +443,9 @@ export function IeltsSpeakingTab() {
   }, [visible, activeId, progress, select]);
 
   return (
-    <div className={`lg:grid ${listOpen ? 'lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6' : 'lg:grid-cols-[48px_minmax(0,1fr)] lg:gap-4'}`}>
-      {/* Minimised on a desktop: a rail of conversations, so the conversation gets the room. */}
-      {!listOpen && (
-        <aside className="hidden lg:block lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto [scrollbar-width:none]">
-          <ListRail
-            items={visible.map((c) => ({ id: c.id, title: `${c.part} · ${shortTitle(c)}`, done: isPracticed(progress[c.id]), active: c.id === activeId }))}
-            onExpand={() => setListOpen(true)}
-            onSelect={select}
-          />
-        </aside>
-      )}
-      <aside className={`${reading ? 'hidden lg:block' : ''} ${listOpen ? '' : 'lg:hidden'} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-4`}>
-        <ProgressCard done={practiced} total={ieltsConversations.length} onCollapse={() => setListOpen(false)}>
+    <div className={playing ? '' : 'lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6'}>
+      <aside className={`${reading ? 'hidden lg:block' : ''} ${playing ? 'lg:hidden' : ''} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-4`}>
+        <ProgressCard done={practiced} total={ieltsConversations.length}>
           {/* Doubles as the part filter — tap a part to narrow the list. */}
           <div className="mt-3 space-y-1">
             {PARTS.map((p) => {
@@ -511,7 +507,7 @@ export function IeltsSpeakingTab() {
       </aside>
 
       <section className={`${reading ? '' : 'hidden lg:block'} min-w-0`}>
-        <ConversationView key={active.id} conv={active} onBack={() => setReading(false)} onNext={next} />
+        <ConversationView key={active.id} conv={active} onBack={() => setReading(false)} onNext={next} onPlaying={setPlaying} />
       </section>
     </div>
   );

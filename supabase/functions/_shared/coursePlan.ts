@@ -32,19 +32,19 @@ export interface TaskSpec {
 export const POOLS: Record<CourseId, TaskSpec[]> = {
   everyday: [
     { key: 'podcast', skill: 'listening', labelId: 'plan.task.podcast', name: 'a podcast', path: '/listening', tab: 'podcast' },
-    { key: 'conversation', skill: 'speaking', labelId: 'plan.task.conversation', name: 'a short conversation', path: '/speaking', tab: 'conversation' },
+    { key: 'conversation', skill: 'speaking', labelId: 'plan.task.conversation', name: 'a short conversation', path: '/speaking/conversation' },
     { key: 'grammar', skill: 'grammar', labelId: 'plan.task.grammar', name: 'a grammar lesson', path: '/grammar' },
     { key: 'dictation', skill: 'listening', labelId: 'plan.task.dictation', name: 'dictation', path: '/listening', tab: 'dictation' },
-    { key: 'dialogue', skill: 'speaking', labelId: 'plan.task.dialogue', name: 'a daily dialogue', path: '/speaking', tab: 'dialogue' },
+    { key: 'dialogue', skill: 'speaking', labelId: 'plan.task.dialogue', name: 'a daily dialogue', path: '/speaking/dialogue' },
     { key: 'improve-writing', skill: 'writing', labelId: 'plan.task.improveWriting', name: 'a short paragraph', path: '/writing/improve' },
   ],
   ielts: [
     { key: 'ielts-listening', skill: 'listening', labelId: 'plan.task.ieltsListening', name: 'IELTS listening', path: '/listening', tab: 'ielts' },
-    { key: 'ielts-speaking', skill: 'speaking', labelId: 'plan.task.ieltsSpeaking', name: 'IELTS speaking', path: '/speaking', tab: 'ielts' },
+    { key: 'ielts-speaking', skill: 'speaking', labelId: 'plan.task.ieltsSpeaking', name: 'IELTS speaking', path: '/speaking/ielts' },
     { key: 'ielts-writing', skill: 'writing', labelId: 'plan.task.ieltsWriting', name: 'an IELTS writing task', path: '/writing/ielts' },
     { key: 'grammar', skill: 'grammar', labelId: 'plan.task.grammar', name: 'a grammar lesson', path: '/grammar' },
     { key: 'comprehension', skill: 'listening', labelId: 'plan.task.comprehension', name: 'listening comprehension', path: '/listening', tab: 'comprehension' },
-    { key: 'conversation', skill: 'speaking', labelId: 'plan.task.conversation', name: 'a short conversation', path: '/speaking', tab: 'conversation' },
+    { key: 'conversation', skill: 'speaking', labelId: 'plan.task.conversation', name: 'a short conversation', path: '/speaking/conversation' },
   ],
 };
 
@@ -69,8 +69,8 @@ export const EXTRAS: Record<Skill, TaskSpec[]> = {
     { key: 'dictation', skill: 'listening', labelId: 'plan.task.dictation', name: 'dictation', path: '/listening', tab: 'dictation' },
   ],
   speaking: [
-    { key: 'read-aloud', skill: 'speaking', labelId: 'plan.task.readAloud', name: 'reading aloud', path: '/speaking', tab: 'read' },
-    { key: 'shadowing', skill: 'speaking', labelId: 'plan.task.shadowing', name: 'shadowing a video', path: '/speaking', tab: 'video' },
+    { key: 'read-aloud', skill: 'speaking', labelId: 'plan.task.readAloud', name: 'reading aloud', path: '/speaking/read' },
+    { key: 'shadowing', skill: 'speaking', labelId: 'plan.task.shadowing', name: 'shadowing a video', path: '/speaking/video' },
   ],
   writing: [
     { key: 'improve-writing', skill: 'writing', labelId: 'plan.task.improveWriting', name: 'a short paragraph', path: '/writing/improve' },

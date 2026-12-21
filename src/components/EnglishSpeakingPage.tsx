@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import TextareaAutosize from 'react-textarea-autosize';
 import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -467,7 +467,7 @@ export function ReadAloudTab() {
     setReading(true);
     resumeRef.current = play;
     keepRecents(addRecentRead(loadRecentReads(), from));
-    setSearchParams({ tab: 'read', text: from, autoAnswer: 'true' }, { replace: true });
+    setSearchParams({ text: from, autoAnswer: 'true' }, { replace: true });
   };
 
   // ── Deep link: ?text=…&autoAnswer=true ── the same shape as Improve
@@ -486,14 +486,14 @@ export function ReadAloudTab() {
     if (searchParams.get('autoAnswer') === 'true') {
       start(seeded, navigator.userActivation?.hasBeenActive ?? false);
     } else {
-      setSearchParams({ tab: 'read' }, { replace: true });
+      setSearchParams({}, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const edit = () => {
     player.stop();
     setReading(false);
-    setSearchParams({ tab: 'read' }, { replace: true });
+    setSearchParams({}, { replace: true });
   };
   // Pause holds the sentence where it is; Play carries on mid-sentence.
   const toggle = () => {
@@ -513,8 +513,7 @@ export function ReadAloudTab() {
   const shareLink = async () => {
     if (!text.trim()) return;
     const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
-    const url = new URL(`${window.location.origin}${base}/speaking`);
-    url.searchParams.set('tab', 'read');
+    const url = new URL(`${window.location.origin}${base}/speaking/read`);
     url.searchParams.set('text', text);
     url.searchParams.set('autoAnswer', 'true');
     try {
@@ -767,20 +766,34 @@ const tabs: { key: Tab; labelId: string }[] = [
   { key: 'video', labelId: 'speaking.tabVideo' },
 ];
 
+/** Where a `/speaking` address with no sub-page in its path belongs. Text
+ *  sent in with no tab (`/speaking?text=…`) is text to read aloud. */
+function tabFor(raw: string | null | undefined, params: URLSearchParams): Tab {
+  return (tabs.find((t) => t.key === raw)?.key ?? (params.has('text') ? 'read' : 'conversation')) as Tab;
+}
+
+/** Old shape (`/speaking?tab=ielts`) — sent to the equivalent path, keeping
+ *  any other query params (a shared Read Aloud link carries its text there). */
+export function SpeakingLegacyRedirect() {
+  const [searchParams] = useSearchParams();
+  const tab = tabFor(searchParams.get('tab'), searchParams);
+  const rest = new URLSearchParams(searchParams);
+  rest.delete('tab');
+  const query = rest.toString();
+  return <Navigate to={`/speaking/${tab}${query ? `?${query}` : ''}`} replace />;
+}
+
 // Which sub-page this is — picked from the section's tab strip (SectionTabs).
-// `?tab=` is canonicalized on load so the tab strip's own active-link check (an exact `to` + `tab` match) always agrees
-// with what's actually showing.
+// An unknown `:tab` is canonicalized on load so the tab strip's own
+// active-link check (an exact path match) always agrees with what's showing.
 function useSpeakingTab(): Tab {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const raw = searchParams.get('tab');
-  // Text sent in with no tab (`/speaking?text=…`) is text to read aloud.
-  const fallback: Tab = searchParams.has('text') ? 'read' : 'conversation';
-  const resolved = (tabs.find((t) => t.key === raw)?.key ?? fallback) as Tab;
+  const { tab: raw } = useParams<{ tab: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const resolved = tabFor(raw, searchParams);
   useEffect(() => {
-    // Text sent in is Read Aloud's to consume, and it rewrites the URL
-    // itself (tab included) — a second rewrite here would put ?text= back.
-    if (raw !== resolved && !searchParams.has('text')) setSearchParams({ tab: resolved }, { replace: true });
-  }, [raw, resolved, searchParams, setSearchParams]);
+    if (raw !== resolved) navigate({ pathname: `/speaking/${resolved}`, search: searchParams.toString() }, { replace: true });
+  }, [raw, resolved, searchParams, navigate]);
   return resolved;
 }
 
@@ -793,19 +806,17 @@ export function EnglishSpeakingPage() {
   const [videoTitle, setVideoTitle] = useState<string | null>(null);
   const deeper = activeTab === 'video' && videoTitle !== null;
   return (
-    // A role-play in progress marks itself `data-wide`: list, conversation and
-    // the drawer of your takes need the screen, not the page width.
-    <div className="max-w-page has-[[data-wide]]:max-w-[112rem] mx-auto px-4 py-8 relative" ref={contentRef}>
+<div className="max-w-page mx-auto px-4 py-8 relative" ref={contentRef}>
       <SelectionSpeaker containerRef={contentRef} />
 
       <h1 className="flex items-center gap-1.5 mb-6 text-base min-w-0">
-        <Link to="/speaking" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
+        <Link to="/speaking/conversation" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
           <FormattedMessage id="speaking.speak" />
         </Link>
         <span className="text-text-muted/50">/</span>
         {deeper ? (
           <>
-            <Link to="/speaking?tab=video" className="font-medium text-text-muted hover:text-text-secondary transition-colors shrink-0">
+            <Link to="/speaking/video" className="font-medium text-text-muted hover:text-text-secondary transition-colors shrink-0">
               <FormattedMessage id={activeMeta.labelId} />
             </Link>
             <span className="text-text-muted/50">/</span>

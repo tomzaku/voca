@@ -138,7 +138,7 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
     const id = youtubeId(raw);
     if (!id) { setProblem(intl.formatMessage({ id: 'speaking.videoBadLink' })); return; }
     setInput(`https://youtu.be/${id}`);
-    setSearchParams({ tab: 'video', v: id });
+    setSearchParams({ v: id });
   };
 
   const fetchFor = useCallback(async (id: string) => {
@@ -248,7 +248,7 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
       pasting={pasting}
       onPaste={() => setPasting((p) => !p)}
       onUsePasted={usePasted}
-      onClose={() => setSearchParams({ tab: 'video' })}
+      onClose={() => setSearchParams({})}
     />
   );
 }
