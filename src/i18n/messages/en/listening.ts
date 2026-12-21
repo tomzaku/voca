@@ -64,6 +64,7 @@ export default {
   'listening.typeWhatYouHear': 'Type what you hear…',
   'listening.wordAccuracy': '{accuracy, number, percent} word accuracy',
   'listening.youTyped': 'You typed',
+  'listening.showAnswer': 'Answer',
   'listening.check': 'Check',
   'listening.nextSentence': 'Next Sentence →',
   'listening.questions': 'Questions',

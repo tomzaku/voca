@@ -240,6 +240,7 @@ function DictationTab() {
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
+  const [showTyped, setShowTyped] = useState(false);
   const [session, setSession] = useState({ attempted: 0, correct: 0 });
   const [playState, setPlayState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const mountedRef = useRef(true);
@@ -258,7 +259,7 @@ function DictationTab() {
     [selectedTopic, selectedLevel],
   );
 
-  useEffect(() => { setIndex(0); setTyped(''); setChecked(false); }, [selectedTopic, selectedLevel]);
+  useEffect(() => { setIndex(0); setTyped(''); setChecked(false); setShowTyped(false); }, [selectedTopic, selectedLevel]);
 
   const current = filtered[index] as DictationSentence | undefined;
 
@@ -299,6 +300,7 @@ function DictationTab() {
   const next = () => {
     setTyped('');
     setChecked(false);
+    setShowTyped(false);
     setIndex((i) => (i + 1 < filtered.length ? i + 1 : 0));
   };
 
@@ -426,27 +428,41 @@ function DictationTab() {
             />
           ) : (
             <div className="rounded-xl border-2 border-border bg-bg-tertiary/40 px-4 py-3">
-              <span className={`text-sm font-bold ${passed ? 'text-accent-green' : accuracy >= 60 ? 'text-accent-orange' : 'text-accent-red'}`}>
-                <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: accuracy / 100 }} />
-              </span>
-              <p className="mt-2 text-base leading-relaxed break-words">
-                {gradedWords.map(({ word: w, ok }, i) => (
-                  <span key={i}>
-                    <button
-                      onClick={() => void speakText(w)}
-                      className={`cursor-pointer hover:bg-bg-tertiary rounded ${ok ? 'text-accent-green' : 'text-accent-red underline decoration-wavy'}`}
-                    >
-                      {w}
-                    </button>{' '}
-                  </span>
-                ))}
-              </p>
-              <div className="mt-3 pt-3 border-t border-border">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
-                  <FormattedMessage id="listening.youTyped" />
+              <div className="flex items-center justify-between gap-3">
+                <span className={`text-sm font-bold ${passed ? 'text-accent-green' : accuracy >= 60 ? 'text-accent-orange' : 'text-accent-red'}`}>
+                  <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: accuracy / 100 }} />
                 </span>
-                <p className="mt-0.5 text-sm text-text-secondary leading-relaxed whitespace-pre-wrap break-words">{typed}</p>
+                {/* One view at a time: the graded answer, or what was typed in
+                    its place — never the two stacked. */}
+                <button
+                  onClick={() => setShowTyped((v) => !v)}
+                  aria-pressed={showTyped}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                    showTyped
+                      ? 'bg-accent-green/10 text-accent-green border-accent-green/20'
+                      : 'bg-bg-tertiary text-text-muted border-transparent hover:text-text-secondary'
+                  }`}
+                >
+                  <Icon icon={showTyped ? 'lucide:check-check' : 'lucide:keyboard'} width={13} />
+                  <FormattedMessage id={showTyped ? 'listening.showAnswer' : 'listening.youTyped'} />
+                </button>
               </div>
+              {showTyped ? (
+                <p className="mt-2 text-base text-text-secondary leading-relaxed whitespace-pre-wrap break-words">{typed}</p>
+              ) : (
+                <p className="mt-2 text-base leading-relaxed break-words">
+                  {gradedWords.map(({ word: w, ok }, i) => (
+                    <span key={i}>
+                      <button
+                        onClick={() => void speakText(w)}
+                        className={`cursor-pointer hover:bg-bg-tertiary rounded ${ok ? 'text-accent-green' : 'text-accent-red underline decoration-wavy'}`}
+                      >
+                        {w}
+                      </button>{' '}
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
           )}
 
