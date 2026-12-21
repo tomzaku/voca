@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { WorldStation } from '../../game/types';
 import { playSelect } from '../../lib/sfx';
-import { HudCenter, PixelBar, PixelButton, PixelChip, PixelIcon } from './pixel';
+import { KeeperPanel } from './KeeperChat';
+import { PixelBar, PixelButton, PixelChip, PixelIcon } from './pixel';
 import { KIND_META } from './collectionKinds';
 
 // The collections' keeper before Điện Thái Hòa: one person for every word
@@ -10,7 +11,9 @@ import { KIND_META } from './collectionKinds';
 // a villager per collection crowding the map. Topics (themed sets) too. Pick a list, then study it,
 // preview its words, quiz yourself or see your progress; your own lists can
 // be edited, shared and deleted here too. The actions are WorldGame's own
-// (the same modals and store calls the map used).
+// (the same modals and store calls the map used). Drawn as Chú Tư's panel —
+// his name tag, closed from its corner like his chat — docked at the bottom
+// of the room, with the list scrolling inside it.
 
 type Kind = WorldStation['kind'];
 
@@ -61,17 +64,10 @@ export function CollectionsHall({ stations, focusId, prompt, ...act }: Collectio
   }, [pickedId]);
 
   return (
-    <HudCenter wide>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div>
-          <p className="px-title !text-[18px] text-[var(--px-gold)]"><FormattedMessage id="world.collectionsPick" /></p>
-          {prompt && <p className="text-[14px] text-[var(--px-muted)] leading-snug">{prompt}</p>}
-        </div>
-        <PixelButton tone="jade" onClick={act.onCreate}>
-          <PixelIcon name="plus" size={2} /> <FormattedMessage id="world.newCollection" />
-        </PixelButton>
-      </div>
-      <div className="flex flex-wrap gap-1.5 mb-3">
+    <KeeperPanel skill="vocabulary" title={<FormattedMessage id="world.collectionsPick" />}>
+      {/* Why you're here is what the keeper says, in his chat's voice. */}
+      {prompt && <p className="text-[17px] leading-relaxed text-[#f6f1e6] mb-3">{prompt}</p>}
+      <div className="flex flex-wrap items-center gap-1.5 mb-3">
         {kinds.map((k) => (
           <PixelChip key={k} on={k === kind} onClick={() => setKind(k)}>
             <span className="inline-flex items-center gap-1.5" style={{ color: k === kind ? undefined : KIND_META[k].color }}>
@@ -81,6 +77,9 @@ export function CollectionsHall({ stations, focusId, prompt, ...act }: Collectio
             </span>
           </PixelChip>
         ))}
+        <PixelButton tone="jade" className="ml-auto" onClick={act.onCreate}>
+          <PixelIcon name="plus" size={2} /> <FormattedMessage id="world.newCollection" />
+        </PixelButton>
       </div>
 
       {list.length === 0 ? (
@@ -88,7 +87,7 @@ export function CollectionsHall({ stations, focusId, prompt, ...act }: Collectio
           <FormattedMessage id="world.collectionsNone" />
         </p>
       ) : (
-        <div className="space-y-1.5 max-h-[52vh] overflow-y-auto p-0.5">
+        <div className="space-y-1.5 p-0.5">
           {list.map((s) => {
             const open = s.id === picked?.id;
             return (
@@ -141,6 +140,6 @@ export function CollectionsHall({ stations, focusId, prompt, ...act }: Collectio
           })}
         </div>
       )}
-    </HudCenter>
+    </KeeperPanel>
   );
 }

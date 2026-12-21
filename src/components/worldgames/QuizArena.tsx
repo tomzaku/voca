@@ -11,10 +11,10 @@ import {
   type Question, type WordResult,
 } from '../../lib/quizEngine';
 import {
-  HudCenter, HudSide, HudSlot, HudTop,
+  HudCenter, HudSlot, HudTop,
   PixelBar, PixelButton, PixelChip, PixelHeading, PixelHearts, PixelIcon, PixelLoader, PixelOption, PixelStat,
 } from './pixel';
-import { ChatAnswers, ChatCaption, KeeperChat } from './KeeperChat';
+import { ChatAnswers, ChatCaption, KeeperChat, KeeperPanel } from './KeeperChat';
 import { PixelMatchBoard } from './pixel/PixelMatchBoard';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { useAuth } from '../../hooks/useAuth';
@@ -197,10 +197,13 @@ export function QuizArena({ words }: { words: string[] }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // ── Setup: docked right, like a shop panel ──
+  // ── Setup: Chú Tư's panel down the right, like a shop's, closed from
+  // its corner; entering the arena is the one action it ends on ──
   if (phase.name === 'setup') {
     return (
-      <HudSide
+      <KeeperPanel
+        skill="vocabulary"
+        side
         title={<FormattedMessage id="world.featureQuizzes" />}
         footer={
           <>
@@ -216,89 +219,91 @@ export function QuizArena({ words }: { words: string[] }) {
           </>
         }
       >
-        <section>
-          <PixelHeading
-            aside={qTypes.size === QUESTION_TYPES.length
-              ? intl.formatMessage({ id: 'games.arenaRandomMix' })
-              : intl.formatMessage({ id: 'games.arenaSelected' }, { count: qTypes.size })}
-          >
-            <FormattedMessage id="games.arenaQuestionTypes" />
-          </PixelHeading>
-          <div className="grid grid-cols-2 gap-2">
-            {QUESTION_TYPES.map((t) => (
+        <div className="space-y-4">
+          <section>
+            <PixelHeading
+              aside={qTypes.size === QUESTION_TYPES.length
+                ? intl.formatMessage({ id: 'games.arenaRandomMix' })
+                : intl.formatMessage({ id: 'games.arenaSelected' }, { count: qTypes.size })}
+            >
+              <FormattedMessage id="games.arenaQuestionTypes" />
+            </PixelHeading>
+            <div className="grid grid-cols-2 gap-2">
+              {QUESTION_TYPES.map((t) => (
+                <PixelOption
+                  key={t}
+                  on={qTypes.has(t)}
+                  onClick={() => toggleType(t)}
+                  label={intl.formatMessage({ id: QUESTION_TYPE_META[t].labelId })}
+                  hint={intl.formatMessage({ id: QUESTION_TYPE_META[t].hintId })}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <PixelHeading><FormattedMessage id="games.arenaShowAnswers" /></PixelHeading>
+            <div className="grid grid-cols-2 gap-2">
               <PixelOption
-                key={t}
-                on={qTypes.has(t)}
-                onClick={() => toggleType(t)}
-                label={intl.formatMessage({ id: QUESTION_TYPE_META[t].labelId })}
-                hint={intl.formatMessage({ id: QUESTION_TYPE_META[t].hintId })}
+                on={reveal === 'each'}
+                onClick={() => setReveal('each')}
+                label={intl.formatMessage({ id: 'games.arenaAfterEach' })}
+                hint={intl.formatMessage({ id: 'games.arenaAfterEachHint' })}
               />
-            ))}
-          </div>
-        </section>
+              <PixelOption
+                on={reveal === 'end'}
+                onClick={() => setReveal('end')}
+                label={intl.formatMessage({ id: 'games.arenaAtEnd' })}
+                hint={intl.formatMessage({ id: 'games.arenaAtEndHint' })}
+              />
+            </div>
+          </section>
 
-        <section>
-          <PixelHeading><FormattedMessage id="games.arenaShowAnswers" /></PixelHeading>
-          <div className="grid grid-cols-2 gap-2">
-            <PixelOption
-              on={reveal === 'each'}
-              onClick={() => setReveal('each')}
-              label={intl.formatMessage({ id: 'games.arenaAfterEach' })}
-              hint={intl.formatMessage({ id: 'games.arenaAfterEachHint' })}
-            />
-            <PixelOption
-              on={reveal === 'end'}
-              onClick={() => setReveal('end')}
-              label={intl.formatMessage({ id: 'games.arenaAtEnd' })}
-              hint={intl.formatMessage({ id: 'games.arenaAtEndHint' })}
-            />
-          </div>
-        </section>
-
-        <section>
-          <PixelHeading
-            aside={
-              <PixelChip on={autoTime} onClick={() => setAutoTime(true)}>
-                <FormattedMessage id="games.arenaAutoTime" values={{ sec: SECONDS_PER_WORD }} />
-              </PixelChip>
-            }
-          >
-            <FormattedMessage id="games.arenaTimeLimit" />
-          </PixelHeading>
-          <div className="flex items-center gap-2">
-            <PixelIcon name="hourglass" size={2} className="text-[var(--px-sky)]" />
-            <input
-              type="number"
-              min={0}
-              value={durationSec}
-              onChange={(e) => { setAutoTime(false); setDurationSec(Math.max(0, Math.floor(Number(e.target.value) || 0))); }}
-              className="px-inset px-notch px-num w-24 px-2.5 py-1.5 text-[18px] text-[var(--px-text)] focus:outline-none"
-            />
-            <span className="px-title text-[var(--px-muted)]"><FormattedMessage id="games.arenaSec" /></span>
-            <span className="text-[14px] text-[var(--px-muted)] ml-auto">
-              {durationSec === 0 ? intl.formatMessage({ id: 'games.arenaNoLimit' }) : `≈ ${fmtTime(durationSec)}`}
-            </span>
-          </div>
-        </section>
-
-        <section>
-          <PixelHeading
-            aside={
-              <span className="flex gap-1.5">
-                <PixelChip on={chosen.size === words.length} onClick={() => setChosen(new Set(words))}><FormattedMessage id="games.all" /></PixelChip>
-                <PixelChip on={chosen.size === 0} onClick={() => setChosen(new Set())}><FormattedMessage id="games.none" /></PixelChip>
+          <section>
+            <PixelHeading
+              aside={
+                <PixelChip on={autoTime} onClick={() => setAutoTime(true)}>
+                  <FormattedMessage id="games.arenaAutoTime" values={{ sec: SECONDS_PER_WORD }} />
+                </PixelChip>
+              }
+            >
+              <FormattedMessage id="games.arenaTimeLimit" />
+            </PixelHeading>
+            <div className="flex items-center gap-2">
+              <PixelIcon name="hourglass" size={2} className="text-[var(--px-sky)]" />
+              <input
+                type="number"
+                min={0}
+                value={durationSec}
+                onChange={(e) => { setAutoTime(false); setDurationSec(Math.max(0, Math.floor(Number(e.target.value) || 0))); }}
+                className="px-inset px-notch px-num w-24 px-2.5 py-1.5 text-[18px] text-[var(--px-text)] focus:outline-none"
+              />
+              <span className="px-title text-[var(--px-muted)]"><FormattedMessage id="games.arenaSec" /></span>
+              <span className="text-[14px] text-[var(--px-muted)] ml-auto">
+                {durationSec === 0 ? intl.formatMessage({ id: 'games.arenaNoLimit' }) : `≈ ${fmtTime(durationSec)}`}
               </span>
-            }
-          >
-            <FormattedMessage id="games.arenaWords" values={{ chosen: chosen.size, total: words.length }} />
-          </PixelHeading>
-          <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-0.5">
-            {words.map((w) => (
-              <PixelChip key={w} on={chosen.has(w)} onClick={() => toggleWord(w)}>{w}</PixelChip>
-            ))}
-          </div>
-        </section>
-      </HudSide>
+            </div>
+          </section>
+
+          <section>
+            <PixelHeading
+              aside={
+                <span className="flex gap-1.5">
+                  <PixelChip on={chosen.size === words.length} onClick={() => setChosen(new Set(words))}><FormattedMessage id="games.all" /></PixelChip>
+                  <PixelChip on={chosen.size === 0} onClick={() => setChosen(new Set())}><FormattedMessage id="games.none" /></PixelChip>
+                </span>
+              }
+            >
+              <FormattedMessage id="games.arenaWords" values={{ chosen: chosen.size, total: words.length }} />
+            </PixelHeading>
+            <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-0.5">
+              {words.map((w) => (
+                <PixelChip key={w} on={chosen.has(w)} onClick={() => toggleWord(w)}>{w}</PixelChip>
+              ))}
+            </div>
+          </section>
+        </div>
+      </KeeperPanel>
     );
   }
 

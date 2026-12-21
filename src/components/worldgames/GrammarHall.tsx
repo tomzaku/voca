@@ -7,7 +7,7 @@ import { PASS_SCORE } from '../../lib/grammarApi';
 import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { speakText } from '../../lib/tts';
 import { HudCenter, PixelButton, PixelIcon } from './pixel';
-import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
+import { ChatCaption, ChatReply, KeeperChat, KeeperPanel } from './KeeperChat';
 import { useChromeClose } from './pixel/ActivityChrome';
 
 // Grammar with Thầy Đồ at Văn Miếu: the app's Grammar course (data/grammar),
@@ -16,6 +16,8 @@ import { useChromeClose } from './pixel/ActivityChrome';
 // passed here is passed there. It opens on the lesson you're up to, not the
 // list: the day's plan sends you here to do one, and the list is one close
 // away. Every screen closes from its corner — a step back, or out from the list.
+// The lesson is the teacher handing you the rule (his chat, with Practise as
+// your reply) and the list is his panel, so both wear the drills' dress.
 
 type Step = { at: 'list' } | { at: 'learn'; lesson: GrammarLesson } | { at: 'practice'; lesson: GrammarLesson } | { at: 'result'; lesson: GrammarLesson; results: boolean[] };
 
@@ -75,13 +77,12 @@ function List({ onOpen }: { onOpen: (l: GrammarLesson) => void }) {
   const records = useGrammarProgress((s) => s.records);
   const upNext = GRAMMAR_LESSONS.find((l) => !isCompleted(records[l.id]));
   const done = GRAMMAR_LESSONS.filter((l) => isCompleted(records[l.id])).length;
-  const leave = useChromeClose();
   return (
-    <HudCenter wide onClose={leave ?? undefined}>
-      <div className="flex items-baseline justify-between gap-3 mb-3 pr-9">
-        <p className="px-title !text-[18px] text-[var(--px-gold)]"><FormattedMessage id="grammar.title" /></p>
-        <span className="text-[13px] text-[var(--px-muted)] px-num"><FormattedMessage id="grammar.progress" values={{ done, total: GRAMMAR_LESSONS.length }} /></span>
-      </div>
+    <KeeperPanel
+      skill="grammar"
+      title={<FormattedMessage id="grammar.title" />}
+      aside={<span className="px-num"><FormattedMessage id="grammar.progress" values={{ done, total: GRAMMAR_LESSONS.length }} /></span>}
+    >
       {upNext && (
         <button type="button" onClick={() => onOpen(upNext)} className="px-inset px-notch w-full text-left p-3 mb-4 flex items-center gap-3 hover:brightness-110">
           <span className="text-[var(--px-gold)] shrink-0"><PixelIcon name="sword" size={2} /></span>
@@ -117,7 +118,7 @@ function List({ onOpen }: { onOpen: (l: GrammarLesson) => void }) {
           </div>
         );
       })}
-    </HudCenter>
+    </KeeperPanel>
   );
 }
 
@@ -133,36 +134,46 @@ function Section({ title, children }: { title: ReactNode; children: ReactNode })
 function Learn({ lesson, onPractice, onBack }: { lesson: GrammarLesson; onPractice: () => void; onBack: () => void }) {
   const tr = useTr();
   const intl = useIntl();
-  useChromeClose();
   return (
-    <HudCenter wide onClose={onBack} closeLabel={intl.formatMessage({ id: 'grammar.allLessons' })}>
-      <p className="px-title !text-[11px] text-[var(--px-accent)]">{lesson.level}</p>
-      <p className="px-title !text-[19px] text-[var(--px-gold)] mb-3 leading-tight">{tr(lesson.title)}</p>
-      <Section title={<FormattedMessage id="grammar.form" />}>
-        <div className="flex flex-wrap gap-1.5">
-          {lesson.pattern.map((p) => <span key={p} className="px-inset px-notch px-2 py-1 text-[13px] font-bold text-[var(--px-gold)]">{p}</span>)}
+    <KeeperChat
+      skill="grammar"
+      onClose={onBack}
+      closeLabel={intl.formatMessage({ id: 'grammar.allLessons' })}
+      caption={<ChatCaption label={lesson.level} />}
+      line={intl.formatMessage({ id: 'world.grammarLessonLine' })}
+      // The lesson itself, scrolling inside his box so Practise stays in reach.
+      shows={(
+        <div className="max-h-[42vh] overflow-y-auto pr-1 -mr-1">
+          <p className="px-title !text-[19px] text-[var(--px-gold)] mb-3 leading-tight">{tr(lesson.title)}</p>
+          <Section title={<FormattedMessage id="grammar.form" />}>
+            <div className="flex flex-wrap gap-1.5">
+              {lesson.pattern.map((p) => <span key={p} className="px-inset px-notch px-2 py-1 text-[13px] font-bold text-[var(--px-gold)]">{p}</span>)}
+            </div>
+          </Section>
+          <Section title={<FormattedMessage id="grammar.rule" />}>
+            <p className="text-[14px] leading-snug">{tr(lesson.rule)}</p>
+          </Section>
+          <Section title={<FormattedMessage id="grammar.examples" />}>
+            <ul className="space-y-1">
+              {lesson.examples.map((e) => (
+                <li key={e} className="flex items-start gap-2 text-[15px]">
+                  <button type="button" aria-label="listen" onClick={() => void speakText(e.replace(/\*\*/g, '')).catch(() => {})} className="text-[var(--px-sky)] shrink-0 mt-0.5"><PixelIcon name="speaker" size={2} /></button>
+                  <span><Marked text={e} /></span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+          <Section title={<FormattedMessage id="grammar.viNoteTitle" />}>
+            <p className="text-[13px] leading-snug text-[var(--px-muted)]">{tr(lesson.viNote)}</p>
+          </Section>
         </div>
-      </Section>
-      <Section title={<FormattedMessage id="grammar.rule" />}>
-        <p className="text-[14px] leading-snug">{tr(lesson.rule)}</p>
-      </Section>
-      <Section title={<FormattedMessage id="grammar.examples" />}>
-        <ul className="space-y-1">
-          {lesson.examples.map((e) => (
-            <li key={e} className="flex items-start gap-2 text-[15px]">
-              <button type="button" aria-label="listen" onClick={() => void speakText(e.replace(/\*\*/g, '')).catch(() => {})} className="text-[var(--px-sky)] shrink-0 mt-0.5"><PixelIcon name="speaker" size={2} /></button>
-              <span><Marked text={e} /></span>
-            </li>
-          ))}
-        </ul>
-      </Section>
-      <Section title={<FormattedMessage id="grammar.viNoteTitle" />}>
-        <p className="text-[13px] leading-snug text-[var(--px-muted)]">{tr(lesson.viNote)}</p>
-      </Section>
-      <div className="mt-4">
-        <PixelButton tone="gold" block onClick={onPractice}>▶ <FormattedMessage id="grammar.practice" values={{ count: roundSize(lesson) }} /></PixelButton>
-      </div>
-    </HudCenter>
+      )}
+      reply={(
+        <ChatReply>
+          <PixelButton tone="gold" block onClick={onPractice}>▶ <FormattedMessage id="grammar.practice" values={{ count: roundSize(lesson) }} /></PixelButton>
+        </ChatReply>
+      )}
+    />
   );
 }
 

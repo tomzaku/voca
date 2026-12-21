@@ -3,7 +3,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { CATEGORY_LABEL_IDS, CATEGORY_ORDER, IPA_SOUNDS, type IpaCategory, type IpaSound } from '../../data/ipa';
 import { IPA_RECORDINGS } from '../../data/ipaAudio';
 import { sayWord, saySound, stopIpa } from '../../lib/ipaPlayback';
-import { HudCenter, PixelButton, PixelIcon } from './pixel';
+import { PixelButton, PixelIcon } from './pixel';
+import { KeeperPanel } from './KeeperChat';
 import { useIpaText } from '../../hooks/useIpaText';
 
 // Learning the sounds in the royal theatre: every sound of English the IPA
@@ -12,6 +13,13 @@ import { useIpaText } from '../../hooks/useIpaText';
 // it, the slip to avoid, and words that have it, grouped by the letters that
 // spell it (tap a word to hear it). Playback is lib/ipaPlayback, shared with
 // the page.
+//
+// Both are the speaking keeper's panel (KeeperPanel) rather than a chat: the
+// chart is something to browse, not a question to answer, and a chat would
+// stack a sound's page under 44 buttons, out of sight. The panel also holds
+// the Learn / Practice tabs, and docks low enough that the room's place name
+// stays clear while the chart scrolls inside it. On a sound's page its close
+// button goes back to the chart, not out of the activity.
 
 // Each kind its colour, as on the IPA page. Symbols are never upper-cased —
 // /v/ and /V/, /ð/ and /Ð/ aren't the same thing.
@@ -41,9 +49,8 @@ export function IpaChart() {
 
 function Chart({ onOpen }: { onOpen: (s: IpaSound) => void }) {
   return (
-    <HudCenter wide>
-      <p className="px-title !text-[20px] text-[var(--px-gold)]"><FormattedMessage id="world.ipaChartTitle" /></p>
-      <p className="text-[14px] text-[var(--px-muted)] mb-4"><FormattedMessage id="world.ipaLearnTap" /></p>
+    <KeeperPanel skill="speaking" title={<FormattedMessage id="world.ipaChartTitle" />}>
+      <p className="text-[15px] text-[var(--px-muted)] mb-4"><FormattedMessage id="world.ipaLearnTap" /></p>
       <div className="space-y-4">
         {CATEGORY_ORDER.map((cat) => (
           <section key={cat}>
@@ -59,7 +66,7 @@ function Chart({ onOpen }: { onOpen: (s: IpaSound) => void }) {
           </section>
         ))}
       </div>
-    </HudCenter>
+    </KeeperPanel>
   );
 }
 
@@ -79,25 +86,27 @@ function SoundPage({ sound, playing, onHear, onWord, onOpen, onBack }: {
   const rec = IPA_RECORDINGS[sound.symbol];
   const color = KIND_COLOR[sound.category];
   return (
-    <HudCenter wide>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <button onClick={onBack} className="px-title !text-[13px] text-[var(--px-muted)] hover:text-[var(--px-text)]">
-          ← <FormattedMessage id="world.ipaAllSounds" />
-        </button>
-        <span className="flex gap-1.5">
-          <PixelButton tone="paper" onClick={() => onOpen(prev)} aria-label={`/${prev.symbol}/`} className="!px-2.5 !py-1 !text-[13px] !normal-case">‹ /{prev.symbol}/</PixelButton>
-          <PixelButton tone="paper" onClick={() => onOpen(next)} aria-label={`/${next.symbol}/`} className="!px-2.5 !py-1 !text-[13px] !normal-case">/{next.symbol}/ ›</PixelButton>
-        </span>
-      </div>
-
-      <div className="flex items-center gap-4 mb-4">
+    <KeeperPanel
+      skill="speaking"
+      title={<FormattedMessage id="world.ipaChartTitle" />}
+      aside={<span className="normal-case tracking-normal">/{sound.symbol}/</span>}
+      onClose={onBack}
+      closeLabel={intl.formatMessage({ id: 'world.ipaAllSounds' })}
+    >
+      {/* The neighbours sit beside the sound rather than on a row of their
+          own above it, now that the way back is the box's close button. */}
+      <div className="flex flex-wrap items-center gap-4 mb-4">
         <span className="px-inset px-notch w-24 h-24 shrink-0 flex items-center justify-center text-[44px] font-bold" style={{ color }}>/{sound.symbol}/</span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="px-title !text-[13px]" style={{ color }}><FormattedMessage id={CATEGORY_LABEL_IDS[sound.category]} /></p>
           <PixelButton tone={playing === `/${sound.symbol}/` ? 'sky' : 'gold'} onClick={() => onHear(sound.symbol)} className="mt-2">
             <PixelIcon name="speaker" size={2} /> <FormattedMessage id="world.ipaHear" />
           </PixelButton>
         </div>
+        <span className="flex gap-1.5 self-start">
+          <PixelButton tone="paper" onClick={() => onOpen(prev)} aria-label={`/${prev.symbol}/`} className="!px-2.5 !py-1 !text-[13px] !normal-case">‹ /{prev.symbol}/</PixelButton>
+          <PixelButton tone="paper" onClick={() => onOpen(next)} aria-label={`/${next.symbol}/`} className="!px-2.5 !py-1 !text-[13px] !normal-case">/{next.symbol}/ ›</PixelButton>
+        </span>
       </div>
 
       <div className="space-y-3 text-[15px] leading-snug">
@@ -137,6 +146,6 @@ function SoundPage({ sound, playing, onHear, onWord, onOpen, onBack }: {
           ? <><FormattedMessage id="ipa.recordingCredit" /> <a href={rec.page} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">{rec.author}</a> · {rec.license} · Wikimedia Commons</>
           : <FormattedMessage id="world.ipaNoRecording" values={{ symbol: sound.symbol, word: sound.examples[0] }} />}
       </p>
-    </HudCenter>
+    </KeeperPanel>
   );
 }

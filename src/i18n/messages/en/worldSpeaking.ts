@@ -60,6 +60,7 @@ export default {
   'world.actSayWordsBlurb': 'One word at a time: hear it, then say it',
   'world.sayProgress': 'Said {said} of {needed} today',
   'world.sayDone': 'Today’s task is done — keep going if you like',
+  'world.sayAsk': 'Say this word',
   'world.sayTap': 'Tap and say it',
   'world.sayStop': 'Done',
   'world.sayAgain': 'Try again',

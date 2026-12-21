@@ -7,15 +7,18 @@ import { getLearnLanguage, getMotherLanguage } from '../../lib/languages';
 import { lookupWord, normalizeQuery, placeholderExamples } from '../../lib/wordSearch';
 import { stopSpeaking } from '../../lib/tts';
 import type { VocabularyWord } from '../../types';
-import { HudCenter, PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
-import { WordPage } from './WordPage';
+import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
+import { PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
+import { WordSheet } from './WordPage';
+import { WordPractice } from './WordPractice';
 
 // The Search building — Tàng Thư Lâu, the royal library. The same lookup as
 // the header's search (lib/wordSearch: query clean-up, cache-first lookup,
-// "did you mean" for non-words, the typed-out examples), but drawn as a HUD
-// in the world: the search bar docked on top, the word's page opening in the
-// middle, and "practise it" staying with that word instead of leaving the game
-// for the flash card.
+// "did you mean" for non-words, the typed-out examples), but asked of Chú Tư
+// like every other activity: he asks which word, your reply is the search
+// field, and he hands back the word's page — or practises it with you, the
+// close button stepping back to the page — instead of leaving the game for
+// the flash card.
 
 type State =
   | { name: 'idle' }
@@ -34,6 +37,8 @@ export function LibrarySearch() {
   const typed = useTypedExample(examples, query === '');
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Which word is being practised: a search for another word closes it.
+  const [practising, setPractising] = useState<string | null>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -66,59 +71,66 @@ export function LibrarySearch() {
 
   const fixedPlaceholder = intl.formatMessage({ id: 'common.searchPlaceholder' }, { learn: getLearnLanguage(), mother: getMotherLanguage() });
 
+  const found = state.name === 'found' ? state.data : null;
+  const inPractice = found !== null && practising === found.word;
+  const leavePractice = () => { stopSpeaking(); setPractising(null); };
+
+  const line = state.name === 'idle' ? intl.formatMessage({ id: 'world.searchAsk' })
+    : state.name === 'unknown' ? intl.formatMessage({ id: 'world.searchNotFound' }, { word: state.word })
+    : state.name === 'error' ? intl.formatMessage({ id: 'world.searchFailed' }, { word: state.query })
+    : undefined;
+
   return (
-    <>
-      {/* The search bar, docked where the vitals sit in a game. */}
-      <div className="px absolute top-[3.75rem] left-1/2 -translate-x-1/2 w-[min(620px,calc(100%-1rem))] pointer-events-auto px-in-down">
-        <form
-          className="px-notch px-frame p-2.5 flex items-center gap-2"
-          onSubmit={(e) => { e.preventDefault(); void search(query); }}
-        >
-          <PixelIcon name="search" size={3} className="text-[var(--px-gold)] ml-1.5 shrink-0" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={typed === null ? fixedPlaceholder : intl.formatMessage({ id: 'common.searchTry' }, { example: `${typed}|` })}
-            aria-label={fixedPlaceholder}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            className="flex-1 min-w-0 bg-transparent px-1 py-2 text-[20px] font-bold text-[var(--px-text)] placeholder:text-[var(--px-muted)] placeholder:font-semibold focus:outline-none"
-          />
-          <PixelButton type="submit" tone="gold" disabled={!query.trim()}>
-            <FormattedMessage id="navbar.search" />
-          </PixelButton>
-        </form>
-        {state.name === 'idle' && (
-          <p className="px-title !text-[12px] text-[var(--px-muted)] text-center mt-1.5"><FormattedMessage id="world.searchHint" /></p>
-        )}
-      </div>
-
-      {state.name === 'loading' && <HudCenter><PixelLoader label={state.query} /></HudCenter>}
-
-      {state.name === 'error' && (
-        <HudCenter>
-          <p className="text-center"><FormattedMessage id="flashcard.couldNotFind" values={{ word: state.query }} /></p>
-        </HudCenter>
-      )}
-
-      {state.name === 'unknown' && (
-        <HudCenter>
-          <p className="text-center mb-3"><FormattedMessage id="flashcard.couldNotFind" values={{ word: state.word }} /></p>
-          {state.suggestions.length > 0 && (
-            <>
-              <p className="px-title text-[var(--px-accent)] text-center mb-2"><FormattedMessage id="word.didYouMean" /></p>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {state.suggestions.map((s) => <PixelChip key={s} on={false} onClick={() => void search(s)}>{s}</PixelChip>)}
-              </div>
-            </>
+    <KeeperChat
+      skill="vocabulary"
+      caption={<ChatCaption label={<FormattedMessage id="world.actSearch" />} />}
+      line={line}
+      shows={
+        state.name === 'loading' ? <PixelLoader label={state.query} />
+        : state.name === 'unknown' && state.suggestions.length > 0 ? (
+          <>
+            <p className="px-title text-[var(--px-accent)] mb-2"><FormattedMessage id="word.didYouMean" /></p>
+            <div className="flex flex-wrap gap-1.5">
+              {state.suggestions.map((s) => <PixelChip key={s} on={false} onClick={() => void search(s)}>{s}</PixelChip>)}
+            </div>
+          </>
+        )
+        : found && inPractice ? <WordPractice word={found} onBack={leavePractice} />
+        : found ? <WordSheet data={found} onSearch={(w) => void search(w)} onPractise={() => setPractising(found.word)} />
+        : undefined
+      }
+      // Practising a word is a step inside the lookup: closing it goes back
+      // to the word's page rather than out of the library.
+      onClose={inPractice ? leavePractice : undefined}
+      closeLabel={inPractice ? intl.formatMessage({ id: 'world.practiceBack' }) : undefined}
+      reply={(
+        <ChatReply>
+          <form
+            className="px-inset px-notch p-1.5 flex items-center gap-2"
+            onSubmit={(e) => { e.preventDefault(); void search(query); }}
+          >
+            <PixelIcon name="search" size={3} className="text-[var(--px-gold)] ml-1.5 shrink-0" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={typed === null ? fixedPlaceholder : intl.formatMessage({ id: 'common.searchTry' }, { example: `${typed}|` })}
+              aria-label={fixedPlaceholder}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              className="flex-1 min-w-0 bg-transparent px-1 py-1.5 text-[20px] font-bold text-[var(--px-text)] placeholder:text-[var(--px-muted)] placeholder:font-semibold focus:outline-none"
+            />
+            <PixelButton type="submit" tone="gold" disabled={!query.trim()}>
+              <FormattedMessage id="navbar.search" />
+            </PixelButton>
+          </form>
+          {state.name === 'idle' && (
+            <p className="px-title !text-[12px] text-[var(--px-muted)] text-center"><FormattedMessage id="world.searchHint" /></p>
           )}
-        </HudCenter>
+        </ChatReply>
       )}
-
-      {state.name === 'found' && <WordPage data={state.data} onSearch={(w) => void search(w)} />}
-    </>
+    />
   );
 }
