@@ -1494,11 +1494,13 @@ export class WorldScene extends Phaser.Scene {
     g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h, w, h, r);
     g.fillTriangle(-5, -1, 5, -1, 0, 5);
     t.setPosition(0, -padY);
-    const bubble = this.add.container(0, -64, [g, t]);
+    // Its tail just clear of the hat, not floating a head above it.
+    const y = -54;
+    const bubble = this.add.container(0, y, [g, t]);
     this.hang(id, target, bubble, Math.min(9000, 2500 + text.length * 80));
     // Pop in: up from a little below, a touch small, and settle.
-    bubble.setAlpha(0).setScale(0.9).setY(-58);
-    this.tweens.add({ targets: bubble, alpha: 1, scale: 1, y: -64, duration: 220, ease: 'Back.easeOut' });
+    bubble.setAlpha(0).setScale(0.9).setY(y + 6);
+    this.tweens.add({ targets: bubble, alpha: 1, scale: 1, y, duration: 220, ease: 'Back.easeOut' });
   }
   private myBubble?: Phaser.GameObjects.Container;
 
