@@ -15,6 +15,7 @@ export default {
   'world.actIeltsListening': 'IELTS Listening',
   'world.actIeltsListeningBlurb': 'Sit a test section, then hand in',
   'world.podPick': 'Pick an episode',
+  'world.podAsk': 'Which episode shall we listen to? Pick a topic, then an episode — or let me choose.',
   'world.podHideText': 'Hide text',
   'world.podEpisodes': 'Episodes',
   'world.ilPick': 'Pick a test section',

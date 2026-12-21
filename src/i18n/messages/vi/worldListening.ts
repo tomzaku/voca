@@ -13,6 +13,7 @@ export default {
   'world.actIeltsListening': 'IELTS Listening',
   'world.actIeltsListeningBlurb': 'Làm một phần thi rồi nộp bài',
   'world.podPick': 'Chọn một tập',
+  'world.podAsk': 'Mình nghe tập nào đây? Chọn chủ đề rồi chọn một tập — hoặc để mình chọn giúp.',
   'world.podHideText': 'Ẩn chữ',
   'world.podEpisodes': 'Các tập',
   'world.ilPick': 'Chọn phần thi',
