@@ -875,8 +875,187 @@
   .games2 span { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 8px 14px; font-weight: 800; }
   @media (max-width: 720px) { .hue { aspect-ratio: 4 / 3; } }
 </style>
+<style id="motion">
+  /* ── Motion layer ─────────────────────────────────────────────────────────────
+     Everything the page does on its own, on top of the feature demos. Hidden
+     starting states sit under html.mo, which the head script sets only when the
+     visitor hasn't asked for reduced motion, and takes away again if this layer
+     never starts, so without it the page reads exactly as before. */
+  :root { --mo-ease: cubic-bezier(.16, 1, .3, 1); --mo-spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+  /* Film grain over the whole page: the showreel texture. */
+  .mo-grain { position: fixed; inset: -50%; z-index: 90; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: moGrain .5s steps(4) infinite; }
+  @keyframes moGrain { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -4%); } 75% { transform: translate(-1%, 3%); } }
+
+  /* Opening titles: a V drawn in one stroke, a burst of hard cuts, then the curtains part. */
+  .mo-intro-stage { display: none; }
+  html.mo-intro body { overflow: hidden; }
+  html.mo-intro .mo-intro-stage { display: block; position: fixed; inset: 0; z-index: 200; cursor: pointer; }
+  .mo-curtain { position: absolute; left: 0; right: 0; height: 50.5%; background: #06080f; transition: transform 1s var(--mo-ease); }
+  .mo-curtain.top { top: 0; } .mo-curtain.bot { bottom: 0; }
+  .mo-intro-stage.open .mo-curtain.top { transform: translateY(-101%); }
+  .mo-intro-stage.open .mo-curtain.bot { transform: translateY(101%); }
+  .mo-reel { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .35s, transform 1s var(--mo-ease); }
+  .mo-intro-stage.open .mo-reel { opacity: 0; transform: scale(1.4); }
+  .mo-mark { position: absolute; width: min(28vw, 180px); overflow: visible; }
+  .mo-mark path { fill: none; stroke: url(#moGrad); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 160; stroke-dashoffset: 160; animation: moDraw .6s var(--mo-ease) .1s forwards; }
+  .mo-mark.gone { opacity: 0; transform: scale(.6); transition: opacity .15s, transform .3s; }
+  @keyframes moDraw { to { stroke-dashoffset: 0; } }
+  .mo-cut { position: relative; font: 900 clamp(64px, 15vw, 210px)/.9 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: -.01em; color: var(--c, #fff); }
+  .mo-cut.flash { animation: moCut .16s steps(2); }
+  @keyframes moCut { from { transform: scale(1.12); filter: blur(4px); } }
+  .mo-count { position: absolute; left: 28px; bottom: 24px; font: 800 13px 'Barlow Condensed', sans-serif; letter-spacing: .3em; color: #6c76a5; }
+
+  /* Hero: aurora blobs and the word field behind everything. */
+  .hero > .wrap { position: relative; z-index: 1; }
+  .mo-aurora { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .mo-aurora i { position: absolute; width: 46vw; height: 46vw; max-width: 640px; max-height: 640px; border-radius: 50%; filter: blur(70px); opacity: .38; mix-blend-mode: screen; animation: moBlob 18s ease-in-out infinite alternate; }
+  .mo-aurora i:nth-child(1) { background: #6d4dff; left: -8%; top: -12%; }
+  .mo-aurora i:nth-child(2) { background: #16b8d6; right: -10%; top: 4%; animation-duration: 22s; animation-delay: -6s; }
+  .mo-aurora i:nth-child(3) { background: #e0459f; left: 30%; top: 38%; opacity: .22; animation-duration: 26s; animation-delay: -12s; }
+  @keyframes moBlob { 33% { transform: translate(12vw, 8vh) scale(1.15); } 66% { transform: translate(-6vw, 14vh) scale(.9); } 100% { transform: translate(4vw, -6vh) scale(1.05); } }
+  .mo-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+  /* Headlines: each word rises out of its own mask; the hero's letters one by one. */
+  .mo-w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .02em .12em; margin: 0 -.02em -.12em; }
+  .mo-w > span { display: inline-block; }
+  html.mo .mo-split .mo-w > span { transform: translateY(115%) rotate(7deg); transform-origin: 0 100%; transition: transform 1s var(--mo-ease) calc(var(--i, 0) * 55ms); }
+  html.mo .mo-split.mo-in .mo-w > span { transform: none; }
+  .mo-ch { display: inline-block; }
+  html.mo .hero h1 .mo-ch { transform: translateY(120%) rotate(14deg); transition: transform 1.1s var(--mo-ease) calc(.05s + var(--i) * 38ms); }
+  html.mo .hero h1 .hl { opacity: 0; transform: scale(1.25); filter: blur(16px); letter-spacing: .25em; transition: opacity .9s ease .55s, transform 1.3s var(--mo-ease) .55s, filter 1s ease .55s, letter-spacing 1.3s var(--mo-ease) .55s; }
+  html.mo.mo-go .hero h1 .mo-ch { transform: none; }
+  html.mo.mo-go .hero h1 .hl { opacity: 1; transform: none; filter: none; letter-spacing: inherit; }
+  .hero h1 .hl { position: relative; display: inline-block; background-image: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink), var(--orange), var(--cyan)); background-size: 300% 100%; animation: moSheen 8s linear infinite; }
+  @keyframes moSheen { to { background-position: 300% 0; } }
+  .mo-squiggle { position: absolute; left: 2%; bottom: -.16em; width: 96%; height: .28em; overflow: visible; pointer-events: none; }
+  .mo-squiggle path { fill: none; stroke: url(#moGrad); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420; }
+  html.mo-go .mo-squiggle path { animation: moDraw 1.1s var(--mo-ease) 1.25s forwards; }
+  /* Entrance timing only until the hero has landed (mo-done); after that the buttons answer at once. */
+  html.mo:not(.mo-go) .hero .lead, html.mo:not(.mo-go) .hero .cta > * { opacity: 0; transform: translateY(26px); filter: blur(8px); }
+  html.mo:not(.mo-done) .hero .lead, html.mo:not(.mo-done) .hero .cta > * { transition: opacity .9s ease, transform 1s var(--mo-spring), filter .9s ease; }
+  html.mo:not(.mo-done) .hero .lead { transition-delay: .95s; }
+  html.mo:not(.mo-done) .hero .cta > :nth-child(1) { transition-delay: 1.1s; } html.mo:not(.mo-done) .hero .cta > :nth-child(2) { transition-delay: 1.22s; }
+  html.mo:not(.mo-go) .hero .ap-demo { opacity: 0; }
+  html.mo:not(.mo-done) .hero .ap-demo { transition: opacity 1.2s ease 1.3s; }
+  .ap-demo { position: relative; }
+  .ap-demo::before { content: ""; position: absolute; left: 10%; right: 10%; top: 22%; bottom: 0; background: radial-gradient(closest-side, rgba(61,217,240,.35), rgba(185,162,255,.18) 55%, transparent); filter: blur(40px); z-index: -1; animation: moBreathe 5s ease-in-out infinite; pointer-events: none; }
+  @keyframes moBreathe { 50% { opacity: .55; transform: scale(1.06); } }
+  .ap-wrap, .mo-lift { will-change: transform; }
+
+  /* Eyebrows decode like a terminal; the chapter number marks the cut. */
+  .mo-chap { display: inline-block; margin-right: 10px; padding: 1px 7px; border-radius: 6px; background: rgba(61,217,240,.14); font-variant-numeric: tabular-nums; }
+  html.mo .mo-rise { opacity: 0; transform: translateY(30px); filter: blur(6px); transition: opacity .9s ease calc(var(--i, 0) * 80ms), transform 1.1s var(--mo-ease) calc(var(--i, 0) * 80ms), filter .9s ease calc(var(--i, 0) * 80ms); }
+  html.mo .mo-rise.mo-in { opacity: 1; transform: none; filter: none; }
+  html.mo .checks li.mo-rise::before { transform: scale(0) rotate(-120deg); transition: transform .6s var(--mo-spring) calc(.25s + var(--i, 0) * 80ms); }
+  html.mo .checks li.mo-rise.mo-in::before { transform: none; }
+
+  /* The velocity band: two rows of giant words, pushed by how fast you scroll. */
+  /* The tilted band reaches past the window edges, so its wrapper clips it. */
+  .mo-band-clip { overflow: hidden; padding: 48px 0; margin: -38px 0 -58px; }
+  .mo-band { position: relative; z-index: 2; padding: 26px 0; overflow: hidden; transform: rotate(-2.2deg) scale(1.04); }
+  .mo-band::before { content: ""; position: absolute; inset: 14px -5%; background: linear-gradient(90deg, rgba(61,217,240,.07), rgba(185,162,255,.12), rgba(255,133,207,.07)); border-block: 1px solid rgba(185,162,255,.25); }
+  .mo-row { position: relative; white-space: nowrap; line-height: 1; }
+  .mo-track { display: inline-flex; will-change: transform; }
+  .mo-track span { font: 900 clamp(52px, 9vw, 132px)/1.02 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: -.005em; padding: 0 .22em; transition: color .3s, -webkit-text-stroke-color .3s; }
+  .mo-track span.star { color: var(--pink); font-size: clamp(30px, 5vw, 70px); vertical-align: middle; padding: 0 .1em; }
+  .mo-row.a span:not(.star) { color: var(--text); }
+  .mo-row.a span:nth-child(4n+1):not(.star) { background: linear-gradient(90deg, var(--cyan), var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mo-row.b span:not(.star) { color: transparent; -webkit-text-stroke: 1.5px rgba(203,210,234,.45); }
+  .mo-row.b span.star { color: var(--cyan); }
+  .mo-band:hover .mo-row.b span:not(.star) { -webkit-text-stroke-color: var(--cyan); }
+
+  /* Frames that swing up into place as they scroll in. */
+  .mo-lift { transform-origin: 50% 0; }
+
+  /* Spotlight that follows the pointer across cards. */
+  .mo-spot { background-image: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgba(61,217,240,.11), transparent 60%); }
+
+  /* Buttons: magnetic pull and an ink ripple. */
+  .btn, .ap-tab, .scene-tab, .ktabs button, .dl-pick button, summary { position: relative; }
+  .btn.mo-mag { transition: transform .5s var(--mo-spring), box-shadow .15s, background .15s; }
+  .mo-ink { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .mo-ink i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255,255,255,.45); animation: moInk .65s var(--mo-ease) forwards; }
+  @keyframes moInk { to { transform: scale(40); opacity: 0; } }
+
+  /* Letters bursting off the main buttons. */
+  .mo-burst { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; font: 900 20px 'Barlow Condensed', sans-serif; }
+
+  /* Cursor: a dot that sticks and a ring that follows, swelling over anything live. */
+  .mo-dot, .mo-ring { position: fixed; left: 0; top: 0; z-index: 150; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .3s; }
+  .mo-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--cyan); }
+  .mo-ring { width: 38px; height: 38px; margin: -19px 0 0 -19px; display: grid; place-items: center; }
+  .mo-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(244,246,255,.55); transition: transform .35s var(--mo-ease), background .35s, border-color .35s; }
+  .mo-ring b { position: relative; font: 800 10px 'Barlow Condensed', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #06222a; opacity: 0; transform: scale(.5); transition: opacity .25s, transform .35s var(--mo-ease); }
+  .mo-cursor-on .mo-dot, .mo-cursor-on .mo-ring { opacity: 1; }
+  .mo-ring.link::before { transform: scale(1.6); background: rgba(61,217,240,.12); border-color: var(--cyan); }
+  .mo-ring.live::before { transform: scale(2.1); background: var(--cyan); border-color: var(--cyan); }
+  .mo-ring.live b { opacity: 1; transform: none; }
+  .mo-ring.down::before { transform: scale(.7); }
+
+  /* Nav: a progress line, a marker on the current chapter, out of the way while you read. */
+  nav { transition: transform .5s var(--mo-ease); }
+  nav.mo-hide { transform: translateY(-100%); }
+  .mo-progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink)); box-shadow: 0 0 12px rgba(61,217,240,.6); }
+  .links a:not(.btn) { position: relative; }
+  .links a:not(.btn)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: var(--cyan); transform: scaleX(0); transition: transform .45s var(--mo-ease); }
+  .links a.mo-active { color: var(--text); }
+  .links a.mo-active::after, .links a:not(.btn):hover::after { transform: scaleX(1); }
+
+  /* FAQ answers slide open instead of snapping. */
+  details { transition: background .3s; }
+  details:hover { background: var(--hover); }
+  summary::after { transition: transform .4s var(--mo-ease); }
+  details[open] summary::after { transform: rotate(180deg); }
+  @supports (interpolate-size: allow-keywords) {
+    :root { interpolate-size: allow-keywords; }
+    details::details-content { block-size: 0; overflow: clip; transition: block-size .5s var(--mo-ease), content-visibility .5s allow-discrete; }
+    details[open]::details-content { block-size: auto; }
+  }
+
+  /* The last call: a light running round the border. */
+  .final { position: relative; isolation: isolate; overflow: hidden; }
+  .final::before { content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: inherit; padding: 2px; background: conic-gradient(from var(--mo-a, 0deg), transparent 0 70%, var(--cyan) 80%, var(--pink) 90%, transparent 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: moOrbit 4s linear infinite; }
+  @property --mo-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @keyframes moOrbit { to { --mo-a: 360deg; } }
+
+  /* End card: the name, rising letter by letter as the page runs out. */
+  .mo-end { position: relative; overflow: hidden; padding: 10px 0 0; text-align: center; pointer-events: none; user-select: none; }
+  .mo-end .mo-name { display: flex; justify-content: center; font: 900 clamp(120px, 30vw, 420px)/.78 'Barlow Condensed', sans-serif; letter-spacing: -.02em; }
+  .mo-end .mo-name span { display: inline-block; background: linear-gradient(180deg, rgba(185,162,255,.9), rgba(61,217,240,.25) 70%, transparent); -webkit-background-clip: text; background-clip: text; color: transparent; will-change: transform; }
+  .mo-end small { display: block; margin-top: -1.2em; position: relative; font: 800 13px 'Barlow Condensed', sans-serif; letter-spacing: .5em; text-transform: uppercase; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mo-grain, .mo-field, .mo-band-clip, .mo-dot, .mo-ring { display: none; }
+    .mo-squiggle path { stroke-dashoffset: 0; }
+    .mo-aurora i, .hero h1 .hl, .ap-demo::before, .final::before { animation: none; }
+  }
+</style>
+<script>
+  // Motion runs unless the visitor asked for less of it; the opening titles once a session.
+  // If the motion script never starts, take its hidden starting states away again.
+  (function () {
+    var d = document.documentElement;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    d.classList.add('mo');
+    try { if (!sessionStorage.getItem('voca-intro')) d.classList.add('mo-intro'); } catch (e) {}
+    setTimeout(function () { if (!window.__moLive) d.classList.remove('mo', 'mo-intro'); }, 4000);
+  })();
+</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="moGrad" x1="0" x2="1"><stop offset="0" stop-color="#3dd9f0"/><stop offset=".55" stop-color="#b9a2ff"/><stop offset="1" stop-color="#ff85cf"/></linearGradient></defs></svg>
+<div class="mo-grain" aria-hidden="true"></div>
+<div class="mo-intro-stage" aria-hidden="true">
+  <div class="mo-curtain top"></div><div class="mo-curtain bot"></div>
+  <div class="mo-reel">
+    <svg class="mo-mark" viewBox="0 0 100 100"><path d="M20 24 L50 80 L80 24"/></svg>
+    <div class="mo-cut"></div>
+    <span class="mo-count">VOCA · 00 / 05</span>
+  </div>
+</div>
 
 <nav>
   <div class="wrap">
@@ -893,6 +1072,8 @@
 </nav>
 
 <header class="hero" id="top">
+  <div class="mo-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <canvas class="mo-field" aria-hidden="true"></canvas>
   <div class="wrap">
     <h1>Learn English<br><span class="hl">by playing.</span></h1>
     <p class="lead">Words, writing and speaking, a few minutes a day.</p>
@@ -938,6 +1119,11 @@
 
   </div>
 </header>
+
+<div class="mo-band-clip" aria-hidden="true"><div class="mo-band">
+  <div class="mo-row a"><div class="mo-track"></div></div>
+  <div class="mo-row b"><div class="mo-track"></div></div>
+</div></div>
 
 <section id="world">
   <div class="wrap">
@@ -1460,6 +1646,10 @@
   <div class="wrap">
     <span>© <span id="year"></span> Voca</span>
     <span style="display:flex;gap:20px"><a href="/">Web app</a><a href="#download">Download</a><a href="/pro">Pro</a></span>
+  </div>
+  <div class="mo-end" aria-hidden="true">
+    <div class="mo-name"><span>V</span><span>O</span><span>C</span><span>A</span></div>
+    <small>Learn English by playing</small>
   </div>
 </footer>
 
@@ -2525,6 +2715,369 @@
       new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wake) { wake(); wake = null; } }, { threshold: 0.3 }).observe(box);
       (async () => { for (;;) { await visible(); await demo(box, wait); } })();
     });
+  })();
+</script>
+<script>
+  // ── Motion layer: opening titles, the hero's word field, reveals, the velocity band,
+  //    the cursor and the end card. One rAF loop drives everything tied to scroll or the
+  //    pointer. The head script decides whether any of it runs (html.mo).
+  (() => {
+    const root = document.documentElement;
+    if (!root.classList.contains('mo')) return;
+    window.__moLive = true;
+    const $ = (s, el = document) => el.querySelector(s);
+    const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const fine = matchMedia('(pointer: fine)').matches;
+    const hero = $('.hero');
+
+    // ── Headlines: words into masks. A gradient span keeps its gradient by handing it to
+    //    each of its words: a clipped-to-text parent can't paint through moving children.
+    const splitWords = (el, i = 0) => {
+      const walk = (node, grad) => {
+        [...node.childNodes].forEach((n) => {
+          if (n.nodeType === 3) {
+            const frag = document.createDocumentFragment();
+            n.textContent.split(/(\s+)/).forEach((part) => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) { frag.append(part); return; }
+              const w = document.createElement('span'), s = document.createElement('span');
+              w.className = 'mo-w'; s.textContent = part; s.style.setProperty('--i', i++);
+              if (grad) Object.assign(s.style, { backgroundImage: grad, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' });
+              w.append(s); frag.append(w);
+            });
+            n.replaceWith(frag);
+          } else if (n.nodeType === 1 && n.tagName !== 'BR') {
+            const cs = getComputedStyle(n);
+            if ((cs.webkitBackgroundClip || cs.backgroundClip) === 'text') {
+              const g = cs.backgroundImage;
+              n.style.background = 'none'; n.style.color = 'inherit';
+              walk(n, g);
+            } else {
+              const w = document.createElement('span'), s = document.createElement('span');
+              w.className = 'mo-w'; s.style.setProperty('--i', i++);
+              n.replaceWith(w); s.append(n); w.append(s);
+            }
+          }
+        });
+      };
+      walk(el, null);
+      el.classList.add('mo-split');
+      return i;
+    };
+
+    // The hero title goes letter by letter; "by playing." lands as one piece with a stroke under it.
+    const h1 = $('.hero h1');
+    if (h1) {
+      let i = 0;
+      [...h1.childNodes].forEach((n) => {
+        if (n.nodeType !== 3) return;
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(part); return; }
+          const w = document.createElement('span'); w.className = 'mo-w';
+          [...part].forEach((c) => { const s = document.createElement('span'); s.className = 'mo-ch'; s.textContent = c; s.style.setProperty('--i', i++); w.append(s); });
+          frag.append(w);
+        });
+        n.replaceWith(frag);
+      });
+      const hl = $('.hl', h1);
+      if (hl) hl.insertAdjacentHTML('beforeend', '<svg class="mo-squiggle" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C 40 2, 70 18, 110 10 S 180 2, 220 11 S 300 19, 340 8 S 390 6, 396 10"/></svg>');
+    }
+
+    // ── Opening titles, once a session: draw the V, a burst of hard cuts, part the curtains.
+    const go = () => {
+      root.classList.add('mo-go');
+      setTimeout(() => root.classList.add('mo-done'), 2800);
+    };
+    const stage = $('.mo-intro-stage');
+    if (root.classList.contains('mo-intro') && stage) {
+      try { sessionStorage.setItem('voca-intro', '1'); } catch { /* private mode */ }
+      const cut = $('.mo-cut', stage), mark = $('.mo-mark', stage), count = $('.mo-count', stage);
+      const CUTS = [['Learn', '#f4f6ff'], ['Play', '#3dd9f0'], ['Speak', '#ff85cf'], ['Write', '#ffd54f'], ['Level up', '#b9a2ff']];
+      let done = false;
+      const timers = [];
+      const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+      const open = () => {
+        if (done) return;
+        done = true; timers.forEach(clearTimeout);
+        stage.classList.add('open'); go();
+        setTimeout(() => { root.classList.remove('mo-intro'); stage.remove(); }, 1050);
+      };
+      at(760, () => mark.classList.add('gone'));
+      CUTS.forEach(([word, c], k) => at(820 + k * 140, () => {
+        cut.textContent = word; cut.style.setProperty('--c', c);
+        cut.classList.remove('flash'); void cut.offsetWidth; cut.classList.add('flash');
+        count.textContent = `VOCA · 0${k + 1} / 05`;
+      }));
+      at(820 + CUTS.length * 140 + 420, open);
+      stage.addEventListener('click', open);
+      addEventListener('keydown', open, { once: true });
+    } else {
+      requestAnimationFrame(go);
+    }
+
+    // ── Reveals: section titles split, eyebrows decode, the rest rises in turn.
+    const SCRAMBLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*+/<>';
+    const scramble = (el) => {
+      const text = el.dataset.text, t0 = performance.now(), dur = 750;
+      const step = (t) => {
+        const p = clamp((t - t0) / dur);
+        el.textContent = [...text].map((c, k) => (/[\s·]/.test(c) || k / text.length < p ? c : SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0])).join('');
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const reveal = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      el.classList.add('mo-in');
+      const tx = el.classList.contains('eyebrow') && $('.mo-tx', el);
+      if (tx) scramble(tx);
+      reveal.unobserve(el);
+    }), { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+
+    $$('section h2').forEach((h) => { splitWords(h); reveal.observe(h); });
+    ['world', 'desktop', 'download', 'extension', 'faq'].forEach((id, k) => {
+      const eb = $(`#${id} .eyebrow`);
+      if (!eb) return;
+      const text = eb.textContent;
+      eb.innerHTML = `<span class="mo-chap" aria-hidden="true">0${k + 1}</span><span class="mo-tx"></span>`;
+      const tx = $('.mo-tx', eb); tx.dataset.text = text; tx.textContent = text;
+      reveal.observe(eb);
+    });
+    const rise = (els) => els.forEach((el, k) => {
+      if (el.closest('.hero') || el.classList.contains('mo-rise')) return;
+      el.classList.add('mo-rise'); el.style.setProperty('--i', k % 6);
+      reveal.observe(el);
+    });
+    rise($$('section .sub'));
+    rise($$('.ktabs, section .scenes, .dl-pick, .games2, section > .wrap > .center + .cta, .final .cta'));
+    $$('.checks').forEach((ul) => rise($$('li', ul)));
+    rise($$('#faq details'));
+    $$('.grid').forEach((g) => rise([...g.children]));
+
+    // Switching a skill or a platform plays its panel in rather than snapping to it.
+    const playIn = (panel) => [...panel.children].forEach((c, k) => c.animate(
+      [{ opacity: 0, transform: 'translateY(22px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }],
+      { duration: 700, delay: k * 70, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
+    const panelSpy = new MutationObserver((ms) => ms.forEach(({ target: t, oldValue, attributeName }) => {
+      const shown = t.classList.contains('kp') ? attributeName === 'hidden' && !t.hidden && oldValue !== null : t.classList.contains('on') && !(oldValue || '').split(' ').includes('on');
+      if (shown) playIn(t);
+    }));
+    $$('.kp, .dl-panel').forEach((p) => panelSpy.observe(p, { attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }));
+
+    // ── The velocity band between the hero and the world.
+    const band = $('.mo-band');
+    const rows = band ? $$('.mo-row', band).map((row, k) => ({ row, track: $('.mo-track', row), dir: k ? -1 : 1, x: 0, w: 0 })) : [];
+    const WORDS = ['Vocabulary', 'Listening', 'Speaking', 'Writing', 'Grammar', 'Pronunciation', 'Word duels', 'Huế', 'IELTS', 'Mind maps'];
+    const buildBand = () => rows.forEach((r, k) => {
+      const list = k ? [...WORDS].reverse() : WORDS;
+      const seq = list.map((w) => `<span>${w}</span><span class="star">✦</span>`).join('');
+      r.track.innerHTML = seq;
+      r.w = r.track.scrollWidth || 1;
+      r.track.innerHTML = seq.repeat(Math.ceil((innerWidth * 2) / r.w) + 1);
+    });
+    let bandSeen = false;
+    if (band) {
+      document.fonts.ready.then(buildBand);
+      new IntersectionObserver(([e]) => { bandSeen = e.isIntersecting; }).observe(band);
+    }
+
+    // ── The hero's word field: vocabulary drifting at three depths, lighting up near the pointer.
+    const canvas = $('.mo-field');
+    const ctx = canvas && canvas.getContext('2d');
+    const LEXICON = ['ubiquitous', 'serendipity', 'meticulous', 'resilient', 'eloquent', 'curious', 'wander', 'brave', 'gather', 'whisper', 'harmony', 'vivid', 'journey', 'sincere', 'fluent', 'spark', 'candid', 'luminous', 'thrive', 'nuance', 'rhythm', 'courage', 'imagine', 'bloom', 'echo', 'kindred', 'tranquil', 'zest', 'quest', 'lantern', 'river', 'Huế', 'phở', 'áo dài', 'hello', 'gratitude', 'wonder', 'linger', 'bold', 'drift'];
+    let W = 0, H = 0, dpr = 1, parts = [], heroSeen = true;
+    const pointer = { x: 0, y: 0, in: false, px: 0, py: 0 };
+    const sizeField = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = hero.clientWidth; H = hero.clientHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      const n = Math.round(clamp(W / 32, 16, 44));
+      parts = Array.from({ length: n }, (_, k) => {
+        const z = 0.25 + Math.random() * 0.75;
+        return { w: LEXICON[k % LEXICON.length], x: Math.random() * W, y: Math.random() * H, z, v: (4 + Math.random() * 10) * z * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6.28, h: 0 };
+      }).sort((a, b) => a.z - b.z);
+    };
+    if (canvas) {
+      new ResizeObserver(sizeField).observe(hero);
+      new IntersectionObserver(([e]) => { heroSeen = e.isIntersecting; }).observe(hero);
+      hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.in = true; });
+      hero.addEventListener('pointerleave', () => { pointer.in = false; });
+    }
+    const drawField = (t, dt) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const tx = pointer.in ? pointer.x - W / 2 : 0, ty = pointer.in ? pointer.y - H / 3 : 0;
+      pointer.px += (tx - pointer.px) * 0.06; pointer.py += (ty - pointer.py) * 0.06;
+      const sy = scrollY;
+      if (pointer.in) {
+        const g = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 180);
+        g.addColorStop(0, 'rgba(61,217,240,.10)'); g.addColorStop(1, 'rgba(61,217,240,0)');
+        ctx.fillStyle = g; ctx.fillRect(pointer.x - 180, pointer.y - 180, 360, 360);
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const p of parts) {
+        p.x += p.v * dt;
+        if (p.x < -120) p.x = W + 120; else if (p.x > W + 120) p.x = -120;
+        const x = p.x - pointer.px * 0.05 * p.z;
+        const y = p.y + Math.sin(t / 1600 + p.ph) * 8 * p.z - pointer.py * 0.05 * p.z - sy * 0.35 * p.z;
+        const d = pointer.in ? Math.hypot(x - pointer.x, y - pointer.y) : 999;
+        p.h += ((d < 170 ? 1 - d / 170 : 0) - p.h) * 0.12;
+        const size = 11 + p.z * 15 + p.h * 6;
+        ctx.font = `800 ${size}px Nunito, sans-serif`;
+        if (p.h > 0.12) {
+          ctx.strokeStyle = `rgba(61,217,240,${p.h * 0.35})`; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+        }
+        ctx.fillStyle = p.h > 0.05 ? `rgba(61,217,240,${0.08 + p.z * 0.2 + p.h * 0.7})` : `rgba(203,210,234,${0.05 + p.z * 0.17})`;
+        ctx.fillText(p.w, x, y);
+      }
+    };
+
+    // ── Nav: a progress line, the chapter you're in, out of the way while you read down.
+    const nav = $('body > nav');
+    const bar = document.createElement('i'); bar.className = 'mo-progress'; nav && nav.append(bar);
+    const navLinks = nav ? $$('.links a[href^="#"]', nav) : [];
+    const chapterSpy = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) navLinks.forEach((a) => a.classList.toggle('mo-active', a.getAttribute('href') === `#${e.target.id}`));
+    }), { rootMargin: '-45% 0px -50% 0px' });
+    navLinks.forEach((a) => { const s = $(a.getAttribute('href')); if (s) chapterSpy.observe(s); });
+
+    // ── Frames swing up into place as they arrive; the end card rises with the last scroll.
+    const lifts = $$('#apWrap, .keepers, #stageWrap, .dl-panel, .browser, .final');
+    lifts.forEach((el) => el.classList.add('mo-lift'));
+    const endLetters = $$('.mo-end .mo-name span');
+    const endCard = $('.mo-end');
+    const layout = () => {
+      const vh = innerHeight;
+      const out = [];
+      for (const el of lifts) {
+        const r = el.getBoundingClientRect();
+        if (!r.height) continue;
+        const e = ease(clamp((vh - r.top) / (vh * 0.8)));
+        out.push([el, e]);
+      }
+      for (const [el, e] of out) {
+        if (e >= 0.999) { el.style.transform = ''; el.style.opacity = ''; continue; }
+        el.style.transform = `perspective(1400px) translateY(${(1 - e) * 90}px) rotateX(${(1 - e) * 20}deg) scale(${0.86 + 0.14 * e})`;
+        if (el.id !== 'apWrap') el.style.opacity = (0.2 + 0.8 * e).toFixed(3);
+      }
+      if (endCard) {
+        const r = endCard.getBoundingClientRect();
+        const p = clamp((vh - r.top) / (r.height * 0.9));
+        endLetters.forEach((s, k) => {
+          const q = ease(clamp(p * 1.6 - k * 0.15));
+          s.style.transform = `translateY(${(1 - q) * 105}%) rotate(${(1 - q) * (k % 2 ? 10 : -10)}deg)`;
+        });
+      }
+      if (nav) {
+        const max = document.documentElement.scrollHeight - vh;
+        bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      }
+    };
+
+    // ── Cursor, magnetic buttons, ink, and the letters thrown off the main buttons.
+    const dot = document.createElement('div'), ring = document.createElement('div');
+    dot.className = 'mo-dot'; ring.className = 'mo-ring'; ring.innerHTML = '<b>Live</b>';
+    const cur = { x: -100, y: -100, rx: -100, ry: -100 };
+    if (fine) {
+      document.body.append(dot, ring);
+      addEventListener('pointermove', (e) => { cur.x = e.clientX; cur.y = e.clientY; document.body.classList.add('mo-cursor-on'); }, { passive: true });
+      document.addEventListener('pointerleave', () => document.body.classList.remove('mo-cursor-on'));
+      addEventListener('pointerover', (e) => {
+        const link = e.target.closest('a, button, summary, [role="tab"], input, label');
+        const live = !link && e.target.closest('.ap-wrap, .stage-wrap, .hue, .gs, .browser');
+        ring.classList.toggle('link', !!link); ring.classList.toggle('live', !!live);
+      });
+      addEventListener('pointerdown', () => ring.classList.add('down'));
+      addEventListener('pointerup', () => ring.classList.remove('down'));
+
+      setTimeout(() => $$('.btn').forEach((b) => {
+        b.classList.add('mo-mag');
+        let r = null;
+        b.addEventListener('pointerenter', () => { r = b.getBoundingClientRect(); });
+        b.addEventListener('pointermove', (e) => {
+          if (!r) return;
+          b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.28}px, ${(e.clientY - r.top - r.height / 2) * 0.4}px)`;
+        });
+        b.addEventListener('pointerleave', () => { b.style.transform = ''; r = null; });
+      }), 2900);
+
+      $$('.kp, .dl-panel, #faq details').forEach((el) => {
+        el.classList.add('mo-spot');
+        el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); });
+      });
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('.btn, .ap-tab, .scene-tab, .ktabs button, .dl-pick button');
+      if (!b) return;
+      let ink = b.querySelector(':scope > .mo-ink');
+      if (!ink) { ink = document.createElement('span'); ink.className = 'mo-ink'; b.append(ink); }
+      const r = b.getBoundingClientRect(), i = document.createElement('i');
+      i.style.left = `${e.clientX - r.left}px`; i.style.top = `${e.clientY - r.top}px`;
+      ink.append(i); setTimeout(() => i.remove(), 700);
+    });
+
+    const burst = document.createElement('div'); burst.className = 'mo-burst'; document.body.append(burst);
+    const COLORS = ['#3dd9f0', '#b9a2ff', '#ff85cf', '#ffd54f', '#4ade9b'];
+    if (fine) $$('.btn-primary').forEach((b) => {
+      let last = 0;
+      b.addEventListener('pointerenter', () => {
+        const now = performance.now();
+        if (now - last < 900) return;
+        last = now;
+        const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        for (let k = 0; k < 12; k++) {
+          const s = document.createElement('span');
+          s.textContent = 'VOCABULARY'[(Math.random() * 10) | 0];
+          s.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;color:${COLORS[k % COLORS.length]}`;
+          burst.append(s);
+          const a = (k / 12) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 80;
+          s.animate([
+            { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) rotate(${(Math.random() - 0.5) * 120}deg) scale(1)`, opacity: 0 },
+          ], { duration: 800 + Math.random() * 300, easing: 'cubic-bezier(.16,1,.3,1)' }).onfinish = () => s.remove();
+        }
+      });
+    });
+
+    // ── The one loop.
+    let lastT = performance.now(), lastY = scrollY, vel = 0, skew = 0, dirty = true, lastNavY = scrollY;
+    addEventListener('resize', () => { dirty = true; buildBand(); });
+    const tick = (t) => {
+      const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+      const y = scrollY, dy = y - lastY; lastY = y;
+      vel += (dy / Math.max(dt, 0.001) - vel) * 0.1;
+      if (dy || dirty) { layout(); dirty = false; }
+
+      if (nav) {
+        if (y < 200 || y - lastNavY < -6) nav.classList.remove('mo-hide');
+        else if (y - lastNavY > 6) nav.classList.add('mo-hide');
+        if (Math.abs(y - lastNavY) > 6) lastNavY = y;
+      }
+      if (bandSeen) {
+        skew += (clamp(vel * 0.008, -12, 12) - skew) * 0.12;
+        const speed = 60 + Math.abs(vel) * 0.35;
+        for (const r of rows) {
+          if (!r.w) continue;
+          r.x = (((r.x + speed * dt * r.dir) % r.w) + r.w) % r.w;
+          r.track.style.transform = `translateX(${-r.x}px) skewX(${skew * r.dir}deg)`;
+        }
+      }
+      if (ctx && heroSeen && W) drawField(t, dt);
+      if (fine) {
+        cur.rx += (cur.x - cur.rx) * 0.2; cur.ry += (cur.y - cur.ry) * 0.2;
+        dot.style.transform = `translate(${cur.x}px, ${cur.y}px)`;
+        ring.style.transform = `translate(${cur.rx}px, ${cur.ry}px)`;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   })();
 </script>
 </body>
