@@ -2926,6 +2926,1152 @@ Today, more than two hundred years after Drais's running machine, the bicycle is
       'Which simple invention do you think has changed the world the most?',
     ],
   },
+  {
+    id: 'pod-73',
+    title: 'Ten Blue Links — How Search Engines Decide What You See',
+    topic: 'Technology',
+    description: 'What happens in the half-second after you press Enter: how search engines find, store and rank billions of web pages.',
+    duration: '11 min',
+    level: 'Intermediate',
+    script: `Think about the last thing you searched for online. Maybe it was a recipe, a train time, or the name of an actor you couldn't remember. You typed a few words, pressed Enter, and in less than a second you had a page full of answers. It feels simple. But behind that page is one of the most complicated pieces of engineering in the world.
+
+A search engine does three main jobs. First, it has to find pages. Second, it has to store and organize them. And third, when you ask a question, it has to decide which of those pages to show you first.
+
+Let's start with finding. Search engines use programs called crawlers, sometimes called spiders. A crawler visits a web page, reads it, and then follows every link on that page to discover new pages. Then it follows the links on those pages, and so on. Because the web is so connected, this process eventually reaches a huge part of it. Crawlers never really stop. They keep returning to pages to check whether anything has changed, visiting busy news sites very often and quiet personal blogs much less.
+
+The second job is called indexing. Imagine the index at the back of a big textbook. Instead of reading the whole book to find every mention of "volcano," you look up the word and see a list of page numbers. A search engine builds something similar, but for the entire web. For every word, it keeps a list of the pages where that word appears, along with information about where on the page it appears and how important it seems. This is why results arrive so quickly. The search engine isn't reading the web when you search. It's looking things up in an index it built earlier.
+
+Now for the hardest part: ranking. For a common search, there might be millions of pages that contain your words. Which ones should come first?
+
+In the early days of the web, search engines mostly counted words. If a page mentioned "cheap flights" fifty times, it was probably about cheap flights. But people quickly learned to cheat by stuffing pages with repeated words. Results got worse and worse.
+
+In the late 1990s, two students at Stanford University, Larry Page and Sergey Brin, tried a different idea. They treated a link from one page to another as a kind of vote. If many pages link to yours, it's probably useful. And a link from an important page counts for more than a link from an unknown one. They called this system PageRank, and it became the foundation of Google.
+
+Today, links are only one signal among a great many. Search engines look at how recent a page is, whether it loads quickly, whether it works well on a phone, and whether it seems trustworthy. They also try hard to understand what you mean, not just what you type. If you search for "apple," are you hungry, or are you thinking about buying a laptop? Your location, the language you use, and the words around your query all help the engine guess.
+
+Modern search engines also use machine learning to understand language more like a person does. They can recognize that "how to fix a flat tyre" and "repairing a puncture on my bike" are asking about the same thing, even though they share almost no words.
+
+All of this has created a whole industry called search engine optimization, or SEO. Businesses work hard to appear near the top of the results, because very few people ever click through to the second page. Some SEO is helpful, like writing clear titles and useful content. Some of it is an attempt to trick the system, and search engines constantly update their rules to fight back.
+
+There's a bigger question here too. When a single company decides what most people see first, it has enormous influence over what we learn and believe. That's why many people argue that search ranking should be more transparent.
+
+So the next time you search for something, remember that the order of those results isn't natural or neutral. It's the product of crawlers, a giant index, and countless decisions about what counts as the best answer.`,
+    vocabulary: [
+      { word: 'crawler', definition: 'A program that automatically visits web pages and follows their links' },
+      { word: 'index', definition: 'An organized list that makes information quick to find' },
+      { word: 'query', definition: 'A question or set of words typed into a search engine' },
+      { word: 'signal', definition: 'A piece of information used to help make a decision' },
+      { word: 'transparent', definition: 'Open and easy to understand, with nothing hidden' },
+    ],
+    discussionQuestions: [
+      'How often do you look past the first page of search results?',
+      'Do you trust the top search result more than the others? Why?',
+      'Should search engines explain exactly how they rank pages?',
+      'How do you decide whether a website you find is reliable?',
+    ],
+  },
+  {
+    id: 'pod-74',
+    title: 'Black and White Squares — The Story of Barcodes and QR Codes',
+    topic: 'Technology',
+    description: 'From a pattern drawn in the sand to the square on every restaurant table: how barcodes and QR codes store information.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `Pick up almost anything in your kitchen — a packet of rice, a bottle of shampoo, a box of tea — and somewhere on it you'll find a set of black and white stripes. The barcode is so common that we barely notice it. But it changed the way the world shops.
+
+The story begins in the late 1940s in the United States. A grocery store owner wanted a way to record products automatically at the checkout. A graduate student called Bernard Silver heard about the problem and told his friend Norman Joseph Woodland. Woodland, so the story goes, was sitting on a beach thinking about it. He pushed his fingers into the sand and pulled them towards him, making thin and thick lines. That was the idea: information written as lines of different widths, like Morse code stretched out.
+
+The pair patented their idea, but the technology to read it cheaply didn't exist yet. It took the arrival of lasers and computers before barcodes became practical. In 1974, in a supermarket in Ohio, a cashier scanned the first product with a modern barcode. It was a packet of chewing gum, and that packet is now kept in a museum.
+
+So how does a barcode work? The common one on shop products is just a number. The black bars and white spaces represent digits. A scanner shines light on the code. The black bars absorb light and the white spaces reflect it, so the scanner sees a pattern of light and dark, which it turns back into a number. The last digit is a check digit, calculated from the others, so the scanner can tell if it has made a mistake.
+
+Here's something many people don't realize: the barcode itself doesn't contain the price. It only identifies the product. The shop's computer looks up that number in its own database to find the price. That's why a shop can change its prices without reprinting every label.
+
+Barcodes made checkouts faster and more accurate, and they gave shops detailed records of what sold and when. That changed how stores order stock and how companies plan production.
+
+But an ordinary barcode has a limit. It only stores information in one direction, from left to right, so it can't hold very much. In 1994, a Japanese company called Denso Wave, which made parts for Toyota, needed to track car parts with more detail. An engineer called Masahiro Hara developed a square code that stores information both horizontally and vertically. It was called the QR code, which stands for Quick Response.
+
+A QR code can store far more than a barcode — a whole web address, a message, or contact details. Look closely at one and you'll see three big squares in the corners. These tell the camera where the code is and which way up it is, so you can scan it from any angle. QR codes also include error correction, which means they can still be read even if part of the code is dirty or damaged.
+
+For years, QR codes were popular in Japan but seen as a bit of a gimmick elsewhere, because you needed a special app to read them. Then phone cameras started reading them automatically, and during the COVID-19 pandemic they suddenly appeared everywhere — on restaurant tables, in shop windows, on tickets.
+
+That popularity brings a small warning. Because you can't read a QR code with your eyes, you don't know where it will take you until you scan it. Criminals sometimes stick fake codes over real ones to send people to dishonest websites. It's worth checking the web address before you enter any personal information.
+
+From lines in the sand to squares on a phone screen, these little patterns quietly connect the physical world to the digital one, millions of times a day.`,
+    vocabulary: [
+      { word: 'patent', definition: 'To get the legal right to be the only one to make or sell an invention' },
+      { word: 'check digit', definition: 'An extra number used to detect errors in a code' },
+      { word: 'database', definition: 'A large, organized collection of information stored on a computer' },
+      { word: 'error correction', definition: 'A way of storing extra data so that mistakes or damage can be fixed' },
+      { word: 'gimmick', definition: 'Something designed to attract attention rather than to be useful' },
+    ],
+    discussionQuestions: [
+      'Where do you usually see or use QR codes in your daily life?',
+      'Do you prefer menus on paper or through a QR code? Why?',
+      'Were you surprised that a barcode does not contain the price?',
+      'What other everyday inventions do we use without thinking about them?',
+    ],
+  },
+  {
+    id: 'pod-75',
+    title: 'The House That Listens — Smart Homes and Privacy',
+    topic: 'Technology',
+    description: 'Speakers that answer questions, lights that switch themselves off, doorbells with cameras — and the data they collect along the way.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `"Turn off the lights." A few years ago, saying that to an empty room would have made you look a little strange. Today, in millions of homes, the lights simply go off. Smart homes have moved from science fiction into ordinary flats and houses, and they bring real conveniences. They also raise questions we're still learning how to answer.
+
+A smart home is really just a home where everyday devices are connected to the internet and can be controlled remotely or automatically. The most familiar example is the smart speaker, which you can ask about the weather, tell to play music, or use to set a timer while your hands are covered in flour. But the list goes much further: thermostats that learn when you're usually home, plugs you can switch on from your phone, robot vacuum cleaners, door locks that open with a code, and doorbells with built-in cameras.
+
+The benefits are genuine. A thermostat that heats the house only when someone is there can save energy and money. For older people or people with disabilities, being able to control lights, heating and doors by voice can mean much more independence. And for anyone who has ever left the house wondering whether they switched off the iron, being able to check from a phone is a real relief.
+
+So where's the problem? It comes down to data. To work, these devices need to collect information. A smart speaker has to listen for its wake word, the phrase that tells it you're talking to it. Manufacturers say the speaker only records and sends audio after it hears that word. But devices sometimes mishear, and there have been reports of speakers recording conversations by accident. In the past, some companies also had human workers listen to a sample of recordings to improve the system, which many customers didn't know about until journalists revealed it.
+
+Then there's what the data can reveal when you put it together. A smart thermostat knows when your house is empty. A smart lock knows when people come and go. A smart meter can show when you cook, when you shower, and when you go to bed. None of these facts seems sensitive on its own, but combined they form a detailed picture of your daily life — the kind of picture that advertisers would value, and that a burglar would love.
+
+Security is another weak point. Many cheap smart devices have been sold with simple default passwords that owners never change. Hackers have used huge numbers of these poorly protected devices — cameras, routers, even baby monitors — to build networks that attack websites. In some countries, including the UK, new laws now ban default passwords like "admin" on connected devices and require manufacturers to say how long they'll provide security updates.
+
+And there's a social side too. Doorbell cameras record not only the owner's visitors but also neighbours, delivery drivers and people walking past. That raises the question of whose privacy matters, and who agreed to be filmed.
+
+None of this means you should throw your smart speaker out of the window. But it does suggest a few sensible habits. Change default passwords. Install updates when they arrive. Look at the privacy settings — many devices let you review and delete recordings, or switch off the microphone with a physical button. And before buying a new gadget, ask a simple question: does this really need to be connected to the internet?
+
+The smart home is a good example of a wider trade-off in modern technology. We gain convenience, and in exchange we give away information about ourselves. The trick is to make that trade knowingly, rather than by accident.`,
+    vocabulary: [
+      { word: 'remotely', definition: 'From a distance, without being physically present' },
+      { word: 'wake word', definition: 'A word or phrase that makes a voice assistant start listening' },
+      { word: 'default password', definition: 'A password set by the manufacturer before a device is sold' },
+      { word: 'security update', definition: 'A software change that fixes weaknesses attackers could use' },
+      { word: 'trade-off', definition: 'A situation where you accept a disadvantage to gain an advantage' },
+    ],
+    discussionQuestions: [
+      'Do you have any smart devices at home? What do you use them for?',
+      'Which smart home feature would be most useful for you?',
+      'Would you feel comfortable having a microphone that is always listening?',
+      'Is it fair for doorbell cameras to record people walking past?',
+    ],
+  },
+  {
+    id: 'pod-76',
+    title: 'Printing in Three Dimensions — Layer by Layer',
+    topic: 'Technology',
+    description: 'How 3D printers build solid objects from thin layers, and how they are being used in medicine, industry and even house building.',
+    duration: '11 min',
+    level: 'Upper-Intermediate',
+    script: `When most of us hear the word "printer," we imagine a machine in the corner of an office, slowly pushing out sheets of paper and occasionally jamming. A 3D printer is something quite different. Instead of putting ink on paper, it builds solid objects you can hold in your hand — a phone stand, a replacement part for a dishwasher, even a model of a human heart.
+
+The basic idea is surprisingly simple. Almost any object can be thought of as a stack of very thin slices, like a loaf of bread cut into hundreds of pieces. A 3D printer builds the object one slice at a time, from the bottom up. Each layer is laid on top of the last until the whole shape is complete. That's why the technology is also called additive manufacturing — you add material, rather than cutting it away.
+
+The process starts on a computer. Someone designs the object using 3D modelling software, or downloads a design that another person has shared online. Then a program called a slicer cuts the digital model into layers and turns them into instructions the printer can follow: move here, add material, move there.
+
+The most common type of home printer works a bit like a very precise hot glue gun. A thin plastic thread, called filament, is fed into a heated nozzle, where it melts. The nozzle moves around, drawing the outline and filling in each layer, and the plastic cools and hardens almost immediately. Other printers use a liquid resin that hardens when a light shines on it, which can produce much finer detail. Industrial machines can even use lasers to melt metal powder, building strong parts for aircraft and engines.
+
+Why does this matter? Traditional manufacturing is excellent at producing millions of identical things cheaply. But it usually requires expensive moulds or tools, which only make sense if you're producing a lot. 3D printing turns that logic around. Making one unique object costs roughly the same as making one ordinary object. That makes it perfect for prototypes, spare parts and anything personalized.
+
+Medicine is one of the most exciting areas. Dentists use 3D printing to make crowns and clear braces shaped exactly for one patient's teeth. Surgeons print models of a patient's organs to plan difficult operations before they begin. Hearing aid shells are now commonly printed to fit the shape of each person's ear. And researchers are experimenting with printing living cells, although printing a fully working organ for transplant is still a long way off.
+
+The technology has also reached construction. In several countries, companies have used giant printers that squeeze out layers of concrete to build the walls of houses in a matter of days. Supporters say this could make housing cheaper and faster to build, though it's still a small part of the industry.
+
+Of course, 3D printing has limits. It's often slow — a small object can take hours. Printed parts can be weaker than those made in other ways, and the surface may show visible lines. And like any powerful tool, it raises concerns. People can download designs for things that are copyrighted, and there has been serious worry about people printing weapons, which many governments are trying to control.
+
+Still, for hobbyists, the appeal is easy to understand. If a small plastic clip breaks on your washing machine, you might not need to buy a whole new part. You can measure it, design a replacement, and print it on your desk. In a world where so many things are thrown away, the ability to make and repair objects yourself feels quietly revolutionary.`,
+    vocabulary: [
+      { word: 'additive manufacturing', definition: 'Making objects by adding material layer by layer' },
+      { word: 'prototype', definition: 'A first model of something, made to test the design' },
+      { word: 'filament', definition: 'A thin thread of material, such as plastic, used by some 3D printers' },
+      { word: 'mould', definition: 'A hollow container used to give a shape to liquid material as it hardens' },
+      { word: 'copyrighted', definition: 'Legally protected so that only the owner can copy or sell it' },
+    ],
+    discussionQuestions: [
+      'If you had a 3D printer at home, what would you make first?',
+      'Which use of 3D printing in the podcast impressed you most?',
+      'Would you live in a house built by a 3D printer?',
+      'Should there be rules about what people are allowed to print?',
+    ],
+  },
+  {
+    id: 'pod-77',
+    title: 'The Changing Face of the Moon — Why We See Phases',
+    topic: 'Science',
+    description: 'Why the moon seems to grow and shrink every month, why we always see the same side, and what an eclipse really is.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `Look up at the night sky over a few weeks and you'll notice something strange. One night the moon is a thin silver curve. A week later it's half a circle. Then it becomes a bright full disc, before slowly shrinking again. People have watched this cycle for as long as there have been people, and it shaped our earliest calendars. But why does it happen?
+
+The first thing to know is that the moon doesn't make its own light. It's a big ball of grey rock. When we see it shining, we're seeing sunlight bouncing off its surface. At any moment, the sun lights up exactly half of the moon — the half that faces the sun. The other half is in darkness.
+
+The second thing to know is that the moon travels around the Earth, taking about a month to go all the way round. As it moves, we see the lit half from different angles. That's all the phases are: our changing view of a half-lit ball.
+
+Let's follow one cycle. When the moon is roughly between the Earth and the sun, the lit side faces away from us. We see the dark side, so the moon is almost invisible. This is called the new moon. Over the following days, as the moon moves along its orbit, we start to see a thin edge of the sunlit side. This is a crescent. Each night it grows — astronomers call this waxing — until we see half of it lit, which is confusingly called the first quarter, because the moon is a quarter of the way through its cycle.
+
+The lit part keeps growing until the moon is on the opposite side of the Earth from the sun. Now we see the whole sunlit face. That's the full moon. After that, the lit part shrinks, or wanes, through the last quarter and back to a thin crescent, and then to a new moon again. The whole cycle takes about twenty-nine and a half days.
+
+A very common misunderstanding is that the phases are caused by the Earth's shadow falling on the moon. They're not. The Earth's shadow only reaches the moon during a lunar eclipse, which happens only occasionally, when the sun, Earth and moon line up almost exactly. Then the full moon can turn a dark coppery red, because a little sunlight is bent through the Earth's atmosphere onto it — the same effect that makes our sunsets red.
+
+If the moon passes between the Earth and the sun in a perfect line, the opposite happens: the moon blocks the sun, and we get a solar eclipse. So why don't we have eclipses every month? Because the moon's orbit is slightly tilted compared with the Earth's path around the sun. Most months, the moon passes a little above or below the line.
+
+Here's another curious fact. No matter what phase it's in, the moon always shows us the same face. That's because it spins on its axis exactly once for every trip around the Earth. Over millions of years, the Earth's gravity slowed the moon's spin until the two matched. Scientists call this tidal locking. The side we never see from Earth is sometimes called the dark side of the moon, but that's misleading — it gets just as much sunlight as the side we see. It's simply the far side.
+
+The moon also affects life on Earth in very practical ways. Its gravity pulls on our oceans, creating the tides. Many animals time their behaviour to its cycle, and for thousands of years farmers, fishermen and religious calendars have followed it too.
+
+So tonight, if the sky is clear, take a look. Whatever shape you see, you're watching sunlight, geometry and a rock in orbit — the same show our ancestors watched.`,
+    vocabulary: [
+      { word: 'orbit', definition: 'The curved path of an object travelling around a planet or star' },
+      { word: 'crescent', definition: 'A curved shape like a thin slice of a circle' },
+      { word: 'waxing', definition: 'Growing larger, used to describe the moon as more of it is lit' },
+      { word: 'waning', definition: 'Becoming smaller, used to describe the moon as less of it is lit' },
+      { word: 'eclipse', definition: 'When one object in space blocks the light from another' },
+      { word: 'tidal locking', definition: 'When a moon always shows the same side to the planet it orbits' },
+    ],
+    discussionQuestions: [
+      'Did you believe that the phases were caused by the Earth\'s shadow?',
+      'Have you ever seen an eclipse? What was it like?',
+      'Are there festivals in your culture that follow the moon?',
+      'Why do you think the moon has been so important to people throughout history?',
+    ],
+  },
+  {
+    id: 'pod-78',
+    title: 'Fire From Below — How Volcanoes Work',
+    topic: 'Science',
+    description: 'What melts rock deep underground, why some volcanoes explode while others gently pour lava, and how scientists try to predict eruptions.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `Few natural events are as dramatic as a volcanic eruption. Rivers of glowing rock, towering clouds of ash, the ground shaking beneath your feet. Volcanoes have destroyed cities, changed the climate, and created entire islands. But what is actually going on beneath them?
+
+To understand volcanoes, we need to go deep. The Earth's outer layer, the crust, is relatively thin and cool. Below it is the mantle, a thick layer of hot rock. Despite what many people imagine, the mantle isn't a sea of liquid. It's mostly solid, but so hot that it moves very slowly over long periods of time, a bit like extremely thick toffee.
+
+Rock only melts into magma in certain conditions, and this is the key to where volcanoes appear. In some places, the pressure on hot rock drops, which lets it melt. In others, water gets mixed into the rock, which lowers its melting point. Once magma forms, it's lighter than the solid rock around it, so it slowly rises, collecting in underground chambers. When enough pressure builds up, it forces its way to the surface. At that point, we stop calling it magma and start calling it lava.
+
+Most of the world's volcanoes sit along the edges of tectonic plates, the giant pieces that make up the Earth's surface. Where one plate slides beneath another, water carried down with it helps rock melt, producing chains of volcanoes. The famous Ring of Fire around the Pacific Ocean, running past Japan, Indonesia and the west coast of the Americas, is the best-known example. Other volcanoes form where plates pull apart, as in Iceland. And a few, like those of Hawaii, sit above hot spots in the middle of a plate.
+
+Why are some eruptions gentle and others catastrophic? The answer lies mainly in the magma itself — how thick it is and how much gas it contains. Think of opening a bottle of fizzy drink. If you shake it first, the gas escapes violently. Magma contains dissolved gases, mostly water vapour and carbon dioxide. In runny magma, like that in Hawaii, gas bubbles escape easily, so lava flows out steadily. It's dangerous to property, but people can usually walk away from it.
+
+Thick, sticky magma is a different story. Gas can't escape easily, so pressure builds until the volcano explodes, blasting rock into tiny pieces of ash. These explosive eruptions can produce something even more deadly than lava: pyroclastic flows, avalanches of hot gas and ash that race down the mountainside faster than any car. It was this kind of eruption from Mount Vesuvius in the year 79 that buried the Roman town of Pompeii.
+
+Large eruptions can affect the whole planet. When Mount Pinatubo in the Philippines erupted in 1991, it sent so much gas high into the atmosphere that global temperatures dropped slightly for a year or two.
+
+So can we predict eruptions? Not precisely, but scientists called volcanologists have become much better at spotting warning signs. Before an eruption, rising magma often causes many small earthquakes. The ground may swell slightly, which can be measured by GPS and satellites. And the gases coming out of the volcano can change. When these signs appear together, authorities can raise alert levels and evacuate people — and in recent decades this has saved many lives.
+
+It might seem strange that hundreds of millions of people live near active volcanoes. But volcanic soil is extremely fertile, which makes it excellent for farming. Volcanoes also provide geothermal energy and attract tourists. For many communities, living with a volcano means accepting a long-term risk in exchange for daily benefits.
+
+Volcanoes remind us that the ground beneath us isn't as fixed as it feels. Our planet is still active, still changing — and every so often, it lets us know.`,
+    vocabulary: [
+      { word: 'magma', definition: 'Melted rock beneath the Earth\'s surface' },
+      { word: 'mantle', definition: 'The thick layer of hot rock between the Earth\'s crust and its core' },
+      { word: 'pyroclastic flow', definition: 'A fast-moving cloud of hot gas, ash and rock from a volcano' },
+      { word: 'evacuate', definition: 'To move people away from a dangerous place' },
+      { word: 'fertile', definition: 'Able to produce many good crops or plants' },
+      { word: 'geothermal', definition: 'Using heat from inside the Earth' },
+    ],
+    discussionQuestions: [
+      'Would you live near an active volcano? Why or why not?',
+      'Are there volcanoes or earthquakes in your country?',
+      'Would you like to visit a volcano as a tourist?',
+      'How should governments balance the risk of disaster with people\'s right to choose where they live?',
+    ],
+  },
+  {
+    id: 'pod-79',
+    title: 'The Endless Journey — Following the Water Cycle',
+    topic: 'Science',
+    description: 'How the same water keeps travelling between oceans, sky, rivers and living things, and how a warming climate is speeding the cycle up.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `Here's a strange thought to begin with. The water in the glass on your table may once have been part of an ocean, a cloud, a glacier — and possibly even a dinosaur. That's because the Earth doesn't really make new water or lose old water. The same water keeps moving around and around, in a never-ending journey called the water cycle.
+
+Let's follow a single drop. We'll start in the ocean, which holds the vast majority of the Earth's water. When the sun warms the surface of the sea, some of the water turns from a liquid into an invisible gas called water vapour. This is evaporation. Notice something important here: when seawater evaporates, the salt stays behind. So the vapour rising into the air is fresh water. In a sense, the sun runs the world's largest desalination plant.
+
+Water also enters the air from land. It evaporates from lakes, rivers and wet soil. And plants release enormous amounts of water through tiny holes in their leaves, a process called transpiration. A single large tree can release hundreds of litres on a hot day.
+
+As the warm, moist air rises, it cools. Cool air can't hold as much water vapour as warm air, so the vapour turns back into tiny droplets of liquid, usually forming around specks of dust or salt. This is condensation, and billions of these droplets together form a cloud. You can see the same thing on a cold morning when your breath turns into a little cloud, or when a cold glass gets wet on the outside.
+
+Inside the cloud, the droplets bump into each other and join together. When they become too heavy to float, they fall as precipitation — rain, snow, sleet or hail, depending on the temperature.
+
+What happens next depends on where our drop lands. If it falls on a mountain as snow, it might stay frozen for a season, or, in a glacier, for thousands of years. If it lands on the ground, it might run downhill into a stream, then a river, and eventually back to the sea. Or it might soak into the soil and sink deep underground, becoming groundwater. Groundwater can stay hidden in rock layers for a very long time, and it provides drinking water for a huge number of people around the world through wells.
+
+And, of course, our drop might be drunk by an animal or taken up by the roots of a plant, spending some time as part of a living thing before being released again. Every living thing is part of the water cycle.
+
+The cycle isn't just about water. It also moves heat around the planet. When water evaporates, it takes energy with it, and when it condenses into clouds, it releases that energy into the atmosphere. This helps drive the weather and spreads heat from the warm tropics towards the cooler poles.
+
+Today, scientists are watching the water cycle closely, because climate change is altering it. Warmer air can hold more water vapour, so when it does rain, the rain can be heavier, raising the risk of floods. At the same time, higher temperatures dry out soil more quickly, making droughts worse in some places. A common way of describing this is that wet places tend to get wetter and dry places drier, although the real picture varies from region to region.
+
+So the next time you're caught in the rain, you can think of it a little differently. Those drops have been travelling for a very long time — and they'll keep travelling long after they've dried on your coat.`,
+    vocabulary: [
+      { word: 'evaporation', definition: 'The process of a liquid turning into a gas' },
+      { word: 'condensation', definition: 'The process of a gas turning into a liquid as it cools' },
+      { word: 'precipitation', definition: 'Water that falls from clouds as rain, snow, sleet or hail' },
+      { word: 'transpiration', definition: 'The release of water vapour from plants through their leaves' },
+      { word: 'groundwater', definition: 'Water held underground in soil and rock' },
+      { word: 'drought', definition: 'A long period with much less rain than usual' },
+    ],
+    discussionQuestions: [
+      'Where does the drinking water in your town come from?',
+      'Has the weather where you live changed in recent years?',
+      'What are some simple ways people can save water at home?',
+      'Did any part of the water cycle surprise you?',
+    ],
+  },
+  {
+    id: 'pod-80',
+    title: 'Long Way Home — The Mystery of Animal Migration',
+    topic: 'Science',
+    description: 'How birds, turtles, whales and butterflies find their way across thousands of kilometres, and why their journeys are under threat.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `Every autumn, as the days grow shorter, something remarkable happens. Across the Northern Hemisphere, billions of birds take to the sky and head south. Some cross deserts. Some fly over open ocean for days without stopping. And in spring, many of them return not just to the same country, but to the same field, the same hedge, even the same nest. How do they do it?
+
+Migration simply means regular movement from one place to another and back again, usually following the seasons. The reasons are mostly practical. Animals move to find food, to escape harsh winters, or to reach safe places to breed. A summer in the Arctic offers endless daylight and a sudden explosion of insects — perfect for raising chicks. But that same place would be deadly in winter. So the birds commute.
+
+Some of the distances are almost unbelievable. The Arctic tern breeds near the North Pole and spends the northern winter near Antarctica, which means it travels from one end of the planet to the other and back again every year. Over its lifetime, it may fly a distance equal to several trips to the moon. Humpback whales swim thousands of kilometres between cold feeding waters and warm tropical waters where they give birth. And the monarch butterfly of North America makes a journey so long that no single butterfly completes the round trip. It takes several generations — the great-great-grandchildren of the butterflies that left are the ones that return.
+
+The big question is navigation. How do animals know where to go? Scientists have discovered that they use several tools, often together, like a sailor using both a map and a compass.
+
+Many birds use the sun. They can work out direction from its position, even adjusting for the fact that it moves across the sky during the day. Birds that travel at night use the stars. In famous experiments, scientists placed young birds in a planetarium and found that they oriented themselves according to the artificial night sky, learning to use the point around which the stars appear to rotate.
+
+Perhaps the most mysterious tool is magnetism. The Earth has a magnetic field, and many animals — birds, sea turtles, salmon and others — seem able to sense it. Sea turtles, for example, appear to remember the magnetic signature of the beach where they hatched, which may help them return there to lay their own eggs years later. Exactly how animals detect magnetic fields is still being studied, and it's one of the most fascinating open questions in biology.
+
+Animals also use landmarks like coastlines, mountains and rivers, and some, like salmon, use smell to find the exact stream where they were born. Young animals often learn routes by travelling with older ones, though in some species the young make their first journey alone, guided by instinct.
+
+Sadly, migration is becoming more difficult. Wetlands where birds rest and feed along their routes are being drained for farming and building. Bright city lights at night can confuse birds and lead them to crash into buildings. Fences, roads and dams block the paths of land animals and fish. And climate change is shifting the timing of the seasons, so animals may arrive to find that the food they depend on has already come and gone.
+
+The good news is that people are responding. Some cities now dim their lights during peak migration seasons. International agreements protect important stopover sites. And ordinary people help scientists by recording the birds they see, creating huge maps of migration across continents.
+
+Migration is a reminder that nature doesn't follow national borders. A bird you see in your garden in summer may depend on a wetland thousands of kilometres away. Protecting it means thinking on a planetary scale.`,
+    vocabulary: [
+      { word: 'migration', definition: 'The regular movement of animals from one region to another' },
+      { word: 'breed', definition: 'To produce young animals' },
+      { word: 'navigation', definition: 'The skill of finding your way from one place to another' },
+      { word: 'orient', definition: 'To find your position or direction in relation to something' },
+      { word: 'instinct', definition: 'A natural ability to behave in a certain way without learning it' },
+      { word: 'stopover', definition: 'A short stay at a place in the middle of a long journey' },
+    ],
+    discussionQuestions: [
+      'Do you notice birds arriving or leaving in different seasons where you live?',
+      'Which animal journey in the podcast amazed you most?',
+      'Why do you think people are so fascinated by animal navigation?',
+      'What could your town do to protect migrating animals?',
+    ],
+  },
+  {
+    id: 'pod-81',
+    title: 'Why Your Seat Cost More — The Secrets of Airline Pricing',
+    topic: 'Business',
+    description: 'Why the person next to you on the plane may have paid half what you did, and how airlines decide what to charge.',
+    duration: '11 min',
+    level: 'Upper-Intermediate',
+    script: `Have you ever looked up a flight, decided to think about it overnight, and found the next morning that the price had jumped? Or sat on a plane and wondered whether the person next to you paid more or less than you? Chances are, they paid something different. On a single flight, there can be many different prices for what is essentially the same seat. This isn't an accident. It's a carefully designed system called revenue management.
+
+To understand it, start with the airline's basic problem. A plane is going to fly from London to Rome at nine o'clock on Tuesday whether it's full or half empty. The cost of flying it barely changes with a few extra passengers. And once the doors close, every empty seat is worth nothing — it can never be sold again. So the airline wants to fill as many seats as possible. But it also wants to earn as much as possible from each one. Those two goals pull in opposite directions.
+
+The solution is to charge different people different prices, based on how much they're willing to pay. The trouble is that passengers don't walk around with labels saying how much they'd pay. So airlines look for clues.
+
+One of the biggest clues is timing. Holidaymakers usually plan ahead and shop around for the cheapest deal. Business travellers often book at the last minute, and their company is paying. So airlines often keep cheaper fares available early and raise prices as the flight fills up and the date gets closer. That's why booking early often, though not always, saves money.
+
+Airlines also divide seats into different fare classes, sometimes called buckets. Even in economy, there might be a dozen fare types with different rules. The cheapest might allow no changes and no refunds. More expensive ones might let you change your date for free. The airline decides how many seats to release in each bucket, and when a cheap bucket sells out, the next price up appears. Computer systems constantly adjust these numbers based on how bookings compare with past patterns for similar flights.
+
+Restrictions are another way to separate customers. Traditionally, some cheap tickets required you to stay over a Saturday night. Why? Because leisure travellers often do, while business travellers want to get home for the weekend. It was a clever way of offering low prices to one group without letting the other group take advantage of them.
+
+Then there's overbooking. Airlines know from experience that some passengers won't turn up. So they sometimes sell more tickets than there are seats. Most of the time, it works out. When it doesn't, the airline has to find volunteers to take a later flight, usually offering compensation.
+
+In recent years, low-cost airlines have added another layer: unbundling. The basic fare covers little more than the seat itself. Checked bags, choosing your seat, priority boarding and even printing a boarding pass at the airport may cost extra. This lets airlines advertise very low headline prices while earning money from extras, which the industry calls ancillary revenue.
+
+Many travellers wonder whether airlines raise prices because you've searched for the same route several times. It's a popular belief, and some people clear their browser cookies to avoid it. However, airlines and researchers have generally found little clear evidence that this is common practice. Price changes are more often caused by seats in a cheaper bucket selling out.
+
+Is this system fair? Critics say it's confusing and makes it hard to compare prices. Supporters argue that without it, flying would be more expensive for everyone, because airlines would struggle to fill planes profitably. Whatever you think, understanding the rules can help you play the game a little better — book early when you can, read what's included, and be flexible with your dates.`,
+    vocabulary: [
+      { word: 'revenue management', definition: 'Setting different prices over time to earn the most money from limited stock' },
+      { word: 'fare', definition: 'The price of a journey on a plane, train, bus or taxi' },
+      { word: 'overbooking', definition: 'Selling more tickets or places than are actually available' },
+      { word: 'compensation', definition: 'Money or something else given to make up for a loss or problem' },
+      { word: 'unbundling', definition: 'Selling parts of a service separately instead of together' },
+      { word: 'ancillary revenue', definition: 'Money earned from extra services, not the main product' },
+    ],
+    discussionQuestions: [
+      'How do you usually try to find cheap flights?',
+      'Do you think it is fair that passengers pay different prices for the same seat?',
+      'Would you rather pay one higher price with everything included, or a low price plus extras?',
+      'What other businesses change their prices depending on demand?',
+    ],
+  },
+  {
+    id: 'pod-82',
+    title: 'More Than a Cup — How Coffee Shops Really Make Money',
+    topic: 'Business',
+    description: 'Why a coffee costs what it does, where the money goes, and why coffee shops sell space and atmosphere as much as drinks.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `You hand over your money for a cappuccino and walk away with a paper cup. It's a small, everyday purchase. But have you ever wondered where that money actually goes? Running a coffee shop looks simple from the customer's side of the counter. From the other side, it's a careful balancing act.
+
+Let's start with the surprising part. The coffee itself is usually one of the cheaper things in your cup. The beans for a single drink cost relatively little, and so do the milk and the cup. That's why coffee is often described as a high-margin product — the difference between what it costs to make and what it sells for is large.
+
+So why isn't every coffee shop owner rich? Because the ingredients are only a small part of the story. The biggest costs are usually rent and staff. A café needs to be where the customers are — on busy high streets, near stations and offices — and those are exactly the places where rent is most expensive. Then there are wages for baristas and other staff, especially at busy times. Add electricity, water, equipment, cleaning, insurance and taxes, and that large margin on each cup starts to shrink quickly.
+
+This explains a lot about how coffee shops behave. They need to sell a large number of drinks to cover their fixed costs, the costs that don't change no matter how many customers come in. That's why the morning rush is so important. A few hours of fast, busy service before work can make or break the day.
+
+It also explains why cafés try hard to sell you something extra. The cake by the till, the bigger size, the flavoured syrup, the sandwich at lunchtime — these add-ons increase the average amount each customer spends, which business people call the average transaction value. Even a small increase across hundreds of customers makes a real difference.
+
+But the most interesting idea is that a coffee shop isn't really just selling coffee. It's selling a place. The American sociologist Ray Oldenburg described what he called the "third place" — somewhere that isn't home and isn't work, where people can relax, meet friends or simply be around others. Some large coffee chains have openly built their business around this idea. You're paying for the comfortable chair, the music, the Wi-Fi and the feeling of being somewhere pleasant.
+
+This creates a tricky problem, though. A customer who buys one coffee and then works on a laptop for four hours is enjoying the space but not spending much money. On a quiet afternoon, that's fine. At lunchtime, when every seat could be filled with paying customers, it's a real cost. Some cafés respond by limiting Wi-Fi, removing power sockets or offering fewer comfortable seats.
+
+Loyalty is another key tool. Stamp cards and apps that give you a free drink after several purchases encourage you to keep coming back to the same place. Apps also let businesses collect information about what you buy and when, which helps them plan stock and offers. And ordering ahead on an app can speed up service during the busy rush.
+
+Small independent cafés compete with big chains in different ways. They usually can't match the chains on price or convenience, so they focus on quality, character and community — the barista who remembers your name, locally roasted beans, a space that feels personal.
+
+So the next time you pay for your flat white, remember that you're paying for much more than coffee. You're paying for a slice of rent, a few minutes of someone's skilled work, and a place to sit in a busy world.`,
+    vocabulary: [
+      { word: 'margin', definition: 'The difference between what something costs to make and what it sells for' },
+      { word: 'fixed costs', definition: 'Business costs that stay the same however much is sold, like rent' },
+      { word: 'add-on', definition: 'An extra item or service sold with a main product' },
+      { word: 'third place', definition: 'A social space that is neither home nor work' },
+      { word: 'loyalty scheme', definition: 'A system that rewards customers for buying from the same business again' },
+    ],
+    discussionQuestions: [
+      'Do you prefer chain coffee shops or independent cafés? Why?',
+      'Is it acceptable to work in a café for hours after buying one drink?',
+      'Do you use any loyalty cards or apps? Do they change where you shop?',
+      'Is there a "third place" in your life? What makes it special?',
+    ],
+  },
+  {
+    id: 'pod-83',
+    title: 'When Money Shrinks — Understanding Inflation',
+    topic: 'Business',
+    description: 'Why prices rise over time, how inflation is measured, and why central banks aim for a little of it rather than none at all.',
+    duration: '13 min',
+    level: 'Advanced',
+    script: `Ask anyone over a certain age how much a loaf of bread or a cinema ticket cost when they were young, and you'll probably hear a number that sounds almost unbelievably low. Prices rise. It's one of those facts of life we rarely stop to question. But why do they rise, and why do governments and banks care so much about how fast?
+
+Inflation is the general increase in prices across an economy over time. The key word is "general." If the price of coffee jumps because of a poor harvest, that alone isn't inflation. Inflation is when prices across most goods and services are rising together. Another way of putting it is that each unit of money buys a little less than it did before. If inflation is five percent a year, something that cost a hundred pounds last year now costs about a hundred and five.
+
+So how is it measured? Statistical agencies track what's called a basket of goods — a long list of the things typical households buy, from food and rent to haircuts and phone contracts. They record the prices of these items regularly and calculate how much the whole basket has changed in cost. In many countries, this measure is called the consumer price index. The basket is updated over time to reflect changing habits, which is why items occasionally make the news when they're added or removed.
+
+What causes inflation? Economists usually describe a few main forces. One is demand-pull inflation. If people and businesses want to buy more than the economy can produce — perhaps because wages are rising quickly or borrowing is cheap — sellers can raise prices. Another is cost-push inflation. If the cost of producing things goes up, for example because of a sharp rise in energy prices, businesses pass those costs on to customers. This is broadly what happened in many countries in 2021 and 2022, when supply chain problems after the pandemic and a spike in energy prices drove inflation to levels not seen for decades.
+
+There's also the role of expectations. If everyone expects prices to rise, workers ask for bigger pay rises and businesses raise prices in advance. Those actions can themselves keep inflation going. And in extreme cases, when governments print large amounts of money to pay their bills, the result can be hyperinflation, where prices rise so fast that money becomes almost worthless. Germany in the 1920s and Zimbabwe in the late 2000s are famous examples.
+
+Inflation creates winners and losers. People with savings in the bank lose out if the interest they earn is lower than inflation, because their money buys less over time. People on fixed incomes, such as some pensioners, can struggle. On the other hand, borrowers can benefit, because the real value of what they owe shrinks.
+
+This is why most modern economies give the job of controlling inflation to an independent central bank, such as the Bank of England or the European Central Bank. Their main tool is the interest rate. Raising interest rates makes borrowing more expensive and saving more attractive. People and businesses spend less, demand cools, and price rises slow down. The difficulty is that this also slows the economy and can increase unemployment, so central banks must judge carefully.
+
+Interestingly, most central banks don't aim for zero inflation. Many target around two percent a year. Why not zero? Because falling prices, known as deflation, can be even more harmful. If people expect things to be cheaper next month, they delay spending, businesses earn less, and the economy can get stuck in a downward spiral. A small, steady amount of inflation is seen as a sign of a healthy, growing economy.
+
+So inflation isn't simply good or bad. Like body temperature, it's a question of balance. A little is normal and healthy. Too much, or too little, is a sign that something has gone wrong.`,
+    vocabulary: [
+      { word: 'inflation', definition: 'A general rise in prices, so money buys less over time' },
+      { word: 'consumer price index', definition: 'A measure of the average change in prices that households pay' },
+      { word: 'hyperinflation', definition: 'Extremely fast inflation that makes money lose its value very quickly' },
+      { word: 'central bank', definition: 'A national bank that controls interest rates and the supply of money' },
+      { word: 'deflation', definition: 'A general fall in prices across an economy' },
+      { word: 'interest rate', definition: 'The percentage charged for borrowing money or paid for saving it' },
+    ],
+    discussionQuestions: [
+      'Which prices have you noticed rising most in recent years?',
+      'How does inflation affect the way you save or spend money?',
+      'Why do you think falling prices could be bad for an economy?',
+      'Should central banks be independent from the government? Why?',
+    ],
+  },
+  {
+    id: 'pod-84',
+    title: 'Rainforests of the Sea — Why Coral Reefs Matter',
+    topic: 'Environment',
+    description: 'What corals really are, why reefs support so much life, and how warming seas cause coral bleaching.',
+    duration: '11 min',
+    level: 'Intermediate',
+    script: `If you've ever seen photographs of a coral reef — bright fish of every colour swimming between strange shapes of pink, purple and orange — you might think you're looking at an underwater garden. But here's the surprise: those shapes aren't plants or rocks. They're animals.
+
+A coral is made up of thousands of tiny creatures called polyps. Each polyp is soft, with a small mouth surrounded by tentacles, a bit like a miniature sea anemone. To protect themselves, polyps build hard skeletons from a mineral called calcium carbonate, taken from seawater. As generations of polyps live, die and build on top of each other, these skeletons slowly pile up. Over thousands of years, they form a reef. The Great Barrier Reef off the coast of Australia is so large that it can be seen from space.
+
+But corals have a secret partner. Living inside their tissues are tiny algae. The algae use sunlight to make food through photosynthesis and share much of it with the coral. In return, the coral gives the algae a safe home and the nutrients they need. This partnership is what gives many corals their bright colours, and it's why most reef-building corals live in shallow, clear, sunny water.
+
+Coral reefs cover only a tiny fraction of the ocean floor, yet they're home to an extraordinary amount of life. A very large share of all known marine species depend on reefs at some point in their lives. That's why they're often called the rainforests of the sea. The reef's many cracks, caves and branches provide hiding places, nurseries for young fish, and hunting grounds for bigger animals.
+
+Reefs matter to people too. Hundreds of millions of people around the world rely on reefs for food, especially fish. Tourism, such as diving and snorkelling, supports many coastal economies. Reefs also act as natural sea walls, breaking up waves and protecting coastlines from storms and erosion. And scientists study reef creatures in the search for new medicines.
+
+Unfortunately, coral reefs are in serious trouble. The biggest threat is rising sea temperatures caused by climate change. When the water gets too warm for too long, corals become stressed and push out the algae living inside them. Without the algae, the coral loses its colour, revealing its white skeleton underneath. This is called coral bleaching. A bleached coral isn't dead yet, and if temperatures return to normal quickly enough, the algae can come back. But if the heat lasts too long, the coral starves and dies.
+
+Mass bleaching events, affecting huge areas of reef at once, have become more frequent in recent decades. There are other problems too. The oceans absorb some of the carbon dioxide we produce, which makes seawater more acidic and makes it harder for corals to build their skeletons. Pollution running off farms and cities, overfishing and damage from boats and careless tourists all add to the pressure.
+
+Is there hope? Yes, although it depends heavily on reducing greenhouse gas emissions. In the meantime, marine protected areas, where fishing and other activities are limited, help reefs recover. Scientists are growing corals in nurseries and replanting them on damaged reefs, and some are searching for types of coral that can better survive warmer water.
+
+Even individuals can help. Tourists can choose responsible diving companies, avoid touching or standing on coral, and use sunscreen that's less harmful to marine life. But the biggest difference will come from protecting the climate itself.
+
+Coral reefs have existed for millions of years. Whether they continue to thrive will depend on choices made in the next few decades.`,
+    vocabulary: [
+      { word: 'polyp', definition: 'A tiny, soft sea animal that builds coral' },
+      { word: 'algae', definition: 'Simple plant-like living things that grow in water and use sunlight' },
+      { word: 'photosynthesis', definition: 'The process plants and algae use to make food from sunlight' },
+      { word: 'bleaching', definition: 'When coral loses its colour after pushing out the algae that live in it' },
+      { word: 'erosion', definition: 'The gradual wearing away of land by water or wind' },
+      { word: 'acidic', definition: 'Containing acid; seawater becomes more acidic when it absorbs carbon dioxide' },
+    ],
+    discussionQuestions: [
+      'Have you ever been snorkelling or diving? What did you see?',
+      'Were you surprised to learn that corals are animals?',
+      'Should tourism to fragile places like reefs be limited?',
+      'What can people who live far from the sea do to protect reefs?',
+    ],
+  },
+  {
+    id: 'pod-85',
+    title: 'Power From the Sky — The Rise of Wind and Solar',
+    topic: 'Environment',
+    description: 'How wind turbines and solar panels turn weather into electricity, why they have become so cheap, and the challenge of when the wind does not blow.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `Drive through the countryside in many parts of the world today and you'll see them: tall white wind turbines turning slowly on the hills, and fields covered in dark blue solar panels. Look at the roofs of houses and you'll see more panels. Twenty years ago, this kind of energy was often seen as expensive and a bit idealistic. Today, it's one of the fastest-growing sources of electricity on the planet. How did that happen?
+
+Let's begin with how the technologies work. A wind turbine is, in a sense, a windmill that makes electricity. The wind pushes against the blades, making them turn. The blades are connected to a generator, which uses the turning motion to produce electricity. Bigger turbines can catch more wind, and the wind is generally stronger and steadier higher up, so turbines have grown dramatically in size. Some of the largest modern turbines, especially those built at sea, have blades longer than a football pitch.
+
+Offshore wind, meaning turbines built in the sea, has become especially important for countries like the UK and Denmark. Winds at sea are stronger and more reliable, and there's plenty of space away from people's homes.
+
+Solar panels work in a completely different way. They contain photovoltaic cells, usually made from silicon. When sunlight hits these cells, it knocks electrons loose, creating an electric current. There are no moving parts at all, which makes solar panels quiet and relatively low-maintenance.
+
+The most remarkable part of the story is the price. Over the past few decades, the cost of solar panels has fallen enormously, and wind power has also become much cheaper. Several things drove this. Governments in countries like Germany and China supported the industries early on. Factories began producing panels and turbines in huge numbers, and mass production brought costs down. Engineers kept improving the designs. As a result, in many places, building new wind or solar farms is now among the cheapest ways to produce electricity — even before counting their environmental benefits.
+
+And those benefits are significant. Once built, wind turbines and solar panels produce electricity without burning fuel, so they don't release the greenhouse gases that drive climate change, or the air pollution that harms people's health. They also reduce a country's dependence on imported coal, oil and gas.
+
+But there's a well-known challenge, and it's a simple one: the sun doesn't always shine and the wind doesn't always blow. Solar produces nothing at night, and less in winter. Wind can drop for days. Electricity grids, however, must balance supply and demand every single second. This problem is called intermittency.
+
+There are several ways to deal with it. One is storage. Large banks of batteries can store extra electricity on sunny or windy days and release it later. Another older method is pumped hydro, where water is pumped uphill to a reservoir when there's spare electricity, then released through turbines when it's needed. Connecting grids across larger areas also helps, because it's rarely calm or cloudy everywhere at once. And some countries are working on ways to shift demand — for example, encouraging people to charge electric cars when power is plentiful.
+
+Wind and solar also face local opposition. Some people dislike the appearance of turbines on the landscape, and large solar farms can take up farmland. There are concerns about birds and bats, and about recycling old panels and blades. Engineers and planners are working on these problems, but they're real.
+
+Still, the direction of travel is clear. Energy from the sky has gone from an expensive experiment to a mainstream part of how the world keeps its lights on. The question now isn't whether wind and solar will play a big role, but how quickly the rest of the system can adapt around them.`,
+    vocabulary: [
+      { word: 'generator', definition: 'A machine that turns movement into electricity' },
+      { word: 'offshore', definition: 'Located in the sea, away from the coast' },
+      { word: 'photovoltaic', definition: 'Producing electricity directly from light' },
+      { word: 'intermittency', definition: 'Stopping and starting at irregular times, rather than being constant' },
+      { word: 'grid', definition: 'The network of power lines that carries electricity to homes and businesses' },
+      { word: 'mainstream', definition: 'Considered normal and accepted by most people' },
+    ],
+    discussionQuestions: [
+      'Are there wind turbines or solar panels where you live?',
+      'Would you put solar panels on your own home? Why or why not?',
+      'Do you think wind turbines spoil the countryside, or do you like how they look?',
+      'Which do you think is the bigger challenge for renewable energy: cost or reliability?',
+    ],
+  },
+  {
+    id: 'pod-86',
+    title: 'Healing the Sky — How the World Fixed the Ozone Hole',
+    topic: 'Environment',
+    description: 'How a hole in a protective layer of gas was discovered over Antarctica, and how countries worked together to repair it.',
+    duration: '12 min',
+    level: 'Advanced',
+    script: `Environmental news is often discouraging. So it's worth telling a story that, for once, is largely a success — a global problem that scientists identified, governments acted on, and nature is slowly repairing. It's the story of the ozone layer.
+
+High above us, in a part of the atmosphere called the stratosphere, there's a thin layer containing a gas called ozone. Ozone is a form of oxygen made of three oxygen atoms instead of the usual two. At ground level, it's actually a pollutant that harms our lungs. But up in the stratosphere, it does an essential job: it absorbs much of the sun's harmful ultraviolet radiation. Without it, far more of that radiation would reach the surface, increasing skin cancer and eye damage in people and harming plants and sea life.
+
+In the 1970s, two chemists, Mario Molina and Sherwood Rowland, published research suggesting that this protective layer was under threat. The cause was a group of human-made chemicals called chlorofluorocarbons, or CFCs. At the time, CFCs seemed like wonderful substances. They were stable, non-toxic and not flammable, so they were widely used in fridges, air conditioners, aerosol spray cans and foam packaging.
+
+But their stability was exactly the problem. CFCs didn't break down in the lower atmosphere. Instead, over years, they drifted up into the stratosphere, where strong ultraviolet light finally broke them apart, releasing chlorine. A single chlorine atom can destroy a very large number of ozone molecules in a chain reaction before it's finally removed. Molina and Rowland's warnings were controversial at first, and parts of the chemical industry strongly disputed them.
+
+Then, in 1985, scientists from the British Antarctic Survey published something alarming. Measurements over Antarctica showed that ozone levels fell dramatically each southern spring. A huge area of severely thinned ozone was appearing over the continent — what became known as the ozone hole. The extremely cold conditions over Antarctica, with special clouds high in the stratosphere, made the chemical reactions especially powerful there.
+
+What happened next is remarkable. In 1987, countries signed the Montreal Protocol, an international agreement to phase out CFCs and other ozone-destroying chemicals. It was strengthened several times as the science became clearer. Industry developed alternative chemicals, and the agreement included help for developing countries to make the switch. Eventually, it became one of the very few international treaties signed by every member of the United Nations.
+
+Did it work? The evidence says yes. Levels of ozone-destroying chemicals in the atmosphere have been falling. Scientific assessments indicate that the ozone layer is gradually recovering, and the Antarctic hole is expected to return to roughly its 1980 condition around the middle of this century. Molina and Rowland, along with the Dutch scientist Paul Crutzen, were awarded the Nobel Prize in Chemistry in 1995 for their work.
+
+There's an extra twist. Many CFCs, and some of the chemicals that replaced them, are also powerful greenhouse gases. So by protecting the ozone layer, the Montreal Protocol also slowed climate change considerably. A later amendment, agreed in Kigali in 2016, targets another group of replacement chemicals specifically because of their effect on the climate.
+
+It's tempting to say: if we fixed the ozone layer, why can't we fix climate change the same way? The honest answer is that climate change is a much harder problem. CFCs were used in a limited number of products, and substitutes could be found. Carbon dioxide, on the other hand, comes from burning fossil fuels, which power almost every part of the modern economy.
+
+Still, the ozone story offers real lessons. Listen to the scientists, even when their findings are inconvenient. Act before the damage is irreversible. And remember that when countries genuinely cooperate, they can solve problems that no single nation could tackle alone.`,
+    vocabulary: [
+      { word: 'stratosphere', definition: 'The layer of the atmosphere above the one where weather happens' },
+      { word: 'ultraviolet radiation', definition: 'Invisible energy from the sun that can damage skin and eyes' },
+      { word: 'stable', definition: 'Not easily changed or broken down' },
+      { word: 'phase out', definition: 'To stop using something gradually over a period of time' },
+      { word: 'treaty', definition: 'A formal written agreement between countries' },
+      { word: 'irreversible', definition: 'Impossible to change back to how it was before' },
+    ],
+    discussionQuestions: [
+      'Had you heard of the ozone hole before? What did you know about it?',
+      'Why do you think countries were able to agree on the Montreal Protocol?',
+      'What lessons from the ozone story could help with climate change?',
+      'Should scientists speak out when their findings are inconvenient for businesses?',
+    ],
+  },
+  {
+    id: 'pod-87',
+    title: 'The Night Theatre — Why We Dream',
+    topic: 'Psychology',
+    description: 'What happens in the brain while we dream, the main theories about why dreams exist, and why we forget almost all of them by breakfast.',
+    duration: '11 min',
+    level: 'Intermediate',
+    script: `Last night, you probably had several dreams. Maybe you were flying, or late for an exam, or talking to someone you haven't seen in years. And this morning, you probably remembered almost none of it. Dreams are one of the strangest parts of being human. Every night we spend time in a world that feels completely real, and then it disappears. So what are dreams, and why do we have them?
+
+Let's start with what scientists know for certain. In the early 1950s, researchers in Chicago noticed something odd about sleeping people. At certain times in the night, their eyes moved quickly from side to side under their closed eyelids. They called this stage rapid eye movement sleep, or REM sleep. When they woke people up during REM, most of them said they had been dreaming, and their dreams were vivid and full of stories.
+
+Sleep isn't one long, flat state. It moves in cycles, each lasting roughly an hour and a half. We go from light sleep into deep sleep, and then into REM, and then the cycle starts again. Over a full night, you might pass through four or five of these cycles, and the REM periods get longer towards the morning. That's why the dreams you remember are often the ones just before you wake up.
+
+Here's something surprising. During REM sleep, your brain is extremely active — in some areas, almost as active as when you're awake. But your body is almost completely still. The brain sends signals that temporarily switch off most of your muscles. Scientists think this protects us. Without it, we might act out our dreams — running, kicking, or jumping out of bed.
+
+So why do we dream at all? This is where the science becomes less certain. There are several theories, and they don't all agree.
+
+The most famous early idea came from Sigmund Freud, who published a book about dreams in 1899. Freud believed dreams showed our hidden wishes, disguised in symbols. Today, most scientists don't accept his ideas in their original form, but he made people take dreams seriously.
+
+In the 1970s, two researchers at Harvard suggested a very different idea. They argued that during REM sleep, parts of the brain fire more or less randomly, and the thinking part of the brain tries to make a story out of this noise. In other words, a dream is the brain doing its best to make sense of chaos.
+
+Another popular theory links dreams to memory. During sleep, the brain seems to sort through the day's experiences, keeping some and throwing others away. Dreams may be a side effect of this process — fragments of memories being replayed and connected in unusual ways. That could explain why dreams often mix people and places from completely different parts of your life.
+
+A further idea is that dreams are a kind of rehearsal. Many common dreams involve being chased, falling, or failing a test. Some researchers suggest that dreaming about threats lets us practise dealing with danger in a safe place.
+
+Then there's the question of forgetting. Why do dreams vanish so quickly? One reason is that the brain chemistry during REM sleep is not good at storing new memories. Unless you wake up during or just after a dream and think about it, it usually fades within minutes. If you want to remember more of your dreams, a simple trick is to keep a notebook by your bed and write down anything you can recall the moment you wake up.
+
+And some people go even further. In a lucid dream, the dreamer realises they are dreaming while the dream is still happening, and can sometimes even control it. Not everyone experiences this, but many people say they have had at least one lucid dream in their lives.
+
+So, the honest answer to "why do we dream?" is that we're not completely sure. But every night, without trying, your brain puts on a private show that only you will ever see. That's quite remarkable.`,
+    vocabulary: [
+      { word: 'vivid', definition: 'Very clear and detailed, so that it seems real' },
+      { word: 'cycle', definition: 'A series of stages that repeats in the same order' },
+      { word: 'fragment', definition: 'A small piece of something larger' },
+      { word: 'rehearsal', definition: 'Practice of something before doing it for real' },
+      { word: 'lucid dream', definition: 'A dream in which you know that you are dreaming' },
+    ],
+    discussionQuestions: [
+      'Do you usually remember your dreams? What kind of dreams do you have most often?',
+      'Which theory about dreams do you find most convincing, and why?',
+      'Do you think dreams can have meaning, or are they just random?',
+      'Would you like to have lucid dreams? What would you do in one?',
+    ],
+  },
+  {
+    id: 'pod-88',
+    title: 'In the Blink of an Eye — How First Impressions Work',
+    topic: 'Psychology',
+    description: 'How quickly we judge strangers, why those snap judgements are so hard to change, and what we can do about the impressions we make and receive.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `Think about the last time you met someone new. Within moments — before they had said anything particularly important — you had probably already formed an opinion. Friendly or cold. Confident or nervous. Trustworthy or not. We like to think we judge people carefully, but the truth is that first impressions form astonishingly fast.
+
+How fast? In a well-known experiment at Princeton University, psychologists showed people photographs of unfamiliar faces for just a tenth of a second. Then they asked them to rate how trustworthy, competent or likeable each person seemed. Those split-second ratings turned out to be very similar to the ratings people gave when they could look at the faces for as long as they wanted. In other words, more time didn't change people's minds much — it mostly made them more confident in a judgement they had already made.
+
+Why would the brain work like this? From an evolutionary point of view, it makes sense. For our ancestors, deciding quickly whether a stranger was a friend or a threat could be a matter of life and death. A fast, rough answer was often more useful than a slow, perfect one. The problem is that we still use that ancient system in a modern world — at job interviews, on first dates, and in meetings with new colleagues.
+
+One of the most powerful forces behind first impressions is something called the halo effect. The term was coined by the psychologist Edward Thorndike about a hundred years ago. If we notice one positive quality in a person — say, they're attractive or well dressed — we tend to assume they have other positive qualities too, like intelligence or kindness. It works in reverse as well. One negative detail can cast a shadow over everything else.
+
+Researchers have also studied what they call thin slices of behaviour. In some studies, people watched very short, silent video clips of teachers in a classroom — only a few seconds long. Their ratings of those teachers turned out to be surprisingly close to the ratings given by students who had spent a whole term in their classes. A tiny sample of body language, it seems, can carry a lot of information.
+
+You may have heard the claim that communication is only seven percent words, with the rest being tone of voice and body language. That figure comes from research by Albert Mehrabian in the 1960s, but it's widely misquoted. His studies looked at a narrow situation: how people judge feelings when someone's words and tone of voice don't match. It was never meant to describe all communication. Still, the basic idea holds — when we meet someone, how they say things matters a great deal.
+
+So why are first impressions so hard to change? Part of the answer is confirmation bias. Once we've formed a view, we tend to notice information that supports it and ignore information that doesn't. If you've decided a new colleague is arrogant, you'll remember the one time they interrupted you and forget the five times they helped.
+
+Is there anything we can do? As the person making an impression, small things help: a genuine smile, eye contact, using someone's name, and listening more than you talk. Arriving calm rather than rushed makes a difference too.
+
+As the person forming impressions, the most useful step is simply awareness. When you notice a strong instant reaction to someone, treat it as a first draft rather than a final verdict. Ask yourself what it's based on. Give people a second and third chance to show who they really are.
+
+After all, you'd want the same in return. Everyone has bad days, awkward moments and nervous first meetings. The person you misjudged in the first ten seconds might become one of the most important people in your life — if you let your impression change.`,
+    vocabulary: [
+      { word: 'split-second', definition: 'Happening extremely quickly, in a very short moment' },
+      { word: 'halo effect', definition: 'The tendency to let one good quality influence how we judge a person overall' },
+      { word: 'confirmation bias', definition: 'The habit of noticing information that supports what we already believe' },
+      { word: 'misquoted', definition: 'Repeated incorrectly, so the original meaning is changed' },
+      { word: 'verdict', definition: 'A final decision or judgement about something' },
+    ],
+    discussionQuestions: [
+      'Can you remember a time when your first impression of someone was completely wrong?',
+      'What do you think people notice first about you when they meet you?',
+      'Is it fair for job interviews to depend so much on first impressions?',
+      'What small things do you do to make a good impression on someone new?',
+    ],
+  },
+  {
+    id: 'pod-89',
+    title: 'Seeing Red — The Psychology of Colour',
+    topic: 'Psychology',
+    description: 'Why colours seem to carry feelings, how much of that comes from culture, and how shops and brands use colour to influence us.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `Close your eyes and imagine a sale in a shop. What colour are the signs? For most people, the answer is red. Now imagine a bank's logo. There's a good chance you pictured something blue. Colours seem to carry meanings, and we read them so quickly that we hardly notice we're doing it. But where do these meanings come from? And can colour really change how we feel and act?
+
+Let's start with a simple point: much of what colours mean depends on where you grew up. In many Western countries, brides traditionally wear white, because white is linked with purity and new beginnings. But in parts of East Asia, white has long been associated with mourning and funerals. In China, red is the colour of luck and celebration — it's used for weddings, for New Year decorations, and for the envelopes of money given as gifts. In other places, red is more strongly connected with danger or warning.
+
+So colour meanings are not fixed. They're learned, like words in a language.
+
+That said, some associations do appear in many cultures. Red is often linked with strong emotions — love, anger, excitement — perhaps because it's the colour of blood and of faces that flush when we're angry or embarrassed. Blue and green are often connected with calm, perhaps because of the sky, water and plants. These links aren't universal laws, but they're common enough that designers rely on them.
+
+Businesses certainly pay attention to colour. Red sale signs grab attention, which is exactly what a shop wants. Many banks, insurance companies and technology firms choose blue, because it tends to suggest reliability and trust. Green is popular with companies that want to look natural or environmentally friendly. Fast-food brands often use bright reds and yellows — warm, energetic colours that are easy to spot from a distance.
+
+What about the stronger claims you sometimes hear — that painting a room a certain colour will make you more productive, or calmer, or hungrier? Here the evidence is much more mixed. A famous example is a shade of pink that, in the 1970s and 1980s, was painted in some prison cells because people believed it reduced aggression. Early reports were exciting, but later studies didn't find a reliable effect. The same is true for many popular colour claims: small studies show something interesting, and then larger studies find little or nothing.
+
+One reason is that colour never works alone. How we react depends on the context, the exact shade, the lighting, our personal memories and our mood that day. A deep red dress at a party sends a very different message from a red warning light on a car's dashboard.
+
+There's also personal history. Maybe your favourite colour is yellow because your childhood bedroom was yellow, or you dislike orange because of a school uniform you hated. These individual connections can be stronger than any general rule.
+
+So, does colour affect us? Yes — but mostly through the meanings we've learned, rather than through some magical power in the colour itself. And that's actually good news. It means you can choose colours for your home, your clothes or your work that feel right for you, without worrying too much about strict rules.
+
+Next time you walk down a busy street, try noticing the colours around you. Why is that café sign green? Why is that warning sign yellow? Once you start looking, you'll see that colour is one of the quietest — and most constant — forms of communication in our lives.`,
+    vocabulary: [
+      { word: 'association', definition: 'A connection in the mind between one thing and another' },
+      { word: 'mourning', definition: 'The expression of sadness after someone has died' },
+      { word: 'flush', definition: 'To become red in the face, for example from heat or embarrassment' },
+      { word: 'reliable', definition: 'Able to be trusted; giving the same result each time' },
+      { word: 'shade', definition: 'A particular form of a colour, for example darker or lighter' },
+    ],
+    discussionQuestions: [
+      'What does the colour red mean in your culture?',
+      'What is your favourite colour, and do you know why you like it?',
+      'Have you ever bought something partly because of its colour or packaging?',
+      'If you could repaint your bedroom or workplace, what colour would you choose?',
+    ],
+  },
+  {
+    id: 'pod-90',
+    title: 'The Good Old Days — Why We Love Nostalgia',
+    topic: 'Psychology',
+    description: 'How nostalgia went from being treated as a disease to being seen as a source of comfort, and why memories of the past often feel better than the past really was.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `A song comes on the radio — one you haven't heard for twenty years. Suddenly, you're back in a friend's car, windows down, on a summer evening. You can almost smell the air. That bittersweet feeling, warm but slightly sad, has a name: nostalgia. It's something nearly everyone experiences. But the way we understand it has changed dramatically over the centuries.
+
+The word itself was invented in 1688 by a Swiss medical student called Johannes Hofer. He combined two Greek words: nostos, meaning homecoming, and algos, meaning pain. Hofer used it to describe a condition he saw in Swiss soldiers serving far from home. They became anxious, lost their appetite, couldn't sleep, and talked constantly about the mountains of their childhood. For a long time afterwards, nostalgia was treated as a genuine illness — a kind of extreme homesickness that doctors tried to cure.
+
+Over time, the meaning shifted. Nostalgia became less about missing a place and more about missing a time. And by the twentieth century, it was usually seen as a mood rather than a medical problem, though often a slightly negative one — a sign that someone was stuck in the past and unable to move forward.
+
+In recent decades, psychologists have taken a fresh look. Researchers at the University of Southampton in England, among others, have studied nostalgia in detail, and their findings are surprisingly positive. When people are asked to recall a nostalgic memory, they often report feeling more connected to other people, more confident that their life has meaning, and generally in a better mood. Nostalgia seems to work almost like an emotional resource — something we reach for when we feel lonely, bored or uncertain.
+
+Interestingly, the memories that make us most nostalgic usually involve other people: family gatherings, school friends, first loves, holidays. They're rarely about being alone. That may be why nostalgia can make us feel less isolated. It reminds us that we have been loved and have belonged somewhere.
+
+But there's a catch. Our memories of the past are not accurate recordings. Psychologists talk about rosy retrospection — the tendency to remember past events as better than they actually were. When you think back to a holiday, you remember the beautiful beach, not the delayed flight or the arguments about where to eat. Over time, the boring and unpleasant details fade, while the emotional highlights remain.
+
+There's also something called the reminiscence bump. When older adults are asked to list their most important memories, a large share come from roughly their teens and twenties. That's a period full of firsts — first jobs, first relationships, first time living away from home. Those years tend to define our tastes in music, films and fashion for the rest of our lives. It's no coincidence that so many people insist the music was better when they were young.
+
+Of course, businesses know all of this. Film studios remake classic stories. Brands bring back old logos and packaging. Advertisers use songs from the 1980s and 1990s to reach people who were teenagers then and now have money to spend. Nostalgia sells, because it offers comfort in a world that often feels fast and uncertain.
+
+So is nostalgia healthy? In moderation, it seems so. Looking back can give us strength, remind us who we are, and connect us with others. The danger comes only when the past becomes a place to hide — when "the good old days" stop us from noticing the good days happening right now.
+
+And here's a thought to finish with. Somewhere in the future, you may well look back on this ordinary week with nostalgia. It might be worth enjoying it a little more while it's still the present.`,
+    vocabulary: [
+      { word: 'bittersweet', definition: 'Producing a feeling that is both happy and sad at the same time' },
+      { word: 'homesickness', definition: 'A sad feeling caused by being away from home' },
+      { word: 'rosy retrospection', definition: 'The tendency to remember the past as better than it really was' },
+      { word: 'reminiscence', definition: 'The act of remembering and talking about past experiences' },
+      { word: 'in moderation', definition: 'In a reasonable amount; not too much' },
+      { word: 'coincidence', definition: 'Something that happens by chance, without a planned connection' },
+    ],
+    discussionQuestions: [
+      'What song, smell or place makes you feel most nostalgic?',
+      'Do you think the past was really better, or do we just remember it that way?',
+      'Why do you think so many films and products today are remakes or revivals?',
+      'Which period of your life do you think you will look back on most fondly?',
+    ],
+  },
+  {
+    id: 'pod-91',
+    title: 'Your Morning Cup — What Caffeine Does to Your Body',
+    topic: 'Health',
+    description: 'How caffeine keeps us awake, why the afternoon coffee can ruin your sleep, and how much is generally considered safe for healthy adults.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `For millions of people around the world, the day doesn't really begin until they've had their first coffee or tea. Caffeine is probably the most widely used mood-changing substance on the planet. It's in coffee, tea, cola, energy drinks and even chocolate. But what exactly does it do inside our bodies — and how much is too much?
+
+To understand caffeine, we need to talk about a chemical called adenosine. While you're awake, adenosine slowly builds up in your brain. The more of it there is, the more tired you feel. It's one of the ways your body tells you it's time to rest. When you sleep, adenosine levels fall again, and you wake up feeling refreshed.
+
+Caffeine works by pretending to be adenosine. Its shape is similar enough that it can fit into the same receptors in the brain — the places where adenosine normally attaches. But unlike adenosine, caffeine doesn't send the "I'm tired" message. It simply blocks the space. So the tiredness signal can't get through, and you feel more alert.
+
+This is an important point. Caffeine doesn't give you new energy. It hides your tiredness for a while. The adenosine is still there, waiting. When the caffeine wears off, the tiredness can return quite suddenly. That's why some people experience a "crash" in the afternoon.
+
+How long does caffeine last? It usually starts to work within about half an hour to an hour. Then your body slowly breaks it down. For an average healthy adult, it takes around five hours for the amount of caffeine in your body to fall by half — though this varies a lot between people. Genetics, pregnancy, some medicines and smoking can all change how fast caffeine is processed.
+
+This has a big effect on sleep. If you have a strong coffee at four in the afternoon, a good part of that caffeine may still be in your system at bedtime. You might fall asleep without much trouble, but studies suggest caffeine can make sleep lighter and less refreshing. Then you feel tired the next morning, so you drink more coffee. It's easy to see how that cycle starts.
+
+Regular coffee drinkers also develop tolerance. Over time, the brain responds to having its receptors blocked by creating more of them. So the same cup of coffee has less effect, and you need more to feel the same boost. If you suddenly stop, you may get withdrawal symptoms — headaches, tiredness and irritability — usually for a few days.
+
+So, is caffeine bad for you? Not necessarily. For most healthy adults, moderate amounts appear to be safe, and some research has linked coffee drinking with certain health benefits — though scientists are careful to say that this doesn't prove coffee itself causes them. Health authorities in Europe and the United States generally suggest that up to around four hundred milligrams a day is fine for healthy adults. That's roughly four regular cups of brewed coffee, depending on how strong it is. Pregnant women are usually advised to have less.
+
+Energy drinks deserve a special mention. Some contain a lot of caffeine plus a lot of sugar, and they're easy to drink quickly. They're not recommended for children.
+
+If you want to enjoy caffeine without the downsides, a few simple habits help. Try to have your last caffeinated drink by early afternoon. Drink water as well. And notice how you actually feel — if you're anxious, jittery or sleeping badly, your body may be telling you to cut down.
+
+Your morning cup can be one of life's small pleasures. Just remember: it's borrowing energy from later, not creating it out of nothing.`,
+    vocabulary: [
+      { word: 'receptor', definition: 'A part of a cell that receives a particular chemical and reacts to it' },
+      { word: 'alert', definition: 'Awake, paying attention, and able to think clearly' },
+      { word: 'tolerance', definition: 'The body becoming less affected by a substance after regular use' },
+      { word: 'withdrawal symptoms', definition: 'Unpleasant effects felt when you stop using something your body is used to' },
+      { word: 'jittery', definition: 'Nervous and unable to keep still' },
+    ],
+    discussionQuestions: [
+      'How much coffee or tea do you drink in a normal day?',
+      'Have you ever had trouble sleeping because of caffeine?',
+      'Do you think energy drinks should be sold to teenagers?',
+      'Could you go a week without caffeine? How do you think you would feel?',
+    ],
+  },
+  {
+    id: 'pod-92',
+    title: 'Catching a Cold — Why Winter Makes Us Sneeze',
+    topic: 'Health',
+    description: 'What really causes the common cold, why we catch more of them in winter, and which popular remedies actually help.',
+    duration: '11 min',
+    level: 'Upper-Intermediate',
+    script: `"Put a coat on, or you'll catch a cold!" Many of us heard this from our parents, and many of us have said it to our own children. It's one of the most widespread pieces of advice in the world. But is it true? Can cold weather really give you a cold? The answer is more interesting than a simple yes or no.
+
+First, let's be clear about what a cold actually is. The common cold is an infection of the nose and throat caused by viruses. The most common culprits are rhinoviruses — the name comes from the Greek word for nose — and there are well over a hundred different types. Several other families of viruses can cause colds too. That variety is one reason there's no single vaccine for the common cold, and why you can catch one again and again throughout your life.
+
+So, strictly speaking, cold weather doesn't cause colds. Viruses do. If you stand outside in winter without a coat, but there are no cold viruses around, you won't catch one. You'll just be very uncomfortable.
+
+But here's the twist: colds really are more common in the colder months, at least in many parts of the world. So something about winter does seem to help these viruses spread. Scientists have several explanations, and they probably all play a part.
+
+The first is behaviour. In winter, we spend more time indoors, often in crowded, poorly ventilated rooms — offices, classrooms, buses and trains. When an infected person coughs, sneezes or simply touches a door handle, the virus has plenty of opportunities to reach someone new. Children going back to school after the summer is another well-known trigger for a wave of infections.
+
+The second explanation is the air itself. Cold air holds less moisture, and heating systems indoors dry the air further. Some viruses survive better in dry conditions, and tiny droplets carrying them may stay in the air longer. Dry air may also affect the lining of our noses, which normally helps trap and remove germs.
+
+The third idea concerns our own defences. There's some laboratory evidence that certain cold viruses multiply more easily at the slightly lower temperatures found inside the nose, and that the body's immune response in the nose may be a little weaker when it's cooler. So your mother may have had a point after all — not because cold causes colds, but because a chilly nose might be a slightly easier target.
+
+Now, what about remedies? This is where a lot of popular advice falls apart. Antibiotics are no help at all, because they work against bacteria, not viruses. Taking them for a cold doesn't make you better faster, and it contributes to the wider problem of antibiotic resistance.
+
+Vitamin C is another favourite. Large reviews of the research suggest that, for most people, taking it regularly doesn't prevent colds, although it may shorten them slightly. Starting to take it once you already feel ill doesn't seem to make much difference.
+
+So what actually works? Rest, fluids and time. Most colds clear up on their own within about a week to ten days. Over-the-counter medicines can ease symptoms like a blocked nose or sore throat, but they don't cure the infection. And it's worth remembering that a cold is not the same as flu. Flu usually comes on suddenly, with a high temperature and aching muscles, and it can be serious — which is why many countries offer flu vaccines.
+
+The best protection is surprisingly simple: wash your hands often, avoid touching your face, and if you're ill, stay at home if you can and cover your coughs and sneezes. It's not exciting advice, but it's the advice that works. And yes — you can still wear the coat.`,
+    vocabulary: [
+      { word: 'culprit', definition: 'The person or thing responsible for a problem' },
+      { word: 'ventilated', definition: 'Having fresh air moving through it' },
+      { word: 'droplet', definition: 'A very small drop of liquid' },
+      { word: 'immune response', definition: 'The way the body reacts to fight an infection' },
+      { word: 'over-the-counter', definition: 'Able to be bought without a doctor\'s prescription' },
+      { word: 'remedy', definition: 'Something that treats an illness or makes it better' },
+    ],
+    discussionQuestions: [
+      'What did your family tell you to do when you had a cold as a child?',
+      'Do you have a favourite home remedy for colds? Do you think it really works?',
+      'Should people stay at home from work or school when they have a cold?',
+      'Were you surprised to learn that cold weather does not directly cause colds?',
+    ],
+  },
+  {
+    id: 'pod-93',
+    title: 'Just Breathe — How Your Breath Can Calm You Down',
+    topic: 'Health',
+    description: 'Why the way we breathe affects how we feel, how slow breathing can switch the body out of stress mode, and simple techniques anyone can try.',
+    duration: '9 min',
+    level: 'Intermediate',
+    script: `Right now, as you listen to this, you're breathing. You probably weren't thinking about it until I mentioned it. Breathing is one of the few things your body does completely automatically — but which you can also control whenever you want. And that makes it a surprisingly powerful tool for managing stress.
+
+Let's start with a little biology. Your body has a system that controls things you don't usually think about — your heartbeat, your digestion, your breathing. It's called the autonomic nervous system, and it has two main parts. You can think of them as an accelerator and a brake.
+
+The accelerator is the sympathetic nervous system. It's responsible for the famous "fight or flight" response. When you're frightened or under pressure, it makes your heart beat faster, your muscles tense, and your breathing quick and shallow. This was very useful for our ancestors when they needed to escape a wild animal.
+
+The brake is the parasympathetic nervous system, sometimes called "rest and digest". It slows your heart, relaxes your muscles and helps your body recover. A healthy life needs both. The problem is that modern life often keeps our foot on the accelerator — emails, traffic, deadlines, notifications — even when there's no real danger.
+
+This is where breathing comes in. When you're stressed, your breathing changes automatically. But it also works the other way round. If you deliberately slow your breathing down, you can send a message to your body that everything is safe. In particular, making your breath out longer than your breath in seems to help activate the brake. Part of the reason is a long nerve called the vagus nerve, which connects the brain with the heart, lungs and stomach and plays a big role in calming the body down.
+
+So how can you use this? Here are a few simple techniques.
+
+The first is simply slowing down. Most adults at rest breathe somewhere around twelve to twenty times a minute. Try breathing in gently through your nose for a count of four, and out through your mouth for a count of six. Do this for a minute or two and notice how you feel.
+
+The second is called box breathing. Imagine drawing a square. Breathe in for four counts, hold for four, breathe out for four, and hold again for four. Then repeat. Because it's easy to remember, it's popular with people who need to stay calm under pressure, from athletes to emergency workers.
+
+The third is belly breathing. Put one hand on your chest and one on your stomach. When we're stressed, we tend to breathe high up in the chest. Try to breathe so that the hand on your stomach moves more than the one on your chest. This helps you use your diaphragm, the large muscle below your lungs, and usually makes your breathing slower and deeper.
+
+A few words of caution. Don't try to breathe too fast or too deeply for a long time — that can make you feel dizzy. And breathing exercises aren't a cure for serious anxiety or medical problems. If you're struggling, it's important to talk to a doctor. But as a daily habit, or a quick tool before an exam, a job interview or a difficult conversation, a few slow breaths can make a real difference.
+
+The best thing about this technique is that it's free, it takes no equipment, and you can do it anywhere — on a bus, at your desk, or lying in bed. Nobody even needs to know you're doing it.
+
+So, before we finish, why not try it now? Breathe in slowly... and out, even more slowly. How do you feel?`,
+    vocabulary: [
+      { word: 'automatically', definition: 'Without needing to think about it or control it' },
+      { word: 'shallow', definition: 'Not deep; when describing breathing, using only the top of the lungs' },
+      { word: 'deliberately', definition: 'Doing something on purpose' },
+      { word: 'diaphragm', definition: 'The large muscle below the lungs that helps you breathe' },
+      { word: 'dizzy', definition: 'Feeling as if everything is spinning and you might fall' },
+    ],
+    discussionQuestions: [
+      'What do you usually do when you feel stressed?',
+      'Have you ever tried a breathing exercise? Did it help?',
+      'In which situations in your life could a breathing technique be useful?',
+      'Why do you think modern life makes so many people feel stressed?',
+    ],
+  },
+  {
+    id: 'pod-94',
+    title: 'The Sweet Truth — What Sugar Really Does',
+    topic: 'Health',
+    description: 'The difference between the sugar in fruit and the sugar added to food, how much health experts recommend, and some popular sugar myths.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `Sugar has had a rough few decades. Once a luxury that only the rich could afford, it's now everywhere — and it's often described as one of the biggest villains of the modern diet. Some people call it addictive, others call it poison. But what does the evidence actually say? Let's try to separate the facts from the panic.
+
+First, a quick chemistry lesson. "Sugar" isn't just one thing. The white sugar in your kitchen is sucrose, which is made of two smaller sugars, glucose and fructose, joined together. Glucose is the body's main fuel — your brain in particular depends on it. Fructose is found naturally in fruit and honey. Milk contains another sugar, called lactose.
+
+Health experts tend to divide sugars into two groups. The first is sugar that comes naturally inside whole foods, like the sugar in an apple or a glass of milk. The second is what the World Health Organization calls "free sugars". That means sugar added to food and drinks by manufacturers, cooks or you at home, plus the sugar naturally present in honey, syrups and fruit juices.
+
+Why does this difference matter? Take an apple. Its sugar comes packaged with fibre, water and other nutrients. You have to chew it, it fills you up, and the sugar reaches your bloodstream relatively slowly. Now take a glass of apple juice. It might contain the sugar of several apples, but without most of the fibre. You can drink it in seconds, and you probably won't feel full afterwards. Same fruit, very different effect.
+
+So how much free sugar is too much? The World Health Organization recommends that free sugars should make up less than ten percent of our daily energy intake, and suggests that going below five percent would bring further benefits. For a typical adult, five percent works out at roughly six teaspoons a day. That sounds like quite a lot — until you realise that a single can of regular soft drink can contain more than that.
+
+And that's the real challenge: hidden sugar. It's not only in sweets and cakes. It turns up in breakfast cereals, flavoured yoghurts, pasta sauces, salad dressings, bread and so-called health bars. Reading food labels is one of the most useful habits you can develop. Ingredients are listed in order of quantity, and sugar often appears under other names — glucose syrup, dextrose, maltose and many more.
+
+What are the actual health risks? The clearest one is tooth decay. Bacteria in your mouth feed on sugar and produce acid that damages your teeth. The more often you eat sugary things, the more often your teeth are under attack. Eating too much sugar also makes it easier to consume more calories than you need, which over time can lead to weight gain and raise the risk of conditions like type 2 diabetes.
+
+Some governments have responded with policies. The United Kingdom, for example, introduced a levy on sugary soft drinks in 2018. Many manufacturers reduced the sugar in their drinks before it came into force, so they would pay less.
+
+Now for a popular myth. Many parents are convinced that sugar makes children hyperactive. It's easy to see why — think of a children's birthday party. But careful studies, where neither parents nor children knew whether the children had received sugar or a sugar-free substitute, have generally not found that sugar causes hyperactive behaviour. The excitement of the party itself, and parents' expectations, seem to be much more important.
+
+So is sugar poison? No. It's a source of energy, and enjoying a piece of cake on your birthday won't harm you. The problem is the sheer amount most of us eat without noticing. The goal isn't to fear sugar, but to treat it as what it once was — a treat.`,
+    vocabulary: [
+      { word: 'villain', definition: 'A bad character or thing that is blamed for causing harm' },
+      { word: 'fibre', definition: 'Parts of plant foods that the body cannot digest, important for healthy digestion' },
+      { word: 'intake', definition: 'The amount of something that you eat or drink' },
+      { word: 'tooth decay', definition: 'Damage to teeth caused by acid produced by bacteria' },
+      { word: 'levy', definition: 'An official tax or charge' },
+      { word: 'hyperactive', definition: 'Too active and unable to stay still or calm' },
+    ],
+    discussionQuestions: [
+      'Do you check food labels for sugar when you go shopping?',
+      'Which foods surprised you most by how much sugar they contain?',
+      'Do you think taxes on sugary drinks are a good idea?',
+      'How much sugar did you eat as a child compared with children today?',
+    ],
+  },
+  {
+    id: 'pod-95',
+    title: 'Mind Your Manners — Table Etiquette Around the World',
+    topic: 'Culture & Society',
+    description: 'From chopsticks to slurping noodles, a tour of dining customs in different countries and the reasons behind them.',
+    duration: '10 min',
+    level: 'Intermediate',
+    script: `Imagine you're invited to dinner by a family in another country. The food arrives, it smells wonderful, and you're ready to eat. But suddenly you're not sure what to do. Should you wait for someone else to start? Is it rude to finish everything on your plate? Is it rude not to? Table manners are one of the clearest examples of how cultures differ — and one of the easiest places to make an innocent mistake.
+
+Let's begin in East Asia, where chopsticks are the main tool for eating. In Japan, and in China too, you should never stick your chopsticks straight up in a bowl of rice. This might seem like a convenient way to rest them, but it looks like the incense sticks placed in rice at funerals, so it's linked with death. It's also considered impolite to pass food directly from your chopsticks to someone else's, for a similar reason connected with funeral customs. Instead, place the food on their plate.
+
+On the other hand, there's something that many Westerners are taught never to do, but which is perfectly fine in Japan: slurping noodles. Eating ramen or soba noisily is normal and can even show that you're enjoying the food. Some people also say it helps to cool the hot noodles as you eat them.
+
+Now let's travel to South Asia and the Middle East. In many parts of India and in a number of Arab countries, people traditionally eat certain meals with their hands — but specifically with the right hand. The left hand is traditionally used for personal hygiene, so using it to eat or to pass food can be seen as unclean. Even if you're left-handed, it's polite to follow this custom when you're a guest.
+
+In Europe, there are plenty of customs too. In Italy, many people will tell you that a cappuccino is a breakfast drink, and that ordering one after a big lunch or dinner is a little strange. It's not a law, of course — the café will happily make it — but you might get a surprised look. In France, it's common to keep your hands visible on the table during a meal, resting your wrists on the edge, rather than keeping them in your lap.
+
+What about finishing your plate? This is where things get really confusing. In some cultures, an empty plate is the best compliment you can give the cook — it shows you enjoyed every bite. But in parts of China, for example, leaving a little food can show that your host has given you more than enough. If you clear your plate completely, your host may worry that you're still hungry and keep serving you more.
+
+Then there's the question of when to start eating. In many places, guests wait until the host begins, or until the oldest person at the table has started. In Korea, for instance, younger people often wait for the eldest to pick up their spoon or chopsticks first. Showing respect to older people is an important part of the meal.
+
+So how can a visitor avoid embarrassment? The simplest rule is to watch and copy. Notice what your hosts do and follow their lead. If you're not sure, it's completely fine to ask: "How do people usually eat this?" Most hosts are delighted to explain their customs, and the question itself shows respect.
+
+And remember, small mistakes are usually forgiven. People can tell the difference between rudeness and simply not knowing. What really matters at any table, anywhere in the world, is the same thing: showing appreciation for the food and for the people who shared it with you.`,
+    vocabulary: [
+      { word: 'etiquette', definition: 'The rules of polite behaviour in a society or group' },
+      { word: 'incense', definition: 'A substance burned to produce a pleasant smell, often in religious ceremonies' },
+      { word: 'slurp', definition: 'To eat or drink noisily by sucking in air' },
+      { word: 'hygiene', definition: 'Keeping yourself and your surroundings clean to stay healthy' },
+      { word: 'compliment', definition: 'Something you say or do to show you admire or approve of something' },
+    ],
+    discussionQuestions: [
+      'What table manners were you taught as a child?',
+      'Have you ever made a mistake with table manners in another culture?',
+      'In your culture, is it polite to finish everything on your plate?',
+      'Which custom from the podcast surprised you the most?',
+    ],
+  },
+  {
+    id: 'pod-96',
+    title: 'Table for One — The Rise of Living Alone',
+    topic: 'Culture & Society',
+    description: 'Why more people than ever live on their own, how cities and businesses are adapting, and the important difference between being alone and being lonely.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `For most of human history, living alone was rare. People lived with their parents until they married, and then with their spouse and children, often alongside grandparents and other relatives. A person living entirely on their own was usually seen as unusual, perhaps even a little sad. But over the last century, something remarkable has happened. In many countries, living alone has become one of the most common household arrangements of all.
+
+The trend is especially strong in wealthy countries. In several Nordic countries, such as Sweden, roughly four in ten households now consist of just one person. Large cities around the world — from Tokyo to Paris to New York — have very high numbers of single-person homes as well. The American sociologist Eric Klinenberg, who wrote a book on the subject called Going Solo, described this as one of the biggest social changes of our time, yet one that people rarely talk about.
+
+So why is it happening? There are several reasons, and they reinforce each other.
+
+The first is money. Living alone is expensive — you pay all the rent and all the bills yourself. It only becomes possible on a large scale when people earn enough to afford it. Rising incomes in the twentieth century made independence an option for many more people.
+
+The second is changing attitudes to marriage and family. People are marrying later, or not at all. Divorce is more common and less stigmatised than it once was. More women have their own careers and incomes, which gives them more choice about how and with whom they live.
+
+The third reason is longer lives. As life expectancy increases, more older people find themselves living alone after a partner has died — and many of them prefer to stay in their own homes rather than move in with their children.
+
+And finally, there's a cultural shift. In many societies, personal freedom and privacy are now highly valued. For a lot of young professionals, having their own space is not a sign of failure but a sign of success.
+
+Businesses have noticed. Supermarkets sell smaller portions and single-serving meals. Developers build compact studio flats. In Japan, there's even a word — ohitorisama — for people who confidently do things on their own, like eating out, travelling or going to karaoke. Some ramen restaurants there are famous for their individual booths, designed so that each customer can eat without anyone watching.
+
+But we can't talk about living alone without talking about loneliness. Many people assume that the two go together. In fact, researchers stress that they're quite different. Living alone describes your household. Loneliness is a feeling — the painful sense that your social connections aren't what you want them to be. It's entirely possible to live alone and have a rich social life, and equally possible to feel deeply lonely in a busy family home.
+
+That said, loneliness is a serious issue, and it has become a public health concern in a number of countries. The United Kingdom appointed a government minister with responsibility for loneliness in 2018, and Japan did the same a few years later. For people who live alone and have few social ties — particularly some older people — the risk can be real.
+
+So the challenge for modern societies is not to stop people from living alone. For many, it brings freedom, calm and independence. The challenge is to make sure that living alone doesn't mean being cut off. Community centres, shared spaces, clubs, and even friendly neighbours all play a part.
+
+Perhaps the best way to think about it is this: a home of one can still be part of a very large community. It just needs a door that opens outward now and then.`,
+    vocabulary: [
+      { word: 'household', definition: 'All the people who live together in one home' },
+      { word: 'reinforce', definition: 'To make something stronger or support it' },
+      { word: 'stigmatised', definition: 'Seen by society as shameful or bad' },
+      { word: 'life expectancy', definition: 'The number of years a person is expected to live on average' },
+      { word: 'compact', definition: 'Small and using space efficiently' },
+      { word: 'social ties', definition: 'Relationships and connections with other people' },
+    ],
+    discussionQuestions: [
+      'Would you prefer to live alone, with family, or with flatmates? Why?',
+      'Is it common for young people in your country to live on their own?',
+      'Do you agree that being alone and being lonely are different things?',
+      'What could communities do to help people who live alone feel connected?',
+    ],
+  },
+  {
+    id: 'pod-97',
+    title: 'The Beautiful Game — How Football Conquered the World',
+    topic: 'Culture & Society',
+    description: 'How a game with rules written in a London pub became the most popular sport on Earth, carried around the world by sailors, workers and students.',
+    duration: '11 min',
+    level: 'Intermediate',
+    script: `Walk through almost any town in the world on a weekend, and you'll probably see someone kicking a ball. On a beach in Brazil, in a dusty field in West Africa, in a car park in Vietnam, or on a perfect green pitch in England. Football — or soccer, as some countries call it — is the most popular sport on the planet. But how did one game become a global language?
+
+People have been kicking balls around for thousands of years. Ancient China had a game called cuju, where players kicked a ball through a net. In medieval England, whole villages played rough, chaotic games of "mob football", with hundreds of people and very few rules. These games were so violent and disruptive that kings tried to ban them more than once.
+
+The modern game began in the nineteenth century in England. Different schools and clubs were playing football by different rules — some allowed players to carry the ball, others didn't. This made it very difficult to play matches against each other. So in 1863, representatives of several clubs met at a pub in London called the Freemasons' Tavern and formed the Football Association. They agreed on a single set of rules. The teams who preferred carrying the ball went their own way and developed rugby.
+
+By the way, that's where the word "soccer" comes from. The new game was called "association football", and students shortened "association" to "soccer". The word was born in England, even though today it's used mostly in the United States, Canada and Australia.
+
+So how did football spread? The answer has a lot to do with Britain's position in the world at the time. In the late nineteenth century, British sailors, engineers, railway workers, teachers and businessmen travelled all over the globe. Wherever they went, they took footballs with them, and local people soon joined in.
+
+You can still see traces of this history today. One of Italy's oldest clubs, Genoa, was founded by British residents in the 1890s. The famous Milan club still uses the English spelling of its city's name — Milan rather than Milano — because of its English founders. In South America, British workers and schools helped introduce the game in Argentina, Uruguay and Brazil, where it quickly became a passion.
+
+But the main reason football spread so far is probably its simplicity. You don't need expensive equipment. A ball — or even a bundle of rags tied together — and something to mark the goals is enough. The basic rules are easy to understand: get the ball into the other team's goal without using your hands. Anyone can play, anywhere.
+
+As the game grew, it needed international organisation. FIFA, the world football federation, was founded in Paris in 1904. The first World Cup was held in Uruguay in 1930, and the host country won. Since then, the World Cup has become one of the most watched events on Earth, followed by billions of people.
+
+Football also became much more than a game. In many places, a local club is part of a person's identity, passed down from parents to children. Matches can bring whole countries together in celebration — or, sadly, sometimes divide them. Famous players become national heroes, and children around the world wear the shirts of teams in cities they may never visit.
+
+Perhaps that's the real secret of football's success. It's a game that belongs to everyone. The child playing barefoot in the street and the superstar in a stadium of eighty thousand people are, in the end, playing exactly the same game.`,
+    vocabulary: [
+      { word: 'chaotic', definition: 'Completely confused and without order' },
+      { word: 'disruptive', definition: 'Causing problems that stop something from continuing normally' },
+      { word: 'representative', definition: 'A person chosen to act or speak for a group' },
+      { word: 'trace', definition: 'A small sign that something existed or happened' },
+      { word: 'federation', definition: 'An organisation made up of several smaller groups' },
+    ],
+    discussionQuestions: [
+      'Is football the most popular sport in your country? If not, what is?',
+      'Why do you think simple sports become more popular than complicated ones?',
+      'Do you support a football team? How did you choose it?',
+      'Can sport really bring people from different countries together?',
+    ],
+  },
+  {
+    id: 'pod-98',
+    title: 'Olive Leaves and Gold Medals — A History of the Olympics',
+    topic: 'History',
+    description: 'From naked runners at ancient Olympia to the modern Games revived in 1896, the story of how the Olympics began, ended and were born again.',
+    duration: '12 min',
+    level: 'Upper-Intermediate',
+    script: `Every four years, athletes from more than two hundred nations gather in one city to compete in the Olympic Games. Billions of people watch. But the story behind those five coloured rings goes back almost three thousand years, to a quiet valley in southern Greece.
+
+The ancient Olympic Games were held at Olympia, a religious site dedicated to Zeus, the king of the Greek gods. According to tradition, the first recorded Games took place in 776 BC. At first, there was only one event: a short running race of about two hundred metres, called the stadion. Our word "stadium" comes from it. Over the centuries, more events were added — longer races, wrestling, boxing, chariot racing, and the pentathlon, which combined running, jumping, wrestling, and throwing the discus and javelin.
+
+The ancient Games were very different from the modern ones. Only freeborn Greek men could compete, and they usually competed naked. Married women weren't even allowed to watch. Winners didn't receive gold medals. Instead, they were crowned with a wreath made from the leaves of a sacred olive tree. That might sound like a modest prize, but back home, champions were treated as heroes. Some cities gave them free meals for life, and poets wrote songs in their honour.
+
+The Games were so important that a sacred truce was announced around them, so that athletes and spectators could travel safely to Olympia. It didn't end wars, but it protected people on their journey to the Games.
+
+The ancient Olympics continued for more than a thousand years — through the rise of Rome, which took control of Greece. They're generally believed to have ended in the late fourth century AD, when the Christian emperor Theodosius banned pagan festivals. Olympia was later damaged by earthquakes and floods, and gradually buried and forgotten.
+
+Fast forward to the nineteenth century. Archaeologists began excavating Olympia, and interest in ancient Greece grew across Europe. A French aristocrat named Pierre de Coubertin became convinced that a modern version of the Games could promote physical education, international friendship and peace. He worked tirelessly to make it happen, and in 1894 he founded the International Olympic Committee.
+
+The first modern Olympic Games were held, fittingly, in Athens in 1896. They were small by today's standards — a few hundred athletes, all men, from only a handful of countries. One event caught the public imagination in particular: the marathon, inspired by the legend of a Greek messenger who ran from the town of Marathon to Athens to announce a victory. To the delight of the home crowd, the race was won by a Greek water carrier named Spyridon Louis, who became a national hero.
+
+From then on, the Games grew steadily. Women competed for the first time in Paris in 1900. The first Winter Olympics took place in Chamonix, France, in 1924. The five interlocking rings, designed by Coubertin, represent the coming together of the world's continents. The torch relay — now one of the most famous Olympic traditions — was added much later, at the Berlin Games of 1936.
+
+The modern Olympics haven't always lived up to Coubertin's ideals. They've been cancelled because of world wars, boycotted for political reasons, and troubled by doping scandals and huge costs for host cities. Yet they continue to capture the world's attention.
+
+Perhaps that's because the basic idea remains so simple and so powerful — the same one that drew people to Olympia nearly three thousand years ago. Who is the fastest? Who is the strongest? And, for a few weeks, can the whole world agree to watch together?`,
+    vocabulary: [
+      { word: 'wreath', definition: 'A circle of leaves or flowers, sometimes worn on the head as an honour' },
+      { word: 'truce', definition: 'An agreement to stop fighting for a period of time' },
+      { word: 'excavate', definition: 'To dig carefully in the ground to find ancient objects or buildings' },
+      { word: 'aristocrat', definition: 'A person from the highest social class, often with a title' },
+      { word: 'boycott', definition: 'To refuse to take part in something as a protest' },
+      { word: 'doping', definition: 'Using banned drugs to improve performance in sport' },
+    ],
+    discussionQuestions: [
+      'Do you watch the Olympic Games? Which sports do you enjoy most?',
+      'Should the Olympics still try to promote peace and friendship? Is that realistic?',
+      'Would you like your city to host the Olympics? Why or why not?',
+      'Which ancient Olympic custom do you find most surprising?',
+    ],
+  },
+  {
+    id: 'pod-99',
+    title: 'The Humble Potato — The Vegetable That Changed the World',
+    topic: 'History',
+    description: 'How a crop from the Andes crossed the ocean, overcame European suspicion, fed growing populations, and contributed to one of history\'s worst famines.',
+    duration: '13 min',
+    level: 'Advanced',
+    script: `Few foods seem as ordinary as the potato. It's mashed, fried, boiled and baked in kitchens on every continent. Yet this unassuming vegetable has a history full of empire, suspicion, royal propaganda and tragedy. In fact, some historians argue that it helped shape the modern world.
+
+The story begins high in the Andes mountains of South America, in the region of present-day southern Peru and north-western Bolivia. Thousands of years ago, people there domesticated wild potatoes, gradually breeding them into a reliable food crop. Potatoes thrived at altitudes where many other crops failed. Andean farmers developed hundreds of varieties, in all sorts of shapes and colours. They also invented an ingenious way of preserving them: by exposing potatoes to freezing nights and sunny days, then trampling them to squeeze out the water, they produced chuño — a freeze-dried potato that could be stored for years.
+
+When Spanish conquerors arrived in the sixteenth century, they were far more interested in silver and gold than in tubers. But potatoes eventually made their way across the Atlantic, reaching Europe in the second half of the 1500s. The reception was not enthusiastic.
+
+Europeans were deeply suspicious of the new arrival. The potato belongs to the nightshade family, which includes some poisonous plants, and its leaves and green parts really are toxic. It also grew underground, which some people found unsettling, and it wasn't mentioned in the Bible. Rumours spread that it caused diseases. For decades, potatoes were often treated as food for animals or the very poor — if they were eaten at all.
+
+Changing people's minds took determined effort from above. In Prussia, King Frederick the Great saw the potato as a way to protect his people from famine, and in the mid-eighteenth century he issued orders encouraging farmers to grow it. In France, the pharmacist Antoine-Augustin Parmentier became the potato's great champion. A popular story — possibly exaggerated — says he had a field of potatoes guarded by soldiers during the day but left unguarded at night. Curious locals concluded that anything so carefully protected must be valuable, and came to steal the plants for their own gardens.
+
+Once accepted, the potato had a profound impact. It produces a remarkable amount of food per acre, and it's rich in calories and several important nutrients. A family could survive on a small plot of land. Some economic historians argue that the spread of the potato contributed significantly to the rapid population growth in Europe during the eighteenth and nineteenth centuries — which in turn helped supply workers for the factories of the Industrial Revolution.
+
+But dependence on a single crop carries enormous risks, and nowhere was this clearer than in Ireland. By the 1840s, a large part of the Irish rural population relied on potatoes for most of their diet, and much of the crop came from a very small number of varieties. In 1845, a disease called potato blight arrived, caused by a fungus-like organism that turned the plants into black, rotting mush. Because the potatoes were so genetically similar, the blight spread devastatingly. Over the following years, around a million people died, and roughly another million emigrated, many to North America. The Great Famine permanently changed Ireland's population, politics and relationship with Britain.
+
+The lesson of the Irish famine — the danger of relying on too little genetic diversity — still influences agricultural science today. Researchers maintain seed banks and collections of potato varieties, including many from the Andes, to protect against future diseases.
+
+Today, the potato is one of the world's most important food crops, and China has become its largest producer. From the mountains of Peru to fast-food restaurants everywhere, this humble tuber has travelled an extraordinary journey — and fed billions along the way.`,
+    vocabulary: [
+      { word: 'unassuming', definition: 'Not attracting attention; modest and ordinary' },
+      { word: 'domesticate', definition: 'To bring a wild plant or animal under human control for farming' },
+      { word: 'ingenious', definition: 'Very clever and original' },
+      { word: 'tuber', definition: 'A thick underground part of a plant, such as a potato' },
+      { word: 'blight', definition: 'A disease that makes plants dry up and die' },
+      { word: 'genetic diversity', definition: 'The variety of different genes within a species' },
+    ],
+    discussionQuestions: [
+      'How are potatoes usually eaten in your country? Are they an important food?',
+      'Why do you think people are often suspicious of new foods?',
+      'What can modern farming learn from the Irish famine?',
+      'Can you think of another food that has had a big impact on history?',
+    ],
+  },
+  {
+    id: 'pod-100',
+    title: 'Lights in the Dark — The Story of the Lighthouse',
+    topic: 'History',
+    description: 'From the great tower of Alexandria to storm-battered rocks off the English coast, how lighthouses were built, how they work, and why their keepers disappeared.',
+    duration: '12 min',
+    level: 'Advanced',
+    script: `For as long as people have sailed the seas, the most dangerous part of a voyage has often been the very end — approaching land. Hidden rocks, sandbanks and treacherous coastlines have wrecked countless ships within sight of safety. And so, for more than two thousand years, people have built towers of light to guide sailors home.
+
+The most famous early lighthouse was the Pharos of Alexandria, in Egypt. Built in the third century BC, during the reign of the Ptolemies, it was one of the Seven Wonders of the Ancient World. Ancient accounts suggest it was enormously tall, with a fire burning at the top, perhaps magnified by mirrors. It stood for well over a thousand years before a series of earthquakes brought it down. It was so famous that in several languages, the word for lighthouse still comes from its name — "phare" in French and "faro" in Italian and Spanish.
+
+For centuries afterwards, most lights were simple: fires or candles burning in towers on headlands. The real engineering challenges came when people tried to build lighthouses not on land, but on isolated rocks out at sea, where they were needed most.
+
+The classic example is the Eddystone Rocks, a dangerous reef off Plymouth in south-west England. The first lighthouse there was a wooden tower designed by an eccentric showman and engineer named Henry Winstanley, completed in 1698. Winstanley was so confident in his creation that he said he wished to be inside it during the greatest storm that ever blew. Tragically, he got his wish. In 1703, he was at the lighthouse carrying out repairs when the Great Storm struck southern Britain. The tower was swept away, and Winstanley with it.
+
+A second wooden tower stood for several decades before it was destroyed by fire. Then came John Smeaton, often called the father of civil engineering in Britain. For his tower, completed in 1759, he used blocks of granite cut to interlock like a three-dimensional jigsaw, and he developed a type of lime mortar that could set underwater. His curved design, inspired partly by the shape of an oak tree, became a model for lighthouses around the world. Smeaton's tower stood for over a century, until the rock beneath it began to erode. It was then taken down and rebuilt on Plymouth Hoe, where visitors can still climb it today.
+
+The next revolution was in the light itself. In the 1820s, the French physicist Augustin-Jean Fresnel developed a new kind of lens, made of concentric rings of glass prisms. It could gather light from a lamp and focus it into a powerful beam visible far out to sea, using much less material than a conventional lens of the same size. The Fresnel lens was quickly adopted across the world, and versions of it are still used today.
+
+Lighthouses also developed their own language. Each one has a distinctive "character" — a particular pattern of flashes, colours and intervals — so sailors can identify exactly which light they're looking at. By day, many towers are painted with distinctive stripes or colours for the same reason.
+
+For generations, keeping a lighthouse was a demanding and lonely job. Keepers trimmed wicks, cleaned lenses, wound clockwork mechanisms and kept watch through the night, often for weeks at a time on remote rocks. But during the twentieth century, electricity and automation gradually made them unnecessary. In Britain, the last keepers left in 1998, when the North Foreland lighthouse in Kent became fully automated.
+
+Today, satellite navigation guides most ships, and some people ask whether lighthouses are still needed. Yet many remain in service as a reliable backup, because electronics can fail. And they still carry a powerful symbolic meaning. In a dark and uncertain world, a lighthouse is a promise that someone, somewhere, is watching out for you.`,
+    vocabulary: [
+      { word: 'treacherous', definition: 'Extremely dangerous, especially in a hidden way' },
+      { word: 'reef', definition: 'A line of rocks or coral just below or above the surface of the sea' },
+      { word: 'eccentric', definition: 'Behaving in an unusual or strange way' },
+      { word: 'erode', definition: 'To be gradually worn away by wind, water or weather' },
+      { word: 'concentric', definition: 'Having the same centre, like rings inside one another' },
+      { word: 'automation', definition: 'The use of machines to do work that people used to do' },
+    ],
+    discussionQuestions: [
+      'Have you ever visited a lighthouse? What was it like?',
+      'Would you have liked to work as a lighthouse keeper? Why or why not?',
+      'Should old lighthouses be kept even if modern technology makes them unnecessary?',
+      'What other jobs have disappeared because of automation?',
+    ],
+  },
 ];
 
 /* ─── Dictation: hear it, type it, check it ──────────────────────── */
