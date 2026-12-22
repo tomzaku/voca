@@ -178,7 +178,6 @@ export default {
   'speaking.karaokeResume': 'Carry on',
   'speaking.karaokeSkip': 'Skip line',
   'speaking.karaokeStop': 'Finish',
-  'speaking.karaokeKeys': 'Space: done singing / skip · Esc: finish',
   'speaking.karaokeHits': '{hits} / {sung} lines on target',
   'speaking.karaokeBest': 'Best: {score}%',
   'speaking.karaokeNewBest': 'New best!',
@@ -217,5 +216,4 @@ export default {
   'speaking.karaokeStartAlong': 'Start singing',
   'speaking.karaokeAlongReady': 'Allow the microphone, and get ready…',
   'speaking.karaokeAlongSing': 'Recording — sing along!',
-  'speaking.karaokeAlongKeys': 'Esc: finish — what you’ve sung so far is scored',
 } satisfies Catalog;

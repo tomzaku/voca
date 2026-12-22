@@ -178,7 +178,6 @@ export default {
   'speaking.karaokeResume': 'Hát tiếp',
   'speaking.karaokeSkip': 'Bỏ qua câu',
   'speaking.karaokeStop': 'Kết thúc',
-  'speaking.karaokeKeys': 'Space: hát xong / bỏ qua · Esc: kết thúc',
   'speaking.karaokeHits': '{hits} / {sung} câu đạt',
   'speaking.karaokeBest': 'Cao nhất: {score}%',
   'speaking.karaokeNewBest': 'Kỷ lục mới!',
@@ -217,5 +216,4 @@ export default {
   'speaking.karaokeStartAlong': 'Bắt đầu hát',
   'speaking.karaokeAlongReady': 'Cho phép micro và chuẩn bị…',
   'speaking.karaokeAlongSing': 'Đang ghi âm — hát theo nào!',
-  'speaking.karaokeAlongKeys': 'Esc: kết thúc — chấm điểm phần đã hát',
 } satisfies Record<keyof typeof en, string>;

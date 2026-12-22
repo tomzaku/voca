@@ -1,7 +1,7 @@
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { CaptionLine } from '../lib/captions';
-import type { DictationGrade } from '../lib/listeningRules';
+import { gradeDictation, normalizeWords, type DictationGrade } from '../lib/listeningRules';
 import { KARAOKE_HIT, type KaraokeSummary } from '../lib/karaoke';
 
 // What video karaoke shows: the two ways to start it, the stage while a run
@@ -14,11 +14,21 @@ const VERDICT = ['speaking.karaokeVerdict0', 'speaking.karaokeVerdict1', 'speaki
 
 const tone = (accuracy: number) => (accuracy >= KARAOKE_HIT ? 'text-accent-green' : accuracy >= 50 ? 'text-accent-orange' : 'text-accent-red');
 
-/** A sing-along's transcript runs the whole song; show only what was just sung. */
-const TAIL_WORDS = 8;
-function tail(text: string): string {
-  const words = text.trim().split(/\s+/);
-  return words.length > TAIL_WORDS ? `… ${words.slice(-TAIL_WORDS).join(' ')}` : text;
+/**
+ * The line's words, each lit once it's been heard — the karaoke fill, in
+ * place of a running transcript to read beside the lyrics. A sing-along's
+ * transcript runs the whole song, so only its last few words are matched
+ * against the line; a word the line repeats from the one before may light a
+ * beat early, which is fine for a cue.
+ */
+function litWords(text: string, heard: string): { text: string; lit: boolean }[] {
+  const tokens = text.split(/\s+/).filter((t) => normalizeWords(t).length > 0);
+  const said = heard.trim().split(/\s+/).filter(Boolean);
+  if (!said.length) return tokens.map((t) => ({ text: t, lit: false }));
+  const g = gradeDictation(text, said.slice(-(tokens.length + 2)).join(' '));
+  // A token that splits in the grade ("3:30") throws the pairing off: light nothing.
+  const paired = g.words.length === tokens.length;
+  return tokens.map((t, k) => ({ text: t, lit: paired && g.words[k].ok }));
 }
 
 const ghost ='flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-bg-tertiary text-text-secondary hover:text-text-primary transition-all cursor-pointer';
@@ -45,7 +55,6 @@ export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, mode
   const intl = useIntl();
   const i = queue[pos];
   const line = lines[i];
-  const prev = pos > 0 ? lines[queue[pos - 1]] : null;
   const next = pos + 1 < queue.length ? lines[queue[pos + 1]] : null;
 
   return (
@@ -62,15 +71,18 @@ export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, mode
         {score !== null && <span className={`text-xs font-bold tabular-nums ${tone(score)}`}>{score}%</span>}
       </div>
 
-      <div className="text-center py-2 space-y-2">
-        {prev && <p className="text-sm text-text-muted/70 line-clamp-1">{prev.text}</p>}
-        <p className={`text-xl sm:text-2xl font-bold leading-snug transition-colors ${step === 'sing' ? 'text-accent-orange' : 'text-text-primary'}`}>
-          {line?.text}
+      <div className="text-center py-3 space-y-3">
+        <p className={`text-xl sm:text-2xl font-bold leading-snug ${step === 'sing' ? 'text-text-primary' : 'text-text-secondary'}`}>
+          {line && (step === 'sing'
+            ? litWords(line.text, heard).map((w, k) => (
+              <span key={k} className={`transition-colors duration-200 ${w.lit ? 'text-accent-orange' : ''}`}>{w.text} </span>
+            ))
+            : line.text)}
         </p>
         {next && <p className="text-sm text-text-muted/70 line-clamp-1">{next.text}</p>}
       </div>
 
-      <div className="mt-3 min-h-[3.25rem] flex flex-col items-center justify-center gap-2 text-sm">
+      <div className="mt-2 min-h-[2.5rem] flex flex-col items-center justify-center gap-2 text-sm">
         {step === 'listen' && (
           <span className="flex items-center gap-2 text-text-secondary">
             <Icon icon="lucide:headphones" className="text-accent-cyan" />
@@ -78,18 +90,21 @@ export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, mode
           </span>
         )}
         {step === 'sing' && (
-          <>
-            <span className="flex items-center gap-2 font-bold text-accent-orange">
-              <Icon icon="lucide:mic" className="animate-pulse" />
-              <FormattedMessage id={mode === 'along' ? 'speaking.karaokeAlongSing' : 'speaking.karaokeSing'} />
-            </span>
+          // One pill: the mic is live and how loud it hears you. Only a
+          // line-by-line run says whose turn it is — singing along, it's always yours.
+          <span
+            role="status"
+            aria-label={intl.formatMessage({ id: mode === 'along' ? 'speaking.karaokeAlongSing' : 'speaking.karaokeSing' })}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-orange/10 text-accent-orange font-bold"
+          >
+            <Icon icon="lucide:mic" className="animate-pulse" />
+            {mode === 'line' && <FormattedMessage id="speaking.karaokeSing" />}
             <span className="flex items-end gap-0.5 h-4" aria-hidden>
               {[0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => (
-                <span key={t} className={`w-1.5 rounded-sm transition-colors ${level >= t ? 'bg-accent-orange' : 'bg-bg-tertiary'}`} style={{ height: `${t * 100}%` }} />
+                <span key={t} className={`w-1.5 rounded-sm transition-colors ${level >= t ? 'bg-accent-orange' : 'bg-accent-orange/20'}`} style={{ height: `${t * 100}%` }} />
               ))}
             </span>
-            {heard && <span className="text-xs italic text-text-muted line-clamp-1">“{mode === 'along' ? tail(heard) : heard}”</span>}
-          </>
+          </span>
         )}
         {step === 'check' && (
           <span className="flex items-center gap-2 text-text-muted">
@@ -121,18 +136,20 @@ export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, mode
       <div className="mt-4 flex justify-center gap-2">
         {mode === 'line' && step !== 'paused' && (
           <button onClick={onSkip} className={ghost}>
-            <Icon icon="lucide:skip-forward" /><FormattedMessage id="speaking.karaokeSkip" />
+            <Icon icon="lucide:skip-forward" /><FormattedMessage id="speaking.karaokeSkip" /><Key>␣</Key>
           </button>
         )}
         <button onClick={onStop} className={ghost}>
-          <Icon icon="lucide:flag" /><FormattedMessage id="speaking.karaokeStop" />
+          <Icon icon="lucide:flag" /><FormattedMessage id="speaking.karaokeStop" /><Key>Esc</Key>
         </button>
       </div>
-      <p className="mt-2 text-center text-[11px] text-text-muted max-sm:hidden">
-        <FormattedMessage id={mode === 'along' ? 'speaking.karaokeAlongKeys' : 'speaking.karaokeKeys'} />
-      </p>
     </div>
   );
+}
+
+/** A button's shortcut, on the button instead of in a line of key help under it. */
+function Key({ children }: { children: string }) {
+  return <kbd className="ml-1 px-1 rounded bg-bg-card border border-border text-[10px] font-sans text-text-muted max-sm:hidden">{children}</kbd>;
 }
 
 export function KaraokeResult({ summary, lines, best, newBest, onRetryHardest, onAgain, onBack }: {
