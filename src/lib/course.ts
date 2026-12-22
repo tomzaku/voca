@@ -65,6 +65,11 @@ export function bandToCefr(band: string): Cefr {
   return 'C2';
 }
 
+/** The lowest IELTS band whose words are `target`'s. */
+export function bandFor(target: Cefr): string {
+  return IELTS_BANDS.find((b) => bandToCefr(b) === target) ?? '6.5';
+}
+
 /** Everyday English aims one band above where you are — far enough to matter, near enough to see. */
 export function everydayTarget(level: Cefr): Cefr {
   return CEFR[Math.min(CEFR.indexOf(level) + 1, CEFR.length - 1)];
@@ -388,7 +393,11 @@ export function parseChoice(v: unknown): CourseChoice | null {
     level: c.level as Cefr,
     target: c.target as Cefr,
     startedOn: c.startedOn,
-    ...(typeof c.band === 'string' ? { band: c.band } : {}),
+    // An IELTS course always has a band: one the server dropped (a band it
+    // didn't know yet) falls back to the lowest that needs the course's words.
+    ...(c.id === 'ielts'
+      ? { band: typeof c.band === 'string' && (IELTS_BANDS as readonly string[]).includes(c.band) ? c.band : bandFor(c.target as Cefr) }
+      : {}),
     ...(o.focus && Object.keys(o.focus).length ? { focus: o.focus } : {}),
     ...(o.say !== undefined ? { say: o.say } : {}),
     ...(o.acts && Object.keys(o.acts).length ? { acts: o.acts } : {}),

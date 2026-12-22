@@ -10,7 +10,7 @@ import { useCollections } from '../../hooks/useCollections';
 import { useAuth } from '../../hooks/useAuth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { localDateString } from '../../hooks/useStreak';
-import { formatTime, MAX_REMINDER_TIMES, nextFreeSlot, SLOT_MINUTES } from '../../lib/push';
+import { formatTime, MAX_REMINDER_TIMES, SLOT_MINUTES } from '../../lib/push';
 import {
   bandToCefr, CEFR, cefrOfCollection, currentStage, everydayTarget, examOutlook, tasksPerDay, IELTS_BANDS, MAX_SESSIONS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
   type Cefr, type CourseChoice, type CourseId,
@@ -24,8 +24,17 @@ type Open = 'course' | 'level' | 'date' | 'amount' | 'days' | 'remind' | null;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const TOP_BAND = IELTS_BANDS[IELTS_BANDS.length - 1];
-/** Every reminder time on offer: the half hours of a day, as minutes. */
-const SLOTS = Array.from({ length: (24 * 60) / SLOT_MINUTES }, (_, i) => i * SLOT_MINUTES);
+/** One-tap reminder times: morning, midday, after work, evening. */
+const QUICK_TIMES = [7 * 60, 12 * 60, 18 * 60, 21 * 60];
+const DAY_MINUTES = 24 * 60;
+
+/** The next free half-hour slot from `t` in `dir`, round the clock. */
+function shiftSlot(t: number, dir: 1 | -1, taken: number[]): number {
+  let n = t;
+  do n = (n + dir * SLOT_MINUTES + DAY_MINUTES) % DAY_MINUTES;
+  while (taken.includes(n) && n !== t);
+  return n;
+}
 const MAX_WORDS = 60;
 
 /**
@@ -389,38 +398,53 @@ function Reminder({ open, onOpen, onClose }: { open: boolean; onOpen: () => void
           ) : (
             <>
               <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-muted"><FormattedMessage id="plan.remind.at" /></p>
-              {/* A list of half-hour slots, not a time field: a field saves on
-                  every keystroke and loses its place, and its picker shows a
-                  different clock from the label. */}
+              {/* Each time nudged half an hour at a time, the way the plan's
+                  other amounts are set; the quick picks below make the big
+                  jumps. (A native time field or dropdown looked foreign here,
+                  and a field saved on every keystroke and lost its place.) */}
               {push.times.map((t) => (
-                <div key={t} className="flex items-center gap-1.5">
-                  <select
-                    value={t}
-                    aria-label={intl.formatMessage({ id: 'profile.reminderTimeAria' }, { time: formatTime(t) })}
-                    onChange={(e) => void push.updateTime(t, Number(e.target.value))}
-                    className="flex-1 h-11 px-3 rounded-xl border-2 border-border bg-bg-primary font-bold text-text-primary"
-                  >
-                    {SLOTS.map((m) => (
-                      <option key={m} value={m} disabled={m !== t && push.times.includes(m)}>{formatTime(m)}</option>
-                    ))}
-                  </select>
+                <div key={t} className="flex items-center gap-1 rounded-xl bg-bg-tertiary p-1">
+                  <button
+                    type="button"
+                    onClick={() => void push.updateTime(t, shiftSlot(t, -1, push.times))}
+                    aria-label={intl.formatMessage({ id: 'plan.remind.earlier' }, { time: formatTime(t) })}
+                    className="w-10 h-10 rounded-lg text-lg font-black text-text-secondary hover:bg-bg-card"
+                  >−</button>
+                  <span className="flex-1 text-center text-base font-black tabular-nums text-text-primary">{formatTime(t)}</span>
+                  <button
+                    type="button"
+                    onClick={() => void push.updateTime(t, shiftSlot(t, 1, push.times))}
+                    aria-label={intl.formatMessage({ id: 'plan.remind.later' }, { time: formatTime(t) })}
+                    className="w-10 h-10 rounded-lg text-lg font-black text-text-secondary hover:bg-bg-card"
+                  >+</button>
                   {push.times.length > 1 && (
                     <button
                       type="button"
                       onClick={() => void push.removeTime(t)}
                       aria-label={intl.formatMessage({ id: 'profile.removeReminderAria' }, { time: formatTime(t) })}
-                      className="w-11 h-11 rounded-xl flex items-center justify-center text-text-muted hover:bg-bg-tertiary hover:text-text-primary"
+                      className="w-10 h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-bg-card hover:text-text-primary"
                     >
                       <Icon icon="lucide:x" />
                     </button>
                   )}
                 </div>
               ))}
-              {push.times.length < MAX_REMINDER_TIMES && (
-                <MenuItem onClick={() => void push.addTime(nextFreeSlot(push.times))}>
-                  <Icon icon="lucide:plus" className="text-accent-purple" />
-                  <span className="font-bold text-accent-purple"><FormattedMessage id="plan.remind.add" /></span>
-                </MenuItem>
+              {push.times.length < MAX_REMINDER_TIMES && QUICK_TIMES.some((q) => !push.times.includes(q)) && (
+                <div className="flex flex-col gap-1.5 px-1 pt-1">
+                  <p className="text-xs font-bold uppercase tracking-wide text-text-muted"><FormattedMessage id="plan.remind.add" /></p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_TIMES.filter((q) => !push.times.includes(q)).map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => void push.addTime(q)}
+                        className="h-9 px-3 rounded-full border-2 border-accent-purple/40 text-xs font-black text-accent-purple hover:bg-accent-purple/10"
+                      >
+                        + {formatTime(q)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
               <MenuItem muted onClick={() => { void push.toggle(); onClose(); }}>
                 <FormattedMessage id="plan.remind.off" />

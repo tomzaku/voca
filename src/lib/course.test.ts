@@ -307,3 +307,11 @@ describe("one day's changes", () => {
     expect(parseChoice(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 });
+
+describe('a stored IELTS course without a band', () => {
+  it('falls back to the lowest band for its words, never none', () => {
+    const c = parseChoice({ id: 'ielts', level: 'C2', target: 'C2', startedOn: day0 })!;
+    expect(c.band).toBe('8.5');
+    expect(parseChoice({ id: 'ielts', level: 'B1', target: 'B2', startedOn: day0, band: '9.9' })!.band).toBe('5.5');
+  });
+});
