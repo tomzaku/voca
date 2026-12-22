@@ -54,6 +54,7 @@ const RECENT_MAX = 6;
 const SPEEDS = [0.5, 0.75, 1];
 
 type Mode = 'practice' | 'line' | 'along';
+const MODE_PARAM: Record<string, Mode> = { karaoke: 'line', along: 'along' };
 /** A long film line said slowly. */
 const MAX_LINE_MS = 20_000;
 
@@ -137,11 +138,13 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
   // The URL says which video is open (`?v=`), so Back returns to the list
   // and the breadcrumb's link closes it — opening one is a navigation.
   const openId = searchParams.get('v');
-  const open = (raw: string) => {
+  // `?mode=` opens a song straight on its karaoke or sing-along tab.
+  const startMode = MODE_PARAM[searchParams.get('mode') ?? ''] ?? 'practice';
+  const open = (raw: string, mode?: Exclude<Mode, 'practice'>) => {
     const id = youtubeId(raw);
     if (!id) { setProblem(intl.formatMessage({ id: 'speaking.videoBadLink' })); return; }
     setInput(`https://youtu.be/${id}`);
-    setSearchParams({ v: id });
+    setSearchParams(mode ? { v: id, mode: mode === 'line' ? 'karaoke' : 'along' } : { v: id });
   };
 
   const fetchFor = useCallback(async (id: string) => {
@@ -235,8 +238,8 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
             </div>
           </>
         )}
-        <SampleShelf kind="kids" onPick={open} />
-        <SampleShelf kind="song" onPick={open} />
+        <SampleShelf kind="kids" onPick={open} sing />
+        <SampleShelf kind="song" onPick={open} sing />
         <SampleShelf kind="talk" onPick={open} />
       </div>
     );
@@ -246,6 +249,7 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
     <VideoPractice
       key={source.id}
       source={source}
+      startMode={startMode}
       loading={loading}
       problem={problem}
       pasting={pasting}
@@ -256,8 +260,9 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
   );
 }
 
-function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted, onClose }: {
+function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, onUsePasted, onClose }: {
   source: Source;
+  startMode: Mode;
   loading: boolean;
   problem: string | null;
   pasting: boolean;
@@ -271,7 +276,7 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
   const [pauseEach, setPauseEach] = useState(true);
   const [rate, setRate] = useState(1);
   /** The tab picked: practise line by line, or one of the karaoke runs. */
-  const [mode, setMode] = useState<Mode>('practice');
+  const [mode, setMode] = useState<Mode>(startMode);
   const [listFilter, setListFilter] = useState<'all' | 'todo'>('all');
   const [grade, setGrade] = useState<DictationGrade | null>(null);
   const [heard, setHeard] = useState('');
@@ -990,9 +995,17 @@ const SHELF: Record<VideoSample['kind'], { icon: string; label: string }> = {
   talk: { icon: 'lucide:mic-vocal', label: 'speaking.videoTalks' },
 };
 
-/** One row of samples — kids' songs, songs or talks — easiest first. */
-function SampleShelf({ kind, onPick }: { kind: VideoSample['kind']; onPick: (id: string) => void }) {
+/**
+ * One row of samples — kids' songs, songs or talks — easiest first. A song's
+ * card also starts karaoke or a sing-along straight away, and shows its best.
+ */
+function SampleShelf({ kind, onPick, sing = false }: {
+  kind: VideoSample['kind'];
+  onPick: (id: string, mode?: Exclude<Mode, 'practice'>) => void;
+  sing?: boolean;
+}) {
   const samples = VIDEO_SAMPLES.filter((v) => v.kind === kind);
+  const singBtn = 'flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold border border-border text-text-secondary hover:text-text-primary hover:border-accent-orange/50 transition-colors cursor-pointer';
   return (
     <section className="mt-6">
       <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text-muted mb-2">
@@ -1000,22 +1013,38 @@ function SampleShelf({ kind, onPick }: { kind: VideoSample['kind']; onPick: (id:
         <FormattedMessage id={SHELF[kind].label} />
       </h3>
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-        {samples.map((v) => (
-          <button
-            key={v.id}
-            onClick={() => onPick(v.id)}
-            className="text-left rounded-xl border border-border bg-bg-card overflow-hidden hover:border-accent-orange/50 transition-colors cursor-pointer"
-          >
-            <span className="relative block">
-              <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="w-full aspect-video object-cover bg-bg-tertiary" loading="lazy" />
-              <span className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold backdrop-blur-sm ${LEVEL_TONE[v.level]}`}>
-                <FormattedMessage id={`speaking.videoLevel.${v.level}`} />
-              </span>
-            </span>
-            <span className="block px-2.5 pt-2 text-xs font-semibold text-text-primary line-clamp-2">{v.title}</span>
-            <span className="block px-2.5 pb-2 text-[11px] text-text-muted truncate">{v.by}</span>
-          </button>
-        ))}
+        {samples.map((v) => {
+          const best = sing ? readBest(v.id) : null;
+          return (
+            <div key={v.id} className="flex flex-col rounded-xl border border-border bg-bg-card overflow-hidden hover:border-accent-orange/50 transition-colors">
+              <button onClick={() => onPick(v.id)} className="text-left cursor-pointer">
+                <span className="relative block">
+                  <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="w-full aspect-video object-cover bg-bg-tertiary" loading="lazy" />
+                  <span className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold backdrop-blur-sm ${LEVEL_TONE[v.level]}`}>
+                    <FormattedMessage id={`speaking.videoLevel.${v.level}`} />
+                  </span>
+                  {best !== null && (
+                    <span className="absolute top-1.5 right-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                      <Icon icon="lucide:trophy" className="text-accent-yellow" />{best}%
+                    </span>
+                  )}
+                </span>
+                <span className="block px-2.5 pt-2 text-xs font-semibold text-text-primary line-clamp-2">{v.title}</span>
+                <span className="block px-2.5 pb-2 text-[11px] text-text-muted truncate">{v.by}</span>
+              </button>
+              {sing && (
+                <div className="mt-auto flex gap-1.5 px-2.5 pb-2.5">
+                  <button onClick={() => onPick(v.id, 'line')} className={singBtn}>
+                    <Icon icon="lucide:list-music" className="text-accent-orange" /><FormattedMessage id="speaking.videoModeKaraoke" />
+                  </button>
+                  <button onClick={() => onPick(v.id, 'along')} className={singBtn}>
+                    <Icon icon="lucide:headphones" className="text-accent-cyan" /><FormattedMessage id="speaking.karaokeAlongMode" />
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
