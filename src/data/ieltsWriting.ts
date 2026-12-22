@@ -40,7 +40,7 @@ export interface IeltsWritingQuestion {
   timeMinutes: number;
 }
 
-export const ieltsWritingQuestions: IeltsWritingQuestion[] = [
+const written: IeltsWritingQuestion[] = [
   // ── Task 2: essays (250 words, 40 min) ──────────────────────────
   {
     id: 'w2-opinion-transport',
@@ -1041,6 +1041,15 @@ What is most notable is not any single figure but the overall convergence: a fou
 ];
 
 /** A random prompt, optionally restricted to one task. */
+// More questions, one file per batch under ./ielts/writing — each a
+// default-exported IeltsWritingQuestion[]. Sorted by path so the order is stable.
+const batches = import.meta.glob<{ default: IeltsWritingQuestion[] }>('./ielts/writing/*.ts', { eager: true });
+
+export const ieltsWritingQuestions: IeltsWritingQuestion[] = [
+  ...written,
+  ...Object.entries(batches).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, m]) => m.default),
+];
+
 export function randomIeltsWritingQuestion(task?: IeltsTask): IeltsWritingQuestion | null {
   const pool = task ? ieltsWritingQuestions.filter((q) => q.task === task) : ieltsWritingQuestions;
   if (pool.length === 0) return null;

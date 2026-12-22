@@ -27,7 +27,7 @@ export const ieltsTopics = [
   'Arts & Culture',
 ] as const;
 
-export const ieltsConversations: IeltsConversation[] = [
+const written: IeltsConversation[] = [
   // ── Part 1: Short Questions ──────────────────────────────
   {
     id: 'ielts-1',
@@ -3014,4 +3014,13 @@ There's also a slight sense of adventure about it. I like the idea of seeing my 
       "I wouldn't rule anything out",
     ],
   },
+];
+
+// More conversations, one file per batch under ./ielts/speaking — each a
+// default-exported IeltsConversation[]. Sorted by path so the order is stable.
+const batches = import.meta.glob<{ default: IeltsConversation[] }>('./ielts/speaking/*.ts', { eager: true });
+
+export const ieltsConversations: IeltsConversation[] = [
+  ...written,
+  ...Object.entries(batches).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, m]) => m.default),
 ];
