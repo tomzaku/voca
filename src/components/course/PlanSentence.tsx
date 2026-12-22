@@ -329,16 +329,26 @@ function LevelTestDialog({ onClose, onDone }: { onClose: () => void; onDone: (le
   );
 }
 
-/** "Reminder 8:00 PM" — turned on, retimed or off right from the plan; the rest stays in Profile. */
+/**
+ * The next reminder by the learner's own clock — "Next reminder 11:00 AM",
+ * "…tomorrow 8:00 AM", "…Monday 8:00 AM" — turned on, retimed or off right
+ * from the plan; the rest stays in Profile.
+ */
 function Reminder({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
   const intl = useIntl();
   const { user } = useAuth();
   const push = usePushNotifications(user?.id);
+  // Re-read the clock each minute, so the label moves on once a reminder has rung.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const on = push.status === 'granted' && push.enabled;
   // Not until it's known, so it doesn't flash "No reminder" first.
   if (push.status === 'loading') return null;
   const label = on
-    ? <FormattedMessage id="plan.s.reminder" values={{ time: formatTime(push.times[0]), more: push.times.length - 1 }} />
+    ? nextReminderLabel(intl, now, push.times, push.days)
     : <FormattedMessage id="plan.s.reminderOff" />;
 
   return (
@@ -387,6 +397,23 @@ function Reminder({ open, onOpen, onClose }: { open: boolean; onOpen: () => void
       </Pill>
     </span>
   );
+}
+
+/** The first reminder still to come: today's next time, else the first time on the next reminder day. */
+function nextReminderLabel(intl: ReturnType<typeof useIntl>, now: Date, times: number[], days: number[]) {
+  const sorted = [...times].sort((a, b) => a - b);
+  const minute = now.getHours() * 60 + now.getMinutes();
+  for (let offset = 0; offset < 8; offset++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    if (!days.includes(date.getDay())) continue;
+    const t = offset === 0 ? sorted.find((x) => x > minute) : sorted[0];
+    if (t === undefined) continue;
+    const time = formatTime(t);
+    if (offset === 0) return intl.formatMessage({ id: 'plan.s.reminderToday' }, { time });
+    if (offset === 1) return intl.formatMessage({ id: 'plan.s.reminderTomorrow' }, { time });
+    return intl.formatMessage({ id: 'plan.s.reminderOn' }, { time, day: intl.formatDate(date, { weekday: 'long' }) });
+  }
+  return intl.formatMessage({ id: 'plan.s.reminderOff' });
 }
 
 function Stepper({ label, value, onChange, min, max, step }: {

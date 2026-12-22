@@ -72,7 +72,6 @@ export default {
   'plan.s.ready': 'Đúng tiến độ — xong khoảng {finish}, {n, plural, =0 {ngay trước} other {trước # ngày}} ngày thi',
   'plan.s.late': 'Với tốc độ này bạn xong khoảng {finish}, sau ngày thi.',
   'plan.s.useNeeded': 'Học {n} từ mỗi ngày',
-  'plan.s.reminder': 'Nhắc lúc {time}{more, plural, =0 {} other { +#}}',
   'plan.s.reminderOff': 'Chưa có nhắc nhở',
   'plan.course.band': 'Band mục tiêu',
   'plan.date.none': 'ngày thi',
@@ -139,4 +138,7 @@ export default {
   'plan.level.test': 'Tìm trình độ của mình',
   'plan.level.close': 'Đóng bài kiểm tra trình độ',
   'plan.course.everydayInline': 'tiếng Anh hằng ngày',
+  'plan.s.reminderToday': 'Nhắc tiếp lúc {time}',
+  'plan.s.reminderTomorrow': 'Nhắc tiếp lúc {time} ngày mai',
+  'plan.s.reminderOn': 'Nhắc tiếp lúc {time} {day}',
 } satisfies Record<keyof typeof en, string>;

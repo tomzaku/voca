@@ -72,7 +72,6 @@ export default {
   'plan.s.ready': 'On track — done about {finish}, {n, plural, =0 {just before} one {# day before} other {# days before}} your test',
   'plan.s.late': 'At this pace you finish about {finish}, after your test.',
   'plan.s.useNeeded': 'Study {n} words a day',
-  'plan.s.reminder': 'Reminder {time}{more, plural, =0 {} other { +#}}',
   'plan.s.reminderOff': 'No reminder',
   'plan.course.band': 'Target band',
   'plan.date.none': 'your test date',
@@ -139,4 +138,7 @@ export default {
   'plan.level.test': 'Find my level',
   'plan.level.close': 'Close the level test',
   'plan.course.everydayInline': 'everyday English',
+  'plan.s.reminderToday': 'Next reminder {time}',
+  'plan.s.reminderTomorrow': 'Next reminder tomorrow {time}',
+  'plan.s.reminderOn': 'Next reminder {day} {time}',
 } satisfies Catalog;
