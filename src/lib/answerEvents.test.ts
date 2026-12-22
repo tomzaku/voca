@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { announceCorrect, announceDone, announceWrong, onAnswerEvent, type AnswerEvent } from './answerEvents';
 
 describe('answerEvents', () => {
@@ -16,5 +16,15 @@ describe('answerEvents', () => {
     off();
     announceCorrect();
     expect(seen[seen.length - 1]).toEqual({ kind: 'correct' });
+  });
+
+  it('carries on past a listener that throws', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const seen: string[] = [];
+    const offs = [onAnswerEvent(() => { throw new Error('gone'); }), onAnswerEvent((e) => { seen.push(e.kind); })];
+    expect(() => announceWrong()).not.toThrow();
+    expect(seen).toEqual(['wrong']);
+    offs.forEach((off) => off());
+    warn.mockRestore();
   });
 });

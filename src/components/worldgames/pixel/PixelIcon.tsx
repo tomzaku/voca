@@ -90,6 +90,18 @@ const GRIDS = {
     '#########',
     '.#.....#.',
   ],
+  // A television, its aerial up — the sing-along TV.
+  tv: [
+    '..#...#..',
+    '...#.#...',
+    '#########',
+    '#.....#.#',
+    '#.....###',
+    '#.....#.#',
+    '#.....###',
+    '#########',
+    '.#.....#.',
+  ],
   // A cup of fortune sticks — xin xăm at Thiên Mụ.
   sticks: [
     '.#.#.#.',

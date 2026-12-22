@@ -22,7 +22,10 @@ const listeners = new Set<(e: AnswerEvent) => void>();
 let run = 0;
 
 function emit(e: AnswerEvent) {
-  for (const l of listeners) l(e);
+  // A reaction is decoration: one that fails mustn't cost the round its answer.
+  for (const l of listeners) {
+    try { l(e); } catch (err) { console.warn('[voca] answer reaction failed:', err); }
+  }
 }
 
 export function announceCorrect() {

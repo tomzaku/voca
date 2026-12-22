@@ -134,6 +134,9 @@ export class RoomScene extends Phaser.Scene {
 
     const off = onAnswerEvent((e) => this.react(e));
     this.events.once('shutdown', off);
+    // Leaving the world from inside a room destroys the game without a
+    // shutdown; a listener left behind would react in a scene that's gone.
+    this.events.once('destroy', off);
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(room.edge);

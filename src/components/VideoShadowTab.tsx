@@ -1,25 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import TextareaAutosize from 'react-textarea-autosize';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ToggleSwitch } from './ToggleSwitch';
 import { PlayButton } from './pronunciation/parts';
-import { KaraokeResult, KaraokeStage, type KaraokeStep } from './KaraokePanel';
+import { KaraokeResult, KaraokeStage } from './KaraokePanel';
 import { WordSounds } from './pronunciation/SentenceScore';
-import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
-import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import { useSentenceScore } from '../hooks/useSentenceScore';
-import { ApiError } from '../lib/api';
-import { type CaptionLine, lineAt, parseSubtitles, youtubeId } from '../lib/captions';
-import { type CaptionTrack, getCaptions } from '../lib/captionsApi';
-import { gradeDictation, normalizeWords, type DictationGrade } from '../lib/listeningRules';
+import { useVideoPractice, type VideoMode, readBest } from '../hooks/useVideoPractice';
+import { useVideoSource, type VideoSource } from '../hooks/useVideoSource';
+import { type CaptionLine, parseSubtitles, youtubeId } from '../lib/captions';
+import { normalizeWords, type DictationGrade } from '../lib/listeningRules';
 import type { SentenceWord } from '../lib/phonemeScore';
 import { speakText, stopSpeaking } from '../lib/tts';
 import { type SampleLevel, type VideoSample, VIDEO_SAMPLES } from '../data/videoSamples';
-import { playCorrect, playWrong } from '../lib/sfx';
-import { KARAOKE_HIT, karaokeQueue, type KaraokeSummary, type KaraokeTake, scoreAlong, summarize, turnLimitMs } from '../lib/karaoke';
-import { finishPlanTask } from '../hooks/useCourse';
 
 // Video shadowing: paste a YouTube link — a song, a film scene, a talk — and
 // practise it a caption line at a time. A line plays and the video pauses at
@@ -33,88 +27,12 @@ import { finishPlanTask } from '../hooks/useCourse';
 //
 // `?v=<id>` is the video, so a link to this page opens it again.
 //
-// Karaoke sings the whole song, with a score at the end (lib/karaoke), in
-// one of two ways:
-// - line by line, hands-free: a line plays, the video pauses, the mic opens
-//   by itself and closes when you stop singing, and the next line plays.
-//   With the music stopped the mic hears only you, even on speakers;
-// - sing along: the song plays straight through and one recording runs the
-//   whole time — with headphones on, or the mic hears the record's singer.
-//   The transcript is lined up with the lyrics when the song ends.
+// The practice itself — player, mic, karaoke — is hooks/useVideoPractice; the
+// world's TV (worldgames/TvSingAlong) plays through the same one.
 
-interface Source {
-  id: string;
-  title: string;
-  lines: CaptionLine[];
-  track: CaptionTrack | null;
-}
-
-const RECENT_KEY = 'voca.videoShadow.recent';
-const RECENT_MAX = 6;
 const SPEEDS = [0.5, 0.75, 1];
 
-type Mode = 'practice' | 'line' | 'along';
-const MODE_PARAM: Record<string, Mode> = { karaoke: 'line', along: 'along' };
-/** A long film line said slowly. */
-const MAX_LINE_MS = 20_000;
-
-/** A karaoke turn ends this long after the singing stops… */
-const KARAOKE_SILENCE = { quietMs: 1400, noVoiceMs: 6000 };
-/** …and the next line plays after a beat to see the score. */
-const KARAOKE_BEAT_MS = 700;
-
-const BEST_KEY = 'voca.karaoke.best';
-function readBest(id: string): number | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}')?.[id];
-    return typeof v === 'number' ? v : null;
-  } catch {
-    return null;
-  }
-}
-function saveBest(id: string, score: number) {
-  try {
-    const all = JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') ?? {};
-    localStorage.setItem(BEST_KEY, JSON.stringify({ ...all, [id]: score }));
-  } catch { /* private mode */ }
-}
-
-/** A karaoke run: the lines to sing, where it's got to, and every take. */
-interface Run {
-  mode: 'line' | 'along';
-  queue: number[];
-  pos: number;
-  step: Exclude<KaraokeStep, 'check'>;
-  takes: KaraokeTake[];
-  /** Turns in a row with nothing heard — two pauses the run. */
-  misses: number;
-  last: { grade: DictationGrade } | null;
-  result: { summary: KaraokeSummary; best: number | null; newBest: boolean } | null;
-  /** Sing-along: the video time the recording stopped, so only lines reached are scored. */
-  stoppedAt: number | null;
-}
-
-const ALONG_NEVER_QUIET = { quietMs: Infinity, noVoiceMs: Infinity };
-/** Sing-along starts this long before the first line, for the intro's last bars. */
-const ALONG_LEAD_S = 3;
-/** …and runs on this long after the last, for its final word. */
-const ALONG_TAIL_S = 1.5;
-
-type Recent = { id: string; title: string };
-function readRecent(): Recent[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((r) => typeof r?.id === 'string').slice(0, RECENT_MAX) : [];
-  } catch {
-    return [];
-  }
-}
-function remember(r: Recent) {
-  try {
-    const list = [r, ...readRecent().filter((x) => x.id !== r.id)].slice(0, RECENT_MAX);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
-  } catch { /* private mode */ }
-}
+const MODE_PARAM: Record<string, VideoMode> = { karaoke: 'line', along: 'along' };
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -126,78 +44,25 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  /** Why there are no lines yet — shown above the paste box. */
-  const [problem, setProblem] = useState<string | null>(null);
-  const [source, setSource] = useState<Source | null>(null);
-  const [pasting, setPasting] = useState(false);
-  const [recent, setRecent] = useState(readRecent);
-  const abortRef = useRef<AbortController | null>(null);
+  const { source, loading, problem, setProblem, pasting, setPasting, recent, load, close, takePasted } = useVideoSource();
 
   // The URL says which video is open (`?v=`), so Back returns to the list
   // and the breadcrumb's link closes it — opening one is a navigation.
   const openId = searchParams.get('v');
   // `?mode=` opens a song straight on its karaoke or sing-along tab.
   const startMode = MODE_PARAM[searchParams.get('mode') ?? ''] ?? 'practice';
-  const open = (raw: string, mode?: Exclude<Mode, 'practice'>) => {
+  const open = (raw: string, mode?: Exclude<VideoMode, 'practice'>) => {
     const id = youtubeId(raw);
     if (!id) { setProblem(intl.formatMessage({ id: 'speaking.videoBadLink' })); return; }
     setInput(`https://youtu.be/${id}`);
     setSearchParams(mode ? { v: id, mode: mode === 'line' ? 'karaoke' : 'along' } : { v: id });
   };
 
-  const fetchFor = useCallback(async (id: string) => {
-    abortRef.current?.abort();
-    const ac = new AbortController();
-    abortRef.current = ac;
-    // A sample's or a recent video's title is known before YouTube answers —
-    // and stays when it doesn't.
-    const sample = VIDEO_SAMPLES.find((v) => v.id === id);
-    const known = (sample ? `${sample.by} – ${sample.title}` : '') || readRecent().find((r) => r.id === id)?.title || '';
-    setLoading(true);
-    setProblem(null);
-    setPasting(false);
-    setSource({ id, title: known, lines: [], track: null });
-    try {
-      const res = await getCaptions(id, 'en', ac.signal);
-      if (ac.signal.aborted) return;
-      const title = res.video.title || known;
-      setSource({ id, title, lines: res.lines, track: res.track });
-      if (title) { remember({ id, title }); setRecent(readRecent()); }
-      if (!res.lines.length) {
-        setProblem(intl.formatMessage({ id: 'speaking.videoNoCaptions' }));
-        setPasting(true);
-      }
-    } catch (err) {
-      if (ac.signal.aborted) return;
-      setProblem(err instanceof ApiError && err.status !== 500
-        ? err.message
-        : intl.formatMessage({ id: 'speaking.videoFetchFailed' }));
-      setPasting(true);
-    } finally {
-      if (!ac.signal.aborted) setLoading(false);
-    }
-  }, [intl]);
-
   // Follow the URL: a new ?v= loads that video, none goes back to the list.
   const id = openId && youtubeId(openId);
-  useEffect(() => {
-    if (id) { void fetchFor(id); return () => abortRef.current?.abort(); }
-    abortRef.current?.abort();
-    // Resetting to the list is what a URL without ?v= means.
-    setSource(null);
-    setLoading(false);
-    setPasting(false);
-  }, [id, fetchFor]);
+  useEffect(() => { if (id) void load(id); else close(); }, [id, load, close]);
 
   useEffect(() => { onTitle?.(source ? source.title || '…' : null); }, [source, onTitle]);
-
-  const usePasted = (lines: CaptionLine[]) => {
-    if (!source) return;
-    setSource({ ...source, lines, track: null });
-    setProblem(null);
-    setPasting(false);
-  };
 
   if (!source) {
     return (
@@ -253,15 +118,15 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
       problem={problem}
       pasting={pasting}
       onPaste={() => setPasting((p) => !p)}
-      onUsePasted={usePasted}
+      onUsePasted={takePasted}
       onClose={() => setSearchParams({})}
     />
   );
 }
 
 function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, onUsePasted, onClose }: {
-  source: Source;
-  startMode: Mode;
+  source: VideoSource;
+  startMode: VideoMode;
   loading: boolean;
   problem: string | null;
   pasting: boolean;
@@ -270,285 +135,15 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
   onClose: () => void;
 }) {
   const intl = useIntl();
-  const { lines } = source;
-  const [at, setAt] = useState(0);
-  const [pauseEach, setPauseEach] = useState(true);
-  const [rate, setRate] = useState(1);
-  /** The tab picked: practise line by line, or one of the karaoke runs. */
-  const [mode, setMode] = useState<Mode>(startMode);
   const [listFilter, setListFilter] = useState<'all' | 'todo'>('all');
-  const [grade, setGrade] = useState<DictationGrade | null>(null);
-  const [heard, setHeard] = useState('');
-  /** The marked word opened for its sounds, by index into `marks`. */
-  const [picked, setPicked] = useState<number | null>(null);
-  /** Best accuracy per line tried, for the dots in the list. */
-  const [best, setBest] = useState<Record<number, number>>({});
-  const line = lines[Math.min(at, lines.length - 1)] as CaptionLine | undefined;
+  const {
+    lines, line, at, mode, setMode, rate, setRate, pauseEach, setPauseEach,
+    grade, heard, picked, setPicked, best,
+    screenRef, player, togglePlay, playLine,
+    recorder, recording, busy, noMic, toggleRecord, pron,
+    run, stage, singing, sing, startRun, skipTurn, stopRun, resumeRun, clearRun,
+  } = useVideoPractice(source, { startMode });
 
-  // The player's listeners and the recorder's callbacks outlive renders; they
-  // read the current values through these.
-  const live = useRef({ at, line, pauseEach, lines, recording: false });
-
-  // The run lives in a ref as well: the player's and recorder's callbacks
-  // move it on, and must see where it is now, not where it was last render.
-  const runRef = useRef<Run | null>(null);
-  const [run, setRunState] = useState<Run | null>(null);
-  const setRun = useCallback((r: Run | null) => { runRef.current = r; setRunState(r); }, []);
-  const singing = !!run && !run.result;
-  /** Bumped by anything that ends or restarts a run, so a pending beat knows it's stale. */
-  const runToken = useRef(0);
-
-  const pron = useSentenceScore();
-  const recorder = useVoiceRecorder({
-    maxMs: MAX_LINE_MS,
-    keepAudio: true,
-    // A song has instrumental breaks: only a line-by-line turn ends on quiet.
-    // Singing along never does, but still watches the mic for its meter.
-    stopOnSilence: !singing ? undefined : run?.mode === 'line' ? KARAOKE_SILENCE : ALONG_NEVER_QUIET,
-    onAudio: (blob) => {
-      // Sung, not said: the sound-by-sound score is for speech.
-      if (runRef.current) return;
-      const l = live.current.line;
-      if (l) void pron.score(blob, l.text);
-    },
-    onTranscript: (text) => {
-      if (runRef.current) { onTake(text); return; }
-      const { line: l, at: i } = live.current;
-      if (!l || !text.trim()) { setHeard(''); setGrade(null); return; }
-      const g = gradeDictation(l.text, text);
-      (g.passed ? playCorrect : playWrong)();
-      setHeard(text);
-      setGrade(g);
-      setPicked(null);
-      setBest((b) => ({ ...b, [i]: Math.max(b[i] ?? 0, g.accuracy) }));
-    },
-  });
-  const recording = recorder.phase === 'recording';
-  const busy = recorder.phase === 'requesting' || recorder.phase === 'thinking';
-  const noMic = recorder.phase === 'denied' || recorder.phase === 'unsupported';
-  useEffect(() => { live.current = { at, line, pauseEach, lines, recording: recording || busy }; });
-
-  const clearTry = useCallback(() => { setGrade(null); setHeard(''); setPicked(null); pron.reset(); }, [pron]);
-  const moveTo = useCallback((i: number) => {
-    if (i === live.current.at) return;
-    setAt(i);
-    clearTry();
-  }, [clearTry]);
-
-  const player = useYouTubePlayer(source.id, {
-    onSegmentEnd: () => onLineEnd(),
-    onTick: (t) => {
-      // A try in progress keeps its line — except singing along, where the
-      // lyrics follow the song.
-      if (live.current.recording && runRef.current?.mode !== 'along') return;
-      const i = lineAt(live.current.lines, t);
-      if (i >= 0) moveTo(i);
-    },
-    // Played from the player's own controls (or Play here): line by line,
-    // it stops at the end of the line it's in.
-    onPlay: (t) => {
-      const { pauseEach: each, lines: ls } = live.current;
-      // Karaoke sets its own stops — a sing-along must never pause per line.
-      if (runRef.current) return;
-      if (!each || player.hasStop() || !ls.length) return;
-      const i = Math.max(0, lineAt(ls, t));
-      const end = t < ls[i].end - 0.15 ? ls[i].end : ls[i + 1]?.end;
-      player.stopAt(end ?? null);
-    },
-  });
-
-  // Again once ready: a rate set before then has no player to land on.
-  const { setRate: setPlayerRate, status: playerStatus } = player;
-  useEffect(() => { if (playerStatus === 'ready') setPlayerRate(rate); }, [rate, playerStatus, setPlayerRate]);
-
-  const playLine = useCallback((i: number, stop = live.current.pauseEach) => {
-    const l = live.current.lines[i];
-    if (!l) return;
-    if (live.current.recording) recorder.stop();
-    moveTo(i);
-    player.playSegment(l.start, stop ? l.end : null);
-  }, [moveTo, player, recorder]);
-
-  // ── Karaoke ──────────────────────────────────────────────────────────
-  const finishRun = useCallback(() => {
-    runToken.current++;
-    const r = runRef.current;
-    if (!r) return;
-    if (recorder.phase === 'recording') recorder.stop();
-    player.pause();
-    if (!r.takes.length) { setRun(null); return; }
-    const summary = summarize(r.takes);
-    const best = readBest(source.id);
-    // A best is a whole-song run's — not singing the hard lines again, nor
-    // a sing-along stopped halfway.
-    const whole = summary.sung === karaokeQueue(live.current.lines).length;
-    const newBest = whole && (best === null || summary.score > best);
-    if (newBest) saveBest(source.id, summary.score);
-    setRun({ ...r, result: { summary, best, newBest } });
-    finishPlanTask('shadowing');
-  }, [player, recorder, setRun, source.id]);
-
-  /** Play the line at `pos` in the run; when it ends, the turn to sing starts. */
-  const playTurn = useCallback((pos: number) => {
-    const r = runRef.current;
-    if (!r) return;
-    if (pos >= r.queue.length) { finishRun(); return; }
-    const l = live.current.lines[r.queue[pos]];
-    setRun({ ...r, pos, step: 'listen' });
-    moveTo(r.queue[pos]);
-    player.playSegment(l.start, l.end);
-  }, [finishRun, moveTo, player, setRun]);
-
-  const startRun = useCallback((queue: number[]) => {
-    if (!queue.length) return;
-    runToken.current++;
-    if (recorder.phase === 'recording') recorder.stop();
-    clearTry();
-    setRun({ mode: 'line', queue, pos: 0, step: 'listen', takes: [], misses: 0, last: null, result: null, stoppedAt: null });
-    playTurn(0);
-  }, [clearTry, playTurn, recorder, setRun]);
-
-  /** Sing along: the mic opens, then the song plays through from just before its first line. */
-  const startAlong = useCallback(async () => {
-    const ls = live.current.lines;
-    const queue = karaokeQueue(ls);
-    if (!queue.length) return;
-    const token = ++runToken.current;
-    if (recorder.phase === 'recording') recorder.stop();
-    clearTry();
-    setRun({ mode: 'along', queue, pos: 0, step: 'listen', takes: [], misses: 0, last: null, result: null, stoppedAt: null });
-    const from = Math.max(0, ls[queue[0]].start - ALONG_LEAD_S);
-    const to = ls[queue[queue.length - 1]].end + ALONG_TAIL_S;
-    // The mic first: the permission prompt would otherwise eat the opening line.
-    await recorder.start({ maxMs: Math.round(((to - from) / rate + 15) * 1000) });
-    const r = runRef.current;
-    if (token !== runToken.current || !r || r.result) return;
-    setRun({ ...r, step: 'sing' });
-    player.playSegment(from, to);
-  }, [clearTry, player, rate, recorder, setRun]);
-
-  /** Sing-along over — the song ended, or Finish: stop and wait for the transcript. */
-  const endAlong = useCallback(() => {
-    const r = runRef.current;
-    if (!r || r.mode !== 'along' || r.result || r.stoppedAt !== null) return;
-    setRun({ ...r, stoppedAt: player.time() });
-    player.pause();
-    if (recorder.phase === 'recording') recorder.stop();
-    else finishRun();
-  }, [finishRun, player, recorder, setRun]);
-
-  /** Finish, whichever mode: a sing-along is scored on what was sung so far. */
-  const stopRun = useCallback(() => {
-    if (runRef.current?.mode === 'along') endAlong(); else finishRun();
-  }, [endAlong, finishRun]);
-
-  const nextTurn = useCallback((delay = 0) => {
-    const token = runToken.current;
-    const go = () => {
-      const r = runRef.current;
-      if (r && !r.result && token === runToken.current) playTurn(r.pos + 1);
-    };
-    if (delay) setTimeout(go, delay); else go();
-  }, [playTurn]);
-
-  // The line has played: the singer's turn.
-  const onLineEnd = () => {
-    const r = runRef.current;
-    if (r?.mode === 'along') { endAlong(); return; }
-    if (!r || r.result || r.step !== 'listen') return;
-    setRun({ ...r, step: 'sing' });
-    void recorder.start({ maxMs: turnLimitMs(live.current.lines[r.queue[r.pos]], rate) });
-  };
-
-  // A turn's transcript: score it, and on to the next line.
-  function onTake(text: string) {
-    const r = runRef.current;
-    if (r?.mode === 'along') { onAlongTake(text); return; }
-    if (!r || r.result || r.step !== 'sing') return;
-    const index = r.queue[r.pos];
-    const grade = gradeDictation(live.current.lines[index].text, text);
-    const accuracy = text.trim() ? grade.accuracy : 0;
-    (accuracy >= KARAOKE_HIT ? playCorrect : playWrong)();
-    setBest((b) => ({ ...b, [index]: Math.max(b[index] ?? 0, accuracy) }));
-    const misses = text.trim() ? 0 : r.misses + 1;
-    const next: Run = { ...r, takes: [...r.takes, { index, accuracy }], misses, last: { grade: { ...grade, accuracy } } };
-    // Two silent turns in a row: the mic's off, or nobody's there.
-    if (misses >= 2) { setRun({ ...next, step: 'paused' }); return; }
-    setRun({ ...next, step: 'listen' });
-    nextTurn(KARAOKE_BEAT_MS);
-  }
-
-  // The whole sing-along's transcript: every line reached, scored at once.
-  function onAlongTake(text: string) {
-    const r = runRef.current;
-    if (!r || r.result) return;
-    const ls = live.current.lines;
-    const until = r.stoppedAt ?? player.time();
-    // A line counts once the song got halfway into it.
-    const reached = r.queue.filter((i) => ls[i].start + (ls[i].end - ls[i].start) / 2 <= until);
-    const scores = scoreAlong(reached.map((i) => ls[i].text), text);
-    const takes = reached.map((index, k) => ({ index, accuracy: scores[k] }));
-    setBest((b) => {
-      const out = { ...b };
-      for (const t of takes) out[t.index] = Math.max(out[t.index] ?? 0, t.accuracy);
-      return out;
-    });
-    setRun({ ...r, takes });
-    finishRun();
-  }
-
-  const skipTurn = useCallback(() => {
-    const r = runRef.current;
-    if (!r || r.result || r.mode === 'along') return;
-    // Mid-song, cut the turn short: what was sung so far is scored.
-    if (r.step === 'sing') { recorder.stop(); return; }
-    runToken.current++;
-    player.pause();
-    nextTurn();
-  }, [nextTurn, player, recorder]);
-
-  const resumeRun = useCallback(() => {
-    const r = runRef.current;
-    if (!r) return;
-    runRef.current = { ...r, misses: 0 };
-    nextTurn();
-  }, [nextTurn]);
-
-  // A mic refused mid-run can't sing the rest.
-  useEffect(() => {
-    if (noMic && runRef.current && !runRef.current.result) finishRun();
-  }, [noMic, finishRun]);
-
-  const toggleRecord = useCallback(() => {
-    if (recording) { recorder.stop(); return; }
-    if (busy || noMic) return;
-    player.pause();
-    clearTry();
-    void recorder.start();
-  }, [recording, busy, noMic, player, recorder, clearTry]);
-
-  const togglePlay = () => (player.playing ? player.pause() : player.resume(null));
-
-  // Keys, unless typing somewhere.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      if (e.metaKey || e.ctrlKey || e.altKey || !lines.length) return;
-      if (runRef.current) {
-        if (runRef.current.result) return;
-        if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); skipTurn(); }
-        else if (e.key === 'Escape') { e.preventDefault(); stopRun(); }
-        return;
-      }
-      if (e.key === ' ') { e.preventDefault(); toggleRecord(); }
-      else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); playLine(at, true); }
-      else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); playLine(Math.min(at + 1, lines.length - 1)); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); playLine(Math.max(at - 1, 0)); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [at, lines.length, playLine, toggleRecord, skipTurn, stopRun]);
 
   // Keep the current line in view in the list — scrolling the list only, not the page.
   const listRef = useRef<HTMLDivElement>(null);
@@ -566,7 +161,7 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
   const passed = Object.values(best).filter((a) => a >= 90).length;
   const recordLabel = intl.formatMessage({ id: recording ? 'speaking.videoStop' : grade ? 'speaking.videoTryAgain' : 'speaking.videoSay' });
   // The tab follows a run that's going; between runs, the one picked.
-  const shownMode: Mode = run ? run.mode : mode;
+  const shownMode: VideoMode = run ? run.mode : mode;
   const todo = lines.reduce((n, _, i) => n + ((best[i] ?? 0) < 90 ? 1 : 0), 0);
   const lineBest = best[at];
   const marks = useMemo(
@@ -575,13 +170,13 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
   );
   const pickedMark = marks && picked !== null ? marks[picked] : null;
 
-  const pickMode = (m: Mode) => {
+  const pickMode = (m: VideoMode) => {
     if (singing) return;
-    setRun(null);
+    clearRun();
     setMode(m);
   };
 
-  const MODES: { id: Mode; labelId: string; icon: string }[] = [
+  const MODES: { id: VideoMode; labelId: string; icon: string }[] = [
     { id: 'practice', labelId: 'speaking.videoModePractice', icon: 'lucide:mic' },
     { id: 'line', labelId: 'speaking.videoModeKaraoke', icon: 'lucide:list-music' },
     { id: 'along', labelId: 'speaking.karaokeAlongMode', icon: 'lucide:headphones' },
@@ -667,7 +262,7 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
               the eyes stay in one place. Above YouTube's own control bar, and
               never in the way of a click. */}
           <div className={`relative overflow-hidden bg-black aspect-video ${line && !run && mode === 'practice' ? 'rounded-t-2xl' : 'rounded-2xl'}`}>
-            <div className="absolute inset-0 [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:w-full [&_iframe]:h-full" ref={player.hostRef}>
+            <div className="absolute inset-0 [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:w-full [&_iframe]:h-full" ref={screenRef}>
               {player.status === 'error' && (
                 <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/80">
                   <FormattedMessage id="speaking.videoPlayerError" />
@@ -695,21 +290,21 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
             <KaraokeStart
               mode={mode}
               ready={player.status === 'ready'}
-              onStart={() => (mode === 'along' ? void startAlong() : startRun(karaokeQueue(lines)))}
+              onStart={() => sing(mode)}
             />
           )}
-          {run && !run.result && (
+          {run && stage && !run.result && (
             <KaraokeStage
               mode={run.mode}
               lines={lines}
               queue={run.queue}
-              pos={run.mode === 'along' ? alongPos(run.queue, at) : run.pos}
-              step={(run.step === 'sing' || run.stoppedAt !== null) && recorder.phase === 'thinking' ? 'check' : run.step}
+              pos={stage.pos}
+              step={stage.step}
               level={recorder.level}
               heard={recorder.live}
               modelProgress={recorder.modelProgress}
               last={run.last}
-              score={run.takes.length ? summarize(run.takes).score : null}
+              score={stage.score}
               onSkip={skipTurn}
               onStop={stopRun}
               onResume={resumeRun}
@@ -722,8 +317,8 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
               best={run.result.best}
               newBest={run.result.newBest}
               onRetryHardest={() => startRun(run.result!.summary.hardest.map((t) => t.index).sort((a, b) => a - b))}
-              onAgain={() => (run.mode === 'along' ? void startAlong() : startRun(karaokeQueue(lines)))}
-              onBack={() => { setRun(null); setMode('practice'); }}
+              onAgain={() => sing(run.mode)}
+              onBack={() => { clearRun(); setMode('practice'); }}
             />
           )}
 
@@ -971,7 +566,7 @@ function ScoreRing({ score, best }: { score: number | null; best: number | undef
 }
 
 /** A karaoke tab before it starts: what the mode does, and the way in. */
-function KaraokeStart({ mode, ready, onStart }: { mode: Exclude<Mode, 'practice'>; ready: boolean; onStart: () => void }) {
+function KaraokeStart({ mode, ready, onStart }: { mode: Exclude<VideoMode, 'practice'>; ready: boolean; onStart: () => void }) {
   const along = mode === 'along';
   return (
     <section className="mt-4 rounded-2xl border-[3px] border-border bg-bg-card p-5 flex flex-wrap items-center gap-4">
@@ -1010,7 +605,7 @@ const SHELF: Record<VideoSample['kind'], { icon: string; label: string }> = {
  */
 function SampleShelf({ kind, onPick, sing = false }: {
   kind: VideoSample['kind'];
-  onPick: (id: string, mode?: Exclude<Mode, 'practice'>) => void;
+  onPick: (id: string, mode?: Exclude<VideoMode, 'practice'>) => void;
   sing?: boolean;
 }) {
   const samples = VIDEO_SAMPLES.filter((v) => v.kind === kind);
@@ -1057,13 +652,6 @@ function SampleShelf({ kind, onPick, sing = false }: {
       </div>
     </section>
   );
-}
-
-/** Where the song has got to in a sing-along: the last sung line at or before `at`. */
-function alongPos(queue: number[], at: number): number {
-  let pos = 0;
-  for (let k = 0; k < queue.length && queue[k] <= at; k++) pos = k;
-  return pos;
 }
 
 function IconButton({ icon, label, onClick, disabled }: { icon: string; label: string; onClick: () => void; disabled?: boolean }) {

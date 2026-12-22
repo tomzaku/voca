@@ -5,10 +5,11 @@
 //
 // Picked for clear English and official uploads (which tend to carry real
 // captions, not speech recognition's). Each id was checked against YouTube's
-// oEmbed — it exists and may be embedded. `level` is how hard it is to keep up:
+// oEmbed — it exists and may be embedded — and has an English caption track:
+// without one there are no words to follow, so don't add a video that lacks it. `level` is how hard it is to keep up:
 // slow and clear, everyday pace, or fast (rap, patter, a strong accent).
 // Kids' songs are from the children's channels' own uploads (Super Simple
-// Songs, Pinkfong, CoComelon, The Singing Walrus, ChuChu TV): slow, repeated, and sung
+// Songs, The Singing Walrus, ChuChu TV): slow, repeated, and sung
 // clearly enough for karaoke from a first lesson.
 
 export type SampleLevel = 'easy' | 'medium' | 'hard';
@@ -28,8 +29,6 @@ export const VIDEO_SAMPLES: VideoSample[] = [
   { id: 'ZanHgPprl-0', title: 'Head Shoulders Knees & Toes', by: 'Super Simple Songs', kind: 'kids', level: 'easy' },
   { id: 'l4WNrvVjiTw', title: 'If You’re Happy', by: 'Super Simple Songs', kind: 'kids', level: 'easy' },
   { id: 'pZw9veQ76fo', title: 'Five Little Ducks', by: 'Super Simple Songs', kind: 'kids', level: 'easy' },
-  { id: 'XqZsoesa55w', title: 'Baby Shark Dance', by: 'Pinkfong', kind: 'kids', level: 'easy' },
-  { id: 'WRVsOCh907o', title: 'Bath Song', by: 'CoComelon', kind: 'kids', level: 'easy' },
   { id: 'mXMofxtDPUQ', title: 'Days of the Week Song', by: 'The Singing Walrus', kind: 'kids', level: 'easy' },
   { id: 'frN3nvhIHUk', title: 'Do You Like Broccoli Ice Cream?', by: 'Super Simple Songs', kind: 'kids', level: 'medium' },
   { id: 'hq3yfQnllfQ', title: 'Phonics Song with Two Words', by: 'ChuChu TV', kind: 'kids', level: 'medium' },
@@ -43,7 +42,6 @@ export const VIDEO_SAMPLES: VideoSample[] = [
   { id: 'hT_nvWreIhg', title: 'Counting Stars', by: 'OneRepublic', kind: 'song', level: 'medium' },
   { id: '09R8_2nJtjg', title: 'Sugar', by: 'Maroon 5', kind: 'song', level: 'medium' },
   { id: 'JGwWNGJdvx8', title: 'Shape of You', by: 'Ed Sheeran', kind: 'song', level: 'medium' },
-  { id: 'nfWlot6h_JM', title: 'Shake It Off', by: 'Taylor Swift', kind: 'song', level: 'medium' },
   { id: 'fJ9rUzIMcZQ', title: 'Bohemian Rhapsody', by: 'Queen', kind: 'song', level: 'hard' },
   { id: 'RgKAFK5djSk', title: 'See You Again', by: 'Wiz Khalifa ft. Charlie Puth', kind: 'song', level: 'hard' },
   { id: 'OPf0YbXqDm0', title: 'Uptown Funk', by: 'Mark Ronson ft. Bruno Mars', kind: 'song', level: 'hard' },

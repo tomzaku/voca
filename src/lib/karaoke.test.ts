@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { karaokeQueue, scoreAlong, starsFor, summarize, turnLimitMs } from './karaoke';
+import { alongPos, karaokeQueue, lastHeard, litWords, scoreAlong, starsFor, summarize, turnLimitMs } from './karaoke';
 
 const line = (text: string, start = 0, end = 3) => ({ start, end, text });
 
@@ -70,5 +70,20 @@ describe('scoreAlong', () => {
 
   it('keeps the numbers lined up when a line has digits', () => {
     expect(scoreAlong(['Call me at 3', 'and we can go'], 'call me at three and we can go')).toEqual([100, 100]);
+  });
+});
+
+describe('what the stage shows', () => {
+  it('lights the words heard so far', () => {
+    expect(litWords('Hello, it’s me', '').some((w) => w.lit)).toBe(false);
+    expect(litWords('Here comes the sun', 'here comes').map((w) => w.lit)).toEqual([true, true, false, false]);
+  });
+  it('keeps only the last few words heard', () => {
+    expect(lastHeard('one two three')).toBe('one two three');
+    expect(lastHeard('one two three four five six seven')).toBe('… two three four five six seven');
+  });
+  it('finds where the song has got to, past lines nobody sings', () => {
+    expect(alongPos([0, 3, 5], 4)).toBe(1);
+    expect(alongPos([2, 3], 0)).toBe(0);
   });
 });

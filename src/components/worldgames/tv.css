@@ -1,0 +1,60 @@
+/* The sing-along TV (TvSingAlong.tsx): an old set in the room, drawn with the
+   kit's own ink glass and warm hairline. Nothing is ever laid over the
+   picture while a video is on — YouTube's player keeps its whole screen, and
+   the words go on the console under it. */
+
+/* As wide as fits, but never so wide that a 16:9 picture pushes the console
+   off a short window. */
+.tv-set { width: min(720px, 100%, max(280px, calc((100dvh - 25rem) * 16 / 9))); }
+
+.tv-aerial { position: relative; height: 34px; width: 120px; margin: 0 auto -2px; }
+.tv-aerial i { position: absolute; bottom: 0; left: 50%; width: 3px; height: 38px; margin-left: -1.5px; border-radius: 2px; background: #7d879f; transform-origin: 50% 100%; }
+.tv-aerial i:first-child { transform: rotate(-42deg); }
+.tv-aerial i:last-child { transform: rotate(42deg); }
+.tv-aerial i::before { content: ""; position: absolute; top: -4px; left: -2px; width: 7px; height: 7px; background: var(--px-gold); }
+/* No room for it on a short window, where the picture matters more. */
+@media (max-height: 720px) { .tv-aerial { display: none; } }
+
+.tv-cabinet {
+  border-radius: 20px;
+  padding: 12px 12px 8px;
+  background: linear-gradient(180deg, #4a352c, #2c1f1c 70%, #221816);
+  box-shadow: inset 0 0 0 1px var(--px-trim), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px -8px rgba(0, 0, 0, 0.7);
+  transition: box-shadow 300ms ease-out;
+}
+/* Your turn: the room lights up with it. */
+.tv-cabinet[data-live="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--px-gold), 0 0 44px rgba(244, 207, 122, 0.32), 0 14px 34px -8px rgba(0, 0, 0, 0.7);
+}
+
+.tv-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #05070d;
+  box-shadow: 0 0 0 4px #0a0d18, 0 0 0 5px rgba(255, 255, 255, 0.09);
+}
+.tv-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* The channel guide is ours, so it gets the tube's faint lines. */
+.tv-guide { background: radial-gradient(circle at 50% 20%, #1d2c4c, #0a1020 75%); }
+.tv-guide::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 4px);
+}
+
+/* Switched on: the picture opens from a line. */
+@keyframes tv-on { from { transform: scaleY(0.02); filter: brightness(3); } to { transform: none; filter: none; } }
+.tv-on { animation: tv-on 0.28s steps(7) both; }
+
+.tv-grille {
+  width: 54px; height: 14px; flex: none;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.65) 1.4px, transparent 1.8px) 0 0 / 6px 5px;
+}
+.tv-led { width: 7px; height: 7px; flex: none; background: var(--px-bad); box-shadow: 0 0 8px var(--px-bad); }
+.tv-led[data-on="true"] { background: var(--px-good); box-shadow: 0 0 8px var(--px-good); }
+
+.tv-feet { display: flex; justify-content: space-between; padding: 0 15%; }
+.tv-feet i { width: 26px; height: 8px; border-radius: 0 0 5px 5px; background: #1a1210; }
+
+@media (prefers-reduced-motion: reduce) { .tv-on { animation: none; } }

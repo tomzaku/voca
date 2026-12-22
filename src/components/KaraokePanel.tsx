@@ -1,42 +1,16 @@
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { CaptionLine } from '../lib/captions';
-import { gradeDictation, normalizeWords, type DictationGrade } from '../lib/listeningRules';
-import { KARAOKE_HIT, type KaraokeSummary } from '../lib/karaoke';
+import type { DictationGrade } from '../lib/listeningRules';
+import { KARAOKE_HIT, lastHeard, litWords, type KaraokeStep, type KaraokeSummary } from '../lib/karaoke';
 
 // What video karaoke shows: the two ways to start it, the stage while a run
 // is on (the line, whose turn it is, the last line's score) and the score card
-// at the end. VideoShadowTab runs the song and the recorder; these only draw it.
-
-export type KaraokeStep = 'listen' | 'sing' | 'check' | 'paused';
+// at the end. hooks/useVideoPractice runs the song and the recorder; these only draw it.
 
 const VERDICT = ['speaking.karaokeVerdict0', 'speaking.karaokeVerdict1', 'speaking.karaokeVerdict2', 'speaking.karaokeVerdict3'];
 
 const tone = (accuracy: number) => (accuracy >= KARAOKE_HIT ? 'text-accent-green' : accuracy >= 50 ? 'text-accent-orange' : 'text-accent-red');
-
-/**
- * The line's words, each lit once it's been heard — the karaoke fill, in
- * place of a running transcript to read beside the lyrics. A sing-along's
- * transcript runs the whole song, so only its last few words are matched
- * against the line; a word the line repeats from the one before may light a
- * beat early, which is fine for a cue.
- */
-/** What was just heard, for the mic pill: the last few words, not the whole song. */
-const HEARD_WORDS = 6;
-function lastHeard(text: string): string {
-  const words = text.trim().split(/\s+/);
-  return words.length > HEARD_WORDS ? `… ${words.slice(-HEARD_WORDS).join(' ')}` : text.trim();
-}
-
-function litWords(text: string, heard: string): { text: string; lit: boolean }[] {
-  const tokens = text.split(/\s+/).filter((t) => normalizeWords(t).length > 0);
-  const said = heard.trim().split(/\s+/).filter(Boolean);
-  if (!said.length) return tokens.map((t) => ({ text: t, lit: false }));
-  const g = gradeDictation(text, said.slice(-(tokens.length + 2)).join(' '));
-  // A token that splits in the grade ("3:30") throws the pairing off: light nothing.
-  const paired = g.words.length === tokens.length;
-  return tokens.map((t, k) => ({ text: t, lit: paired && g.words[k].ok }));
-}
 
 const ghost ='flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-bg-tertiary text-text-secondary hover:text-text-primary transition-all cursor-pointer';
 

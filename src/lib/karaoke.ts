@@ -1,6 +1,6 @@
 // Video karaoke's rules, with no UI: which lines get sung, how long a turn
-// may run, and how a run is scored. VideoShadowTab plays the song a line at a
-// time and records each turn; this decides what the takes add up to.
+// may run, and how a run is scored. hooks/useVideoPractice plays the song a
+// line at a time and records each turn; this decides what the takes add up to.
 //
 // Two ways to sing:
 // - line by line: the line plays, the video pauses, and you sing it with the
@@ -14,11 +14,14 @@
 // and the song's own melody isn't something we have.
 
 import type { CaptionLine } from './captions';
-import { gradeDictation } from './listeningRules';
+import { gradeDictation, normalizeWords } from './listeningRules';
 
 /** A line sung at least this well is "on target" — gentler than dictation's
  *  90, since sung words come out stretched and run together. */
 export const KARAOKE_HIT = 75;
+
+/** Whose turn it is; `check` while a take is being heard back. */
+export type KaraokeStep = 'listen' | 'sing' | 'check' | 'paused';
 
 export interface KaraokeTake {
   /** The line's index in the song. */
@@ -97,4 +100,35 @@ export function summarize(takes: KaraokeTake[]): KaraokeSummary {
       .sort((a, b) => a.accuracy - b.accuracy || a.index - b.index)
       .slice(0, 5),
   };
+}
+
+/** Where the song has got to in a sing-along: the last sung line at or before `at`. */
+export function alongPos(queue: number[], at: number): number {
+  let pos = 0;
+  for (let k = 0; k < queue.length && queue[k] <= at; k++) pos = k;
+  return pos;
+}
+
+const HEARD_WORDS = 6;
+/** What was just heard, for beside the mic: the last few words, not the whole song. */
+export function lastHeard(text: string): string {
+  const said = text.trim().split(/\s+/);
+  return said.length > HEARD_WORDS ? `… ${said.slice(-HEARD_WORDS).join(' ')}` : text.trim();
+}
+
+/**
+ * The line's words, each lit once it's been heard — the karaoke fill, in
+ * place of a running transcript to read beside the lyrics. A sing-along's
+ * transcript runs the whole song, so only its last few words are matched
+ * against the line; a word the line repeats from the one before may light a
+ * beat early, which is fine for a cue.
+ */
+export function litWords(text: string, heard: string): { text: string; lit: boolean }[] {
+  const tokens = text.split(/\s+/).filter((t) => normalizeWords(t).length > 0);
+  const said = heard.trim().split(/\s+/).filter(Boolean);
+  if (!said.length) return tokens.map((t) => ({ text: t, lit: false }));
+  const g = gradeDictation(text, said.slice(-(tokens.length + 2)).join(' '));
+  // A token that splits in the grade ("3:30") throws the pairing off: light nothing.
+  const paired = g.words.length === tokens.length;
+  return tokens.map((t, k) => ({ text: t, lit: paired && g.words[k].ok }));
 }
