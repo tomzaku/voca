@@ -43,6 +43,5 @@ export default {
   'app.expand': 'Expand',
   'app.railMode': 'Sidebar',
   'app.railExpanded': 'Always open',
-  'app.railCollapsed': 'Collapsed',
   'app.railAuto': 'Open on hover',
 } satisfies Catalog;

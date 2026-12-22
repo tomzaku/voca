@@ -8,11 +8,12 @@ import { create } from 'zustand';
 //   auto      — the icon strip, opening over the page while hovered (default:
 //               full-width pages, with the labels a hover away)
 //   expanded  — open, pushing content over
-//   collapsed — the icon strip
+// (A third, `collapsed` — the bare icon strip with pop-out menus — was dropped:
+// auto is that strip already, with the labels a hover away.)
 // `expanded` is whether the rail is open *and taking up room*: the expanded
 // mode on desktop, the open drawer on mobile. Auto's hover-open is local to
 // Rail, since it overlays the page rather than pushing it.
-export type RailMode = 'expanded' | 'collapsed' | 'auto';
+export type RailMode = 'expanded' | 'auto';
 
 interface RailState {
   mode: RailMode;
@@ -33,7 +34,7 @@ const MODE_KEY = 'voca-rail-mode';
 function loadMode(): RailMode {
   try {
     const v = localStorage.getItem(MODE_KEY);
-    if (v === 'expanded' || v === 'collapsed' || v === 'auto') return v;
+    if (v === 'expanded' || v === 'auto') return v;
   } catch { /* private mode */ }
   return 'auto';
 }
