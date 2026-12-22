@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 
 /** Room the window around a table takes on a phone (title, score, buttons, hint). */
 const CHROME_PX = 250;
@@ -11,11 +11,15 @@ const CHROME_PX = 250;
  * `length` is the table's long side in px, whichever way it's drawn: the
  * caller draws in landscape coordinates and, when `upright`, rotates its
  * canvas with `uprightTransform` and maps the pointer with `toLandscape`.
+ *
+ * Returns a ref callback for the table's box rather than taking a ref: the
+ * box may mount later than the caller (foosball's, after you pick a level),
+ * and a ref read once on mount never saw it — the table kept its default size.
  */
-export function useTableFit(wrap: RefObject<HTMLElement | null>, long: number, short: number, max: number) {
-  const [fit, setFit] = useState({ length: Math.min(max, 560), upright: false });
+export function useTableFit(long: number, short: number, max: number) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  const [fit, setFit] = useState({ length: Math.min(max, 320), upright: false });
   useEffect(() => {
-    const el = wrap.current;
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
@@ -30,8 +34,8 @@ export function useTableFit(wrap: RefObject<HTMLElement | null>, long: number, s
     ro.observe(el);
     window.addEventListener('resize', measure);
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
-  }, [wrap, long, short, max]);
-  return fit;
+  }, [el, long, short, max]);
+  return [setEl, fit] as const;
 }
 
 /** Turns landscape drawing a quarter-turn anticlockwise: its right end at the top. */

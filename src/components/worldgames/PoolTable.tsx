@@ -44,7 +44,6 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
   onShoot: (angle: number, power: number, cue: { x: number; y: number }) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const wrap = useRef<HTMLDivElement>(null);
   const [angle, setAngle] = useState(0);
   const [cue, setCue] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -63,7 +62,7 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
   const cueAt = cue ?? { x: lying.x, y: lying.y };
   useEffect(() => { setCue(null); setLocked(false); }, [balls]);
 
-  const { length: width, upright } = useTableFit(wrap, TABLE_W + RAIL * 2, TABLE_H + RAIL * 2, 720);
+  const [fitRef, { length: width, upright }] = useTableFit(TABLE_W + RAIL * 2, TABLE_H + RAIL * 2, 720);
 
   const scale = width / (TABLE_W + RAIL * 2);
   const height = (TABLE_H + RAIL * 2) * scale;
@@ -264,7 +263,7 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
   });
 
   return (
-    <div ref={wrap} className="w-full select-none">
+    <div ref={fitRef} className="w-full select-none">
       <canvas
         ref={canvas}
         style={{ width: upright ? height : width, height: upright ? width : height, touchAction: 'none' }}

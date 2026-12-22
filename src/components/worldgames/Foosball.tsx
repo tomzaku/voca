@@ -25,7 +25,6 @@ export function Foosball({ onClose }: { onClose: () => void }) {
   const live = useRef(game);
   const input = useRef({ y: H / 2, kick: false });
   const canvas = useRef<HTMLCanvasElement>(null);
-  const wrap = useRef<HTMLDivElement>(null);
   // Phones drag to move and kick with the button (or a second finger): a
   // touch that kicked as it landed kicked before the rods got there.
   const [touch] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false);
@@ -34,7 +33,7 @@ export function Foosball({ onClose }: { onClose: () => void }) {
   // From the server, sealed, from the collection you're studying; none, and kick-offs just go on.
   const { next: nextQuestion } = useWordQuestions(6);
 
-  const { length: width, upright } = useTableFit(wrap, W + RAIL * 2, H + RAIL * 2, 760);
+  const [fitRef, { length: width, upright }] = useTableFit(W + RAIL * 2, H + RAIL * 2, 760);
 
   // The match clock: fixed steps, however fast the screen draws.
   const paused = !level || !!question || !!game.scored || !!game.winner;
@@ -199,7 +198,7 @@ export function Foosball({ onClose }: { onClose: () => void }) {
                 <PixelIcon name="bolt" size={1} /> <FormattedMessage id="world.foosPower" values={{ n: game.power }} />
               </PixelButton>
             </div>
-            <div ref={wrap} className="relative w-full select-none">
+            <div ref={fitRef} className="relative w-full select-none">
               <canvas
                 ref={canvas}
                 style={{ width: upright ? height : width, height: upright ? width : height, touchAction: 'none' }}
