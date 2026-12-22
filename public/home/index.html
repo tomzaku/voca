@@ -427,6 +427,19 @@
   .ap-tip { margin-top: 14px; background: rgba(255,213,79,.1); border: 1px solid rgba(255,213,79,.35); border-radius: 14px; padding: 12px 16px; color: var(--text2); opacity: 0; transition: opacity .4s; }
   .ap-tip.on { opacity: 1; } .ap-tip b { color: #ff8aa0; } .ap-tip em { color: var(--green); font-style: normal; font-weight: 800; }
   /* Mind map */
+  .ap-vid { position: relative; height: 236px; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 70% 30%, #3b2f7a, #141a3a 70%); }
+  .ap-vid .star { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 74px; filter: drop-shadow(0 0 24px rgba(255,213,79,.55)); }
+  .ap-vid .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.15); } .ap-vid .bar i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .3s linear; }
+  .ap-lyr { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); white-space: nowrap; background: rgba(8,10,24,.72); border-radius: 12px; padding: 8px 16px; font-size: 24px; font-weight: 900; }
+  .ap-lyr .w { color: rgba(255,255,255,.55); border-radius: 7px; padding: 0 3px; transition: all .2s; }
+  .ap-lyr .w.sung { color: var(--cyan); } .ap-lyr .w.ok { color: var(--green); background: rgba(74,222,155,.16); } .ap-lyr .w.bad { color: #ff8aa0; background: rgba(255,122,156,.16); text-decoration: underline wavy; text-underline-offset: 5px; }
+  .ap-kst { display: flex; align-items: center; gap: 18px; margin-top: 14px; background: var(--card); border-radius: 18px; padding: 14px 18px; }
+  .ap-kst .lab { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .ap-kst .kline { font-size: 19px; font-weight: 900; min-width: 230px; }
+  .ap-lvl { display: flex; align-items: flex-end; gap: 4px; height: 44px; flex: 1; }
+  .ap-lvl i { flex: 1; height: 8%; border-radius: 3px; background: var(--orange); opacity: .8; transition: height .1s; }
+  .ap-kst .ap-score { width: 66px; height: 66px; font-size: 20px; }
+  .ap-kst .ap-score.good { border-color: var(--green); color: var(--green); }
   .ap-words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; transition: opacity .4s; }
   .ap-words span { background: var(--card); border-radius: 99px; padding: 5px 12px; font-weight: 700; font-size: 14px; }
   .ap-map { position: relative; height: 330px; background: var(--card); border-radius: 18px; overflow: hidden; }
@@ -1088,6 +1101,7 @@
         <button class="ap-tab" data-ap="writing">✏️ Fix your writing</button>
         <button class="ap-tab" data-ap="grammar">📐 Grammar</button>
         <button class="ap-tab" data-ap="pron">🗣️ Pronunciation</button>
+        <button class="ap-tab" data-ap="karaoke">🎤 Karaoke</button>
         <button class="ap-tab" data-ap="mindmap">🧠 Mind map</button>
       </div>
       <div class="ap-wrap" id="apWrap" aria-label="The Voca app, acting out one feature at a time">
@@ -1102,7 +1116,7 @@
               <a>⚔️ Review</a>
               <a data-nav="mindmap">🕘 History</a>
               <small>Speak</small>
-              <a>🎙️ Read aloud</a>
+              <a data-nav="karaoke">🎤 Video karaoke</a>
               <a data-nav="pron">〰️ IPA sounds</a>
               <small>Writing</small>
               <a data-nav="writing">✒️ Improve writing</a>
@@ -2519,6 +2533,47 @@
           const sc = q('.ap-score'); sc.textContent = score; sc.classList.add('on'); q('.ap-tip').classList.add('on');
           await w(2800);
         }
+      },
+      async karaoke(w) {
+        const LYRICS = ['Twinkle, twinkle, little star', 'How I wonder what you are', 'Up above the world so high', 'Like a diamond in the sky'];
+        const MISS = [[], [3], [], [2]];
+        page('karaoke', '/speaking/video?v=…&mode=karaoke', '<h3 class="ap-h">Twinkle Twinkle Little Star <small>12 lines</small><span class="chip" id="apBest">🏆 Best 76%</span></h3>'
+          + '<div class="ap-tpl"><span>Line by line</span><span class="on" id="apKl">Karaoke</span><span id="apKa">🎧 Sing along</span></div>'
+          + '<div class="ap-vid"><span class="star">⭐</span><div class="ap-lyr"></div><div class="bar"><i></i></div></div>'
+          + '<div class="ap-kst"><div><div class="lab" id="apKlab">Karaoke · line 1 of 12</div><div class="kline" id="apKsay">Listen…</div></div><div class="ap-lvl">' + '<i></i>'.repeat(18) + '</div><span class="ap-mic">🎙️</span><span class="ap-score">–</span></div><div class="ap-toast"></div>',
+          'Sing a song back <b>line by line</b>, or sing along in headphones. Every word you got is marked, and your best score is kept.');
+        const lyr = q('.ap-lyr'), say = q('#apKsay'), lab = q('#apKlab'), mic = q('.ap-mic'), sc = q('.ap-score'), bars = qa('.ap-lvl i'), prog = q('.ap-vid .bar i');
+        const show = (i) => { lyr.innerHTML = LYRICS[i].split(' ').map((x) => `<span class="w">${x}</span>`).join(' '); return qa('.ap-lyr .w'); };
+        const level = async (ms) => { for (let t = 0; t < ms; t += 110) { bars.forEach((b) => { b.style.height = `${15 + Math.random() * 85}%`; }); await w(110); } bars.forEach((b) => { b.style.height = '8%'; }); };
+        const score = (n) => { sc.textContent = n; sc.classList.add('on'); sc.classList.toggle('good', n >= 90); };
+        await w(600);
+        for (let i = 0; i < 2; i++) {
+          const ws = show(i);
+          lab.textContent = `Karaoke · line ${i + 1} of 12`; say.textContent = 'Listen…'; sc.textContent = '–'; sc.classList.remove('on', 'good');
+          for (const x of ws) { x.classList.add('sung'); await w(300); }
+          prog.style.width = `${(i + 1) * 8}%`;
+          ws.forEach((x) => x.classList.remove('sung'));
+          say.textContent = 'Your turn, sing it!'; mic.classList.add('on');
+          await level(1700);
+          mic.classList.remove('on');
+          ws.forEach((x, k) => x.classList.add(MISS[i].includes(k) ? 'bad' : 'ok'));
+          const n = MISS[i].length ? 80 : 100; score(n); say.textContent = n === 100 ? '✓ Every word!' : 'Nearly: one word missed';
+          await w(1600);
+        }
+        await click(w, q('#apKa'));
+        q('#apKl').classList.remove('on'); q('#apKa').classList.add('on'); sc.textContent = '–'; sc.classList.remove('on', 'good');
+        lab.textContent = 'Sing along · headphones on'; say.textContent = 'Recording: sing along!'; mic.classList.add('on');
+        for (let i = 0; i < LYRICS.length; i++) {
+          const ws = show(i);
+          for (const x of ws) { x.classList.add('sung'); bars.forEach((b) => { b.style.height = `${15 + Math.random() * 85}%`; }); await w(240); }
+          prog.style.width = `${20 + i * 20}%`;
+        }
+        mic.classList.remove('on'); bars.forEach((b) => { b.style.height = '8%'; });
+        for (let i = 0; i < LYRICS.length; i++) { show(i).forEach((x, k) => x.classList.add(MISS[i].includes(k) ? 'bad' : 'ok')); await w(380); }
+        score(88); say.textContent = '10 of 12 lines on target';
+        q('#apBest').textContent = '🏆 Best 88%';
+        const toast = q('.ap-toast'); toast.textContent = '🎉 New best! 88%'; toast.classList.add('on');
+        await w(2800);
       },
       async mindmap(w) {
         const LEAVES = [['🛂', 'passport', '/ˈpɑːs.pɔːt/', 15, 25], ['🧳', 'luggage', '/ˈlʌɡ.ɪdʒ/', 50, 19], ['🗺️', 'itinerary', '/aɪˈtɪn.ər.ər.i/', 85, 25], ['🏨', 'check in', '/tʃek ɪn/', 15, 75], ['🎫', 'boarding pass', '/ˈbɔː.dɪŋ pɑːs/', 50, 81], ['🌴', 'destination', '/ˌdes.tɪˈneɪ.ʃən/', 85, 75]];
