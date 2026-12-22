@@ -30,20 +30,22 @@ const RAIL_MODES: { id: RailMode; labelId: string; icon: string }[] = [
 // nav click (it's pushing content, not overlaying it); mobile dismisses it.
 const DESKTOP_QUERY = '(min-width: 640px)';
 
+// Hover is border/60, not bg-tertiary: in the light theme bg-tertiary is all but
+// the rail's own colour, so hovering a row showed nothing.
 const itemClasses = (active: boolean) =>
-  `group relative flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+  `group relative flex items-center gap-3 cursor-pointer px-2.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
     active
-      ? 'bg-accent-cyan/15 text-accent-cyan before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-1 before:rounded-full before:bg-accent-cyan'
-      : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
+      ? 'bg-accent-cyan/15 hover:bg-accent-cyan/25 text-accent-cyan before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-1 before:rounded-full before:bg-accent-cyan'
+      : 'text-text-secondary hover:bg-border/60 hover:text-text-primary'
   }`;
 
 // A page inside a section — smaller than the section rows, so the two levels
 // read apart at a glance.
 const subItemClasses = (active: boolean) =>
-  `flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
+  `flex items-center gap-2.5 cursor-pointer px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
     active
-      ? 'bg-accent-cyan/15 text-accent-cyan'
-      : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
+      ? 'bg-accent-cyan/15 hover:bg-accent-cyan/25 text-accent-cyan'
+      : 'text-text-secondary hover:bg-border/60 hover:text-text-primary'
   }`;
 
 // Only needed once the label itself is hidden (collapsed rail) — otherwise
@@ -269,7 +271,7 @@ export function Rail() {
               onClick={toggleTheme}
               aria-label={intl.formatMessage({ id: 'app.themeAria' }, { current: themeLabel, next: nextThemeLabel })}
               title={intl.formatMessage({ id: 'app.themeSwitchTo' }, { next: nextThemeLabel })}
-              className="group relative w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-all"
+              className="group relative w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold text-text-secondary hover:bg-border/60 hover:text-text-primary transition-all"
             >
               <Icon icon={THEME_ICON[theme]} className="text-lg shrink-0" />
               {wide && <span>{themeLabel}</span>}
@@ -304,7 +306,7 @@ export function Rail() {
               <button
                 onClick={() => setMode('expanded')}
                 aria-label={intl.formatMessage({ id: 'app.expandMenu' })}
-                className="group relative hidden sm:flex w-full items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-all"
+                className="group relative hidden sm:flex w-full items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold text-text-secondary hover:bg-border/60 hover:text-text-primary transition-all"
               >
                 <Icon icon="lucide:panel-left-open" className="text-lg shrink-0" />
                 <RailTooltip label={intl.formatMessage({ id: 'app.expand' })} show />
@@ -314,7 +316,7 @@ export function Rail() {
             <button
               onClick={toggle}
               aria-label={intl.formatMessage({ id: 'app.collapseMenu' })}
-              className="sm:hidden w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-all"
+              className="sm:hidden w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold text-text-secondary hover:bg-border/60 hover:text-text-primary transition-all"
             >
               <Icon icon="lucide:panel-left-close" className="text-lg shrink-0" />
               <span><FormattedMessage id="app.collapse" /></span>
