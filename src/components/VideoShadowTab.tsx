@@ -738,7 +738,7 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
                     </p>
                   )}
                 </div>
-                {grade && <ScoreRing score={grade.accuracy} best={lineBest} />}
+                <ScoreRing score={grade?.accuracy ?? null} best={lineBest} />
               </div>
 
               {noMic && <p className="mt-3 text-xs text-text-muted"><FormattedMessage id="speaking.videoNoMic" /></p>}
@@ -863,22 +863,32 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
   );
 }
 
-/** A try's word accuracy as a ring, with the line's best under it. */
-function ScoreRing({ score, best }: { score: number; best: number | undefined }) {
+/**
+ * The line's score as a ring, always in the dock: the try just made, with
+ * the line's best under it — or, before a try, the best so far on its own.
+ */
+function ScoreRing({ score, best }: { score: number | null; best: number | undefined }) {
   const intl = useIntl();
-  const tone = score >= 90 ? 'var(--color-accent-green)' : score >= 60 ? 'var(--color-accent-orange)' : 'var(--color-accent-red)';
+  const shown = score ?? best ?? null;
+  const tone = shown === null ? 'var(--color-text-muted)'
+    : shown >= 90 ? 'var(--color-accent-green)' : shown >= 60 ? 'var(--color-accent-orange)' : 'var(--color-accent-red)';
+  const fill = shown ?? 0;
   return (
     <div
       role="img"
-      aria-label={intl.formatMessage({ id: 'speaking.videoScore' }, { score })}
-      className="shrink-0 w-[72px] h-[72px] rounded-full flex items-center justify-center"
-      style={{ background: `conic-gradient(${tone} 0 ${score}%, var(--color-bg-tertiary) ${score}% 100%)` }}
+      aria-label={shown === null
+        ? intl.formatMessage({ id: 'speaking.videoNotTried' })
+        : intl.formatMessage({ id: 'speaking.videoScore' }, { score: shown })}
+      className="shrink-0 w-[76px] h-[76px] rounded-full flex items-center justify-center"
+      style={{ background: `conic-gradient(${tone} 0 ${fill}%, var(--color-border) ${fill}% 100%)` }}
     >
-      <div className="w-[58px] h-[58px] rounded-full bg-bg-card flex flex-col items-center justify-center">
-        <span className="text-xl font-display font-black leading-none tabular-nums" style={{ color: tone }}>{score}</span>
-        {best !== undefined && (
-          <span className="text-[10px] font-bold text-text-muted tabular-nums"><FormattedMessage id="speaking.videoBestScore" values={{ score: best }} /></span>
-        )}
+      <div className="w-[60px] h-[60px] rounded-full bg-bg-card flex flex-col items-center justify-center">
+        <span className="text-xl font-display font-black leading-none tabular-nums" style={{ color: tone }}>{shown ?? '—'}</span>
+        <span className="text-[10px] font-bold text-text-muted tabular-nums">
+          {score !== null && best !== undefined
+            ? <FormattedMessage id="speaking.videoBestScore" values={{ score: best }} />
+            : <FormattedMessage id={shown === null ? 'speaking.videoNoTry' : 'speaking.videoBestLabel'} />}
+        </span>
       </div>
     </div>
   );
