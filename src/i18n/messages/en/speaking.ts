@@ -167,6 +167,8 @@ export default {
   'speaking.videoKids': 'Kids’ songs',
   'speaking.videoSongs': 'Shadow a song',
   'speaking.videoTalks': 'Shadow a talk',
+  'speaking.videoShowAll': 'Show all {count}',
+  'speaking.videoShowFewer': 'Show fewer',
   'speaking.videoLevel.easy': 'Easy',
   'speaking.videoLevel.medium': 'Medium',
   'speaking.videoLevel.hard': 'Hard',

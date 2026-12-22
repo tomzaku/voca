@@ -599,8 +599,11 @@ const SHELF: Record<VideoSample['kind'], { icon: string; label: string }> = {
   talk: { icon: 'lucide:mic-vocal', label: 'speaking.videoTalks' },
 };
 
+/** A shelf's cards before "Show all": two rows on a wide screen. */
+const SHELF_SHORT = 8;
+
 /**
- * One row of samples — kids' songs, songs or talks — easiest first. A song's
+ * One shelf of samples — kids' songs, songs or talks — easiest first. A song's
  * card also starts karaoke or a sing-along straight away, and shows its best.
  */
 function SampleShelf({ kind, onPick, sing = false }: {
@@ -608,6 +611,7 @@ function SampleShelf({ kind, onPick, sing = false }: {
   onPick: (id: string, mode?: Exclude<VideoMode, 'practice'>) => void;
   sing?: boolean;
 }) {
+  const [all, setAll] = useState(false);
   const samples = VIDEO_SAMPLES.filter((v) => v.kind === kind);
   const singBtn = 'flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold border border-border text-text-secondary hover:text-text-primary hover:border-accent-orange/50 transition-colors cursor-pointer';
   return (
@@ -617,7 +621,7 @@ function SampleShelf({ kind, onPick, sing = false }: {
         <FormattedMessage id={SHELF[kind].label} />
       </h3>
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-        {samples.map((v) => {
+        {(all ? samples : samples.slice(0, SHELF_SHORT)).map((v) => {
           const best = sing ? readBest(v.id) : null;
           return (
             <div key={v.id} className="flex flex-col rounded-xl border border-border bg-bg-card overflow-hidden hover:border-accent-orange/50 transition-colors">
@@ -650,6 +654,12 @@ function SampleShelf({ kind, onPick, sing = false }: {
           );
         })}
       </div>
+      {samples.length > SHELF_SHORT && (
+        <button onClick={() => setAll((a) => !a)} aria-expanded={all} className={`${btn} mt-3`}>
+          <Icon icon={all ? 'lucide:chevron-up' : 'lucide:chevron-down'} />
+          <FormattedMessage id={all ? 'speaking.videoShowFewer' : 'speaking.videoShowAll'} values={{ count: samples.length }} />
+        </button>
+      )}
     </section>
   );
 }

@@ -167,6 +167,8 @@ export default {
   'speaking.videoKids': 'Bài hát thiếu nhi',
   'speaking.videoSongs': 'Nói theo bài hát',
   'speaking.videoTalks': 'Nói theo bài nói',
+  'speaking.videoShowAll': 'Xem tất cả {count}',
+  'speaking.videoShowFewer': 'Thu gọn',
   'speaking.videoLevel.easy': 'Dễ',
   'speaking.videoLevel.medium': 'Vừa',
   'speaking.videoLevel.hard': 'Khó',
