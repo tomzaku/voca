@@ -38,3 +38,12 @@ export function bringIn(g: Granary, sheaves: number): Granary {
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
   return next;
 }
+
+/** The words to try for a paddy, in the order to plant them: those already
+ *  on this device first (they're ready at once), then the rest, each group
+ *  shuffled. A few more than the hills, as not every word loads. */
+export function seedlingOrder(pool: string[], isCached: (w: string) => boolean, shuffle: <T>(a: T[]) => T[]): string[] {
+  const unique = [...new Set(pool)];
+  const cached = shuffle(unique.filter(isCached)), rest = shuffle(unique.filter((w) => !isCached(w)));
+  return [...cached, ...rest].slice(0, HILLS + 4);
+}
