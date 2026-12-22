@@ -3,8 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { SKILLS } from '../../game/features';
 import { KEEPER_DRESS, keeperSpriteRow } from '../../game/keeperLooks';
 import { keeperLookFor } from '../../game/textures';
-import { DEFAULT_LOOK } from '../../game/wardrobe';
-import { useCompanion } from '../../hooks/useCompanion';
+import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
 import { Portrait, useTypedLine } from './KeeperDialog';
 import { KEEPERS } from './keepers';
 import { LookSprite } from './LookSprite';
@@ -46,7 +45,7 @@ export function KeeperChat({ skill, name, caption, line, shows, reply, onClose, 
   const close = onClose ?? leave;
   const closeTitle = closeLabel ?? intl.formatMessage({ id: 'world.close' });
   const typed = useTypedLine(line ?? '');
-  const dress = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
+  const dress = useCompanion((s) => s.dress) ?? STARTER_LOOK;
   // Tops out under the room's name (.px-room-title, pinned at 15% of the
   // room and about 4rem tall), so a tall chat scrolls rather than run
   // beneath it. KeeperPanel uses the same cap.

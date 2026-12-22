@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSPr
 import Phaser from 'phaser';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
-import { useCompanion, useWordsKnown } from '../hooks/useCompanion';
+import { STARTER_LOOK, useCompanion, useWordsKnown } from '../hooks/useCompanion';
 import { useStreak } from '../hooks/useStreak';
 import { useProgressCounts } from '../hooks/useProgressQuery';
 import { getAnimal, stageIndex } from '../lib/companion';
@@ -350,7 +350,7 @@ export function GameWorld({
   const buddyName = useCompanion((s) => s.name);
   const renameBuddy = useCompanion((s) => s.rename);
   const worn = useCompanion((s) => s.dress);
-  const dress = panel?.dress ?? worn ?? DEFAULT_LOOK;
+  const dress = panel?.dress ?? worn ?? STARTER_LOOK;
   const dressRef = useRef(dress);
   const known = useWordsKnown();
   // Progress: the streak in the status bar, and the lanterns on the river.
@@ -466,9 +466,9 @@ export function GameWorld({
   const [bus] = useState(() => new MatchBus());
   const link = useMemo<MatchLink | null>(() => match && bus.link(match), [match, bus]);
   // The latest of me, for the connection to announce.
-  const meRef = useRef({ name: '', look: DEFAULT_LOOK });
+  const meRef = useRef({ name: '', look: STARTER_LOOK });
   useEffect(() => {
-    meRef.current = { name: playerName, look: worn ?? DEFAULT_LOOK };
+    meRef.current = { name: playerName, look: worn ?? STARTER_LOOK };
     liveRef.current?.updateMe(meRef.current);
   }, [playerName, worn]);
   // The Focus Zone: whether the buddy is at it, whether its window is open,
@@ -846,7 +846,7 @@ export function GameWorld({
   };
   // Who you are in a study room: signed in only, like talking in the city.
   useEffect(() => { if (!user) setStudyRoom(null); }, [user]);
-  const studyMe = useMemo(() => (user ? { id: user.id, name: playerName, look: worn ?? DEFAULT_LOOK } : null), [user?.id, playerName, worn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const studyMe = useMemo(() => (user ? { id: user.id, name: playerName, look: worn ?? STARTER_LOOK } : null), [user?.id, playerName, worn]); // eslint-disable-line react-hooks/exhaustive-deps
   const cancelAsking = () => {
     if (asking) liveRef.current?.send({ kind: 'reply', to: asking.to, id: asking.id, ok: false });
     setAsking(null);
@@ -1313,7 +1313,7 @@ export function GameWorld({
               {friendsBadge > 0 && <span className="px-dot">{friendsBadge}</span>}
             </button>
           )}
-          {RIDE_SWITCH && <RideButton ride={ride} look={worn ?? DEFAULT_LOOK} onNext={nextRide} />}
+          {RIDE_SWITCH && <RideButton ride={ride} look={worn ?? STARTER_LOOK} onNext={nextRide} />}
           <PlanButton plan={plan} open={planOpen} onToggle={() => { setPlaceToast(null); setDrawerOpen(false); setPlanOpen((o) => !o); }} />
           <button
             onClick={() => { setPlaceToast(null); setPlanOpen(false); setDrawerOpen((o) => !o); }}

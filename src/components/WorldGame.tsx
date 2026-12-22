@@ -20,8 +20,8 @@ import { CollectionStats } from './CollectionStats';
 import { QuizSetup } from './QuizSetup';
 import { useWordSearch } from '../hooks/useWordSearch';
 import { ActivityChromeProvider, type Chrome } from './worldgames/pixel/ActivityChrome';
-import { useCompanion } from '../hooks/useCompanion';
-import { DEFAULT_LOOK, type Look } from '../game/wardrobe';
+import { STARTER_LOOK, useCompanion } from '../hooks/useCompanion';
+import { type Look } from '../game/wardrobe';
 import { KEEPERS } from './worldgames/keepers';
 import { KeeperMenu, KeeperTalk } from './worldgames/KeeperTalk';
 import { recordPlay } from './worldgames/menuMemory';
@@ -230,7 +230,7 @@ export function WorldGame() {
     activeCollection: active ? { name: active.name, pct: active.pct } : null,
     collectionsHall,
     tailor: {
-      initial: dress ?? DEFAULT_LOOK,
+      initial: dress ?? STARTER_LOOK,
       firstVisit,
       tryOn: setTrying,
       done: leaveTailor,
@@ -292,9 +292,9 @@ export function WorldGame() {
               emoji: open.activity?.emoji ?? open.skill.emoji,
               // Leaving the tailor's on a first visit keeps what you have on, so
               // the shop doesn't greet you again next time.
-              onClose: () => (open.activity?.id === 'wardrobe' && firstVisit ? leaveTailor(trying ?? DEFAULT_LOOK) : setOpen(null)),
+              onClose: () => (open.activity?.id === 'wardrobe' && firstVisit ? leaveTailor(trying ?? STARTER_LOOK) : setOpen(null)),
               room: open.activity?.id === 'wardrobe' ? 'tailor' : open.skill.id,
-              dress: open.activity?.id === 'wardrobe' ? trying ?? dress ?? DEFAULT_LOOK : undefined,
+              dress: open.activity?.id === 'wardrobe' ? trying ?? dress ?? STARTER_LOOK : undefined,
               // The keeper's speech bubble while they talk: their message box,
               // or the tailor fitting you.
               talking: open.activity?.id === 'wardrobe' || (!open.activity && !!KEEPERS[open.skill.id] && talk !== null),

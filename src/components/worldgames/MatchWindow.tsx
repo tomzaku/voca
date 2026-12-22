@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useCompanion } from '../../hooks/useCompanion';
-import { DEFAULT_LOOK, type Look } from '../../game/wardrobe';
+import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
+import { type Look } from '../../game/wardrobe';
 import type { MatchLink } from '../../lib/worldLive';
 import { LookSprite } from './LookSprite';
 import { MatchChat } from './MatchChat';
@@ -59,7 +59,7 @@ export function MatchWindow({ link, icon, title, onClose, turn, mine, theirs, st
   result: 'won' | 'lost' | 'draw' | null;
   children: ReactNode;
 }) {
-  const look = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
+  const look = useCompanion((s) => s.dress) ?? STARTER_LOOK;
   const name = link.peer.name;
   const player = (who: ReactNode, l: Look, extra: ReactNode, on: boolean) => (
     <div className={`flex items-center gap-2 px-1.5 py-1 ${on ? 'outline outline-2 outline-[var(--px-gold)] bg-[var(--px-gold)]/15' : ''}`}>

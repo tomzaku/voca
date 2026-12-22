@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useCompanion } from '../../hooks/useCompanion';
+import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
 import { useMatch } from '../../hooks/useMatch';
-import { DEFAULT_LOOK } from '../../game/wardrobe';
 import { WORD_LIST } from '../../lib/wordService';
 import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { accuracy, parseRaceWords, playerProgress, raceWords, trainProgress, wpm } from '../../lib/typeRace';
@@ -34,7 +33,7 @@ const COUNTDOWN_MS = 3000;
 
 export function TypeRace({ onClose, versus = null }: { onClose: () => void; versus?: MatchLink | null }) {
   const { wordPool } = useWorld();
-  const look = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
+  const look = useCompanion((s) => s.dress) ?? STARTER_LOOK;
   const [train, setTrain] = useState(1);
   const [phase, setPhase] = useState<Phase>({ kind: 'setup' });
   const [words, setWords] = useState<string[]>([]);

@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import { useVocabularyStore } from './useVocabulary';
 import { type AnimalId, isAnimalId } from '../lib/companion';
 import { fetchSettings, saveSettings } from '../lib/settingsApi';
-import { parseLook, type Look } from '../game/wardrobe';
+import { parseLook, starterLook, type Look } from '../game/wardrobe';
+import { seasonAt } from '../lib/festive';
 
 const ANIMAL_KEY = 'voca-companion-animal';
 const NAME_KEY = 'voca-companion-name';
 const DRESS_KEY = 'voca-companion-dress';
+const STARTER_KEY = 'voca-companion-starter';
 
 function loadAnimal(): AnimalId | null {
   try {
@@ -26,6 +28,19 @@ function loadDress(): Look | null {
     return raw ? parseLook(JSON.parse(raw)) : null;
   } catch { return null; }
 }
+
+/** What the buddy wears while `dress` is null: rolled once for this device, so
+ *  a reload doesn't change it. Kept apart from `dress` — it isn't a choice, so
+ *  it never goes up to the account or stands in for the look saved there. */
+export const STARTER_LOOK: Look = (() => {
+  try {
+    const raw = localStorage.getItem(STARTER_KEY);
+    if (raw) return parseLook(JSON.parse(raw));
+  } catch { /* roll one */ }
+  const look = starterLook(seasonAt(new Date()) === 'christmas');
+  try { localStorage.setItem(STARTER_KEY, JSON.stringify(look)); } catch { /* ignore */ }
+  return look;
+})();
 
 interface CompanionState {
   animalId: AnimalId | null;

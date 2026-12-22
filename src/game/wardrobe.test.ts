@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOOK, lookLayers, parseLook, wearGarment } from './wardrobe';
+import { DEFAULT_LOOK, lookLayers, parseLook, starterLook, wearGarment } from './wardrobe';
 
 describe('lookLayers', () => {
   it('draws the body in its garment and colour, then the hair, then the hat', () => {
@@ -21,6 +21,27 @@ describe('wearGarment', () => {
   });
   it('starts on the garment’s first colour otherwise', () => {
     expect(wearGarment({ ...DEFAULT_LOOK, outfitColor: 'red' }, 'aoThe').outfitColor).toBe('black');
+  });
+});
+
+describe('starterLook', () => {
+  const many = (christmas: boolean) => Array.from({ length: 500 }, () => starterLook(christmas));
+  it('is always a look the wardrobe can draw, with hair', async () => {
+    const { layers } = (await import('./wardrobe-layers.json')).default;
+    for (const look of many(true)) {
+      expect(parseLook(look)).toEqual(look);
+      expect(look.hair).not.toBe('none');
+      for (const layer of lookLayers(look)) expect(layers).toContain(layer);
+    }
+  });
+  it('varies every part', () => {
+    const looks = many(false);
+    for (const part of ['hair', 'hairColor', 'outfit', 'outfitColor', 'hat', 'back'] as const) {
+      expect(new Set(looks.map((l) => l[part])).size, part).toBeGreaterThan(2);
+    }
+  });
+  it('keeps the Santa hat for Christmas', () => {
+    expect(many(false).some((l) => l.hat === 'santa')).toBe(false);
   });
 });
 

@@ -10,6 +10,9 @@ import { defineActivity } from '../activity';
 function Screen() {
   const { tailor } = useWorld();
   return createElement(TailorShop, {
+    // Signing in can bring the account's own look while the shop is open on a
+    // starter one: start the fitting again from it, or Done would replace it.
+    key: tailor.firstVisit ? 'first' : 'again',
     initial: tailor.initial,
     firstVisit: tailor.firstVisit,
     onChange: tailor.tryOn,

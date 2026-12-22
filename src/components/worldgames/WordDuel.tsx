@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useCompanion } from '../../hooks/useCompanion';
+import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
 import { useMatch } from '../../hooks/useMatch';
-import { DEFAULT_LOOK } from '../../game/wardrobe';
 import { DUEL_QUESTIONS, DUEL_SECONDS, duelPoints, duelResult, parseQuestions, type DuelQuestion } from '../../lib/wordDuel';
 import type { MatchLink } from '../../lib/worldLive';
 import { playCorrect, playWin, playWrong } from '../../lib/sfx';
@@ -21,7 +20,7 @@ type Turn = { at: number; since: number; picked?: string | null };
 
 export function WordDuel({ link, onClose }: { link: MatchLink; onClose: () => void }) {
   const { wordPool } = useWorld();
-  const look = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
+  const look = useCompanion((s) => s.dress) ?? STARTER_LOOK;
   const [them, setThem] = useState({ score: 0, answered: 0 });
   const [turn, setTurn] = useState<Turn | null>(null);
   const { start: questions, left } = useMatch<DuelQuestion[]>(

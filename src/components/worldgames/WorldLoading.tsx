@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useCompanion } from '../../hooks/useCompanion';
-import { DEFAULT_LOOK } from '../../game/wardrobe';
+import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
 import { LookSprite } from './LookSprite';
 import './pixel/pixel.css';
 
@@ -13,7 +12,7 @@ import './pixel/pixel.css';
 const WALK = [9, 10, 11, 12, 13, 14, 15, 16];
 
 export function WorldLoading() {
-  const look = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
+  const look = useCompanion((s) => s.dress) ?? STARTER_LOOK;
   const [step, setStep] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setStep((n) => (n + 1) % WALK.length), 100);

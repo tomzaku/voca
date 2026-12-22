@@ -1,8 +1,7 @@
 import { useIntl } from 'react-intl';
-import { useCompanion } from '../../../hooks/useCompanion';
+import { STARTER_LOOK, useCompanion } from '../../../hooks/useCompanion';
 import { useAuth } from '../../../hooks/useAuth';
 import { accountName } from '../../../lib/accountName';
-import { DEFAULT_LOOK } from '../../../game/wardrobe';
 import { youAdvice } from '../../../lib/keeperAdvice';
 import { defineKeeper } from '../keeper';
 
@@ -19,7 +18,7 @@ export default defineKeeper({
   // What you're wearing — the profile at a glance.
   useBadges() {
     const intl = useIntl();
-    const look = useCompanion((s) => s.dress) ?? DEFAULT_LOOK;
+    const look = useCompanion((s) => s.dress) ?? STARTER_LOOK;
     return {
       wardrobe: `${intl.formatMessage({ id: `world.garment.${look.outfit}` })} · ${intl.formatMessage({ id: `world.color.${look.outfitColor}` })}`,
     };

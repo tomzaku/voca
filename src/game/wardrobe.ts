@@ -43,6 +43,23 @@ export interface Look {
  *  clothes — exactly how the buddy was drawn before there was a wardrobe. */
 export const DEFAULT_LOOK: Look = { hair: 'none', hairColor: 'dark', outfit: 'everyday', outfitColor: 'red', hat: 'none', back: 'none' };
 
+/** What someone new starts in: hair, clothes, hat and back all rolled, so a
+ *  street of newcomers isn't a street of the same bald villager. Always some
+ *  hair, and half go without a hat (it hides the hair) or anything on the
+ *  back. The Santa hat is only for `christmas`. */
+export function starterLook(christmas: boolean, rnd: () => number = Math.random): Look {
+  const any = <T,>(list: readonly T[]) => list[Math.floor(rnd() * list.length)];
+  const outfit = any(GARMENT_IDS);
+  return {
+    hair: any(HAIR_STYLES.filter((h) => h !== 'none')),
+    hairColor: any(HAIR_COLORS),
+    outfit,
+    outfitColor: any<string>(GARMENTS[outfit]),
+    hat: rnd() < 0.5 ? 'none' : any(HATS.filter((h) => h !== 'none' && (christmas || h !== 'santa'))),
+    back: rnd() < 0.5 ? 'none' : any(BACKS.filter((b) => b !== 'none')),
+  };
+}
+
 /** Swatches for the colours, as the atlas paints them (their light shade). */
 export const COLOR_SWATCH: Record<string, string> = {
   red: '#e93245', purple: '#804898', white: '#f6f6fa', blue: '#487ac4', yellow: '#f0c440',
