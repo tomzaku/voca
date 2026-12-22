@@ -253,8 +253,10 @@ export function Rail() {
         </div>
 
         {/* border-r starts here, below the header line, instead of running
-            the aside's full height. */}
-        <div className="flex-1 flex flex-col border-r-[3px] border-border/50">
+            the aside's full height. min-h-0: a flex child won't shrink below
+            its content without it, so a long nav grew past the screen
+            instead of scrolling inside it. */}
+        <div className="flex-1 min-h-0 flex flex-col border-r-[3px] border-border/50">
           {/* overflow-x-hidden: scrolling one axis makes the other scroll too,
               so the collapsed strip's labels used to spill into a sideways
               scrollbar. */}
