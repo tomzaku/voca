@@ -1,7 +1,7 @@
 {
   "name": "voca",
   "private": true,
-  "version": "0.1.475",
+  "version": "0.1.476",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
@@ -46,6 +46,8 @@
     "senses:backfill": "node --env-file=.env scripts/backfill-senses.mjs",
     "examples:backfill": "node --env-file=.env scripts/backfill-example-translations.mjs",
     "lexicon:build": "node --env-file=.env scripts/build-lexicon.mjs",
+    "captions:check": "node --env-file=.env scripts/check-video-captions.mjs",
+    "captions:status": "npm run -s captions:check -- --dry-run",
     "speech:pregen": "AWS_PROFILE=voca node --env-file=.env scripts/pregen-speech.mjs",
     "speech:pregen:background": "taskpolicy -b npm run speech:pregen --",
     "speech:status": "npm run -s speech:pregen -- --dry-run",
