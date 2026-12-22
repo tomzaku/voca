@@ -34,10 +34,13 @@ export function SectionTabs() {
   return (
     <div className="sm:hidden max-w-page mx-auto px-4 pt-4">
       {/* Vocabulary's five tabs don't fit a phone, so the strip scrolls
-          sideways instead of wrapping onto a second line. */}
+          sideways instead of wrapping onto a second line. Sideways only: the
+          baseline is an inset shadow rather than a border the tabs overlap
+          with -mb-px, because that 1px overhang made the strip scroll
+          vertically too. */}
       <nav
         aria-label={intl.formatMessage({ id: current.section.labelId })}
-        className="flex overflow-x-auto border-b border-border [scrollbar-width:none]"
+        className="flex overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]"
       >
         {items.map((item) => {
           const href = itemHref(item);
@@ -47,7 +50,7 @@ export function SectionTabs() {
               key={href}
               to={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-1.5 -mb-px border-b-2 px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors ${
+              className={`flex shrink-0 items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors ${
                 active
                   ? 'border-accent-cyan text-accent-cyan'
                   : 'border-transparent text-text-muted hover:text-text-secondary'
