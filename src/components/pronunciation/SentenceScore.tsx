@@ -60,13 +60,8 @@ function Result({ result, onHearWord }: { result: SentenceScore; onHearWord: (wo
   const scored = result.words.map((w, i) => [w, i] as const).filter(([w]) => w.phones.length);
   const weakest = scored.reduce<readonly [SentenceWord, number] | null>((m, x) => (!m || x[0].score < m[0].score ? x : m), null);
   const [picked, setPicked] = useState<number | null>(weakest && weakest[0].status !== 'good' ? weakest[1] : null);
-  const [phoneIdx, setPhoneIdx] = useState<number | null>(null);
   const word = picked !== null ? result.words[picked] : null;
-  const weakPhone = word?.phones.reduce((w, p, i) => (p.score < word.phones[w].score ? i : w), 0) ?? 0;
-  const phone = word ? word.phones[phoneIdx ?? weakPhone] : null;
-  /** The word as written, without the sentence's punctuation. */
-  const bare = word ? word.text.replace(/[^\p{L}\p{N}'’-]/gu, '') : '';
-  const pick = (i: number) => { setPicked(i); setPhoneIdx(null); };
+  const pick = (i: number) => setPicked(i);
 
   return (
     <>
@@ -102,31 +97,51 @@ function Result({ result, onHearWord }: { result: SentenceScore; onHearWord: (wo
         ))}
       </p>
 
-      {word && (
-        <div className="mt-3 rounded-xl border border-border bg-bg-tertiary/50 p-3 animate-fade-in">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="font-display font-bold text-text-primary">{bare}</span>
-            <span className={`text-xs font-bold ${TEXT[word.status]}`}>{word.score}</span>
-            <button
-              onClick={() => onHearWord(bare)}
-              className="ml-auto w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-accent-cyan hover:bg-bg-hover/60 cursor-pointer"
-              aria-label={intl.formatMessage({ id: 'pron.hearIt' })}
-              title={intl.formatMessage({ id: 'pron.hearIt' })}
-            >
-              <Icon icon="lucide:volume-2" width={15} />
-            </button>
-          </div>
-          <SpelledResult
-            word={bare}
-            phones={word.phones}
-            active={phone && (phoneIdx !== null || phone.status !== 'good') ? word.phones.indexOf(phone) : null}
-            onPick={setPhoneIdx}
-          />
-          {phone && (phoneIdx !== null || phone.status !== 'good') && (
-            <Coaching key={`${picked}-${phone.ipa}`} phone={phone} word={bare} letters={lettersFor(bare, word.phones.map((p) => p.ipa), word.phones.indexOf(phone))} />
-          )}
-        </div>
-      )}
+      {word && <WordSounds key={picked} word={word} onHearWord={onHearWord} className="mt-3" />}
     </>
+  );
+}
+
+/**
+ * One scored word, sound by sound: hear it, see which sound slipped, and the
+ * coaching for it. Opens on the weakest sound when one went wrong. Key it by
+ * word so a new pick starts on its own weakest sound.
+ */
+export function WordSounds({ word, onHearWord, className = '' }: {
+  word: SentenceWord;
+  onHearWord: (word: string) => void;
+  className?: string;
+}) {
+  const intl = useIntl();
+  const [phoneIdx, setPhoneIdx] = useState<number | null>(null);
+  const weakPhone = word.phones.reduce((w, p, i) => (p.score < word.phones[w].score ? i : w), 0);
+  const phone = word.phones.length ? word.phones[phoneIdx ?? weakPhone] : null;
+  const showPhone = !!phone && (phoneIdx !== null || phone.status !== 'good');
+  /** The word as written, without the sentence's punctuation. */
+  const bare = word.text.replace(/[^\p{L}\p{N}'’-]/gu, '');
+  return (
+    <div className={`rounded-xl border border-border bg-bg-tertiary/50 p-3 animate-fade-in ${className}`}>
+      <div className="flex items-center gap-2 mb-2">
+        <span className="font-display font-bold text-text-primary">{bare}</span>
+        <span className={`text-xs font-bold ${TEXT[word.status]}`}>{word.score}</span>
+        <button
+          onClick={() => onHearWord(bare)}
+          className="ml-auto w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-accent-cyan hover:bg-bg-hover/60 cursor-pointer"
+          aria-label={intl.formatMessage({ id: 'pron.hearIt' })}
+          title={intl.formatMessage({ id: 'pron.hearIt' })}
+        >
+          <Icon icon="lucide:volume-2" width={15} />
+        </button>
+      </div>
+      <SpelledResult
+        word={bare}
+        phones={word.phones}
+        active={showPhone ? word.phones.indexOf(phone!) : null}
+        onPick={setPhoneIdx}
+      />
+      {showPhone && (
+        <Coaching key={phone!.ipa + word.phones.indexOf(phone!)} phone={phone!} word={bare} letters={lettersFor(bare, word.phones.map((p) => p.ipa), word.phones.indexOf(phone!))} />
+      )}
+    </div>
   );
 }

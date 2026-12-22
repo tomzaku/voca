@@ -6,14 +6,15 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { ToggleSwitch } from './ToggleSwitch';
 import { PlayButton } from './pronunciation/parts';
 import { KaraokeResult, KaraokeStage, type KaraokeStep } from './KaraokePanel';
-import { SentenceScorePanel } from './pronunciation/SentenceScore';
+import { WordSounds } from './pronunciation/SentenceScore';
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { useSentenceScore } from '../hooks/useSentenceScore';
 import { ApiError } from '../lib/api';
 import { type CaptionLine, lineAt, parseSubtitles, youtubeId } from '../lib/captions';
 import { type CaptionTrack, getCaptions } from '../lib/captionsApi';
-import { gradeDictation, type DictationGrade } from '../lib/listeningRules';
+import { gradeDictation, normalizeWords, type DictationGrade } from '../lib/listeningRules';
+import type { SentenceWord } from '../lib/phonemeScore';
 import { speakText, stopSpeaking } from '../lib/tts';
 import { type SampleLevel, type VideoSample, VIDEO_SAMPLES } from '../data/videoSamples';
 import { playCorrect, playWrong } from '../lib/sfx';
@@ -274,6 +275,8 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
   const [listFilter, setListFilter] = useState<'all' | 'todo'>('all');
   const [grade, setGrade] = useState<DictationGrade | null>(null);
   const [heard, setHeard] = useState('');
+  /** The marked word opened for its sounds, by index into `marks`. */
+  const [picked, setPicked] = useState<number | null>(null);
   /** Best accuracy per line tried, for the dots in the list. */
   const [best, setBest] = useState<Record<number, number>>({});
   const line = lines[Math.min(at, lines.length - 1)] as CaptionLine | undefined;
@@ -312,6 +315,7 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
       (g.passed ? playCorrect : playWrong)();
       setHeard(text);
       setGrade(g);
+      setPicked(null);
       setBest((b) => ({ ...b, [i]: Math.max(b[i] ?? 0, g.accuracy) }));
     },
   });
@@ -320,7 +324,7 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
   const noMic = recorder.phase === 'denied' || recorder.phase === 'unsupported';
   useEffect(() => { live.current = { at, line, pauseEach, lines, recording: recording || busy }; });
 
-  const clearTry = useCallback(() => { setGrade(null); setHeard(''); pron.reset(); }, [pron]);
+  const clearTry = useCallback(() => { setGrade(null); setHeard(''); setPicked(null); pron.reset(); }, [pron]);
   const moveTo = useCallback((i: number) => {
     if (i === live.current.at) return;
     setAt(i);
@@ -561,6 +565,11 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
   const shownMode: Mode = run ? run.mode : mode;
   const todo = lines.reduce((n, _, i) => n + ((best[i] ?? 0) < 90 ? 1 : 0), 0);
   const lineBest = best[at];
+  const marks = useMemo(
+    () => (line && grade ? markWords(line.text, grade, pron.state.status === 'done' ? pron.state.result.words : null) : null),
+    [line, grade, pron.state],
+  );
+  const pickedMark = marks && picked !== null ? marks[picked] : null;
 
   const pickMode = (m: Mode) => {
     if (singing) return;
@@ -714,17 +723,21 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
                   <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted mb-1.5">
                     <FormattedMessage id="speaking.videoLineOf" values={{ n: at + 1, total: lines.length }} /> · {clock(line.start)}
                   </p>
-                  {grade && pron.state.status !== 'done' ? (
+                  {marks ? (
                     <p className="flex flex-wrap gap-1.5 text-lg sm:text-xl font-bold leading-snug">
-                      {grade.words.map((w, i) => (
+                      {marks.map((m, i) => (
                         <button
                           key={i}
-                          onClick={() => { stopSpeaking(); void speakText(w.word); }}
-                          className={`px-1.5 rounded-md cursor-pointer ${w.ok
-                            ? 'bg-accent-green/10 text-accent-green'
-                            : 'bg-accent-red/10 text-accent-red underline decoration-wavy underline-offset-4'}`}
+                          onClick={() => {
+                            // With its sounds scored a word opens to show them; without, it's just said.
+                            if (m.sounds) setPicked(picked === i ? null : i);
+                            else { stopSpeaking(); void speakText(m.text); }
+                          }}
+                          aria-expanded={m.sounds ? picked === i : undefined}
+                          title={intl.formatMessage({ id: `speaking.videoWord.${m.mark}` })}
+                          className={`px-1.5 rounded-md cursor-pointer ${MARK[m.mark]} ${picked === i ? 'ring-2 ring-accent-cyan' : ''}`}
                         >
-                          {w.word}
+                          {m.text}
                         </button>
                       ))}
                     </p>
@@ -734,12 +747,31 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
                   {heard && (
                     <p className="mt-2 text-xs text-text-secondary">
                       <span className="font-bold text-text-primary mr-1"><FormattedMessage id="speaking.videoHeard" /></span>“{heard}”
-                      {grade && pron.state.status !== 'done' && <span className="ml-1"><FormattedMessage id="speaking.videoHearWord" /></span>}
+                      {marks && (
+                        <span className="ml-1">
+                          <FormattedMessage id={pron.state.status === 'done' ? 'speaking.videoTapWordSounds' : 'speaking.videoHearWord'} />
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  {pron.state.status === 'working' && grade && (
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-text-muted">
+                      <span className="w-3 h-3 rounded-full border-2 border-accent-cyan/30 border-t-accent-cyan animate-spin" />
+                      <FormattedMessage id="pron.checking" />
                     </p>
                   )}
                 </div>
                 <ScoreRing score={grade?.accuracy ?? null} best={lineBest} />
               </div>
+
+              {pickedMark?.sounds && (
+                <WordSounds
+                  key={picked}
+                  word={pickedMark.sounds}
+                  onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
+                  className="mt-3"
+                />
+              )}
 
               {noMic && <p className="mt-3 text-xs text-text-muted"><FormattedMessage id="speaking.videoNoMic" /></p>}
               {recording && recorder.live && <p className="mt-3 text-sm text-text-secondary italic">“{recorder.live}”</p>}
@@ -750,11 +782,6 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
                     : intl.formatMessage({ id: 'games.speakChecking' })}
                 </p>
               )}
-              <SentenceScorePanel
-                state={pron.state}
-                onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
-                className="mt-3 pt-3 border-t border-border/60"
-              />
 
               <div className="mt-4 pt-4 border-t-2 border-border/60 flex flex-wrap items-center gap-2">
                 <IconButton icon="lucide:skip-back" label={intl.formatMessage({ id: 'speaking.videoPrev' })} onClick={() => playLine(Math.max(at - 1, 0))} disabled={at === 0} />
@@ -861,6 +888,41 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
       </div>
     </div>
   );
+}
+
+type Mark = 'ok' | 'off' | 'missed';
+
+const MARK: Record<Mark, string> = {
+  ok: 'bg-accent-green/10 text-accent-green',
+  off: 'bg-accent-orange/10 text-accent-orange',
+  missed: 'bg-accent-red/10 text-accent-red underline decoration-wavy underline-offset-4',
+};
+
+/**
+ * The line's words as written, each marked from the two checks of a try: the
+ * transcript (was the word heard at all?) and, where the device scores sounds,
+ * how it was said. One mark per word, so the line reads as a single diff
+ * instead of two scored copies of it. `sounds` is the word's sound-by-sound
+ * score, for the detail a tap opens.
+ */
+function markWords(text: string, grade: DictationGrade, scored: SentenceWord[] | null) {
+  // Caption tokens keep their case and punctuation; the grade's words are
+  // normalised. Pair them in order, skipping tokens that normalise to nothing
+  // ("—"). If a token splits in two ("3:30"), fall back to the grade's words.
+  const raw = text.split(/\s+/).filter((t) => normalizeWords(t).length > 0);
+  const display = raw.length === grade.words.length && raw.every((t) => normalizeWords(t).length === 1) ? raw : grade.words.map((w) => w.word);
+  let k = 0;
+  return grade.words.map((g, i) => {
+    // The sound scorer splits the same caption; match by word, in order.
+    let sounds: SentenceWord | undefined;
+    if (scored) {
+      for (let j = k; j < scored.length; j++) {
+        if (normalizeWords(scored[j].text)[0] === g.word) { sounds = scored[j]; k = j + 1; break; }
+      }
+    }
+    const mark: Mark = !g.ok || sounds?.missing ? 'missed' : sounds && sounds.status !== 'good' ? 'off' : 'ok';
+    return { text: display[i], mark, sounds: sounds?.phones.length ? sounds : undefined };
+  });
 }
 
 /**
