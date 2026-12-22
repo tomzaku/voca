@@ -1,21 +1,24 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
+import { useCollections } from '../../hooks/useCollections';
 import { useAuth } from '../../hooks/useAuth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { localDateString } from '../../hooks/useStreak';
 import { formatTime, fromTimeInputValue, SLOT_MINUTES, toTimeInputValue } from '../../lib/push';
 import {
-  bandToCefr, examOutlook, tasksPerDay, IELTS_BANDS, MAX_SESSIONS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
-  type CourseChoice,
+  bandToCefr, CEFR, cefrOfCollection, currentStage, everydayTarget, examOutlook, tasksPerDay, IELTS_BANDS, MAX_SESSIONS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
+  type Cefr, type CourseChoice, type CourseId,
 } from '../../lib/course';
+import { LevelPicker } from '../LevelPicker';
 import { MenuItem, Pill } from './Pill';
 
-type Open = 'course' | 'date' | 'amount' | 'days' | 'remind' | null;
+type Open = 'course' | 'level' | 'date' | 'amount' | 'days' | 'remind' | null;
 
 /** Monday first — how a week reads in both languages here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -37,6 +40,8 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
   const goal = useDailyGoal((s) => s.goal);
   const setGoal = useDailyGoal((s) => s.setGoal);
   const progress = useVocabularyStore((s) => s.progress);
+  const setActive = useCollections((s) => s.setActive);
+  const [testing, setTesting] = useState(false);
   const today = localDateString();
   const stages = planStages(course, progress);
   const outlook = examOutlook(course, stages, goal, today);
@@ -71,33 +76,82 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
       ? intl.formatMessage({ id: 'plan.days.weekdays' })
       : WEEK.filter((d) => days.includes(d)).map((d) => weekdayName(intl.locale, d, 'short')).join(', ');
 
+  // A new course or level moves the flash cards to the band the plan now
+  // starts on. The day count, activities and days carry over: they're the
+  // learner's, not the course's. A test date belongs to IELTS alone.
+  const change = (next: CourseChoice) => {
+    setCourse(next);
+    setActive(currentStage(planStages(next, progress)).collectionId);
+    close();
+  };
+  const pickCourse = (id: CourseId, band?: string) => {
+    const { band: _b, examDate, ...base } = course;
+    change(id === 'ielts'
+      ? { ...base, id, band, target: bandToCefr(band ?? '6.5'), ...(examDate ? { examDate } : {}) }
+      : { ...base, id, target: everydayTarget(course.level) });
+  };
+  const pickLevel = (level: Cefr) =>
+    change({ ...course, level, target: course.id === 'ielts' ? course.target : everydayTarget(level) });
+
   const courseLabel = course.id === 'ielts'
     ? `IELTS ${course.band}`
-    : intl.formatMessage({ id: 'course.everyday.name' }).toLowerCase();
+    : intl.formatMessage({ id: 'plan.course.everydayInline' });
+  const chip = (on: boolean) =>
+    `min-w-11 h-11 px-3 rounded-xl font-black tabular-nums ${on ? 'bg-accent-purple text-white' : 'bg-bg-tertiary text-text-primary hover:bg-bg-hover'}`;
 
   const coursePill = pill('course', courseLabel, (
-    <div className="flex flex-col gap-2">
-      {course.id === 'ielts' && (
-        <>
-          <p className="px-2 pt-1 text-xs font-bold uppercase tracking-wide text-text-muted"><FormattedMessage id="plan.course.band" /></p>
-          <div className="flex flex-wrap gap-1.5 px-1">
-            {IELTS_BANDS.map((b) => (
-              <button
-                key={b}
-                type="button"
-                aria-pressed={course.band === b}
-                onClick={() => { setCourse({ ...course, band: b, target: bandToCefr(b) }); close(); }}
-                className={`min-w-11 h-11 px-3 rounded-xl font-black tabular-nums ${course.band === b ? 'bg-accent-purple text-white' : 'bg-bg-tertiary text-text-primary hover:bg-bg-hover'}`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <Link to="/plan?edit=1" onClick={close} className="px-3 py-2.5 rounded-xl font-bold text-accent-purple hover:bg-bg-tertiary">
-        <FormattedMessage id="plan.course.change" />
-      </Link>
+    <div className="flex flex-col gap-1">
+      <MenuItem selected={course.id === 'everyday'} onClick={() => pickCourse('everyday')}>
+        <Icon icon="lucide:messages-square" className="text-lg shrink-0" />
+        <span className="flex-1">
+          <span className="block font-black"><FormattedMessage id="course.everyday.name" /></span>
+          <span className="block text-xs opacity-80"><FormattedMessage id="plan.course.everydayHint" /></span>
+        </span>
+        {course.id === 'everyday' && <Icon icon="lucide:check" className="text-lg" />}
+      </MenuItem>
+      <div className={`rounded-xl px-3 py-2.5 ${course.id === 'ielts' ? 'bg-accent-purple/10' : ''}`}>
+        <p className={`flex items-center gap-2 font-black ${course.id === 'ielts' ? 'text-accent-purple' : ''}`}>
+          <Icon icon="lucide:graduation-cap" className="text-lg shrink-0" />
+          <span className="flex-1">IELTS</span>
+        </p>
+        <p className="mt-0.5 mb-2 text-xs text-text-muted"><FormattedMessage id="plan.course.band" /></p>
+        <div className="flex flex-wrap gap-1.5">
+          {IELTS_BANDS.map((b) => (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={course.id === 'ielts' && course.band === b}
+              onClick={() => pickCourse('ielts', b)}
+              className={chip(course.id === 'ielts' && course.band === b)}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  ));
+
+  const levelPill = pill('level', course.level, (
+    <div className="flex flex-col gap-2 p-1">
+      <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-muted"><FormattedMessage id="plan.level.title" /></p>
+      <div className="grid grid-cols-6 gap-1">
+        {CEFR.map((c) => (
+          <button key={c} type="button" aria-pressed={course.level === c} onClick={() => pickLevel(c)} className={`${chip(course.level === c)} min-w-0 px-0`}>
+            {c}
+          </button>
+        ))}
+      </div>
+      <p className="px-1 text-xs text-text-muted">
+        <FormattedMessage id="plan.level.path" values={{ from: course.level, to: course.target }} />
+      </p>
+      <button
+        type="button"
+        onClick={() => { close(); setTesting(true); }}
+        className="flex items-center justify-center gap-2 h-11 rounded-xl bg-accent-cyan/15 font-black text-accent-cyan hover:bg-accent-cyan/25"
+      >
+        <Icon icon="lucide:target" /> <FormattedMessage id="plan.level.test" />
+      </button>
     </div>
   ));
 
@@ -199,7 +253,7 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
     </div>
   ));
 
-  const values = { course: coursePill, date: datePill, amount: amountPill, days: daysPill };
+  const values = { course: coursePill, level: levelPill, date: datePill, amount: amountPill, days: daysPill };
 
   return (
     <div className="flex flex-col gap-2">
@@ -230,7 +284,48 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
         )}
         <Reminder open={open === 'remind'} onOpen={() => setOpen('remind')} onClose={close} />
       </div>
+      {testing && (
+        <LevelTestDialog
+          onClose={() => setTesting(false)}
+          onDone={(level) => { setTesting(false); pickLevel(level); }}
+        />
+      )}
     </div>
+  );
+}
+
+/** The "tap the words you know" test over the plan; its result becomes the starting level. */
+function LevelTestDialog({ onClose, onDone }: { onClose: () => void; onDone: (level: Cefr) => void }) {
+  const intl = useIntl();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={intl.formatMessage({ id: 'plan.level.test' })}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto card-game border-accent-cyan px-5 pb-5 pt-14 sm:px-6 sm:pb-6"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={intl.formatMessage({ id: 'plan.level.close' })}
+          className="absolute top-3 right-3 w-11 h-11 rounded-full flex items-center justify-center text-text-muted hover:bg-bg-hover hover:text-text-primary"
+        >
+          <Icon icon="lucide:x" className="text-xl" />
+        </button>
+        <LevelPicker onDone={(r) => onDone(cefrOfCollection(r.collectionId) ?? 'A1')} />
+      </div>
+    </div>,
+    document.body,
   );
 }
 

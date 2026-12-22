@@ -50,7 +50,7 @@ export interface CourseChoice {
 }
 
 export const COURSES: CourseId[] = ['everyday', 'ielts'];
-export const IELTS_BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5'] as const;
+export const IELTS_BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0'] as const;
 
 /**
  * The vocabulary band an IELTS score needs — the published CEFR alignment,
