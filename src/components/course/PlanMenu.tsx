@@ -30,7 +30,11 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
   const doneSet = new Set(log[today] ?? []);
   const done = tasks.filter((t) => doneSet.has(t.key)).length;
   const next = tasks.find((t) => !doneSet.has(t.key));
-  const allDone = !!course && !next && words >= goal;
+  const wordsDone = words >= goal;
+  // The day's words come first: they're the habit the rest is built on, and
+  // the one thing to do even without a plan.
+  const nextIsWords = !wordsDone;
+  const allDone = !!course && !next && wordsDone;
 
   // As in QuickPrefs: the header's backdrop-blur rules out a fixed backdrop.
   useEffect(() => {
@@ -78,7 +82,9 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
           className="absolute right-0 top-full mt-2 z-40 w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 border-border bg-bg-card shadow-xl overflow-hidden animate-fade-in"
         >
           <div className="flex items-center gap-3.5 px-4 pt-4 pb-3">
-            <WordsRing words={words} goal={goal} />
+            <Link to="/" onClick={close} className="shrink-0 rounded-full hover:opacity-85" aria-label={intl.formatMessage({ id: 'plan.menu.words' }, { goal })}>
+              <WordsRing words={words} goal={goal} />
+            </Link>
             <div className="flex-1 min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted"><FormattedMessage id="plan.menu.today" /></p>
               <p className="text-base font-display font-black text-text-primary leading-snug">
@@ -88,11 +94,28 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
             </div>
           </div>
 
-          {course ? (
-            <ol className="px-2.5 py-1 border-t-2 border-border/60">
-              {tasks.map((t) => {
+          <ol className="px-2.5 py-1 border-t-2 border-border/60">
+            <li>
+              <Link to="/" onClick={close} className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-bg-tertiary/70 transition-colors">
+                <span className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs ${
+                  wordsDone ? 'bg-accent-green/15 text-accent-green' : 'border-2 border-accent-purple text-accent-purple'
+                }`}>
+                  <Icon icon={wordsDone ? 'lucide:check' : 'lucide:layers'} />
+                </span>
+                <span className={`flex-1 min-w-0 truncate text-sm ${wordsDone ? 'font-semibold text-text-muted line-through' : 'font-bold text-text-primary'}`}>
+                  <FormattedMessage id="plan.menu.words" values={{ goal }} />
+                </span>
+                <span className="shrink-0 text-xs font-bold tabular-nums text-text-muted">{Math.min(words, goal)}/{goal}</span>
+                {nextIsWords && (
+                  <span className="btn-3d shrink-0 px-3 py-1 rounded-lg bg-accent-purple text-bg-primary text-xs font-extrabold">
+                    <FormattedMessage id="plan.menu.start" />
+                  </span>
+                )}
+              </Link>
+            </li>
+            {course && tasks.map((t) => {
                 const isDone = doneSet.has(t.key);
-                const isNext = t === next;
+                const isNext = t === next && !nextIsWords;
                 return (
                   <li key={t.key}>
                     <Link
@@ -119,8 +142,8 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
                   </li>
                 );
               })}
-            </ol>
-          ) : (
+          </ol>
+          {!course && (
             <div className="px-4 py-3 border-t-2 border-border/60">
               <Link to="/plan" onClick={close} className="btn-3d inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-purple text-bg-primary text-sm font-bold">
                 <Icon icon="lucide:route" /><FormattedMessage id="plan.bar.pickPlan" />

@@ -66,6 +66,7 @@ export default {
   'plan.menu.profile': 'Hồ sơ',
   'plan.menu.settings': 'Cài đặt',
   'plan.menu.ofWords': 'trên {goal}',
+  'plan.menu.words': 'Học {goal} từ',
   'plan.done.cheer0': 'Tuyệt vời!',
   'plan.done.cheer1': 'Làm tốt lắm!',
   'plan.done.cheer2': 'Giỏi quá!',

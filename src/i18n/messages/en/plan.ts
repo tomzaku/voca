@@ -66,6 +66,7 @@ export default {
   'plan.menu.profile': 'Profile',
   'plan.menu.settings': 'Settings',
   'plan.menu.ofWords': 'of {goal}',
+  'plan.menu.words': 'Study {goal} words',
   'plan.done.cheer0': 'Awesome!',
   'plan.done.cheer1': 'Well done!',
   'plan.done.cheer2': 'Nice work!',
