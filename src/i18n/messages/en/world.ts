@@ -261,6 +261,7 @@ export default {
   'world.riceRight': 'It took! “{word}”',
   'world.riceWrong': 'That one wilted — it was “{word}”.',
   'world.riceNext': 'Next seedling',
+  'world.riceWordLoading': 'Looking the word up…',
   'world.riceGrow': 'Let it grow',
   'world.riceGrowing': 'The rice is growing…',
   'world.riceHarvest': '{n, plural, one {# sheaf} other {# sheaves}} brought in',

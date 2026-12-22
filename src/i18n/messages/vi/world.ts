@@ -259,6 +259,7 @@ export default {
   'world.riceRight': 'Mạ bén rồi! “{word}”',
   'world.riceWrong': 'Cây này héo mất — đáp án là “{word}”.',
   'world.riceNext': 'Cây tiếp theo',
+  'world.riceWordLoading': 'Đang tra từ…',
   'world.riceGrow': 'Chờ lúa lớn',
   'world.riceGrowing': 'Lúa đang lớn…',
   'world.riceHarvest': 'Gặt được {n} bó lúa',

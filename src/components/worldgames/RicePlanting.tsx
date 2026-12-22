@@ -5,11 +5,16 @@ import type { DuelQuestion } from '../../lib/wordDuel';
 import { bringIn, gradeOf, HILLS, loadGranary, ROWS, type Hill } from '../../lib/ricePlanting';
 import { playCorrect, playSelect, playWin, playWrong } from '../../lib/sfx';
 import { speakText, stopSpeaking } from '../../lib/tts';
+import { generateWordData } from '../../lib/wordService';
+import type { VocabularyWord } from '../../types';
 import { duelQuestions } from './duelQuestions';
 import { HudClose, Kbd, PixelButton, PixelIcon } from './pixel';
+import { PxWordReveal } from './PxWordReveal';
 
 // Cấy lúa in the paddies towards Vỹ Dạ: each seedling is a definition and
-// four words — pick the word and it's planted; a wrong pick wilts. A full
+// four words — pick the word and it's planted; a wrong pick wilts. Either
+// way the word is then shown in full (PxWordReveal), so every seedling
+// teaches its word whether it took or not. A full
 // paddy grows green, then gold, and what took is brought in as sheaves.
 // 1–4 pick, Space or Enter moves on, Esc leaves. The rules are lib/ricePlanting.
 
@@ -37,19 +42,33 @@ export function RicePlanting({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [granary, setGranary] = useState(loadGranary);
 
-  const sow = useCallback(() => {
-    setPhase({ kind: 'loading' });
-    setHills([]);
+  /** Fetch a paddy's seedlings; the phase moves on only when they arrive. */
+  const fetchSeedlings = useCallback(() => {
     const pool = useCollections.getState().activeWords().map((w) => w.word);
     duelQuestions(pool, HILLS).then(
-      (qs) => { setQuestions(qs); setPhase({ kind: 'plant', picked: null }); },
+      (qs) => { setQuestions(qs); setHills([]); setPhase({ kind: 'plant', picked: null }); },
       () => setPhase({ kind: 'error' }),
     );
   }, []);
-  useEffect(() => { sow(); }, [sow]);
+  /** A fresh paddy: empty, and loading while its seedlings come. */
+  const sow = () => { setPhase({ kind: 'loading' }); setHills([]); fetchSeedlings(); };
+  useEffect(() => { fetchSeedlings(); }, [fetchSeedlings]);
   useEffect(() => () => stopSpeaking(), []);
 
-  const q = phase.kind === 'plant' ? questions[hills.length] : undefined;
+  // The seedling in hand — once answered it's already counted among the
+  // hills, and stays the one shown until you move on.
+  const q = phase.kind === 'plant' ? questions[phase.picked ? hills.length - 1 : hills.length] : undefined;
+
+  // The word in full, fetched while its question is up so it's ready the
+  // moment you answer.
+  const [detail, setDetail] = useState<{ for: string; word: VocabularyWord } | null>(null);
+  const shown = q && detail?.for === q.word ? detail.word : null;
+  useEffect(() => {
+    if (!q) return;
+    const ctrl = new AbortController();
+    generateWordData(q.word, ctrl.signal).then((w) => setDetail({ for: q.word, word: w }), () => { /* the answer alone still teaches */ });
+    return () => ctrl.abort();
+  }, [q?.word]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (option: string) => {
     if (phase.kind !== 'plant' || phase.picked || !q) return;
@@ -182,6 +201,11 @@ export function RicePlanting({ onClose }: { onClose: () => void }) {
                   <PixelButton tone="gold" onClick={next}>
                     <FormattedMessage id={planted < total ? 'world.riceNext' : 'world.riceGrow'} /><Kbd>Space</Kbd>
                   </PixelButton>
+                </div>
+              )}
+              {phase.picked && (
+                <div className="px-notch px-inset p-3 px-in-up">
+                  {shown ? <PxWordReveal key={shown.word} word={shown} /> : <p className="text-[13px] text-[var(--px-muted)] animate-pulse"><FormattedMessage id="world.riceWordLoading" /></p>}
                 </div>
               )}
             </div>
