@@ -22,7 +22,6 @@ import { useActivity } from '../hooks/useActivity';
 import { useProgressCounts } from '../hooks/useProgressQuery';
 import { MasteryBar } from './MasteryBar';
 import { Leaderboard } from './Leaderboard';
-import { TodayPlanBar } from './course/TodayPlanBar';
 import { useCourse } from '../hooks/useCourse';
 import { useDailyGoal } from '../hooks/useDailyGoal';
 import { doneTasks, taskIcon, taskValues } from '../lib/course';
@@ -272,8 +271,6 @@ export function DashboardPage() {
         <h1 className="flex-1 min-w-40 text-2xl font-display font-black text-text-primary">
           <FormattedMessage id="dashboard.title" />
         </h1>
-        {/* How today stands, in one line — the plan itself is /plan's. */}
-        <TodayPlanBar className="w-full sm:w-auto sm:min-w-96" />
       </div>
 
       {/* The four numbers worth knowing, each with what makes it mean

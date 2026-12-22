@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useStreak, localDateString } from '../hooks/useStreak';
 import { useHotkey } from '../hooks/useHotkey';
 import { useAuth } from '../hooks/useAuth';
 import { useIsPro } from '../hooks/useProStatus';
@@ -15,13 +14,13 @@ import { FestiveGarland } from './FestiveGarland';
 import { accountName, MAX_ACCOUNT_NAME } from '../lib/accountName';
 import { useDailyGoal, useWordsToday } from '../hooks/useDailyGoal';
 import { GoalRing } from './GoalRing';
+import { PlanMenu } from './course/PlanMenu';
 
 // Desktop's Rail is always on screen, so this bar is just search + account
 // there, offset to clear its fixed-left column. Mobile hides Rail entirely
 // for full-width content, so this bar also carries the trigger that opens it.
 export function Navbar() {
   const intl = useIntl();
-  const streak = useStreak((s) => s.count);
   const { user } = useAuth();
   const { isPro } = useIsPro();
   const setRailExpanded = useRailState((s) => s.setExpanded);
@@ -30,9 +29,6 @@ export function Navbar() {
   // mirror that by hand or its content drifts out of alignment with the
   // page body below it once the max-w-page cap centers each independently.
   const railExpanded = useRailState((s) => s.expanded);
-  // Subscribe to lastActiveDay rather than calling countedToday(), so the badge
-  // re-renders the moment today's first answer lands.
-  const countedToday = useStreak((s) => s.lastActiveDay) === localDateString();
   // The ring around the flame: today's reviews against the daily goal. A
   // visitor sees it too once they've started, since the goal is theirs before
   // any account is.
@@ -94,64 +90,42 @@ export function Navbar() {
               <span className="text-sm font-bold"><FormattedMessage id="navbar.search" /></span>
             </button>
 
-            {/* Account (Pro badged on the avatar itself) + streak, merged into
-                one control so login state is always visible — not tucked
-                behind a menu — and the streak lives right next to who it
-                belongs to. No streak means no trailing padding either, so the
-                pill hugs the avatar. */}
-            <Link
-              to={user ? '/profile' : '/login'}
-              aria-label={`${user
-                ? intl.formatMessage({ id: 'navbar.viewProfile' }, { name: name || intl.formatMessage({ id: 'navbar.account' }) })
-                : intl.formatMessage({ id: 'navbar.signIn' })}${showGoal ? ` · ${goalLabel}` : ''}`}
-              title={`${user ? name : intl.formatMessage({ id: 'navbar.signIn' })}${showGoal ? ` · ${goalLabel}` : ''}`}
-              className={`btn-3d flex items-center gap-1.5 pl-1 h-9 rounded-full transition-colors shrink-0 ${
-                user && streak === 0 ? 'pr-1.5' : 'pr-2.5'
-              } ${
-                user
-                  ? countedToday
-                    ? 'bg-accent-orange/15'
-                    // Dimmed until today counts: the gap between "safe" and "about
-                    // to lose it" is the whole point of showing this.
-                    : 'bg-bg-card'
-                  : 'bg-accent-green/15'
-              }`}
-            >
-              {user ? (
-                <span className="relative w-7 h-7 rounded-full overflow-hidden shrink-0">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="w-full h-full bg-accent-purple/20 flex items-center justify-center text-xs font-extrabold text-accent-purple">
-                      {initial}
-                    </span>
-                  )}
-                  {/* Clipped by the avatar's own rounded-full + overflow-hidden,
-                      so this rectangle reads as a ribbon along the bottom of the
-                      circle rather than a badge sitting on top of it. */}
-                  {isPro && (
-                    <span className="absolute inset-x-0 bottom-0 h-2 bg-accent-green flex items-center justify-center text-[5px] leading-none font-extrabold text-bg-primary tracking-wide">
-                      PRO
-                    </span>
-                  )}
-                </span>
-              ) : (
-                <>
-                  {showGoal && <GoalRing done={wordsToday} goal={goal} active={wordsToday > 0} />}
-                  <span className="text-sm font-extrabold text-accent-green"><FormattedMessage id="navbar.signIn" /></span>
-                </>
-              )}
-              {user && (
-                <span
-                  className={`flex items-center gap-1 text-sm font-bold tabular-nums ${
-                    countedToday ? 'text-accent-orange' : 'text-text-muted'
-                  }`}
-                >
-                  <GoalRing done={wordsToday} goal={goal} active={countedToday} />
-                  {streak > 0 && streak}
-                </span>
-              )}
-            </Link>
+            {/* Signed in, the account pill is also today's plan (sessions
+                ring + streak) and opens it; the panel's foot links to the
+                profile. A visitor gets a sign-in button with the goal ring. */}
+            {user ? (
+              <PlanMenu
+                name={name}
+                avatar={
+                  <span className="relative w-7 h-7 rounded-full overflow-hidden shrink-0">
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="w-full h-full bg-accent-purple/20 flex items-center justify-center text-xs font-extrabold text-accent-purple">
+                        {initial}
+                      </span>
+                    )}
+                    {/* Clipped by the avatar's own rounded-full + overflow-hidden,
+                        so this reads as a ribbon along the bottom of the circle. */}
+                    {isPro && (
+                      <span className="absolute inset-x-0 bottom-0 h-2 bg-accent-green flex items-center justify-center text-[5px] leading-none font-extrabold text-bg-primary tracking-wide">
+                        PRO
+                      </span>
+                    )}
+                  </span>
+                }
+              />
+            ) : (
+              <Link
+                to="/login"
+                aria-label={`${intl.formatMessage({ id: 'navbar.signIn' })}${showGoal ? ` · ${goalLabel}` : ''}`}
+                title={`${intl.formatMessage({ id: 'navbar.signIn' })}${showGoal ? ` · ${goalLabel}` : ''}`}
+                className="btn-3d flex items-center gap-1.5 pl-1 pr-2.5 h-9 rounded-full transition-colors shrink-0 bg-accent-green/15"
+              >
+                {showGoal && <GoalRing done={wordsToday} goal={goal} active={wordsToday > 0} />}
+                <span className="text-sm font-extrabold text-accent-green"><FormattedMessage id="navbar.signIn" /></span>
+              </Link>
+            )}
           </div>
         </div>
         <FestiveGarland />
