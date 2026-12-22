@@ -1,7 +1,7 @@
 // Christmas over Huế: snow on the lawns, roofs and treetops (painted by
 // scripts/hue/snow.mjs) and more of it falling, strings of coloured bulbs over
-// the walks, star lanterns — the ông sao Vietnamese parishes hang for Christmas
-// — by every landmark's name, a little fir and a snowman at each keeper's, two
+// the walks, a few star lanterns — the ông sao Vietnamese parishes hang for
+// Christmas — by the landmarks in STARRED, a little fir and a snowman at each keeper's, two
 // great trees (the market square, and the riverside by Trường Tiền), and now
 // and then Santa's sleigh crossing the sky.
 //
@@ -16,6 +16,8 @@ export interface SnowLayers { ground: string; over: string }
 
 /** Where the great trees stand: the foot of each, in tiles. */
 export const GREAT_TREES = [{ x: 57.5, y: 73.2 }, { x: 80.2, y: 64.5 }];
+/** The landmarks with star lanterns by their names. Only a few, far apart: at every one, they were all you saw. */
+const STARRED = new Set(['ngoMon', 'saigonMorin', 'gaHue']);
 /** How much of a great tree's foot is drawn under the buddy, in art px: past it you walk behind. */
 const FOOT = 13;
 const BULBS = [0xff4d4d, 0xffd23f, 0x4dd2ff, 0x5fe07a, 0xff7af0];
@@ -177,9 +179,9 @@ export function buildChristmas(ctx: FestiveContext, snow: SnowLayers | null): Fe
     }
   }
 
-  // A star lantern either side of every landmark's name.
-  for (const { text: t } of ctx.labels) {
-    if (!t.visible) continue;
+  // A star lantern either side of a few landmarks' names.
+  for (const { text: t, place } of ctx.labels) {
+    if (!t.visible || !place || !STARRED.has(place)) continue;
     [t.x - k * 0.75, t.x + t.displayWidth + k * 0.75].forEach((x, side) => {
       const y = t.y - k * 0.55;
       const star = scene.add.image(x, y, 'xmas-star').setOrigin(0.5, 0).setScale(scale).setDepth(depth.over);
