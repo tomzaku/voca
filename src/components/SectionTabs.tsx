@@ -2,12 +2,15 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
-import { activeItem, itemHref, rememberTab } from '../lib/navSections';
+import { useGameMode } from '../hooks/useGameMode';
+import { activeItem, itemHref, rememberTab, visibleItems } from '../lib/navSections';
 
 /**
  * A section's pages as a tab strip across the top of the page (Vocabulary:
- * Flashcards, Collections, Review…), so the Rail only needs to list the sections.
- * Shown on a section's own pages, not on detail pages like `/collections/:id`
+ * Flashcards, Review, Collections…). Phones only: there the Rail is closed
+ * most of the time, while on desktop it already lists every page — a strip
+ * would just repeat it. It stays mounted on desktop (hidden) so the section's
+ * last-opened tab is still remembered for the Rail. Shown on a section's own pages, not on detail pages like `/collections/:id`
  * (they have their own back links), and not for a one-page section.
  *
  * Same look as Tabs.tsx, but each tab is a real link: the pages are separate
@@ -17,6 +20,7 @@ export function SectionTabs() {
   const intl = useIntl();
   const { pathname, search } = useLocation();
   const current = activeItem(pathname, search);
+  const gameEnabled = useGameMode((s) => s.enabled);
   const sectionId = current?.section.id;
   const href = current && itemHref(current.item);
 
@@ -24,17 +28,18 @@ export function SectionTabs() {
     if (sectionId && href) rememberTab(sectionId, href);
   }, [sectionId, href]);
 
-  if (!current || current.section.items.length < 2) return null;
+  const items = current ? visibleItems(current.section, gameEnabled) : [];
+  if (!current || items.length < 2) return null;
 
   return (
-    <div className="max-w-page mx-auto px-4 pt-4 sm:pt-6">
+    <div className="sm:hidden max-w-page mx-auto px-4 pt-4">
       {/* Vocabulary's five tabs don't fit a phone, so the strip scrolls
           sideways instead of wrapping onto a second line. */}
       <nav
         aria-label={intl.formatMessage({ id: current.section.labelId })}
         className="flex overflow-x-auto border-b border-border [scrollbar-width:none]"
       >
-        {current.section.items.map((item) => {
+        {items.map((item) => {
           const href = itemHref(item);
           const active = item === current.item;
           return (

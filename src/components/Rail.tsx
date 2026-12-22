@@ -5,7 +5,10 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useGameMode } from '../hooks/useGameMode';
 import { useRailState, type RailMode } from '../hooks/useRailState';
-import { NAV_SECTIONS, activeSection, sectionHref } from '../lib/navSections';
+import {
+  NAV_SECTIONS, activeSection, sectionHref, visibleItems, itemHref, isItemActive,
+  type NavItem, type NavSection,
+} from '../lib/navSections';
 
 // Matches THEMES' cycle order in useTheme.ts — kept alongside it since
 // toggleTheme's own cycling logic lives there and this only needs to preview
@@ -24,9 +27,6 @@ const RAIL_MODES: { id: RailMode; labelId: string; icon: string }[] = [
   { id: 'collapsed', labelId: 'app.railCollapsed', icon: 'lucide:panel-left-close' },
 ];
 
-// The World game tab appears only when it's turned on in Settings.
-const WORLD_ITEM = { to: '/world', labelId: 'app.navWorld', icon: 'lucide:gamepad-2' };
-
 // Matches useRailState's own breakpoint — desktop keeps the rail open after a
 // nav click (it's pushing content, not overlaying it); mobile dismisses it.
 const DESKTOP_QUERY = '(min-width: 640px)';
@@ -35,6 +35,15 @@ const itemClasses = (active: boolean) =>
   `group relative flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
     active
       ? 'bg-accent-cyan/15 text-accent-cyan before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-1 before:rounded-full before:bg-accent-cyan'
+      : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
+  }`;
+
+// A page inside a section — smaller than the section rows, so the two levels
+// read apart at a glance.
+const subItemClasses = (active: boolean) =>
+  `flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
+    active
+      ? 'bg-accent-cyan/15 text-accent-cyan'
       : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
   }`;
 
@@ -49,7 +58,9 @@ function RailTooltip({ label, show }: { label: string; show: boolean }) {
   );
 }
 
-/** The app's only nav surface, on every screen size. Desktop defaults open and
+/** The app's only nav surface, on every screen size. Open, each section is a
+ *  heading that folds open onto its pages (the one you're in starts open);
+ *  as the icon strip, hovering a section pops its pages out beside it. Desktop defaults open and
  *  pushes page content over — there's room for it — and can instead be kept
  *  as the icon strip, or as the strip that opens over the page while hovered
  *  (see useRailState's modes). Mobile defaults collapsed to icons and expands
@@ -86,29 +97,66 @@ export function Rail() {
   const gameEnabled = useGameMode((s) => s.enabled);
   // Lit for any page in the section, detail pages included (`/collections/:id`
   // still says Vocabulary).
-  const currentSection = activeSection(location.pathname)?.id;
+  const currentSection = activeSection(location.pathname, location.search)?.id;
+
+  // Which sections are unfolded. Arriving in a section unfolds it; nothing
+  // folds by itself, so a section the learner opened stays open while they
+  // wander. In memory only — the rail stays mounted across pages.
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(currentSection ? [currentSection] : []));
+  useEffect(() => {
+    if (currentSection) setOpenIds((prev) => (prev.has(currentSection) ? prev : new Set(prev).add(currentSection)));
+  }, [currentSection]);
+  const toggleOpen = (id: string) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // Collapsed strip only: a section's pages, popped out beside its icon. Auto
+  // mode doesn't need it — hovering there opens the whole rail. Fixed-position
+  // rather than inside the nav, which scrolls and would clip it. The close
+  // waits a moment so the pointer can cross the gap into it.
+  const [flyout, setFlyout] = useState<{ id: string; top: number } | null>(null);
+  const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flyoutMode = !wide && mode === 'collapsed';
+  const showFlyout = (id: string, el: HTMLElement) => {
+    if (!flyoutMode) return;
+    if (flyTimer.current) clearTimeout(flyTimer.current);
+    setFlyout({ id, top: el.getBoundingClientRect().top });
+  };
+  const keepFlyout = () => { if (flyTimer.current) clearTimeout(flyTimer.current); };
+  const hideFlyout = () => {
+    keepFlyout();
+    flyTimer.current = setTimeout(() => setFlyout(null), 150);
+  };
+  useEffect(() => () => { if (flyTimer.current) clearTimeout(flyTimer.current); }, []);
+  useEffect(() => { if (!flyoutMode) setFlyout(null); }, [flyoutMode]);
+  useEffect(() => { setFlyout(null); }, [location.pathname, location.search]);
 
   // Escape dismisses whatever is covering the page — the mobile drawer or a
   // hover-opened rail — but never folds away a desktop rail the learner chose
   // to keep open (it used to, whenever Escape closed anything else).
   useEffect(() => {
-    if (!expanded && !hoverOpen) return;
+    if (!expanded && !hoverOpen && !flyout) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setHoverOpen(false);
+      setFlyout(null);
       if (!window.matchMedia(DESKTOP_QUERY).matches) setExpanded(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [expanded, hoverOpen, setExpanded]);
+  }, [expanded, hoverOpen, flyout, setExpanded]);
 
   const collapseOnMobile = () => {
     if (!window.matchMedia(DESKTOP_QUERY).matches) setExpanded(false);
   };
 
-  // One row per section; its pages are tabs on the page itself (SectionTabs).
-  // A section's link returns to the tab last opened there.
-  const renderLink = (key: string, href: string, icon: string, labelId: string, active: boolean) => {
+  // A row that is a link: a section in the icon strip (to the page last
+  // opened there), or a section with a single page in the open rail.
+  const renderLink = (key: string, href: string, icon: string, labelId: string, active: boolean, flyoutId?: string) => {
     const label = intl.formatMessage({ id: labelId });
     return (
       <Link
@@ -117,9 +165,12 @@ export function Rail() {
         aria-label={label}
         aria-current={active ? 'page' : undefined}
         // The nav scrolls, so a custom tooltip beside the strip would be
-        // clipped by it; the browser's own tooltip isn't.
-        title={wide ? undefined : label}
+        // clipped by it; the browser's own tooltip isn't. The collapsed
+        // strip's pop-out already names the section, so it goes without.
+        title={wide || flyoutMode ? undefined : label}
         onClick={collapseOnMobile}
+        onMouseEnter={flyoutId ? (e) => showFlyout(flyoutId, e.currentTarget) : undefined}
+        onMouseLeave={flyoutId ? hideFlyout : undefined}
         className={itemClasses(active)}
       >
         <Icon icon={icon} className="text-lg shrink-0" />
@@ -127,6 +178,58 @@ export function Rail() {
       </Link>
     );
   };
+
+  const renderSubLink = (item: NavItem, onClick: () => void) => {
+    const active = isItemActive(item, location.pathname, location.search);
+    return (
+      <Link
+        key={itemHref(item)}
+        to={itemHref(item)}
+        aria-current={active ? 'page' : undefined}
+        onClick={onClick}
+        className={subItemClasses(active)}
+      >
+        <Icon icon={item.icon} className="text-base shrink-0" />
+        <span className="truncate">{intl.formatMessage({ id: item.labelId })}</span>
+      </Link>
+    );
+  };
+
+  const renderSection = (section: NavSection) => {
+    const items = visibleItems(section, gameEnabled);
+    const inSection = currentSection === section.id;
+    if (!wide) return renderLink(section.id, sectionHref(section), section.icon, section.labelId, inSection, section.id);
+    if (items.length === 1) {
+      return renderLink(section.id, itemHref(items[0]), section.icon, section.labelId, inSection);
+    }
+    const open = openIds.has(section.id);
+    const label = intl.formatMessage({ id: section.labelId });
+    return (
+      <div key={section.id}>
+        <button
+          onClick={() => toggleOpen(section.id)}
+          aria-expanded={open}
+          aria-label={intl.formatMessage({ id: 'app.navSectionToggle' }, { section: label })}
+          // Folded away, the section you're in still has to say so.
+          className={`${itemClasses(inSection && !open)} w-full ${inSection && open ? '!text-text-primary' : ''}`}
+        >
+          <Icon icon={section.icon} className="text-lg shrink-0" />
+          <span className="flex-1 truncate text-left">{label}</span>
+          <Icon
+            icon="lucide:chevron-down"
+            className={`text-base shrink-0 text-text-muted transition-transform duration-150 ${open ? '' : '-rotate-90'}`}
+          />
+        </button>
+        {open && (
+          <div className="ml-[21px] pl-2 border-l-2 border-border/50 flex flex-col gap-0.5 mt-0.5 mb-1.5">
+            {items.map((item) => renderSubLink(item, collapseOnMobile))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const flyoutSection = flyout && flyoutMode ? NAV_SECTIONS.find((s) => s.id === flyout.id) : undefined;
 
   const themeLabel = intl.formatMessage({ id: THEME_LABEL_ID[theme] });
   const nextThemeLabel = intl.formatMessage({ id: THEME_LABEL_ID[nextTheme(theme)] });
@@ -185,11 +288,7 @@ export function Rail() {
               so the collapsed strip's labels used to spill into a sideways
               scrollbar. */}
           <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col p-2.5 gap-1">
-            {NAV_SECTIONS.map((section) =>
-              renderLink(section.id, sectionHref(section), section.icon, section.labelId, currentSection === section.id),
-            )}
-            {gameEnabled &&
-              renderLink('world', WORLD_ITEM.to, WORLD_ITEM.icon, WORLD_ITEM.labelId, location.pathname === WORLD_ITEM.to)}
+            {NAV_SECTIONS.filter((section) => visibleItems(section, gameEnabled).length > 0).map(renderSection)}
           </nav>
 
           <div className="p-2.5 border-t-2 border-border/50 space-y-1 shrink-0">
@@ -250,6 +349,20 @@ export function Rail() {
           </div>
         </div>
       </aside>
+
+      {flyoutSection && flyout && (
+        <div
+          onMouseEnter={keepFlyout}
+          onMouseLeave={hideFlyout}
+          style={{ top: flyout.top }}
+          className="hidden sm:flex flex-col gap-0.5 fixed left-[72px] z-40 min-w-48 rounded-xl border-2 border-border/60 bg-bg-card p-1.5 shadow-xl"
+        >
+          <div className="px-2.5 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <FormattedMessage id={flyoutSection.labelId} />
+          </div>
+          {visibleItems(flyoutSection, gameEnabled).map((item) => renderSubLink(item, () => setFlyout(null)))}
+        </div>
+      )}
     </>
   );
 }

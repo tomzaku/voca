@@ -1,14 +1,19 @@
-// The app's sections and the pages inside each. The Rail lists only the
-// sections; SectionTabs shows a section's pages as tabs across the top of the
-// page. With every page in the rail it ran to ~25 rows and outgrew a laptop
-// screen. Both read this list, so they can't drift apart.
+// The app's sections and the pages inside each. The Rail lists both — each
+// section a heading that folds open onto its pages — and SectionTabs shows a
+// section's pages as tabs across the top on phones, where the drawer is
+// usually closed. Both read this list, so they can't drift apart.
+//
+// Sections are what a learner sets out to do, not how the code is split:
+// IELTS gathers the exam pages that live inside Speak, Listen and Writing,
+// since someone preparing for it thinks "IELTS" first.
 
 // `tab` targets a `?tab=` sub-page rather than a distinct route (Listen). That
 // page canonicalizes the param on load, so this exact pair is what's in the
 // URL once it's mounted, which keeps the active check exact. Speak and Writing
 // give each sub-page its own path instead (`/speaking/ielts`).
-// `labelId` is a message id, formatted at render time.
-export type NavItem = { to: string; labelId: string; icon: string; tab?: string };
+// `labelId` is a message id, formatted at render time. `game` items show only
+// while the World is turned on in Settings.
+export type NavItem = { to: string; labelId: string; icon: string; tab?: string; game?: boolean };
 
 export interface NavSection {
   id: string;
@@ -21,11 +26,12 @@ export const NAV_SECTIONS: NavSection[] = [
   // First, and not a Vocabulary tab: a day's plan covers listening, speaking,
   // writing and grammar as well as words.
   {
-    id: 'plan',
-    labelId: 'app.navPlan',
+    id: 'today',
+    labelId: 'app.navToday',
     icon: 'lucide:route',
     items: [
       { to: '/plan', labelId: 'app.navPlan', icon: 'lucide:route' },
+      { to: '/dashboard', labelId: 'app.navProgress', icon: 'lucide:chart-no-axes-column' },
     ],
   },
   {
@@ -34,10 +40,11 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: 'lucide:book-open',
     items: [
       { to: '/', labelId: 'app.navFlashcards', icon: 'lucide:sparkles' },
-      { to: '/collections', labelId: 'app.navCollections', icon: 'lucide:library' },
       { to: '/review', labelId: 'app.navReview', icon: 'lucide:swords' },
-      { to: '/history', labelId: 'app.navHistory', icon: 'lucide:history' },
+      { to: '/collections', labelId: 'app.navCollections', icon: 'lucide:library' },
+      { to: '/quizzes', labelId: 'app.navQuizzes', icon: 'lucide:clipboard-check' },
       { to: '/hunts', labelId: 'app.navHunts', icon: 'lucide:map' },
+      { to: '/history', labelId: 'app.navHistory', icon: 'lucide:history' },
     ],
   },
   {
@@ -47,7 +54,6 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/speaking/conversation', labelId: 'app.navConversation', icon: 'lucide:message-square' },
       { to: '/speaking/dialogue', labelId: 'app.navDialogue', icon: 'lucide:message-circle' },
-      { to: '/speaking/ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:users' },
       { to: '/speaking/read', labelId: 'app.navReadAloud', icon: 'lucide:align-left' },
       { to: '/speaking/video', labelId: 'app.navVideoShadow', icon: 'lucide:clapperboard' },
       { to: '/ipa', labelId: 'app.navIpaSounds', icon: 'lucide:audio-lines' },
@@ -61,27 +67,42 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/listening', tab: 'podcast', labelId: 'app.navPodcast', icon: 'lucide:radio' },
       { to: '/listening', tab: 'comprehension', labelId: 'app.navComprehension', icon: 'lucide:ear' },
       { to: '/listening', tab: 'dictation', labelId: 'app.navDictation', icon: 'lucide:text-cursor-input' },
-      { to: '/listening', tab: 'ielts', labelId: 'app.navIeltsListening', icon: 'lucide:users' },
     ],
   },
   {
     id: 'writing',
-    labelId: 'app.navWriting',
+    labelId: 'app.navWriteGrammar',
     icon: 'lucide:pen-line',
     items: [
       { to: '/writing/improve', labelId: 'app.navImproveWriting', icon: 'lucide:wand-2' },
-      { to: '/writing/ielts', labelId: 'app.navIeltsWriting', icon: 'lucide:users' },
+      { to: '/grammar', labelId: 'app.navGrammar', icon: 'lucide:spell-check' },
     ],
   },
   {
-    id: 'grammar',
-    labelId: 'app.navGrammar',
-    icon: 'lucide:spell-check',
+    id: 'ielts',
+    labelId: 'app.navIelts',
+    icon: 'lucide:target',
     items: [
-      { to: '/grammar', labelId: 'app.navGrammarLessons', icon: 'lucide:list-ordered' },
+      { to: '/speaking/ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:mic' },
+      { to: '/listening', tab: 'ielts', labelId: 'app.navIeltsListening', icon: 'lucide:headphones' },
+      { to: '/writing/ielts', labelId: 'app.navIeltsWriting', icon: 'lucide:pen-line' },
+      { to: '/level-test', labelId: 'app.navLevelTest', icon: 'lucide:gauge' },
+    ],
+  },
+  {
+    id: 'play',
+    labelId: 'app.navPlay',
+    icon: 'lucide:gamepad-2',
+    items: [
+      { to: '/world', labelId: 'app.navWorld', icon: 'lucide:gamepad-2', game: true },
+      { to: '/companion', labelId: 'app.navCompanion', icon: 'lucide:paw-print' },
     ],
   },
 ];
+
+/** A section's pages as this learner sees them — World only while it's on. */
+export const visibleItems = (section: NavSection, gameEnabled: boolean) =>
+  section.items.filter((i) => !i.game || gameEnabled);
 
 export const itemHref = (item: NavItem) => (item.tab ? `${item.to}?tab=${item.tab}` : item.to);
 
@@ -103,12 +124,15 @@ export function activeItem(pathname: string, search: string): { section: NavSect
 }
 
 /** The section the URL is anywhere inside, including detail pages like
- *  `/collections/:id`, so the rail still says where you are. */
-export function activeSection(pathname: string): NavSection | null {
+ *  `/collections/:id`, so the rail still says where you are. An exact page
+ *  match wins first: `/listening?tab=ielts` is IELTS, not Listen. */
+export function activeSection(pathname: string, search = ''): NavSection | null {
   return (
+    activeItem(pathname, search)?.section ??
     NAV_SECTIONS.find((s) =>
       s.items.some((i) => pathname === i.to || (i.to !== '/' && pathname.startsWith(`${i.to}/`))),
-    ) ?? null
+    ) ??
+    null
   );
 }
 
