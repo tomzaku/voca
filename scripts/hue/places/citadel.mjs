@@ -6,7 +6,7 @@ import { Canvas, mix } from '../core/canvas.mjs';
 import { P, ROOF } from '../core/palette.mjs';
 import { drawn, glow, ground, mark, night, nightOver, place, used } from '../core/world.mjs';
 import { HOUSE, archBridge, citadelGate, palace, plankDeck, roof, stoneSpan, wallRing } from '../draw/buildings.mjs';
-import { lightPavilion } from '../paint/lights.mjs';
+import { lightFlagTower, lightPavilion } from '../paint/lights.mjs';
 import { BASTION, CITADEL, EAST_GATE_Y, GATES, IMPERIAL, LIBRARY, NGO_MON, SOUTH_GATES, T, gatesOn, inPoly } from '../layout.mjs';
 
 /** Name a building's canvas, so the detailed renders (../hd) draw it as itself. */
@@ -239,6 +239,12 @@ export function drawCitadel() {
     cv.set(poleX, 3, [236, 200, 90]); cv.set(poleX + 1, 3, [236, 200, 90]);
     cv.spec = { kind: 'kyDai' };
     place(cv, BASTION.x0, BASTION.y0 - POLE, baseRows - 1);   // the point's last sliver is in the water
+    // Floodlit gold at night, as the real one is.
+    lightFlagTower(BASTION.x0 * T, BASTION.y0 * T, T, {
+      terraces: [{ x0: 48, x1: 112, y0: -3, y1: 11 }, { x0: 23, x1: 137, y0: 21, y1: 35 }],
+      point: { x0: 0, x1: 160, y0: 35, tip: 64, h: 15 },
+      pole: { x: 80, y0: -108, y1: -16 },
+    });
     // The flag itself isn't painted: WorldScene flies it, waving, at the top
     // of this pole (the `flag` meta point).
     const top = (BASTION.y0 - POLE) * T + 6;
