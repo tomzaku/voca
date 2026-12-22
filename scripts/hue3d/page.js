@@ -45,7 +45,8 @@ scene.background = new THREE.Color(0, 0, 0);
 // levels as tall as the 2D map draws their cliffs.
 // Everything walked or driven on is one level, bridge decks included, and a park path is level with its lawn:
 // a step a pixel or two tall between two of them draws a dark line across every place they join.
-const BASE = { w: -0.25, a: 0, p: 0, s: 0, f: 0.26, l: 0, g: 0.26, b: 0, W: 0.7, F: 0.26 };
+// A rice paddy sits a step below the bunds round it, its water held in by their banks.
+const BASE = { w: -0.25, a: 0, p: 0, s: 0, f: 0.26, l: 0, g: 0.26, b: 0, W: 0.7, F: 0.26, r: 0.1 };
 const height = new Float32Array(CW * CH), lvl = new Uint8Array(CW * CH), kind = new Uint8Array(CW * CH);
 for (let j = 0; j < CH; j++) {
   for (let i = 0; i < CW; i++) {
@@ -158,7 +159,7 @@ const groundTex = await (async () => {
   };
   // Bright, all of them: a face turned to the viewer has its back to the sun, and only the sky lights it.
   const STONE = C('#f2ece0'), EARTH = C('#f0d9aa'), ROCK = C('#d0c6b6');
-  const faceColor = (k, kLow) => ((k === ch('g') || k === ch('F')) && kLow === ch('w') ? EARTH : FACE[k] ?? STONE);
+  const faceColor = (k, kLow) => ((k === ch('g') || k === ch('F')) && (kLow === ch('w') || kLow === ch('r')) ? EARTH : FACE[k] ?? STONE);
   for (let j = 0; j < CH; j++) {
     for (let i = 0; i < CW;) {
       const h = height[j * CW + i];

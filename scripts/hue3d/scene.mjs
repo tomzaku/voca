@@ -12,7 +12,7 @@ import { Canvas } from '../hue/core/canvas.mjs';
 import { drawn } from '../hue/core/world.mjs';
 import { T, W, H, PW, PH, HILLS_Y, BASTION, RIVER_BRIDGES, HALF_MOON, BOARDWALK_RUNS, BOARDWALK_Y, WHARF, isWater, onHalfMoon } from '../hue/layout.mjs';
 import { level } from '../hue/hills.mjs';
-import { ROADS, roadHit } from '../hue/roads.mjs';
+import { ROADS, roadHit, roadRank } from '../hue/roads.mjs';
 import { K } from '../hue/hd/art.mjs';
 import { DETAIL, renderDetail } from '../hue/hd/render.mjs';
 import { drawnArt } from '../hue/hd/drawn.mjs';
@@ -49,7 +49,8 @@ const REACH = ROADS.map((r) => {
 });
 
 /** What the land is at (mx, my) px: w water · a asphalt · p pavement ·
- *  s stone · f footpath · l lane · g grass. A road wins over water —
+ *  s stone · f footpath · l lane · g grass (and, from what's drawn on it,
+ *  r a rice paddy · b a deck · W a wall · F forest). A road wins over water —
  *  that's a causeway, and the bake drops its sides to the water. */
 function landAt(mx, my) {
   let best = null;
@@ -58,8 +59,8 @@ function landAt(mx, my) {
     const hit = roadHit(b.r, mx, my);
     if (!hit) continue;
     const e = (b.r.width * T) / 2 - Math.abs(hit.o);
-    const path = b.r.kind === 'path', bestPath = best?.r.kind === 'path';
-    if (!best || (bestPath && !path) || (path === bestPath && e > best.e)) best = { r: b.r, e };
+    const rank = roadRank(b.r), bestRank = best ? roadRank(best.r) : -1;
+    if (rank > bestRank || (rank === bestRank && e > best.e)) best = { r: b.r, e };
   }
   const water = isWater(mx, my);
   if (best) {
@@ -114,9 +115,10 @@ export function describe({ trees3d = true } = {}) {
       }
     }
   };
-  const DECK = 'b'.charCodeAt(0), WALL = 'W'.charCodeAt(0), FOREST = 'F'.charCodeAt(0);
+  const DECK = 'b'.charCodeAt(0), WALL = 'W'.charCodeAt(0), FOREST = 'F'.charCodeAt(0), PADDY = 'r'.charCodeAt(0);
   for (const d of drawn) {
     if (d.type === 'forest') fill(d.x, d.y, d.x + T, d.y + T, FOREST);
+    else if (d.type === 'paddy') fill(d.x, d.y, d.x + d.w, d.y + d.h, PADDY);
     else if (d.type === 'halfMoon') fill((d.cx - d.r - 1) * T, d.cy * T, (d.cx + d.r + 1) * T, (d.cy + d.r + 1) * T, DECK, (mx, my) => onHalfMoon(mx / T, my / T));
     else if (d.type === 'wall') fill(d.x, d.y, d.x + T, d.y + T, WALL);
     else if (d.type === 'boardwalk' || d.type === 'ttDeck') fill(d.x, d.y, d.x + d.w, d.y + d.h, DECK);
@@ -137,7 +139,7 @@ export function describe({ trees3d = true } = {}) {
     for (let i = 0; i < CW; i++) {
       const mx = (i + 0.5) * u, my = (j + 0.5) * u, s = special[j * CW + i];
       const land = landAt(mx, my);
-      const c = s === DECK ? 'b' : s === WALL ? 'W' : s === FOREST && land === 'g' ? 'F' : land;
+      const c = s === DECK ? 'b' : s === WALL ? 'W' : s === FOREST && land === 'g' ? 'F' : s === PADDY && (land === 'g' || land === 'l') ? 'r' : land;
       row += c;
       lv += Math.min(35, level(mx, my)).toString(36);
     }

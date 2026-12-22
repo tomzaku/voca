@@ -902,24 +902,42 @@ export function dragonBoat(cv, x, y) {
 
 // ── Rice fields and ladders ──
 
-/** A paddy in detail (`w, h` detail px): still water catching the sky
- *  between rows of rice — young shoots, a thick green stand, or ripe gold
- *  heads bowing. */
+/** A paddy in detail (`w, h` detail px), its rice in rows running
+ *  north–south as it was planted: young shoots in still water that catches
+ *  the sky, a thick green stand with the water glinting between the rows, or
+ *  ripe gold heads bowing. */
 export function paddy(w, h, stage) {
   const cv = new Canvas(w, h);
+  const ROW = 6;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let c = mix([98, 154, 166], [80, 134, 150], noise(x, y, 10));
-    if (hash(x, y * 3) < 0.03) c = [190, 220, 230];
-    if (y < 2) c = [64, 102, 112];
+    const gap = x % ROW === 0;
+    let c;
+    if (stage === 0) {
+      c = mix([110, 170, 180], [84, 142, 160], noise(x, y, 14));
+      if (hash(x, y * 3) < 0.03) c = [200, 228, 236];
+    } else if (stage === 1) {
+      c = gap ? (hash(x, y) < 0.1 ? [104, 160, 164] : [56, 112, 58]) : mix([98, 166, 70], [74, 140, 56], noise(x, y, 8));
+      if (!gap && hash(x * 5, y) < 0.05) c = [150, 208, 108];
+    } else {
+      c = gap ? [164, 128, 50] : mix([228, 192, 84], [200, 158, 58], noise(x, y, 8));
+      if (!gap && hash(x * 5, y) < 0.06) c = [248, 222, 132];
+    }
     cv.set(x, y, c);
   }
-  for (let y = 4; y < h - 2; y += stage === 0 ? 6 : 5) for (let x = 3; x < w - 2; x += 5) {
-    const jx = x + Math.round((hash(x, y) - 0.5) * 2);
-    if (stage === 0) { cv.set(jx, y, [140, 204, 102]); cv.set(jx - 1, y - 1, [120, 190, 90]); cv.set(jx + 1, y - 1, [120, 190, 90]); continue; }
-    const leaf = stage === 1 ? [[70, 140, 58], [100, 170, 72], [136, 200, 96]] : [[176, 140, 52], [214, 178, 72], [240, 210, 110]];
-    for (let i = 0; i < 4; i++) { cv.set(jx - 2 + i, y + 1, leaf[0]); }
-    for (const [dx, dy, k] of [[-2, -1, 1], [2, -1, 1], [-1, -2, 2], [1, -2, 2], [0, -3, 2], [-3, -2, 1], [3, -2, 1]]) cv.set(jx + dx, y + dy, leaf[k]);
-    if (stage === 2) { cv.set(jx + 3, y - 1, [250, 226, 140]); cv.set(jx - 3, y - 1, [250, 226, 140]); }
+  // Young shoots: a little fan of three blades on every hill, in rows.
+  if (stage === 0) {
+    for (let y = 3; y < h - 1; y += 5) for (let x = 3; x < w - 1; x += ROW) {
+      const jx = x + Math.round((hash(x, y) - 0.5) * 1.5);
+      cv.set(jx, y, [96, 168, 80]); cv.set(jx, y - 1, [140, 204, 102]); cv.set(jx - 1, y - 2, [150, 212, 110]); cv.set(jx + 1, y - 2, [150, 212, 110]);
+      cv.set(jx + 1, y + 1, [60, 104, 110]);   // its reflection's shade
+    }
+  } else {
+    // Leaf tips catching the light along each row; ripe heads bowing over.
+    for (let y = 2; y < h; y += 3) for (let x = 2; x < w; x += ROW) {
+      const jx = x + Math.floor(hash(x, y) * 3);
+      cv.set(jx, y, stage === 1 ? [168, 220, 120] : [252, 230, 150]);
+      if (stage === 2 && hash(y, x) < 0.5) cv.set(jx + 1, y + 1, [186, 140, 50]);
+    }
   }
   return cv;
 }
