@@ -22,6 +22,8 @@
 //   classroom a class noticeboard in Hai Bà Trưng's forecourt, west of the
 //             gate — the tests you've been set and your teams' boards, kept
 //             by a teacher in a white áo dài
+//   rice      cấy lúa on the middle dyke of the paddies towards Vỹ Dạ, among
+//             the farmers already working them — plant a paddy, a word a seedling
 //   fireworks two launch pads on the citadel wall either side of Kỳ Đài, before
 //             Ngọ Môn, where Huế fires its Tết fireworks — only while the Tết
 //             decorations are up (festiveDecor.ts draws them)
@@ -46,6 +48,7 @@ export const EXTRA_PLAYS: { game: string; x: number; y: number; festive?: boolea
   { game: 'study', x: 31.2, y: 69.5 },
   { game: 'classroom', x: 25.0, y: 69.5 },
   { game: 'train', x: 18.4, y: 75.6 },
+  { game: 'rice', x: 106.5, y: 85.5 },
   ...FIREWORKS_PADS.map((p) => ({ game: 'fireworks', ...p, festive: true })),
 ];
 

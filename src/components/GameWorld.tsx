@@ -81,6 +81,7 @@ import { RooftopRun } from './worldgames/RooftopRun';
 import { BugSwarm } from './worldgames/BugSwarm';
 import { CitadelGuard } from './worldgames/CitadelGuard';
 import { Fishing } from './worldgames/Fishing';
+import { RicePlanting } from './worldgames/RicePlanting';
 import { useFocus } from '../hooks/useFocus';
 import { clock, secondsCounted, secondsLeft } from '../lib/focusTimer';
 import { setRainSound } from '../lib/rainSound';
@@ -296,7 +297,7 @@ const INTRO_SEEN = 'voca-world-intro-seen';
 // A game's mark on its card: a pixel icon where the kit has one, else an emoji.
 const PLAYS: Record<string, { emoji?: string; icon?: PixelIconName }> = {
   piano: { emoji: '🎹' }, race: { icon: 'train' }, fish: { emoji: '🎣' },
-  fortune: { icon: 'sticks' }, fireworks: { icon: 'firework' }, pool: { icon: 'eightball' }, foosball: { icon: 'foos' }, swarm: { icon: 'bolt' }, ladder: { icon: 'cap' }, classroom: { icon: 'pencil' }, study: { icon: 'people' }, train: { icon: 'train' },
+  fortune: { icon: 'sticks' }, fireworks: { icon: 'firework' }, pool: { icon: 'eightball' }, foosball: { icon: 'foos' }, swarm: { icon: 'bolt' }, ladder: { icon: 'cap' }, classroom: { icon: 'pencil' }, study: { icon: 'people' }, train: { icon: 'train' }, rice: { icon: 'rice' },
 };
 
 /** Where Ga Huế's trains will go, in the board's order (world.train.<id>). */
@@ -1761,6 +1762,7 @@ export function GameWorld({
       {!panel && playing === 'piano' && <StreetPiano onClose={() => setPlaying(null)} />}
       {!panel && playing === 'race' && <TypeRace onClose={() => setPlaying(null)} />}
       {!panel && playing === 'fish' && <Fishing onClose={() => setPlaying(null)} />}
+      {!panel && playing === 'rice' && <RicePlanting onClose={() => setPlaying(null)} />}
       {!panel && playing === 'fortune' && <FortuneSticks onClose={() => setPlaying(null)} />}
       {!panel && playing === 'pool' && <PoolSolo onClose={() => setPlaying(null)} />}
       {!panel && playing === 'foosball' && <Foosball onClose={() => setPlaying(null)} />}

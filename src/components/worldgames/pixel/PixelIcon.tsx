@@ -576,6 +576,17 @@ const GRIDS = {
     '#.#.#.#.#',
     '#########',
   ],
+  // A sheaf of rice, tied at its waist — cấy lúa in the paddies.
+  rice: [
+    '.#..#..#.',
+    '#.#.#.#.#',
+    '.#..#..#.',
+    '..#.#.#..',
+    '...###...',
+    '..#####..',
+    '...###...',
+    '..#...#..',
+  ],
   // A lotus — review at Thiên Mụ.
   lotus: [
     '....#....',

@@ -23,6 +23,8 @@ export const PLAY_SIGNS: { game: string; x: number; y: number; tall: number }[] 
   { game: 'bus', x: 55, y: 64.8, tall: 26 },
   { game: 'race', x: 13.5, y: 75.4, tall: 18 },
   { game: 'train', x: 18.0, y: 75.4, tall: 20 },
+  // On the paddies' middle dyke, where a crossing dyke meets it.
+  { game: 'rice', x: 106.5, y: 85.4, tall: 12 },
 ];
 
 export interface PlaySign { game: string; x: number; y: number; ring: Phaser.GameObjects.Ellipse; mark: Phaser.GameObjects.Container }
