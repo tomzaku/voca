@@ -42,6 +42,7 @@ import { FireworksLaunch } from './worldgames/FireworksLaunch';
 import { startDonTune, stopDonTune } from '../lib/donTune';
 import { carolsMuted, setCarolsMuted, startCarols, stopCarols } from '../lib/carols';
 import { isSfxEnabled } from '../lib/sfx';
+import { loadPlayed, savePlayed } from '../lib/worldPlayed';
 import { useFestive } from '../hooks/useFestive';
 import { RIDES, type Ride } from '../game/vehicles';
 
@@ -480,6 +481,7 @@ export function GameWorld({
   // The playground: the game the buddy is at, and the one open.
   const [atPlay, setAtPlay] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [played, setPlayed] = useState(loadPlayed);
   // The Hai Bà Trưng study room you're in, if any: kept here, not in its board,
   // so you stay in the call after folding the board away and walking off.
   const [studyRoom, setStudyRoom] = useState<StudyRoomId | null>(null);
@@ -1096,6 +1098,17 @@ export function GameWorld({
     if (!sceneUp || snap) return;
     setSnap(scene()?.snapshot() ?? null);
   }, [sceneUp, snap]);
+
+  // A play spot not opened yet wears a "!". The departures board has nothing
+  // to open: walking up to it shows all of it.
+  const opened = playing ?? (atPlay === 'train' ? atPlay : null);
+  useEffect(() => {
+    if (opened) setPlayed((p) => (p.includes(opened) ? p : [...p, opened]));
+  }, [opened]);
+  useEffect(() => {
+    savePlayed(played);
+    if (sceneUp) scene()?.setPlayed(played);
+  }, [played, sceneUp]);
 
   // The season's decorations: hung when the scene is up, and on every switch after.
   // (The first position report is the scene saying it's live.)

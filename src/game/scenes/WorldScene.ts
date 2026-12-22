@@ -23,6 +23,7 @@ import { tourOrder, TOUR_STOP_MS } from '../busTour';
 import { buildFestive, type FestiveContext, type FestiveDecor } from '../festiveDecor';
 import { buildChristmas, GREAT_TREES, type SnowLayers } from '../christmasDecor';
 import type { Season } from '../../lib/festive';
+import { buildPlaySigns, type PlaySign } from '../playSigns';
 import { buildExtras, EXTRA_PLAYS, FIREWORKS_PADS, STAGE_AREA, STAGE_CAST } from '../worldExtras';
 
 export interface WorldSceneData {
@@ -514,6 +515,21 @@ export class WorldScene extends Phaser.Scene {
       },
       calm: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
     });
+    this.signs = buildPlaySigns({
+      scene: this,
+      tilePx: this.tilePx,
+      scale: SCALE,
+      depth: { ring: DEPTH_STATIONS, sign: DEPTH_BUDDY - 0.5 },
+      name: (game) => t(`world.sign.${game}`),
+      text: (text) => this.nameText(text, 6, 11, '#f0c050'),
+      mark: () => this.questMark(0x7fe0cf).setY(0),
+      onTap: (p, game, x, y) => {
+        if (this.tapPeer(p)) return;
+        const spot = this.nearestPlay(game, x, y);
+        if (spot) this.routeTo(spot.x, spot.y);
+      },
+    });
+    this.setPlayed([...this.played]);
     this.targetMark = this.add
       .circle(0, 0, 8)
       .setStrokeStyle(2.5, 0xffd23f)
@@ -555,6 +571,14 @@ export class WorldScene extends Phaser.Scene {
     for (const n of this.nodes) n.mark.setVisible(this.quests.has(n.feature));
   }
   private quests = new Set<string>();
+
+  /** The play spots opened before: the rest wear a "!". */
+  setPlayed(games: string[]) {
+    this.played = new Set(games);
+    for (const s of this.signs) s.mark.setVisible(!this.played.has(s.game));
+  }
+  private played = new Set<string>();
+  private signs: PlaySign[] = [];
 
   /** Swap in fresh progress (an answer landed, a day was studied). */
   setProgress(progress: WorldProgress) {
@@ -1282,16 +1306,17 @@ export class WorldScene extends Phaser.Scene {
     this.nodes.push({ id: featureNodeId(f), x, y, root, ring, feature: f.id, mark });
   }
 
-  /** A gold "!" in a little bubble, bobbing over a keeper's head. */
-  private questMark() {
+  /** A "!" in a little bubble, bobbing over a keeper's head (gold: a task
+   *  from today's plan) or a play spot not tried yet (jade). */
+  private questMark(color = 0xf4cf7a) {
     const w = 18, h = 24;
     const g = this.add.graphics();
-    g.fillStyle(0xf4cf7a, 1).fillRoundedRect(-w / 2, -h, w, h, 5).lineStyle(2, 0x1c120c, 1).strokeRoundedRect(-w / 2, -h, w, h, 5);
-    g.fillStyle(0xf4cf7a, 1).fillTriangle(-4, -1, 4, -1, 0, 5);
+    g.fillStyle(color, 1).fillRoundedRect(-w / 2, -h, w, h, 5).lineStyle(2, 0x1c120c, 1).strokeRoundedRect(-w / 2, -h, w, h, 5);
+    g.fillStyle(color, 1).fillTriangle(-4, -1, 4, -1, 0, 5);
     g.fillStyle(0x1c120c, 1).fillRect(-2, -h + 5, 4, 9).fillRect(-2, -h + 16, 4, 4);
     const mark = this.add.container(0, -50, [g]);
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      this.tweens.add({ targets: mark, y: -56, duration: 520, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      this.tweens.add({ targets: g, y: -6, duration: 520, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     }
     return mark;
   }
@@ -1593,6 +1618,12 @@ export class WorldScene extends Phaser.Scene {
   /** The game the buddy is at, if any, told to React. */
   private atPlay: string | null = null;
 
+  /** Where to stand for a game: its spot closest to a point (fishing has two). */
+  private nearestPlay(game: string, x: number, y: number) {
+    return this.meta.plays.filter((p) => p.game === game)
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  }
+
   private checkPlay() {
     let near: string | null = null;
     // The closest play spot in reach — the piano, the stage and the pool table
@@ -1606,6 +1637,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (near === this.atPlay) return;
     this.atPlay = near;
+    for (const s of this.signs) s.ring.setVisible(s.game === near && Math.hypot(this.buddy.x - s.x, this.buddy.y - s.y) < this.tilePx * 4);
     this.game.events.emit(WORLD_EVENTS.play, near);
   }
 

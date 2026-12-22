@@ -71,6 +71,9 @@ const KEEPERS: { x: number; y: number; dress: KeeperDress }[] = [
   // Hai Bà Trưng's teacher, by the class noticeboard: a cô in the white áo
   // dài the school's girls were known for, her register in hand.
   { x: 25.3, y: 70.1, dress: { look: { hair: 'longhair', hairColor: 'dark', outfit: 'aoDai', outfitColor: 'white', hat: 'none' }, prop: 'book' } },
+  // A Hai Bà Trưng student in uniform by the study rooms' board, headphones
+  // on, waiting for someone to study with.
+  { x: 32.6, y: 70.1, dress: { look: { hair: 'bowlhair', hairColor: 'dark', outfit: 'uniform', outfitColor: 'white', hat: 'none' }, prop: 'headphones' } },
 ];
 /** The games corner of the market square, under the food stall, along
  *  from the street piano (scripts/hue/places/parks.mjs): the pool table… */
