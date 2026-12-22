@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comingSeason, festiveSeason, inLunarSeason, LUNAR_NEW_YEARS, DAYS_BEFORE, nextLunarNewYear, parseFestiveMode, seasonAt } from './festive';
+import { festiveSeason, inLunarSeason, LUNAR_NEW_YEARS, DAYS_BEFORE, nextLunarNewYear, parseFestiveMode, seasonAt } from './festive';
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
 
@@ -42,15 +42,6 @@ describe('Christmas', () => {
       const [y, m, d] = iso.split('-').map(Number);
       expect(new Date(y, m - 1, d - DAYS_BEFORE).getTime()).toBeGreaterThan(new Date(y, 0, 1).getTime());
     }
-  });
-});
-
-describe('comingSeason', () => {
-  it('is the one now, or the next one round', () => {
-    expect(comingSeason(at(2026, 12, 22))).toBe('christmas');
-    expect(comingSeason(at(2027, 1, 5))).toBe('lunar');
-    expect(comingSeason(at(2027, 2, 10))).toBe('lunar');
-    expect(comingSeason(at(2027, 6, 1))).toBe('christmas');
   });
 });
 

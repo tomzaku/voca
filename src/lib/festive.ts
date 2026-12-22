@@ -74,9 +74,3 @@ export function seasonAt(now: Date): Season | null {
 export function festiveSeason(mode: FestiveMode, now: Date): Season | null {
   return mode === 'auto' ? seasonAt(now) : mode === 'off' ? null : mode;
 }
-
-/** The season now, or whichever comes next: Tết from New Year until it's over, else Christmas. */
-export function comingSeason(now: Date): Season {
-  const tet = nextLunarNewYear(now);
-  return seasonAt(now) ?? (tet && tet.getFullYear() === now.getFullYear() ? 'lunar' : 'christmas');
-}

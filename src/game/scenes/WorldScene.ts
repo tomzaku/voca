@@ -21,7 +21,7 @@ import {
 } from '../textures';
 import { tourOrder, TOUR_STOP_MS } from '../busTour';
 import { buildFestive, type FestiveContext, type FestiveDecor } from '../festiveDecor';
-import { buildChristmas, type SnowLayers } from '../christmasDecor';
+import { buildChristmas, GREAT_TREES, type SnowLayers } from '../christmasDecor';
 import type { Season } from '../../lib/festive';
 import { buildExtras, EXTRA_PLAYS, FIREWORKS_PADS, STAGE_AREA, STAGE_CAST } from '../worldExtras';
 
@@ -1644,6 +1644,19 @@ export class WorldScene extends Phaser.Scene {
 
   // ── The Focus Zone ──
 
+  /** Whether the buddy can hear the carols by a great Christmas tree, told to React. */
+  private byTree = false;
+
+  private checkCarols() {
+    // A little further to walk out of earshot than into it, so the edge doesn't stutter.
+    const reach = this.tilePx * (this.byTree ? 9 : 8);
+    const near = this.festiveUp === 'christmas'
+      && GREAT_TREES.some((t) => Math.hypot(this.buddy.x - t.x * this.tilePx, this.buddy.y - t.y * this.tilePx) < reach);
+    if (near === this.byTree) return;
+    this.byTree = near;
+    this.game.events.emit(WORLD_EVENTS.carols, near);
+  }
+
   /** Whether the buddy is at the Focus Zone, told to React. */
   private atFocus = false;
 
@@ -2400,6 +2413,7 @@ export class WorldScene extends Phaser.Scene {
     this.moveBus(dtMs);
     this.checkBusStop();
     this.checkFocus();
+    this.checkCarols();
     this.checkPlay();
     this.checkVendor();
     this.drawRain(dtMs);

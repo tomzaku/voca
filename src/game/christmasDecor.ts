@@ -15,7 +15,7 @@ import { canvasTexture, type FestiveContext, type FestiveDecor } from './festive
 export interface SnowLayers { ground: string; over: string }
 
 /** Where the great trees stand: the foot of each, in tiles. */
-const GREAT_TREES = [{ x: 57.5, y: 73.2 }, { x: 80.2, y: 64.5 }];
+export const GREAT_TREES = [{ x: 57.5, y: 73.2 }, { x: 80.2, y: 64.5 }];
 /** How much of a great tree's foot is drawn under the buddy, in art px: past it you walk behind. */
 const FOOT = 13;
 const BULBS = [0xff4d4d, 0xffd23f, 0x4dd2ff, 0x5fe07a, 0xff7af0];

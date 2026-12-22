@@ -70,6 +70,8 @@ export const WORLD_EVENTS = {
   vendor: 'world:vendor',
   /** The buddy came to the Focus Zone on Ngự Bình, or left it (payload: boolean). */
   focus: 'world:focus',
+  /** The buddy came within earshot of a great Christmas tree, or left it (payload: boolean). */
+  carols: 'world:carols',
   /** The buddy came to a bus stop's shelter, or left it (payload: the stop's
    *  index, or -1). */
   busStop: 'world:busStop',

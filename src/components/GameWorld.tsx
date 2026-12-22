@@ -28,7 +28,7 @@ import { PlaceMemorial } from './worldgames/PlaceMemorial';
 import { RideButton } from './worldgames/RideButton';
 import { LanguageButton } from './worldgames/LanguageButton';
 import { DayNightButton } from './worldgames/DayNightButton';
-import { FestiveButton } from './worldgames/FestiveButton';
+import { FestiveSwitches } from './worldgames/FestiveSwitches';
 import { FriendChat, FriendsPanel } from './worldgames/FriendsPanel';
 import { acceptFriend, friendStatuses, listFriends, removeFriend, requestFriend, type FriendStatus, type FriendsList } from '../lib/friendsApi';
 import { FortuneSticks } from './worldgames/FortuneSticks';
@@ -40,6 +40,8 @@ import { StudyRooms } from './worldgames/StudyRooms';
 import type { StudyRoomId } from '../lib/studyRoom';
 import { FireworksLaunch } from './worldgames/FireworksLaunch';
 import { startDonTune, stopDonTune } from '../lib/donTune';
+import { carolsMuted, setCarolsMuted, startCarols, stopCarols } from '../lib/carols';
+import { isSfxEnabled } from '../lib/sfx';
 import { useFestive } from '../hooks/useFestive';
 import { RIDES, type Ride } from '../game/vehicles';
 
@@ -535,6 +537,9 @@ export function GameWorld({
   // walking, and only the minimap needs it — so it goes to listeners (the
   // minimap's own state), not to a re-render of this whole screen.
   const [sceneUp, setSceneUp] = useState(false);
+  // Within earshot of a great Christmas tree, and whether its carols are muted.
+  const [byTree, setByTree] = useState(false);
+  const [carolsOff, setCarolsOff] = useState(carolsMuted);
   const posListeners = useRef(new Set<(p: MinimapPos) => void>());
   const lastPos = useRef<MinimapPos | null>(null);
   const debugListeners = useRef(new Set<(p: DebugPos) => void>());
@@ -675,6 +680,7 @@ export function GameWorld({
     game.events.on(WORLD_EVENTS.bus, setBusRide);
     game.events.on(WORLD_EVENTS.busStop, setAtBusStop);
     game.events.on(WORLD_EVENTS.focus, setAtFocus);
+    game.events.on(WORLD_EVENTS.carols, setByTree);
     const onVendor = (id: string | null) => { setAtVendor(id); if (!id) setVendorDone(null); };
     game.events.on(WORLD_EVENTS.vendor, onVendor);
     game.events.on(WORLD_EVENTS.play, setAtPlay);
@@ -692,6 +698,7 @@ export function GameWorld({
       // The next game (a new name, another language) says for itself when it's
       // up, and is dressed then: decorations, quest marks.
       setSceneUp(false);
+      setByTree(false);
       ro.disconnect();
       game.events.off(WORLD_EVENTS.near, onNear);
       game.events.off(WORLD_EVENTS.landmark, onLandmark);
@@ -701,6 +708,7 @@ export function GameWorld({
       game.events.off(WORLD_EVENTS.bus, setBusRide);
       game.events.off(WORLD_EVENTS.busStop, setAtBusStop);
       game.events.off(WORLD_EVENTS.focus, setAtFocus);
+      game.events.off(WORLD_EVENTS.carols, setByTree);
       game.events.off(WORLD_EVENTS.vendor, onVendor);
       game.events.off(WORLD_EVENTS.play, setAtPlay);
       game.events.off(WORLD_EVENTS.peer, onPeer);
@@ -1104,6 +1112,12 @@ export function GameWorld({
     if (byStage) startDonTune(); else stopDonTune();
   }, [byStage]);
   useEffect(() => stopDonTune, []);
+  // Likewise the carols by the Christmas trees, which give way to the stage.
+  const carolling = byTree && !carolsOff && !byStage && !playing && !paused;
+  useEffect(() => {
+    if (carolling) startCarols(); else stopCarols();
+  }, [carolling]);
+  useEffect(() => stopCarols, []);
 
   // Follow theme switches (the scene resolves colors from CSS variables).
   useEffect(() => {
@@ -1208,6 +1222,17 @@ export function GameWorld({
               <PixelIcon name="lotus" size={2} /> {clock(focusTimer.mode === 'pomodoro' ? secondsLeft(focusTimer, focusNow) : secondsCounted(focusTimer, focusNow))}
             </button>
           )}
+          {/* By a Christmas tree: its carols, on or muted. */}
+          {byTree && isSfxEnabled() && (
+            <button
+              onClick={() => { setCarolsMuted(!carolsOff); setCarolsOff(!carolsOff); }}
+              title={intl.formatMessage({ id: carolsOff ? 'world.carolsPlay' : 'world.carolsMute' })}
+              aria-label={intl.formatMessage({ id: carolsOff ? 'world.carolsPlay' : 'world.carolsMute' })}
+              className="px-round"
+            >
+              <PixelIcon name={carolsOff ? 'speakerOff' : 'speaker'} size={2} className={carolsOff ? 'opacity-60' : 'text-[var(--px-gold)]'} />
+            </button>
+          )}
           {/* The story of the keeper or landmark you're standing at. */}
           {herePlace && (
             <button
@@ -1274,8 +1299,9 @@ export function GameWorld({
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
                 <div className="absolute right-0 top-[3.4rem] z-40 w-56 px-notch px-frame p-2 space-y-1 px-in-down">
-                  {/* Language, day or night, and Tết: set once, so kept off the bar. */}
-                  <div className="flex items-center gap-2 p-1 pb-2 mb-1 border-b border-white/10"><LanguageButton /><DayNightButton /><FestiveButton /></div>
+                  {/* Language, day or night, and the festive themes: set once, so kept off the bar. */}
+                  <div className="flex items-center gap-2 p-1 pb-2 mb-1 border-b border-white/10"><LanguageButton /><DayNightButton /></div>
+                  <FestiveSwitches />
                   {([['/', 'world.menuApp'], ['/settings', 'world.menuSettings']] as const).map(([to, label]) => (
                     <Link key={to} to={to} className="px-pick px-notch block px-3 py-2 px-title !text-[14px]">
                       <FormattedMessage id={label} />
