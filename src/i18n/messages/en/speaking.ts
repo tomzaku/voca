@@ -148,6 +148,7 @@ export default {
   'speaking.videoOpenFile': 'Open file',
   'speaking.videoPasteBad': 'No timed lines found — paste the transcript with its times, or an .srt / .vtt.',
   'speaking.videoCaptionsAuto': 'auto-generated captions, so a few words may be off',
+  'speaking.videoUseOwn': 'Use your own captions',
   'speaking.videoLineCount': '{count, plural, one {# line} other {# lines}}',
   'speaking.videoCaptionsOwn': 'captions from the video',
   'speaking.videoCaptionsPasted': 'your own captions',

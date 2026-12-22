@@ -148,6 +148,7 @@ export default {
   'speaking.videoOpenFile': 'Mở tệp',
   'speaking.videoPasteBad': 'Không tìm thấy câu có thời gian — hãy dán bản chép lời kèm mốc thời gian, hoặc tệp .srt / .vtt.',
   'speaking.videoCaptionsAuto': 'phụ đề tự động, có thể sai vài từ',
+  'speaking.videoUseOwn': 'Dùng phụ đề của bạn',
   'speaking.videoLineCount': '{count} câu',
   'speaking.videoCaptionsOwn': 'phụ đề của video',
   'speaking.videoCaptionsPasted': 'phụ đề bạn dán vào',

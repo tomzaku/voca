@@ -119,7 +119,6 @@ function remember(r: Recent) {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const btn = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-bg-tertiary text-text-secondary hover:text-text-primary disabled:opacity-50 transition-all cursor-pointer';
-const headerBtn = 'flex items-center gap-1.5 h-10 px-3 rounded-xl text-sm font-bold border-2 border-border bg-bg-card text-text-primary hover:border-accent-orange/50 transition-colors cursor-pointer';
 const primary = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-accent-orange text-bg-primary border-accent-orange hover:bg-accent-orange/90';
 
 /** `onTitle`: the open video's title for the page's breadcrumb, null on the list. */
@@ -593,15 +592,33 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
       {/* The video's own header: what it is, how far you've got, and the two
           ways out — other captions, other videos. */}
       <header className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="flex-1 basis-72 min-w-0">
-          <h1 className="text-2xl font-display font-black text-text-primary leading-tight line-clamp-2">{source.title || '…'}</h1>
-          {lines.length > 0 && (
+        <div className="flex-1 basis-72 min-w-0 flex items-start gap-3">
+          <button
+            onClick={onClose}
+            aria-label={intl.formatMessage({ id: 'speaking.videoChange' })}
+            title={intl.formatMessage({ id: 'speaking.videoChange' })}
+            className="shrink-0 mt-0.5 w-9 h-9 rounded-full flex items-center justify-center border-2 border-border bg-bg-card text-text-secondary hover:text-text-primary hover:border-accent-orange/50 transition-colors cursor-pointer"
+          >
+            <Icon icon="lucide:arrow-left" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-display font-black text-text-primary leading-tight line-clamp-2">{source.title || '…'}</h1>
+            {/* Pasting is the fix for captions that are missing or wrong, so it
+                sits beside what the captions are, not among the page's actions. */}
             <p className="mt-0.5 text-xs text-text-secondary">
-              <FormattedMessage id="speaking.videoLineCount" values={{ count: lines.length }} />
-              {' · '}
-              <FormattedMessage id={!source.track ? 'speaking.videoCaptionsPasted' : source.track.auto ? 'speaking.videoCaptionsAuto' : 'speaking.videoCaptionsOwn'} />
+              {lines.length > 0 && (
+                <>
+                  <FormattedMessage id="speaking.videoLineCount" values={{ count: lines.length }} />
+                  {' · '}
+                  <FormattedMessage id={!source.track ? 'speaking.videoCaptionsPasted' : source.track.auto ? 'speaking.videoCaptionsAuto' : 'speaking.videoCaptionsOwn'} />
+                  {' · '}
+                </>
+              )}
+              <button onClick={onPaste} className="font-bold text-accent-cyan hover:underline cursor-pointer">
+                <FormattedMessage id="speaking.videoUseOwn" />
+              </button>
             </p>
-          )}
+          </div>
         </div>
         {lines.length > 0 && (
           <div
@@ -618,14 +635,6 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
             </div>
           </div>
         )}
-        <div className="flex gap-1.5">
-          <button onClick={onPaste} className={headerBtn}>
-            <Icon icon="lucide:captions" /><FormattedMessage id="speaking.videoPasteTitle" />
-          </button>
-          <button onClick={onClose} className={headerBtn}>
-            <Icon icon="lucide:arrow-left" /><FormattedMessage id="speaking.videoChange" />
-          </button>
-        </div>
       </header>
 
       {lines.length > 0 && (
