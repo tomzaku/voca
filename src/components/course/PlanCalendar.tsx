@@ -6,7 +6,7 @@ import { useCourse } from '../../hooks/useCourse';
 import { useActivity } from '../../hooks/useActivity';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { addDays, daysBetween, taskHref, tasksFor, taskIcon, taskValues, type CourseChoice } from '../../lib/course';
+import { addDays, daysBetween, isStudyDay, taskHref, tasksFor, taskIcon, taskValues, type CourseChoice } from '../../lib/course';
 
 /** Sunday-first, like the dashboard's calendar. 4 Jan 2026 is a Sunday. */
 const WEEK_DATES = Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 4 + i));
@@ -95,6 +95,7 @@ export function PlanCalendar({ course }: { course: CourseChoice }) {
           const doneKeys = new Set(log[c.key] ?? []);
           const words = wordsByDay.get(c.key)?.length ?? 0;
           const allDone = planned.length > 0 && planned.every((t) => doneKeys.has(t.key)) && words >= goal;
+          const rest = inCourse(c.key) && !isStudyDay(c.key, course.days);
           return (
             <button
               key={c.key}
@@ -122,6 +123,7 @@ export function PlanCalendar({ course }: { course: CourseChoice }) {
                 ))}
               </span>
               {allDone && <Icon icon="lucide:star" className="absolute top-0.5 right-0.5 text-[9px] text-accent-orange" />}
+              {rest && words === 0 && <Icon icon="lucide:coffee" className="text-[10px] text-text-muted/50" />}
             </button>
           );
         })}
@@ -157,6 +159,11 @@ function DayDetail({ course, day, today, goal, words, done }: {
 
       {before ? (
         <p className="text-sm text-text-muted"><FormattedMessage id="plan.cal.beforeStart" /></p>
+      ) : !isStudyDay(day, course.days) ? (
+        <p className="text-sm text-text-muted">
+          <FormattedMessage id="plan.rest.title" />
+          {words.length > 0 && <> · <FormattedMessage id="plan.cal.wordsDone" values={{ n: words.length, goal }} /></>}
+        </p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           <li className="flex items-center gap-2 text-sm">

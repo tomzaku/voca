@@ -5,7 +5,7 @@
 // on the same row but is not part of this resource: it's earned, not chosen,
 // and it has its own (`streak`).
 
-import { cleanFocus, cleanSayShare } from './coursePlan.ts';
+import { cleanActs, cleanAdjust, cleanDate, cleanDays, cleanFocus, cleanSayShare, cleanSessions } from './coursePlan.ts';
 
 /**
  * Columns the client may read and write, client name → column name.
@@ -110,8 +110,10 @@ const BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0'];
 
 /**
  * A course, kept to what one is: a known course id, CEFR start and target,
- * an IELTS band only for IELTS, the day it began, any skills turned off
- * or up, and how many of the day's words to say aloud. Like a look, it's JSON a
+ * an IELTS band (and test date) only for IELTS, the day it began, any skills
+ * or activities turned off or up, how many of the day's words to say aloud,
+ * which weekdays are study days, sessions a day, and recent one-day changes
+ * (a task skipped, swapped or moved). Like a look, it's JSON a
  * client writes, so anything malformed clears it rather than being stored —
  * the app works without a course.
  */
@@ -129,5 +131,15 @@ export function cleanCourse(v: unknown): Record<string, unknown> | null {
   if (Object.keys(focus).length) out.focus = focus;
   const say = cleanSayShare(c.say);
   if (say !== undefined) out.say = say;
+  const acts = cleanActs(c.acts);
+  if (Object.keys(acts).length) out.acts = acts;
+  const days = cleanDays(c.days);
+  if (days) out.days = days;
+  const sessions = cleanSessions(c.sessions);
+  if (sessions !== undefined) out.sessions = sessions;
+  const examDate = cleanDate(c.examDate);
+  if (id === 'ielts' && examDate) out.examDate = examDate;
+  const adjust = cleanAdjust(c.adjust);
+  if (Object.keys(adjust).length) out.adjust = adjust;
   return out;
 }

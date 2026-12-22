@@ -7,10 +7,11 @@ import { CourseSetup } from './course/CourseSetup';
 import { PlanCard } from './course/PlanCard';
 import { PlanCalendar } from './course/PlanCalendar';
 import { PlanCourse } from './course/PlanCourse';
-import { PlanFocus } from './course/PlanFocus';
+import { PlanActivities } from './course/PlanActivities';
 
 /**
- * /plan — the learner's course: today's to-do, the practice mix, a calendar of
+ * /plan — the learner's course: the plan as a sentence to change in place,
+ * today's to-do, which activities it picks from, a calendar of
  * what was done and what's coming, and the whole course week by week. With no
  * course yet (or `?edit=1`, from "Change"), the same setup a new learner sees on
  * their first visit; finishing it here shows the plan it made, so the learner
@@ -51,7 +52,7 @@ export function PlanPage() {
         <PlanCourse course={course} />
       </div>
       <div className="flex flex-col gap-5 min-w-0">
-        <PlanFocus course={course} />
+        <PlanActivities course={course} />
         <PlanCalendar course={course} />
       </div>
     </div>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays, bandToCefr, currentStage, daysBetween, daysLeft, everydayTarget, makeChoice, paceWeeks, parseChoice,
   planStages, planWeeks, SAY_KEY, sayCount, tasksFor, tasksPerDay, taskHref, visitMatches, withFocus,
+  actsNow, examOutlook, moveTask, skipTask, studyDaysBetween, swapOptions, swapTask, withAct, CATALOG, type CourseChoice,
 } from './course';
 import { POOLS, SAY_SINCE, TASK_KEYS, poolFor, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
 import { CEFR_WORDS } from '../data/cefrWords';
@@ -213,5 +214,93 @@ describe('saying the day’s words', () => {
     expect(parseChoice({ ...plain, say: 0 })!.say).toBe(0);
     expect(parseChoice({ ...plain, say: 0.33 })!.say).toBeUndefined();
     expect(parseChoice(plain)!.say).toBeUndefined();
+  });
+});
+
+describe('activities, one by one', () => {
+  const base = makeChoice('everyday', 'B1', undefined, day0);
+
+  it('starts as the course designed it, with nothing stored', () => {
+    const acts = actsNow(base);
+    expect(POOLS.everyday.every((t) => acts[t.key] === 'on')).toBe(true);
+    expect(acts['ielts-writing']).toBe('off');
+    expect(withAct(base, 'podcast', 'on')).toEqual(base);
+  });
+
+  it('stores only changes, replaces the older focus, and schedules what is on', () => {
+    const c = withAct({ ...base, focus: { writing: 'off' } }, 'shadowing', 'more');
+    expect(c.focus).toBeUndefined();
+    expect(c.acts).toEqual({ 'improve-writing': 'off', shadowing: 'more' });
+    const keys = new Set(Array.from({ length: 28 }, (_, d) => tasksFor(c, 30, addDays(day0, d))).flat().map((t) => t.key));
+    expect(keys.has('shadowing')).toBe(true);
+    expect(keys.has('improve-writing')).toBe(false);
+  });
+
+  it('covers every key the log accepts, and round-trips through storage', () => {
+    expect(CATALOG.every((t) => TASK_KEYS.has(t.key))).toBe(true);
+    const c = withAct(base, 'grammar', 'off');
+    expect(parseChoice(JSON.parse(JSON.stringify(c)))).toEqual(c);
+  });
+});
+
+describe('study days and amounts', () => {
+  const weekdays: CourseChoice = { ...makeChoice('ielts', 'B1', '6.5', day0), days: [1, 2, 3, 4, 5] };
+
+  it('plans nothing on a rest day, and the rotation skips over it', () => {
+    // 2026-11-01 is a Sunday.
+    expect(scheduledTasks('ielts', day0, 20, day0, { days: [1, 2, 3, 4, 5] })).toEqual([]);
+    const monday = tasksFor(weekdays, 20, '2026-11-02').map((t) => t.key);
+    const nextMonday = tasksFor(weekdays, 20, '2026-11-09').map((t) => t.key);
+    expect(studyDaysBetween('2026-11-02', '2026-11-09', weekdays.days)).toBe(5);
+    expect(monday).not.toEqual(nextMonday);
+  });
+
+  it('takes sessions a day apart from the words goal', () => {
+    const c = { ...weekdays, sessions: 3, say: 0 };
+    expect(tasksFor(c, 5, '2026-11-02')).toHaveLength(3);
+    expect(tasksFor({ ...c, sessions: 0 }, 30, '2026-11-02')).toEqual([]);
+  });
+
+  it('stretches the finish over rest days', () => {
+    const stages = planStages(weekdays, {});
+    expect(daysLeft(stages, 20, [1, 2, 3, 4, 5])).toBeGreaterThan(daysLeft(stages, 20));
+  });
+
+  it('says how the course lands against a test date', () => {
+    const stages = planStages(weekdays, {});
+    const near = examOutlook({ ...weekdays, examDate: '2026-11-20' }, stages, 10, '2026-11-02')!;
+    expect(near.spare).toBeLessThan(0);
+    expect(near.needed).toBeGreaterThan(10);
+    expect(examOutlook(weekdays, stages, 10, '2026-11-02')).toBeNull();
+  });
+});
+
+describe("one day's changes", () => {
+  const c: CourseChoice = { ...makeChoice('everyday', 'B1', undefined, day0), say: 0 };
+  const day = '2026-11-03';
+  const first = tasksFor(c, 20, day)[0].key;
+
+  it('skips a task for that day only', () => {
+    const s = skipTask(c, day, first);
+    expect(tasksFor(s, 20, day).map((t) => t.key)).not.toContain(first);
+    expect(tasksFor(s, 20, addDays(day, 7))).toEqual(tasksFor(c, 20, addDays(day, 7)));
+  });
+
+  it('moves a task to the next study day', () => {
+    const m = moveTask(c, day, first);
+    expect(tasksFor(m, 20, day).map((t) => t.key)).not.toContain(first);
+    expect(tasksFor(m, 20, addDays(day, 1)).map((t) => t.key)).toContain(first);
+  });
+
+  it('swaps a task, and swapping back clears the change', () => {
+    const to = swapOptions(c, 20, day, first)[0].key;
+    const s = swapTask(c, day, first, to);
+    expect(tasksFor(s, 20, day).map((t) => t.key)).toContain(to);
+    expect(swapTask(s, day, to, first).adjust).toBeUndefined();
+  });
+
+  it('survives storage, so the reminder reads the same day', () => {
+    const s = skipTask(c, day, first);
+    expect(parseChoice(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 });

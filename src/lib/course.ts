@@ -11,13 +11,14 @@
 import { CEFR_WORDS } from '../data/cefrWords';
 import type { WordProgress } from '../types';
 import {
-  addDays, cleanFocus, cleanSayShare, daysBetween, scheduledTasks, SKILLS, tasksPerDay,
+  actOf, addDays, ADJUST_DAYS, CATALOG, cleanDate, daysBetween, isStudyDay, MAX_SESSIONS, planOptions, poolFor,
+  scheduledTasks, SKILLS, studyDaysBetween, tasksPerDay,
   DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount,
-  type CourseId, type Focus, type FocusLevel, type Skill, type TaskSpec,
+  type Act, type Acts, type Adjust, type CourseId, type DayChange, type Focus, type FocusLevel, type Skill, type TaskSpec,
 } from '../../supabase/functions/_shared/coursePlan.ts';
 
-export type { CourseId, Focus, FocusLevel };
-export { SKILLS, DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount };
+export type { Act, Acts, CourseId, Focus, FocusLevel };
+export { CATALOG, isStudyDay, MAX_SESSIONS, SKILLS, DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount, studyDaysBetween };
 export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Cefr = (typeof CEFR)[number];
 
@@ -36,6 +37,16 @@ export interface CourseChoice {
   focus?: Focus;
   /** Share of the day's words to say aloud (SAY_SHARES) — absent means DEFAULT_SAY_SHARE, 0 off. */
   say?: number;
+  /** Activities turned off or up, one by one — once set, they replace `focus`. */
+  acts?: Acts;
+  /** Study weekdays, 0 = Sunday — absent means every day. */
+  days?: number[];
+  /** Practice sessions a day — absent means tasksPerDay(goal). */
+  sessions?: number;
+  /** IELTS only — the test day, YYYY-MM-DD. */
+  examDate?: string;
+  /** Recent days' one-off changes: tasks skipped, swapped or moved. */
+  adjust?: Adjust;
 }
 
 export const COURSES: CourseId[] = ['everyday', 'ielts'];
@@ -124,10 +135,12 @@ export function currentStage(stages: Stage[]): Stage {
   return stages.find((s) => s.seen < s.total) ?? stages[stages.length - 1];
 }
 
-/** Days left at `perDay` new words a day. */
-export function daysLeft(stages: Stage[], perDay: number): number {
-  const left = stages.reduce((n, s) => n + Math.max(0, s.total - s.seen), 0);
-  return Math.ceil(left / Math.max(1, perDay));
+export const wordsLeft = (stages: Stage[]) => stages.reduce((n, s) => n + Math.max(0, s.total - s.seen), 0);
+
+/** Calendar days left at `perDay` new words a study day — rest days stretch it. */
+export function daysLeft(stages: Stage[], perDay: number, days?: number[]): number {
+  const studyDays = Math.ceil(wordsLeft(stages) / Math.max(1, perDay));
+  return days ? Math.ceil((studyDays * 7) / days.length) : studyDays;
 }
 
 /* ─── Daily tasks ────────────────────────────────────────────── */
@@ -154,7 +167,7 @@ export { tasksPerDay, daysBetween, addDays };
  * names them. Grammar opens on the learner's starting band.
  */
 export function tasksFor(choice: CourseChoice, goal: number, day: string): PlanTask[] {
-  return scheduledTasks(choice.id, choice.startedOn, goal, day, choice.focus, choice.say).map((t) => (
+  return scheduledTasks(choice.id, choice.startedOn, goal, day, choice).map((t) => (
     t.skill === 'grammar' ? { ...t, query: { level: choice.level } } : t
   ));
 }
@@ -183,7 +196,7 @@ export interface PlanWeek {
  * last week is just shorter — so every week has one clear "what level".
  */
 export function planWeeks(choice: CourseChoice, stages: Stage[], goal: number, today: string): PlanWeek[] {
-  const perWeek = Math.max(1, goal) * 7;
+  const perWeek = Math.max(1, goal) * (choice.days?.length ?? 7);
   const weeks: Omit<PlanWeek, 'status' | 'start' | 'tasks'>[] = [];
   for (const s of stages) {
     for (let from = 1; from <= s.total; from += perWeek) {
@@ -257,6 +270,108 @@ export function withFocus(choice: CourseChoice, skill: Skill, level: FocusLevel 
   return Object.keys(focus).length ? { ...base, focus } : base;
 }
 
+/* ─── Changing the plan ──────────────────────────────────────── */
+
+/** Each activity's state as the learner sees it — older per-skill focus included. */
+export function actsNow(choice: CourseChoice): Record<string, Act> {
+  if (choice.acts && Object.keys(choice.acts).length) {
+    return Object.fromEntries(CATALOG.map((t) => [t.key, actOf(choice.id, choice.acts ?? {}, t.key)]));
+  }
+  const pool = poolFor(choice.id, choice.focus);
+  return Object.fromEntries(CATALOG.map((t) => {
+    const n = pool.filter((p) => p.key === t.key).length;
+    return [t.key, n === 0 ? 'off' : n > 1 ? 'more' : 'on'];
+  }));
+}
+
+/** The course with `key` set to `act`. Stored as changes from the course's own pool; the older focus goes. */
+export function withAct(choice: CourseChoice, key: string, act: Act): CourseChoice {
+  const now = { ...actsNow(choice), [key]: act };
+  const acts: Acts = {};
+  for (const t of CATALOG) if (now[t.key] !== actOf(choice.id, {}, t.key)) acts[t.key] = now[t.key];
+  const { focus: _f, acts: _a, ...base } = choice;
+  return Object.keys(acts).length ? { ...base, acts } : base;
+}
+
+/** Tap order on an activity chip: in, more often, out. */
+export const nextAct = (a: Act): Act => (a === 'off' ? 'on' : a === 'on' ? 'more' : 'off');
+
+/** The course with `day`'s changes updated by `fn`; days past ADJUST_DAYS fall off. */
+export function withDayChange(choice: CourseChoice, day: string, fn: (c: DayChange) => DayChange): CourseChoice {
+  const adjust: Adjust = { ...(choice.adjust ?? {}) };
+  const next = fn({ ...(adjust[day] ?? {}) });
+  if (Object.values(next).some((v) => (Array.isArray(v) ? v.length : v && Object.keys(v).length))) adjust[day] = next;
+  else delete adjust[day];
+  const cutoff = addDays(day, -ADJUST_DAYS);
+  for (const d of Object.keys(adjust)) if (d < cutoff) delete adjust[d];
+  const { adjust: _, ...base } = choice;
+  return Object.keys(adjust).length ? { ...base, adjust } : base;
+}
+
+export const skipTask = (choice: CourseChoice, day: string, key: string) =>
+  withDayChange(choice, day, (c) => ({ ...c, skip: [...new Set([...(c.skip ?? []), key])] }));
+
+export const unskipTask = (choice: CourseChoice, day: string, key: string) =>
+  withDayChange(choice, day, (c) => ({ ...c, skip: (c.skip ?? []).filter((k) => k !== key) }));
+
+/** Skip it today and add it to the next study day. */
+export function moveTask(choice: CourseChoice, day: string, key: string): CourseChoice {
+  let next = addDays(day, 1);
+  for (let i = 0; i < 7 && !isStudyDay(next, choice.days); i++) next = addDays(next, 1);
+  return withDayChange(skipTask(choice, day, key), next, (c) => ({ ...c, add: [...new Set([...(c.add ?? []), key])] }));
+}
+
+/** Today's `key` swapped for `to`. A swap of a swap points back at the original. */
+export function swapTask(choice: CourseChoice, day: string, key: string, to: string): CourseChoice {
+  return withDayChange(choice, day, (c) => {
+    const swap = { ...(c.swap ?? {}) };
+    const from = Object.keys(swap).find((k) => swap[k] === key) ?? key;
+    if (from === to) delete swap[from];
+    else swap[from] = to;
+    return { ...c, swap };
+  });
+}
+
+/** What `key` could be swapped for today: other activities in the plan, same skill first. */
+export function swapOptions(choice: CourseChoice, goal: number, day: string, key: string): PlanTask[] {
+  const today = new Set(tasksFor(choice, goal, day).map((t) => t.key));
+  const acts = actsNow(choice);
+  const skill = CATALOG.find((t) => t.key === key)?.skill;
+  const free = CATALOG.filter((t) => acts[t.key] !== 'off' && !today.has(t.key));
+  return [...free.filter((t) => t.skill === skill), ...free.filter((t) => t.skill !== skill)];
+}
+
+/** The day's amount at a glance — words, sessions and roughly how long they take. */
+export interface Amount { words: number; sessions: number }
+export const PRESETS: { id: 'light' | 'steady' | 'intense'; words: number; sessions: number }[] = [
+  { id: 'light', words: 10, sessions: 1 },
+  { id: 'steady', words: 20, sessions: 2 },
+  { id: 'intense', words: 30, sessions: 3 },
+];
+
+/** Sessions a day as set, or as the goal implies. */
+export const sessionsOf = (choice: CourseChoice, goal: number) => choice.sessions ?? tasksPerDay(goal);
+
+/** Minutes for a day: about half a minute a word, seven a session. */
+export const minutesFor = ({ words, sessions }: Amount) => Math.max(5, Math.round((words * 0.5 + sessions * 7) / 5) * 5);
+
+export const presetOf = (a: Amount) => PRESETS.find((p) => p.words === a.words && p.sessions === a.sessions)?.id ?? null;
+
+/**
+ * Where the course lands against the test: the day it finishes at this pace,
+ * how many days before (+) or after (−) the test that is, and the words a
+ * study day that would finish it the day before.
+ */
+export function examOutlook(choice: CourseChoice, stages: Stage[], goal: number, today: string) {
+  if (!choice.examDate || choice.examDate <= today) return null;
+  const finish = addDays(today, daysLeft(stages, goal, choice.days));
+  const studyDays = studyDaysBetween(today, choice.examDate, choice.days);
+  const needed = Math.ceil(wordsLeft(stages) / Math.max(1, studyDays));
+  return { finish, spare: daysBetween(finish, choice.examDate), needed };
+}
+
+export { cleanDate };
+
 /** A stored value, or null if it isn't a course this build understands. */
 export function parseChoice(v: unknown): CourseChoice | null {
   if (!v || typeof v !== 'object') return null;
@@ -264,13 +379,20 @@ export function parseChoice(v: unknown): CourseChoice | null {
   if (!COURSES.includes(c.id as CourseId)) return null;
   if (!CEFR.includes(c.level as Cefr) || !CEFR.includes(c.target as Cefr)) return null;
   if (typeof c.startedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.startedOn)) return null;
+  const o = planOptions(c);
+  const examDate = cleanDate(c.examDate);
   return {
     id: c.id as CourseId,
     level: c.level as Cefr,
     target: c.target as Cefr,
     startedOn: c.startedOn,
     ...(typeof c.band === 'string' ? { band: c.band } : {}),
-    ...(Object.keys(cleanFocus(c.focus)).length ? { focus: cleanFocus(c.focus) } : {}),
-    ...(cleanSayShare(c.say) !== undefined ? { say: cleanSayShare(c.say) } : {}),
+    ...(o.focus && Object.keys(o.focus).length ? { focus: o.focus } : {}),
+    ...(o.say !== undefined ? { say: o.say } : {}),
+    ...(o.acts && Object.keys(o.acts).length ? { acts: o.acts } : {}),
+    ...(o.days ? { days: o.days } : {}),
+    ...(o.sessions !== undefined ? { sessions: o.sessions } : {}),
+    ...(examDate ? { examDate } : {}),
+    ...(o.adjust && Object.keys(o.adjust).length ? { adjust: o.adjust } : {}),
   };
 }

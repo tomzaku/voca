@@ -89,13 +89,70 @@ export function cleanFocus(v: unknown): Focus {
   return out;
 }
 
+/* ─── Activities, one by one ─────────────────────────────────── */
+
+// Every session any course can schedule, by skill — what the learner picks
+// from. A course's own pool is what's on when they haven't picked.
+export const CATALOG: TaskSpec[] = (() => {
+  const all = [...Object.values(POOLS), ...Object.values(EXTRAS)].flat();
+  const seen = new Set<string>();
+  const unique = all.filter((t) => !seen.has(t.key) && seen.add(t.key));
+  return SKILLS.flatMap((skill) => unique.filter((t) => t.skill === skill));
+})();
+
+/**
+ * One activity: left out, in the rotation, or in it twice as often. Stored as
+ * the learner's changes from their course's own pool, so a course as designed
+ * stores nothing. Once there are any, they replace `focus` (the older,
+ * per-skill switch) — the app converts one into the other on the first tap.
+ */
+export type Act = 'off' | 'on' | 'more';
+export type Acts = Partial<Record<string, Act>>;
+
+export function cleanActs(v: unknown): Acts {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Acts = {};
+  for (const t of CATALOG) {
+    const a = (v as Record<string, unknown>)[t.key];
+    if (a === 'off' || a === 'on' || a === 'more') out[t.key] = a;
+  }
+  return out;
+}
+
+/** An activity's state: the learner's pick, else whether the course has it. */
+export function actOf(course: CourseId, acts: Acts, key: string): Act {
+  return acts[key] ?? ((POOLS[course] ?? []).some((t) => t.key === key) ? 'on' : 'off');
+}
+
+/** The rotation from picked activities: each skill's turns spread evenly round the cycle. */
+function poolFromActs(course: CourseId, acts: Acts): TaskSpec[] {
+  const own = POOLS[course] ?? [];
+  const ordered = [...own, ...CATALOG.filter((t) => !own.some((o) => o.key === t.key))];
+  return spread(ordered.flatMap((t) => {
+    const a = actOf(course, acts, t.key);
+    return a === 'off' ? [] : a === 'more' ? [t, t] : [t];
+  }));
+}
+
+/** Each skill's sessions at evenly spaced points round the cycle, so skills alternate. */
+function spread(tasks: TaskSpec[]): TaskSpec[] {
+  const bySkill = new Map<Skill, TaskSpec[]>();
+  for (const t of tasks) bySkill.set(t.skill, [...(bySkill.get(t.skill) ?? []), t]);
+  // Ties keep the first-seen skill order, so the result is the same on every device.
+  const order = [...bySkill.keys()];
+  return [...bySkill].flatMap(([skill, ts]) => ts.map((t, j) => ({ t, at: (j + 0.5) / ts.length, rank: order.indexOf(skill) })))
+    .sort((a, b) => a.at - b.at || a.rank - b.rank)
+    .map((x) => x.t);
+}
+
 /**
  * The rotation a course runs with the learner's focus applied. Off drops a
  * skill's sessions; more adds its extras and gives each of its sessions two
  * turns a cycle, spread evenly so skills still alternate. With nothing turned
  * up, it's the course's own hand-ordered pool, minus anything turned off.
  */
-export function poolFor(course: CourseId, focus: Focus = {}): TaskSpec[] {
+export function poolFor(course: CourseId, focus: Focus = {}, acts: Acts = {}): TaskSpec[] {
+  if (Object.keys(acts).length) return poolFromActs(course, acts);
   const base = (POOLS[course] ?? []).filter((t) => focus[t.skill] !== 'off');
   if (!SKILLS.some((s) => focus[s] === 'more')) return base;
   const bySkill = new Map<Skill, TaskSpec[]>();
@@ -106,12 +163,7 @@ export function poolFor(course: CourseId, focus: Focus = {}): TaskSpec[] {
     const tasks = [...(bySkill.get(s) ?? []), ...EXTRAS[s].filter((t) => !have.has(t.key))];
     bySkill.set(s, [...tasks, ...tasks]);
   }
-  // Each skill's turns at evenly spaced points round the cycle; ties keep the
-  // course's skill order, so the result is the same on every device.
-  const order = [...bySkill.keys()];
-  return [...bySkill].flatMap(([skill, tasks]) => tasks.map((t, j) => ({ t, at: (j + 0.5) / tasks.length, rank: order.indexOf(skill) })))
-    .sort((a, b) => a.at - b.at || a.rank - b.rank)
-    .map((x) => x.t);
+  return spread([...bySkill.values()].flat());
 }
 
 /* ─── Saying the day's words ─────────────────────────────────── */
@@ -169,25 +221,123 @@ export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 }
 
+/* ─── Study days, amounts and one-day changes ────────────────── */
+
+/** Weekdays (0 = Sunday) studied; absent means every day. Never empty, never all seven. */
+export function cleanDays(v: unknown): number[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const days = [...new Set(v.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+  return days.length > 0 && days.length < 7 ? days : undefined;
+}
+
+/** Practice sessions a day, chosen apart from the words — absent means tasksPerDay(goal). */
+export const MAX_SESSIONS = 4;
+export function cleanSessions(v: unknown): number | undefined {
+  return Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_SESSIONS ? (v as number) : undefined;
+}
+
+/** A YYYY-MM-DD date, or undefined. */
+export function cleanDate(v: unknown): string | undefined {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) ? v : undefined;
+}
+
 /**
- * The sessions for `day`: `tasksPerDay(goal)` entries of the course's pool,
- * starting where the previous day left off — so over a week every kind of
- * session comes round, whatever the goal. A task already picked for the day is
- * passed over (a focused pool lists some twice). Then, unless it's turned
- * off, saying some of the day's words — every skill can be off and that still
- * stays. Days before the course began have none.
+ * One day's changes to its sessions: skipped (gone, and not missed), swapped
+ * for another activity, or added (moved over from the day before).
  */
-export function scheduledTasks(course: CourseId, startedOn: string, goal: number, day: string, focus?: Focus, say?: number): TaskSpec[] {
-  const pool = poolFor(course, focus);
-  const offset = daysBetween(startedOn, day);
-  if (offset < 0) return [];
-  const n = Math.min(tasksPerDay(goal), new Set(pool.map((t) => t.key)).size);
-  const out: TaskSpec[] = [];
+export interface DayChange { skip?: string[]; swap?: Record<string, string>; add?: string[] }
+export type Adjust = Record<string, DayChange>;
+/** Days of changes kept — enough for the calendar's recent weeks; older days fall off. */
+export const ADJUST_DAYS = 35;
+
+export function cleanAdjust(v: unknown): Adjust {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const keys = (x: unknown) => (Array.isArray(x) ? [...new Set(x.filter((k): k is string => typeof k === 'string' && TASK_KEYS.has(k)))] : []);
+  const days = Object.keys(v).filter((d) => cleanDate(d)).sort().slice(-ADJUST_DAYS);
+  const out: Adjust = {};
+  for (const day of days) {
+    const c = (v as Record<string, Record<string, unknown>>)[day] ?? {};
+    const change: DayChange = {};
+    const skip = keys(c.skip);
+    const add = keys(c.add);
+    const swap: Record<string, string> = {};
+    if (c.swap && typeof c.swap === 'object' && !Array.isArray(c.swap)) {
+      for (const [from, to] of Object.entries(c.swap)) if (TASK_KEYS.has(from) && typeof to === 'string' && TASK_KEYS.has(to) && to !== SAY_KEY) swap[from] = to;
+    }
+    if (skip.length) change.skip = skip;
+    if (add.length) change.add = add;
+    if (Object.keys(swap).length) change.swap = swap;
+    if (Object.keys(change).length) out[day] = change;
+  }
+  return out;
+}
+
+/** Everything the learner set that shapes a day, beside the course and its start. */
+export interface PlanOptions {
+  focus?: Focus;
+  acts?: Acts;
+  say?: number;
+  days?: number[];
+  sessions?: number;
+  adjust?: Adjust;
+}
+
+/** The options out of a stored course, each cleaned — what the reminder and the app both read. */
+export function planOptions(c: Record<string, unknown>): PlanOptions {
+  return {
+    focus: cleanFocus(c.focus),
+    acts: cleanActs(c.acts),
+    say: cleanSayShare(c.say),
+    days: cleanDays(c.days),
+    sessions: cleanSessions(c.sessions),
+    adjust: cleanAdjust(c.adjust),
+  };
+}
+
+/** The weekday of a YYYY-MM-DD date, 0 = Sunday. */
+export const weekday = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`)).getUTCDay();
+
+export const isStudyDay = (day: string, days?: number[]) => !days || days.includes(weekday(day));
+
+/** Study days from `from` up to, not including, `to`. */
+export function studyDaysBetween(from: string, to: string, days?: number[]): number {
+  const n = daysBetween(from, to);
+  if (n <= 0) return 0;
+  if (!days) return n;
+  const weeks = Math.floor(n / 7);
+  let count = weeks * days.length;
+  for (let i = weeks * 7; i < n; i++) if (days.includes(weekday(addDays(from, i)))) count++;
+  return count;
+}
+
+const specOf = (key: string) => CATALOG.find((t) => t.key === key);
+
+/**
+ * The sessions for `day`: the day's share of the course's pool, starting
+ * where the last study day left off — so over a week every kind of session
+ * comes round, whatever the amount. A task already picked for the day is
+ * passed over (a pool lists some twice). Then the day's own changes, and,
+ * unless it's off or skipped, saying some of the day's words. Days before the
+ * course began, and rest days, have none.
+ */
+export function scheduledTasks(course: CourseId, startedOn: string, goal: number, day: string, opts: PlanOptions = {}): TaskSpec[] {
+  if (daysBetween(startedOn, day) < 0 || !isStudyDay(day, opts.days)) return [];
+  const pool = poolFor(course, opts.focus, opts.acts);
+  const n = Math.min(opts.sessions ?? tasksPerDay(goal), new Set(pool.map((t) => t.key)).size);
+  const offset = studyDaysBetween(startedOn, day, opts.days);
+  let out: TaskSpec[] = [];
   for (let i = offset * n; pool.length && out.length < n; i++) {
     const t = pool[i % pool.length];
     if (!out.some((o) => o.key === t.key)) out.push(t);
   }
-  const said = sayTask(goal, day, say);
+  const change = opts.adjust?.[day] ?? {};
+  out = out.map((t) => (change.swap?.[t.key] && specOf(change.swap[t.key])) || t);
+  for (const key of change.add ?? []) {
+    const t = specOf(key);
+    if (t && !out.some((o) => o.key === key)) out.push(t);
+  }
+  out = out.filter((t, i) => !change.skip?.includes(t.key) && out.findIndex((o) => o.key === t.key) === i);
+  const said = change.skip?.includes(SAY_KEY) ? null : sayTask(goal, day, opts.say);
   if (said) out.push(said);
   return out;
 }

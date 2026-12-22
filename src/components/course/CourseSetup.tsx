@@ -11,7 +11,7 @@ import {
   type Cefr, type CourseChoice, type CourseId,
 } from '../../lib/course';
 import { PlanDuration } from './PlanCard';
-import { FocusControls } from './PlanFocus';
+import { ActivityChips } from './PlanActivities';
 
 type Step = 'goal' | 'band' | 'level' | 'test' | 'time' | 'plan';
 
@@ -45,18 +45,22 @@ export function CourseSetup({ onDone, onSkip }: Props) {
 
   const pickLevel = (l: Cefr) => { setLevel(l); setStep('time'); };
 
-  // A learner changing course keeps the practice mix they set up, and how many
-  // words they say aloud — it's about them, not the course.
+  // A learner changing course keeps the activities they picked, how many words
+  // they say aloud, their study days and sessions — it's about them, not the
+  // course. (A test date is IELTS's own, so it goes with the course.)
   const [mix, setMix] = useState(() => {
     const c = useCourse.getState().course;
-    return { focus: c?.focus, say: c?.say };
+    return { focus: c?.focus, acts: c?.acts, say: c?.say, days: c?.days, sessions: c?.sessions };
   });
   const choice = useMemo(() => {
     const c = makeChoice(courseId, level, courseId === 'ielts' ? band : undefined, localDateString());
     return {
       ...c,
       ...(mix.focus ? { focus: mix.focus } : {}),
+      ...(mix.acts ? { acts: mix.acts } : {}),
       ...(mix.say !== undefined ? { say: mix.say } : {}),
+      ...(mix.days ? { days: mix.days } : {}),
+      ...(mix.sessions !== undefined ? { sessions: mix.sessions } : {}),
     };
   }, [courseId, level, band, mix]);
 
@@ -197,7 +201,7 @@ export function CourseSetup({ onDone, onSkip }: Props) {
         </>
       )}
 
-      {step === 'plan' && <PlanPreview choice={choice} goal={goal} onFocus={(c) => setMix({ focus: c.focus, say: c.say })} onStart={start} />}
+      {step === 'plan' && <PlanPreview choice={choice} goal={goal} onFocus={(c) => setMix((m) => ({ ...m, focus: c.focus, acts: c.acts, say: c.say }))} onStart={start} />}
     </div>
   );
 }
@@ -231,7 +235,7 @@ function PlanPreview({ choice, goal, onFocus, onStart }: {
   const [customizing, setCustomizing] = useState(true);
   const progress = useVocabularyStore((s) => s.progress);
   const stages = planStages(choice, progress);
-  const days = daysLeft(stages, goal);
+  const days = daysLeft(stages, goal, choice.days);
   const tasks = tasksFor(choice, goal, choice.startedOn);
 
   return (
@@ -275,12 +279,12 @@ function PlanPreview({ choice, goal, onFocus, onStart }: {
           className="w-full flex items-center gap-2 px-4 py-3 text-left text-sm font-bold text-text-primary"
         >
           <Icon icon="lucide:sliders-horizontal" className="text-accent-cyan" />
-          <span className="flex-1"><FormattedMessage id="plan.focus.title" /></span>
+          <span className="flex-1"><FormattedMessage id="plan.acts.title" /></span>
           <Icon icon={customizing ? 'lucide:chevron-up' : 'lucide:chevron-down'} className="text-text-muted" />
         </button>
         {customizing && (
           <div className="px-4 pb-4">
-            <FocusControls course={choice} goal={goal} onChange={onFocus} />
+            <ActivityChips course={choice} goal={goal} onChange={onFocus} />
           </div>
         )}
       </div>
