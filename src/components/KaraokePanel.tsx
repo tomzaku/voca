@@ -23,39 +23,6 @@ function tail(text: string): string {
 
 const ghost ='flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-bg-tertiary text-text-secondary hover:text-text-primary transition-all cursor-pointer';
 
-/** The way in: sing back line by line, or along with the song in headphones. */
-export function KaraokeModes({ ready, onLineByLine, onAlong }: {
-  /** The player can play — before that, a run would stall on its first line. */
-  ready: boolean;
-  onLineByLine: () => void;
-  onAlong: () => void;
-}) {
-  const mode = 'group flex items-start gap-3 text-left rounded-xl border-2 border-border bg-bg-tertiary/40 p-3 hover:border-accent-orange/60 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait';
-  return (
-    <div className="mt-4 rounded-xl border-2 border-border bg-bg-card p-4">
-      <p className="flex items-center gap-1.5 text-sm font-bold text-text-primary mb-3">
-        <Icon icon="lucide:mic-vocal" className="text-accent-orange" /><FormattedMessage id="speaking.karaoke" />
-      </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <button onClick={onLineByLine} disabled={!ready} className={mode}>
-          <Icon icon="lucide:list-music" className="text-xl text-accent-orange shrink-0 mt-0.5" />
-          <span>
-            <span className="block text-sm font-bold text-text-primary group-hover:text-accent-orange"><FormattedMessage id="speaking.karaokeLineMode" /></span>
-            <span className="block text-xs text-text-muted mt-0.5"><FormattedMessage id="speaking.karaokeLineModeHint" /></span>
-          </span>
-        </button>
-        <button onClick={onAlong} disabled={!ready} className={mode}>
-          <Icon icon="lucide:headphones" className="text-xl text-accent-cyan shrink-0 mt-0.5" />
-          <span>
-            <span className="block text-sm font-bold text-text-primary group-hover:text-accent-orange"><FormattedMessage id="speaking.karaokeAlongMode" /></span>
-            <span className="block text-xs text-text-muted mt-0.5"><FormattedMessage id="speaking.karaokeAlongModeHint" /></span>
-          </span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, modelProgress, last, score, onSkip, onStop, onResume }: {
   mode: 'line' | 'along';
   lines: CaptionLine[];

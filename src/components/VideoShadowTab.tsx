@@ -3,10 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import TextareaAutosize from 'react-textarea-autosize';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Selector } from './Selector';
 import { ToggleSwitch } from './ToggleSwitch';
 import { PlayButton } from './pronunciation/parts';
-import { KaraokeModes, KaraokeResult, KaraokeStage, type KaraokeStep } from './KaraokePanel';
+import { KaraokeResult, KaraokeStage, type KaraokeStep } from './KaraokePanel';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
@@ -52,6 +51,8 @@ interface Source {
 const RECENT_KEY = 'voca.videoShadow.recent';
 const RECENT_MAX = 6;
 const SPEEDS = [0.5, 0.75, 1];
+
+type Mode = 'practice' | 'line' | 'along';
 /** A long film line said slowly. */
 const MAX_LINE_MS = 20_000;
 
@@ -267,6 +268,9 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
   const [at, setAt] = useState(0);
   const [pauseEach, setPauseEach] = useState(true);
   const [rate, setRate] = useState(1);
+  /** The tab picked: practise line by line, or one of the karaoke runs. */
+  const [mode, setMode] = useState<Mode>('practice');
+  const [listFilter, setListFilter] = useState<'all' | 'todo'>('all');
   const [grade, setGrade] = useState<DictationGrade | null>(null);
   const [heard, setHeard] = useState('');
   /** Best accuracy per line tried, for the dots in the list. */
@@ -551,16 +555,64 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
 
   const tried = Object.keys(best).length;
   const passed = Object.values(best).filter((a) => a >= 90).length;
-  const recordLabel = intl.formatMessage({ id: recording ? 'speaking.videoStop' : 'speaking.videoSay' });
+  const recordLabel = intl.formatMessage({ id: recording ? 'speaking.videoStop' : grade ? 'speaking.videoTryAgain' : 'speaking.videoSay' });
+  // The tab follows a run that's going; between runs, the one picked.
+  const shownMode: Mode = run ? run.mode : mode;
+  const todo = lines.reduce((n, _, i) => n + ((best[i] ?? 0) < 90 ? 1 : 0), 0);
+  const lineBest = best[at];
+
+  const pickMode = (m: Mode) => {
+    if (singing) return;
+    setRun(null);
+    setMode(m);
+  };
+
+  const MODES: { id: Mode; labelId: string; icon: string }[] = [
+    { id: 'practice', labelId: 'speaking.videoModePractice', icon: 'lucide:mic' },
+    { id: 'line', labelId: 'speaking.videoModeKaraoke', icon: 'lucide:list-music' },
+    { id: 'along', labelId: 'speaking.karaokeAlongMode', icon: 'lucide:headphones' },
+  ];
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      {/* One row for the whole video: how to practise it, how far you've got,
+          and the two ways out — other captions, other videos. */}
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        {lines.length > 0 && (
+          <div role="tablist" aria-label={intl.formatMessage({ id: 'speaking.videoModes' })} className="flex flex-wrap gap-1 p-1 rounded-xl bg-bg-tertiary">
+            {MODES.map((m) => {
+              const on = shownMode === m.id;
+              const off = m.id !== 'practice' && (noMic || player.status !== 'ready');
+              return (
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => pickMode(m.id)}
+                  disabled={off || (singing && !on)}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${
+                    on ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <Icon icon={m.icon} className={on ? 'text-accent-orange' : ''} />
+                  <FormattedMessage id={m.labelId} />
+                </button>
+              );
+            })}
+          </div>
+        )}
         <span className="flex-1" />
-        {tried > 0 && (
-          <span className="text-xs tabular-nums text-text-muted">
-            <FormattedMessage id="speaking.videoTally" values={{ passed, tried }} />
-          </span>
+        {lines.length > 0 && (
+          <div className="w-44" title={intl.formatMessage({ id: 'speaking.videoTally' }, { passed, tried })}>
+            <div className="flex justify-between text-[11px] font-bold tabular-nums">
+              <span className="text-text-secondary"><FormattedMessage id="speaking.videoTried" values={{ tried, total: lines.length }} /></span>
+              <span className="text-accent-green"><FormattedMessage id="speaking.videoPassed" values={{ passed }} /></span>
+            </div>
+            <div className="flex h-1.5 mt-1 rounded-full overflow-hidden bg-bg-tertiary">
+              <span className="bg-accent-green" style={{ width: `${(passed / lines.length) * 100}%` }} />
+              <span className="bg-accent-orange" style={{ width: `${((tried - passed) / lines.length) * 100}%` }} />
+            </div>
+          </div>
         )}
         <button onClick={onPaste} className={btn}>
           <Icon icon="lucide:captions" /><FormattedMessage id="speaking.videoPasteTitle" />
@@ -570,13 +622,25 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
         </button>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <div className="min-w-0">
-          <div className="relative rounded-xl overflow-hidden bg-black aspect-video [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:w-full [&_iframe]:h-full" ref={player.hostRef}>
-            {player.status === 'error' && (
-              <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/80">
-                <FormattedMessage id="speaking.videoPlayerError" />
-              </p>
+          {/* The line being practised sits on the picture as a subtitle, so
+              the eyes stay in one place. Above YouTube's own control bar, and
+              never in the way of a click. */}
+          <div className={`relative overflow-hidden bg-black aspect-video ${line && !run && mode === 'practice' ? 'rounded-t-2xl' : 'rounded-2xl'}`}>
+            <div className="absolute inset-0 [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:w-full [&_iframe]:h-full" ref={player.hostRef}>
+              {player.status === 'error' && (
+                <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/80">
+                  <FormattedMessage id="speaking.videoPlayerError" />
+                </p>
+              )}
+            </div>
+            {line && !run && player.status !== 'error' && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-12 flex justify-center px-6">
+                <span className="max-w-[90%] px-3 py-1.5 rounded-lg bg-black/70 text-white text-base sm:text-lg font-bold text-center leading-snug">
+                  {line.text}
+                </span>
+              </div>
             )}
           </div>
 
@@ -588,6 +652,13 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
             </p>
           )}
 
+          {!run && mode !== 'practice' && lines.length > 0 && (
+            <KaraokeStart
+              mode={mode}
+              ready={player.status === 'ready'}
+              onStart={() => (mode === 'along' ? void startAlong() : startRun(karaokeQueue(lines)))}
+            />
+          )}
           {run && !run.result && (
             <KaraokeStage
               mode={run.mode}
@@ -613,41 +684,48 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
               newBest={run.result.newBest}
               onRetryHardest={() => startRun(run.result!.summary.hardest.map((t) => t.index).sort((a, b) => a - b))}
               onAgain={() => (run.mode === 'along' ? void startAlong() : startRun(karaokeQueue(lines)))}
-              onBack={() => setRun(null)}
+              onBack={() => { setRun(null); setMode('practice'); }}
             />
           )}
 
-          {line && !run && (
-            <div className="mt-4 rounded-xl border-2 border-border bg-bg-card p-4">
-              <div className="flex items-start gap-3">
-                <p className="flex-1 text-lg leading-snug text-text-primary font-medium">{line.text}</p>
-                <span className="text-xs tabular-nums text-text-muted mt-1">{at + 1} / {lines.length}</span>
-              </div>
-              {source.track?.auto && (
-                <p className="mt-1 text-[11px] text-text-muted"><FormattedMessage id="speaking.videoAutoCaptions" /></p>
-              )}
-
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <IconButton icon="lucide:skip-back" label={intl.formatMessage({ id: 'speaking.videoPrev' })} onClick={() => playLine(Math.max(at - 1, 0))} disabled={at === 0} />
-                <IconButton icon="lucide:rotate-ccw" label={intl.formatMessage({ id: 'speaking.videoReplay' })} onClick={() => playLine(at, true)} />
-                <IconButton icon={player.playing ? 'lucide:pause' : 'lucide:play'} label={intl.formatMessage({ id: player.playing ? 'speaking.pause' : 'speaking.play' })} onClick={togglePlay} />
-                <IconButton icon="lucide:skip-forward" label={intl.formatMessage({ id: 'speaking.videoNext' })} onClick={() => playLine(Math.min(at + 1, lines.length - 1))} disabled={at >= lines.length - 1} />
-                {!noMic && (
-                  <button
-                    onClick={toggleRecord}
-                    disabled={busy}
-                    aria-label={recordLabel}
-                    className={`ml-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all cursor-pointer disabled:opacity-60 ${recording
-                      ? 'bg-accent-red text-bg-primary border-accent-red'
-                      : 'bg-accent-orange text-bg-primary border-accent-orange hover:bg-accent-orange/90'}`}
-                  >
-                    {busy
-                      ? <span className="w-4 h-4 rounded-full border-2 border-bg-primary/30 border-t-bg-primary animate-spin" />
-                      : <Icon icon={recording ? 'lucide:square' : 'lucide:mic'} />}
-                    {recordLabel}
-                    <span className="opacity-60 font-normal max-sm:hidden">␣</span>
-                  </button>
-                )}
+          {/* Everything for the line in one dock under the video: the line
+              (each word marked once it's been tried), the score, and the
+              controls to hear it, move on and say it. */}
+          {line && !run && mode === 'practice' && (
+            <section className="rounded-b-2xl border-[3px] border-t-0 border-border bg-bg-card p-4 sm:p-5">
+              <div className="flex items-start gap-4">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted mb-1.5">
+                    <FormattedMessage id="speaking.videoLineOf" values={{ n: at + 1, total: lines.length }} /> · {clock(line.start)}
+                  </p>
+                  {grade && pron.state.status !== 'done' ? (
+                    <p className="flex flex-wrap gap-1.5 text-lg sm:text-xl font-bold leading-snug">
+                      {grade.words.map((w, i) => (
+                        <button
+                          key={i}
+                          onClick={() => { stopSpeaking(); void speakText(w.word); }}
+                          className={`px-1.5 rounded-md cursor-pointer ${w.ok
+                            ? 'bg-accent-green/10 text-accent-green'
+                            : 'bg-accent-red/10 text-accent-red underline decoration-wavy underline-offset-4'}`}
+                        >
+                          {w.word}
+                        </button>
+                      ))}
+                    </p>
+                  ) : (
+                    <p className="text-lg sm:text-xl leading-snug text-text-primary font-bold">{line.text}</p>
+                  )}
+                  {source.track?.auto && (
+                    <p className="mt-1 text-[11px] text-text-muted"><FormattedMessage id="speaking.videoAutoCaptions" /></p>
+                  )}
+                  {heard && (
+                    <p className="mt-2 text-xs text-text-secondary">
+                      <span className="font-bold text-text-primary mr-1"><FormattedMessage id="speaking.videoHeard" /></span>“{heard}”
+                      {grade && pron.state.status !== 'done' && <span className="ml-1"><FormattedMessage id="speaking.videoHearWord" /></span>}
+                    </p>
+                  )}
+                </div>
+                {grade && <ScoreRing score={grade.accuracy} best={lineBest} />}
               </div>
 
               {noMic && <p className="mt-3 text-xs text-text-muted"><FormattedMessage id="speaking.videoNoMic" /></p>}
@@ -659,93 +737,159 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
                     : intl.formatMessage({ id: 'games.speakChecking' })}
                 </p>
               )}
-
-              {grade && pron.state.status !== 'done' && (
-                <div className="mt-3 pt-3 border-t border-border/60">
-                  <p className={`text-xs font-semibold mb-2 ${grade.passed ? 'text-accent-green' : 'text-accent-orange'}`}>
-                    <FormattedMessage id="listening.wordAccuracy" values={{ accuracy: grade.accuracy / 100 }} />
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {grade.words.map((w, i) => (
-                      <button
-                        key={i}
-                        onClick={() => { stopSpeaking(); void speakText(w.word); }}
-                        className={`px-2 py-0.5 rounded-md border text-sm cursor-pointer ${w.ok
-                          ? 'border-accent-green/40 bg-accent-green/10 text-accent-green'
-                          : 'border-accent-red/50 bg-accent-red/10 text-accent-red font-bold'}`}
-                      >
-                        {w.word}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               <SentenceScorePanel
                 state={pron.state}
                 onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
                 className="mt-3 pt-3 border-t border-border/60"
               />
-              {heard && (
-                <p className="mt-2 text-xs text-text-muted">
-                  <span className="font-semibold mr-1"><FormattedMessage id="speaking.videoHeard" /></span>“{heard}”
-                </p>
-              )}
-              {recorder.audioUrl && !recording && !busy && <PlayButton url={recorder.audioUrl} />}
-            </div>
-          )}
 
-          {lines.length > 0 && !singing && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-text-muted">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" className="sr-only" checked={pauseEach} onChange={(e) => setPauseEach(e.target.checked)} />
-                <ToggleSwitch checked={pauseEach} color="bg-accent-orange" />
-                <FormattedMessage id="speaking.videoPauseEach" />
-              </label>
-              <Selector
-                value={String(rate)}
-                options={SPEEDS.map((v) => ({ value: String(v), label: `${v}×` }))}
-                onChange={(v) => setRate(parseFloat(v))}
-                ariaLabel={intl.formatMessage({ id: 'speaking.speed' })}
-              />
-              <span className="max-sm:hidden"><FormattedMessage id="speaking.videoKeys" /></span>
-            </div>
-          )}
+              <div className="mt-4 pt-4 border-t-2 border-border/60 flex flex-wrap items-center gap-2">
+                <IconButton icon="lucide:skip-back" label={intl.formatMessage({ id: 'speaking.videoPrev' })} onClick={() => playLine(Math.max(at - 1, 0))} disabled={at === 0} />
+                <IconButton icon="lucide:rotate-ccw" label={intl.formatMessage({ id: 'speaking.videoReplay' })} onClick={() => playLine(at, true)} />
+                <IconButton icon={player.playing ? 'lucide:pause' : 'lucide:play'} label={intl.formatMessage({ id: player.playing ? 'speaking.pause' : 'speaking.play' })} onClick={togglePlay} />
+                <IconButton icon="lucide:skip-forward" label={intl.formatMessage({ id: 'speaking.videoNext' })} onClick={() => playLine(Math.min(at + 1, lines.length - 1))} disabled={at >= lines.length - 1} />
+                {recorder.audioUrl && !recording && !busy && <PlayButton url={recorder.audioUrl} />}
 
-          {lines.length > 0 && !noMic && !run && (
-            <KaraokeModes
-              ready={player.status === 'ready'}
-              onLineByLine={() => startRun(karaokeQueue(lines))}
-              onAlong={() => void startAlong()}
-            />
+                <div role="radiogroup" aria-label={intl.formatMessage({ id: 'speaking.speed' })} className="flex gap-0.5 p-0.5 rounded-lg bg-bg-tertiary sm:ml-2">
+                  {SPEEDS.map((v) => (
+                    <button
+                      key={v}
+                      role="radio"
+                      aria-checked={rate === v}
+                      onClick={() => setRate(v)}
+                      className={`px-2 py-1 rounded-md text-xs font-bold tabular-nums cursor-pointer ${rate === v ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
+                    >
+                      {v}×
+                    </button>
+                  ))}
+                </div>
+                <label className="flex items-center gap-2 text-xs font-bold text-text-secondary cursor-pointer select-none sm:ml-2">
+                  <input type="checkbox" className="sr-only" checked={pauseEach} onChange={(e) => setPauseEach(e.target.checked)} />
+                  <ToggleSwitch checked={pauseEach} color="bg-accent-orange" />
+                  <FormattedMessage id="speaking.videoPauseEach" />
+                </label>
+
+                {!noMic && (
+                  <button
+                    onClick={toggleRecord}
+                    disabled={busy}
+                    aria-label={recordLabel}
+                    className={`btn-3d ml-auto flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold transition-all cursor-pointer disabled:opacity-60 ${recording
+                      ? 'bg-accent-red text-white'
+                      : 'bg-accent-orange text-white hover:bg-accent-orange/90'}`}
+                  >
+                    {busy
+                      ? <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                      : <Icon icon={recording ? 'lucide:square' : 'lucide:mic'} />}
+                    {recordLabel}
+                    <span className="px-1.5 rounded bg-white/20 text-[10px] font-bold max-sm:hidden">␣</span>
+                  </button>
+                )}
+              </div>
+              <p className="mt-3 text-[11px] text-text-muted max-sm:hidden"><FormattedMessage id="speaking.videoKeys" /></p>
+            </section>
           )}
         </div>
 
         {lines.length > 0 && (
-          <div ref={listRef} className="relative rounded-xl border-2 border-border bg-bg-card max-h-[32rem] lg:max-h-[calc(100vh-12rem)] overflow-y-auto">
-            {lines.map((l, i) => (
-              <button
-                key={i}
-                data-line={i}
-                onClick={() => playLine(i)}
-                disabled={singing}
-                className={`w-full text-left flex gap-3 px-3 py-2 border-b border-border/50 last:border-b-0 transition-colors cursor-pointer disabled:cursor-default ${i === at
-                  ? 'bg-accent-orange/10 text-text-primary'
-                  : 'text-text-secondary hover:bg-bg-tertiary/60'}`}
-              >
-                <span className="shrink-0 w-10 text-[11px] tabular-nums text-text-muted pt-0.5">{clock(l.start)}</span>
-                <span className="flex-1 text-sm leading-snug">{l.text}</span>
-                {best[i] !== undefined && (
-                  <span
-                    className={`shrink-0 mt-1.5 w-2 h-2 rounded-full ${best[i] >= 90 ? 'bg-accent-green' : best[i] >= 60 ? 'bg-accent-orange' : 'bg-accent-red'}`}
-                    title={`${best[i]}%`}
-                  />
-                )}
-              </button>
-            ))}
-          </div>
+          <section className="rounded-2xl border-[3px] border-border bg-bg-card overflow-hidden flex flex-col lg:max-h-[calc(100vh-10rem)]">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b-2 border-border/60">
+              <h2 className="text-sm font-display font-extrabold text-text-primary"><FormattedMessage id="speaking.videoLines" /></h2>
+              <div role="radiogroup" aria-label={intl.formatMessage({ id: 'speaking.videoLines' })} className="flex gap-0.5 p-0.5 rounded-full bg-bg-tertiary">
+                {(['all', 'todo'] as const).map((f) => (
+                  <button
+                    key={f}
+                    role="radio"
+                    aria-checked={listFilter === f}
+                    onClick={() => setListFilter(f)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${listFilter === f ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
+                  >
+                    {f === 'all'
+                      ? <FormattedMessage id="speaking.videoFilterAll" />
+                      : <FormattedMessage id="speaking.videoFilterTodo" values={{ count: todo }} />}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div ref={listRef} className="relative p-1.5 max-h-[32rem] lg:max-h-none lg:flex-1 overflow-y-auto">
+              {lines.map((l, i) => {
+                const score = best[i];
+                // "To practise" hides what's passed — but never the line you're on.
+                if (listFilter === 'todo' && (score ?? 0) >= 90 && i !== at) return null;
+                const current = i === at;
+                return (
+                  <button
+                    key={i}
+                    data-line={i}
+                    onClick={() => playLine(i)}
+                    disabled={singing}
+                    className={`w-full text-left flex items-start gap-2.5 px-2.5 py-2 rounded-lg transition-colors cursor-pointer disabled:cursor-default ${current
+                      ? 'bg-accent-orange/10 ring-2 ring-inset ring-accent-orange'
+                      : 'hover:bg-bg-tertiary/60'}`}
+                  >
+                    <span className="shrink-0 w-9 text-[11px] tabular-nums text-text-muted pt-0.5">{clock(l.start)}</span>
+                    <span className={`flex-1 leading-snug ${current ? 'text-[15px] font-bold text-text-primary' : `text-sm ${score === undefined ? 'text-text-secondary' : 'text-text-primary'}`}`}>{l.text}</span>
+                    <span
+                      className={`shrink-0 min-w-8 px-1.5 py-0.5 rounded-full text-center text-[11px] font-extrabold tabular-nums ${
+                        score === undefined ? 'text-text-muted/60'
+                        : score >= 90 ? 'bg-accent-green/15 text-accent-green'
+                        : score >= 60 ? 'bg-accent-orange/15 text-accent-orange'
+                        : 'bg-accent-red/15 text-accent-red'
+                      }`}
+                    >
+                      {score === undefined ? '—' : score}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
       </div>
     </div>
+  );
+}
+
+/** A try's word accuracy as a ring, with the line's best under it. */
+function ScoreRing({ score, best }: { score: number; best: number | undefined }) {
+  const intl = useIntl();
+  const tone = score >= 90 ? 'var(--color-accent-green)' : score >= 60 ? 'var(--color-accent-orange)' : 'var(--color-accent-red)';
+  return (
+    <div
+      role="img"
+      aria-label={intl.formatMessage({ id: 'speaking.videoScore' }, { score })}
+      className="shrink-0 w-[72px] h-[72px] rounded-full flex items-center justify-center"
+      style={{ background: `conic-gradient(${tone} 0 ${score}%, var(--color-bg-tertiary) ${score}% 100%)` }}
+    >
+      <div className="w-[58px] h-[58px] rounded-full bg-bg-card flex flex-col items-center justify-center">
+        <span className="text-xl font-display font-black leading-none tabular-nums" style={{ color: tone }}>{score}</span>
+        {best !== undefined && (
+          <span className="text-[10px] font-bold text-text-muted tabular-nums"><FormattedMessage id="speaking.videoBestScore" values={{ score: best }} /></span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A karaoke tab before it starts: what the mode does, and the way in. */
+function KaraokeStart({ mode, ready, onStart }: { mode: Exclude<Mode, 'practice'>; ready: boolean; onStart: () => void }) {
+  const along = mode === 'along';
+  return (
+    <section className="mt-4 rounded-2xl border-[3px] border-border bg-bg-card p-5 flex flex-wrap items-center gap-4">
+      <Icon icon={along ? 'lucide:headphones' : 'lucide:list-music'} className={`text-3xl shrink-0 ${along ? 'text-accent-cyan' : 'text-accent-orange'}`} />
+      <div className="flex-1 min-w-48">
+        <p className="text-base font-display font-extrabold text-text-primary">
+          <FormattedMessage id={along ? 'speaking.karaokeAlongMode' : 'speaking.videoModeKaraoke'} />
+        </p>
+        <p className="text-sm text-text-secondary mt-0.5">
+          <FormattedMessage id={along ? 'speaking.karaokeAlongModeHint' : 'speaking.karaokeLineModeHint'} />
+        </p>
+      </div>
+      <button onClick={onStart} disabled={!ready} className={primary}>
+        <Icon icon="lucide:play" />
+        <FormattedMessage id={along ? 'speaking.karaokeStartAlong' : 'speaking.karaokeStartLine'} />
+      </button>
+    </section>
   );
 }
 
