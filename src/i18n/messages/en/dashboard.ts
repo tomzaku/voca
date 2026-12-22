@@ -26,5 +26,8 @@ export default {
   'dashboard.dayNoCorrect': 'No correct answers on this day.',
   'dashboard.dayNoIncorrect': 'No incorrect answers on this day.',
   'dashboard.dayHint': 'Tap a word to open its card.',
+  'dashboard.dayNoWords': 'No words answered on this day.',
+  'dashboard.planSessions': 'Plan sessions',
+  'dashboard.sessionsDone': '{count, plural, one {# plan session done} other {# plan sessions done}}',
   'dashboard.close': 'Close',
 } satisfies Catalog;

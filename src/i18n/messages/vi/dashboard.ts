@@ -26,5 +26,8 @@ export default {
   'dashboard.dayNoCorrect': 'Không có câu trả lời đúng nào vào ngày này.',
   'dashboard.dayNoIncorrect': 'Không có câu trả lời sai nào vào ngày này.',
   'dashboard.dayHint': 'Chạm vào một từ để mở thẻ từ.',
+  'dashboard.dayNoWords': 'Không trả lời từ nào trong ngày này.',
+  'dashboard.planSessions': 'Buổi học theo kế hoạch',
+  'dashboard.sessionsDone': 'Đã xong {count} buổi học theo kế hoạch',
   'dashboard.close': 'Đóng',
 } satisfies Record<keyof typeof en, string>;

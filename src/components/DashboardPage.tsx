@@ -1,5 +1,7 @@
-// Learning dashboard: how long the streak is, and a month-by-month calendar of
-// what was actually answered each day.
+// Progress: how it went. The streak, and a month-by-month calendar of what was
+// actually answered each day and which plan sessions were ticked off — the one
+// calendar of the past. What's still to come is /plan's; this page only says
+// how today stands, in one line.
 //
 // The chart and the calendar are both built from the answer feed in
 // `useActivity` — one range fetch, not a walk over the vocabulary store, which
@@ -17,7 +19,10 @@ import { Link } from 'react-router-dom';
 import { useActivity } from '../hooks/useActivity';
 import { MasteryBar } from './MasteryBar';
 import { Leaderboard } from './Leaderboard';
-import { PlanCard } from './course/PlanCard';
+import { TodayPlanBar } from './course/TodayPlanBar';
+import { useCourse } from '../hooks/useCourse';
+import { useDailyGoal } from '../hooks/useDailyGoal';
+import { doneTasks, taskIcon, taskValues } from '../lib/course';
 import { useStreak, localDateString } from '../hooks/useStreak';
 import type { ActivityEvent as DayEvent } from '../lib/progressApi';
 
@@ -90,6 +95,10 @@ export function DashboardPage() {
   const ensureActivity = useActivity((s) => s.ensure);
   const streak = useStreak((s) => s.count);
   const longest = useStreak((s) => s.longest);
+  const course = useCourse((s) => s.course);
+  const planLog = useCourse((s) => s.log);
+  const ensureDays = useCourse((s) => s.ensureDays);
+  const goal = useDailyGoal((s) => s.goal);
 
   const [filter, setFilter] = useState<Filter>('all');
   // First of the displayed month; navigation only ever moves whole months.
@@ -121,6 +130,7 @@ export function DashboardPage() {
   useEffect(() => {
     void ensureActivity(neededSince);
   }, [ensureActivity, neededSince]);
+
 
   /** Every answer in the loaded range, bucketed by local day. */
   const eventsByDay = useMemo(() => {
@@ -170,6 +180,17 @@ export function DashboardPage() {
       };
     });
   }, [month]);
+
+  // The plan sessions ticked off across the grid, for its marks and the drawer.
+  // Days after today can't have any, so the range stops there.
+  const gridFrom = cells[0].key;
+  const gridTo = cells[cells.length - 1].key;
+  useEffect(() => {
+    if (!course) return;
+    const today = localDateString();
+    if (gridFrom > today) return;
+    void ensureDays(gridFrom, gridTo < today ? gridTo : today);
+  }, [course, gridFrom, gridTo, ensureDays]);
 
   const monthTotals = useMemo(() => {
     let days = 0;
@@ -233,14 +254,14 @@ export function DashboardPage() {
 
   const today = localDateString();
   const selected = selectedDay ? (filteredByDay.get(selectedDay) ?? []) : [];
+  const selectedSessions = selectedDay ? doneTasks(course, goal, selectedDay, planLog[selectedDay] ?? []) : [];
   const shiftMonth = (delta: number) =>
     setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
 
   return (
     <div className="max-w-page mx-auto px-4 py-8 flex flex-col gap-6">
-      {/* The course and today's to-do sit above everything: it's what to do
-          next, where the rest of the page is how it went. */}
-      <PlanCard />
+      {/* How today stands, in one line — the plan itself is /plan's. */}
+      <TodayPlanBar className="w-full" />
 
       {/* First on the page: where you stand against everyone else is the thing
           people come back for, and it's also the only section that changes
@@ -458,6 +479,18 @@ export function DashboardPage() {
                   {cell.dayNum}
                 </span>
 
+                {/* One mark per plan session ticked off that day. */}
+                {(planLog[cell.key]?.length ?? 0) > 0 && (
+                  <span
+                    className="absolute top-1.5 right-1.5 flex gap-0.5"
+                    title={intl.formatMessage({ id: 'dashboard.sessionsDone' }, { count: planLog[cell.key].length })}
+                  >
+                    {planLog[cell.key].slice(0, 4).map((k) => (
+                      <span key={k} className="w-1.5 h-1.5 rounded-full bg-accent-purple" />
+                    ))}
+                  </span>
+                )}
+
                 {/* Mobile: dots, since a 7-column grid on a phone has no room
                     for text. Desktop: full-width event chips. */}
                 {list.length > 0 && perCell === 0 && (
@@ -543,7 +576,7 @@ export function DashboardPage() {
                     {selected.length === 0
                       ? intl.formatMessage({
                           id: filter === 'all'
-                            ? 'dashboard.dayEmpty'
+                            ? (selectedSessions.length > 0 ? 'dashboard.dayNoWords' : 'dashboard.dayEmpty')
                             : filter === 'correct' ? 'dashboard.dayNoCorrect' : 'dashboard.dayNoIncorrect',
                         })
                       : intl.formatMessage({ id: 'dashboard.dayHint' })}
@@ -557,6 +590,23 @@ export function DashboardPage() {
                   <Icon icon="lucide:x" />
                 </button>
               </div>
+
+              {selectedSessions.length > 0 && (
+                <div className="px-4 pt-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-accent-purple mb-2">
+                    <FormattedMessage id="dashboard.planSessions" />
+                  </p>
+                  <ul className="flex flex-col gap-1.5">
+                    {selectedSessions.map((t) => (
+                      <li key={t.key} className="flex items-center gap-2 text-sm text-text-primary">
+                        <Icon icon="lucide:circle-check" className="text-accent-green shrink-0" />
+                        <span className="flex-1 min-w-0 font-bold"><FormattedMessage id={t.labelId} values={taskValues(t)} /></span>
+                        <Icon icon={taskIcon(t)} className="text-text-muted shrink-0" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {selected.length > 0 && (
                 <div className="flex flex-wrap gap-2 p-4 overflow-y-auto">

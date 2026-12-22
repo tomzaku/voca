@@ -179,6 +179,25 @@ export function tasksFor(choice: CourseChoice, goal: number, day: string): PlanT
   ));
 }
 
+/**
+ * The sessions ticked off on `day`, as tasks to name — for Progress, which
+ * shows what was done rather than what was planned. A key the day's schedule
+ * still has keeps its count ("Say 4 words"); one swapped or turned off since
+ * falls back to the catalog, so a past tick never loses its name.
+ */
+export function doneTasks(choice: CourseChoice | null, goal: number, day: string, keys: string[]): PlanTask[] {
+  const planned = choice && daysBetween(choice.startedOn, day) >= 0 ? tasksFor(choice, goal, day) : [];
+  return keys.flatMap((key) => {
+    const task = planned.find((t) => t.key === key) ?? CATALOG.find((t) => t.key === key);
+    if (task) return [task];
+    if (key === SAY_KEY) {
+      const count = Math.max(1, sayCount(goal, choice ? sayShare(choice) : undefined));
+      return [{ key, skill: 'speaking', labelId: 'plan.task.sayWords', name: 'words aloud', path: '/say', byResult: true, count }];
+    }
+    return [];
+  });
+}
+
 /* ─── The whole course, week by week ─────────────────────────── */
 
 export interface PlanWeek {

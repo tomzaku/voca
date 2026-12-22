@@ -14,74 +14,55 @@ const WEEK_DATES = Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 4 + i))
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+/** How far ahead "Coming up" looks: this week and the next. */
+const WEEKS_AHEAD = 2;
+
 /**
- * The plan on a calendar. Looking back, each day shows what was actually done
- * — words answered and the sessions ticked off; looking ahead, what the plan
- * has scheduled. Tap a day for the detail: the words themselves, or what's
- * coming.
+ * What the plan has coming: this week and next, today first in line. Only
+ * forward — the days already studied are Progress's, which has the one
+ * calendar of the past (words answered and the sessions ticked off), so the
+ * two pages never show the same history twice. Days earlier this week stay in
+ * the grid, dimmed, so the weeks still read as weeks. Tap a day for what it
+ * holds; today's sessions link straight to their pages.
  */
 export function PlanCalendar({ course }: { course: CourseChoice }) {
   const intl = useIntl();
   const today = localDateString();
   const goal = useDailyGoal((s) => s.goal);
   const log = useCourse((s) => s.log);
-  const ensureDays = useCourse((s) => s.ensureDays);
   const events = useActivity((s) => s.events);
   const ensureActivity = useActivity((s) => s.ensure);
-
-  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [selected, setSelected] = useState(today);
 
-  // The six-week grid around this month.
+  // Sunday of this week, then two whole weeks.
   const cells = useMemo(() => {
-    const first = new Date(month);
-    first.setDate(1 - first.getDay());
-    return Array.from({ length: 42 }, (_, i) => {
+    const first = new Date(`${today}T00:00:00`);
+    first.setDate(first.getDate() - first.getDay());
+    return Array.from({ length: WEEKS_AHEAD * 7 }, (_, i) => {
       const d = new Date(first);
       d.setDate(first.getDate() + i);
-      return { key: ymd(d), date: d.getDate(), inMonth: d.getMonth() === month.getMonth() };
+      return { key: ymd(d), date: d.getDate() };
     });
-  }, [month]);
+  }, [today]);
 
-  const gridFrom = cells[0].key;
-  const gridTo = cells[cells.length - 1].key;
+  // Only today's words are shown here; the rest of the feed is Progress's.
   useEffect(() => {
-    const to = gridTo < today ? gridTo : today;
-    if (gridFrom > today) return;
-    void ensureDays(gridFrom, to);
-    void ensureActivity(new Date(`${gridFrom}T00:00:00`).getTime());
-  }, [gridFrom, gridTo, today, ensureDays, ensureActivity]);
+    void ensureActivity(new Date(`${today}T00:00:00`).getTime());
+  }, [today, ensureActivity]);
 
-  /** Local day → the distinct words answered on it. */
-  const wordsByDay = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const ev of events) {
-      const day = localDateString(new Date(ev.at));
-      const list = map.get(day) ?? [];
-      const w = ev.word.toLowerCase();
-      if (!list.includes(w)) list.push(w);
-      map.set(day, list);
-    }
-    return map;
-  }, [events]);
+  const wordsToday = useMemo(() => {
+    const seen = new Set<string>();
+    for (const ev of events) if (localDateString(new Date(ev.at)) === today) seen.add(ev.word.toLowerCase());
+    return [...seen];
+  }, [events, today]);
 
-  const shift = (n: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
   const inCourse = (day: string) => daysBetween(course.startedOn, day) >= 0;
 
   return (
     <section className="card-game border-border p-4 sm:p-5">
-      <header className="flex items-center justify-between mb-3">
-        <h2 className="text-base font-display font-bold text-text-primary">
-          {intl.formatDate(month, { month: 'long', year: 'numeric' })}
-        </h2>
-        <div className="flex gap-1">
-          <button onClick={() => shift(-1)} aria-label={intl.formatMessage({ id: 'plan.cal.prev' })} className="p-1.5 rounded-lg hover:bg-bg-hover text-text-muted">
-            <Icon icon="lucide:chevron-left" />
-          </button>
-          <button onClick={() => shift(1)} aria-label={intl.formatMessage({ id: 'plan.cal.next' })} className="p-1.5 rounded-lg hover:bg-bg-hover text-text-muted">
-            <Icon icon="lucide:chevron-right" />
-          </button>
-        </div>
+      <header className="mb-3">
+        <h2 className="text-base font-display font-bold text-text-primary"><FormattedMessage id="plan.cal.comingUp" /></h2>
+        <p className="text-xs text-text-muted"><FormattedMessage id="plan.cal.comingUpHint" /></p>
       </header>
 
       <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase text-text-muted mb-1">
@@ -91,10 +72,15 @@ export function PlanCalendar({ course }: { course: CourseChoice }) {
         {cells.map((c) => {
           const past = c.key < today;
           const isToday = c.key === today;
+          if (past) {
+            return (
+              <span key={c.key} className="min-h-14 rounded-lg p-1 flex flex-col items-center opacity-30">
+                <span className="text-xs font-bold tabular-nums text-text-muted">{c.date}</span>
+              </span>
+            );
+          }
           const planned = inCourse(c.key) ? tasksFor(course, goal, c.key) : [];
-          const doneKeys = new Set(log[c.key] ?? []);
-          const words = wordsByDay.get(c.key)?.length ?? 0;
-          const allDone = planned.length > 0 && planned.every((t) => doneKeys.has(t.key)) && words >= goal;
+          const doneKeys = isToday ? new Set(log[today] ?? []) : new Set<string>();
           const rest = inCourse(c.key) && !isStudyDay(c.key, course.days);
           return (
             <button
@@ -103,27 +89,24 @@ export function PlanCalendar({ course }: { course: CourseChoice }) {
               aria-pressed={selected === c.key}
               className={`relative min-h-14 rounded-lg p-1 flex flex-col items-center gap-0.5 transition-colors ${
                 selected === c.key ? 'bg-accent-purple/15 ring-2 ring-accent-purple' : 'hover:bg-bg-hover'
-              } ${c.inMonth ? '' : 'opacity-40'}`}
+              }`}
             >
               <span className={`text-xs font-bold tabular-nums ${isToday ? 'px-1.5 rounded-full bg-accent-purple text-bg-primary' : 'text-text-primary'}`}>
                 {c.date}
               </span>
-              {(past || isToday) && words > 0 && (
-                <span className="text-[10px] font-bold text-accent-cyan tabular-nums leading-none">{words}</span>
+              {isToday && wordsToday.length > 0 && (
+                <span className="text-[10px] font-bold text-accent-cyan tabular-nums leading-none">{wordsToday.length}</span>
               )}
               <span className="flex gap-0.5">
                 {planned.map((t) => (
                   <Icon
                     key={t.key}
                     icon={taskIcon(t)}
-                    className={`text-[10px] ${
-                      doneKeys.has(t.key) ? 'text-accent-green' : past ? 'text-text-muted/40' : 'text-accent-purple/60'
-                    }`}
+                    className={`text-[10px] ${doneKeys.has(t.key) ? 'text-accent-green' : 'text-accent-purple/60'}`}
                   />
                 ))}
               </span>
-              {allDone && <Icon icon="lucide:star" className="absolute top-0.5 right-0.5 text-[9px] text-accent-orange" />}
-              {rest && words === 0 && <Icon icon="lucide:coffee" className="text-[10px] text-text-muted/50" />}
+              {rest && <Icon icon="lucide:coffee" className="text-[10px] text-text-muted/50" />}
             </button>
           );
         })}
@@ -134,9 +117,14 @@ export function PlanCalendar({ course }: { course: CourseChoice }) {
         day={selected}
         today={today}
         goal={goal}
-        words={wordsByDay.get(selected) ?? []}
-        done={new Set(log[selected] ?? [])}
+        words={selected === today ? wordsToday : []}
+        done={new Set(selected === today ? log[today] ?? [] : [])}
       />
+
+      <Link to="/dashboard" className="inline-flex items-center gap-1 mt-4 text-xs font-bold text-accent-cyan hover:underline">
+        <FormattedMessage id="plan.cal.pastInProgress" />
+        <Icon icon="lucide:arrow-right" />
+      </Link>
     </section>
   );
 }
