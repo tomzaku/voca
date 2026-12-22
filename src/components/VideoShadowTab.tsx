@@ -117,6 +117,7 @@ function remember(r: Recent) {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const btn = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-bg-tertiary text-text-secondary hover:text-text-primary disabled:opacity-50 transition-all cursor-pointer';
+const headerBtn = 'flex items-center gap-1.5 h-10 px-3 rounded-xl text-sm font-bold border-2 border-border bg-bg-card text-text-primary hover:border-accent-orange/50 transition-colors cursor-pointer';
 const primary = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-accent-orange text-bg-primary border-accent-orange hover:bg-accent-orange/90';
 
 /** `onTitle`: the open video's title for the page's breadcrumb, null on the list. */
@@ -575,52 +576,67 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
 
   return (
     <div>
-      {/* One row for the whole video: how to practise it, how far you've got,
-          and the two ways out — other captions, other videos. */}
-      <div className="flex flex-wrap items-center gap-3 mb-4">
+      {/* The video's own header: what it is, how far you've got, and the two
+          ways out — other captions, other videos. */}
+      <header className="flex flex-wrap items-center gap-3 mb-4">
+        <div className="flex-1 basis-72 min-w-0">
+          <h1 className="text-2xl font-display font-black text-text-primary leading-tight line-clamp-2">{source.title || '…'}</h1>
+          {lines.length > 0 && (
+            <p className="mt-0.5 text-xs text-text-secondary">
+              <FormattedMessage id="speaking.videoLineCount" values={{ count: lines.length }} />
+              {' · '}
+              <FormattedMessage id={!source.track ? 'speaking.videoCaptionsPasted' : source.track.auto ? 'speaking.videoCaptionsAuto' : 'speaking.videoCaptionsOwn'} />
+            </p>
+          )}
+        </div>
         {lines.length > 0 && (
-          <div role="tablist" aria-label={intl.formatMessage({ id: 'speaking.videoModes' })} className="flex flex-wrap gap-1 p-1 rounded-xl bg-bg-tertiary">
-            {MODES.map((m) => {
-              const on = shownMode === m.id;
-              const off = m.id !== 'practice' && (noMic || player.status !== 'ready');
-              return (
-                <button
-                  key={m.id}
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => pickMode(m.id)}
-                  disabled={off || (singing && !on)}
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${
-                    on ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  <Icon icon={m.icon} className={on ? 'text-accent-orange' : ''} />
-                  <FormattedMessage id={m.labelId} />
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <span className="flex-1" />
-        {lines.length > 0 && (
-          <div className="w-44" title={intl.formatMessage({ id: 'speaking.videoTally' }, { passed, tried })}>
-            <div className="flex justify-between text-[11px] font-bold tabular-nums">
-              <span className="text-text-secondary"><FormattedMessage id="speaking.videoTried" values={{ tried, total: lines.length }} /></span>
+          <div
+            className="w-52 rounded-xl border-2 border-border bg-bg-card px-3.5 py-2.5"
+            title={intl.formatMessage({ id: 'speaking.videoTally' }, { passed, tried })}
+          >
+            <div className="flex justify-between text-xs font-extrabold tabular-nums">
+              <span className="text-text-primary"><FormattedMessage id="speaking.videoTried" values={{ tried, total: lines.length }} /></span>
               <span className="text-accent-green"><FormattedMessage id="speaking.videoPassed" values={{ passed }} /></span>
             </div>
-            <div className="flex h-1.5 mt-1 rounded-full overflow-hidden bg-bg-tertiary">
+            <div className="flex h-2 mt-1.5 rounded-full overflow-hidden bg-bg-tertiary">
               <span className="bg-accent-green" style={{ width: `${(passed / lines.length) * 100}%` }} />
               <span className="bg-accent-orange" style={{ width: `${((tried - passed) / lines.length) * 100}%` }} />
             </div>
           </div>
         )}
-        <button onClick={onPaste} className={btn}>
-          <Icon icon="lucide:captions" /><FormattedMessage id="speaking.videoPasteTitle" />
-        </button>
-        <button onClick={onClose} className={btn}>
-          <Icon icon="lucide:arrow-left" /><FormattedMessage id="speaking.videoChange" />
-        </button>
-      </div>
+        <div className="flex gap-1.5">
+          <button onClick={onPaste} className={headerBtn}>
+            <Icon icon="lucide:captions" /><FormattedMessage id="speaking.videoPasteTitle" />
+          </button>
+          <button onClick={onClose} className={headerBtn}>
+            <Icon icon="lucide:arrow-left" /><FormattedMessage id="speaking.videoChange" />
+          </button>
+        </div>
+      </header>
+
+      {lines.length > 0 && (
+        <div role="tablist" aria-label={intl.formatMessage({ id: 'speaking.videoModes' })} className="inline-flex flex-wrap gap-1 p-1 mb-4 rounded-xl bg-border/60">
+          {MODES.map((m) => {
+            const on = shownMode === m.id;
+            const off = m.id !== 'practice' && (noMic || player.status !== 'ready');
+            return (
+              <button
+                key={m.id}
+                role="tab"
+                aria-selected={on}
+                onClick={() => pickMode(m.id)}
+                disabled={off || (singing && !on)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${
+                  on ? 'bg-bg-card text-text-primary font-extrabold shadow-sm' : 'text-text-secondary font-bold hover:text-text-primary'
+                }`}
+              >
+                <Icon icon={m.icon} className={on ? 'text-accent-orange' : ''} />
+                <FormattedMessage id={m.labelId} />
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <div className="min-w-0">
@@ -714,9 +730,6 @@ function VideoPractice({ source, loading, problem, pasting, onPaste, onUsePasted
                     </p>
                   ) : (
                     <p className="text-lg sm:text-xl leading-snug text-text-primary font-bold">{line.text}</p>
-                  )}
-                  {source.track?.auto && (
-                    <p className="mt-1 text-[11px] text-text-muted"><FormattedMessage id="speaking.videoAutoCaptions" /></p>
                   )}
                   {heard && (
                     <p className="mt-2 text-xs text-text-secondary">

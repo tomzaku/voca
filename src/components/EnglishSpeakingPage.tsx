@@ -809,23 +809,26 @@ export function EnglishSpeakingPage() {
 <div className="max-w-page mx-auto px-4 py-8 relative" ref={contentRef}>
       <SelectionSpeaker containerRef={contentRef} />
 
-      <h1 className="flex items-center gap-1.5 mb-6 text-base min-w-0">
-        <Link to="/speaking/conversation" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
-          <FormattedMessage id="speaking.speak" />
-        </Link>
-        <span className="text-text-muted/50">/</span>
-        {deeper ? (
-          <>
-            <Link to="/speaking/video" className="font-medium text-text-muted hover:text-text-secondary transition-colors shrink-0">
-              <FormattedMessage id={activeMeta.labelId} />
-            </Link>
-            <span className="text-text-muted/50">/</span>
-            <span className="font-bold text-text-primary truncate min-w-0">{videoTitle}</span>
-          </>
-        ) : (
+      {/* An open video carries its own title; the trail above it just leads back. */}
+      {deeper ? (
+        <nav className="flex items-center gap-1.5 mb-1 text-sm min-w-0">
+          <Link to="/speaking/conversation" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
+            <FormattedMessage id="speaking.speak" />
+          </Link>
+          <span className="text-text-muted/50">/</span>
+          <Link to="/speaking/video" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
+            <FormattedMessage id={activeMeta.labelId} />
+          </Link>
+        </nav>
+      ) : (
+        <h1 className="flex items-center gap-1.5 mb-6 text-base min-w-0">
+          <Link to="/speaking/conversation" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
+            <FormattedMessage id="speaking.speak" />
+          </Link>
+          <span className="text-text-muted/50">/</span>
           <span className="font-bold text-text-primary"><FormattedMessage id={activeMeta.labelId} /></span>
-        )}
-      </h1>
+        </h1>
+      )}
 
       {activeTab === 'conversation' && <ShortConversationTab />}
       {activeTab === 'dialogue' && <DailyDialogueTab />}
