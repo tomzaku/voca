@@ -1,11 +1,13 @@
 // The south bank: Ga Huế, Hai Bà Trưng, Quốc Học, the food market in Lê Lợi park, the walking street, Cung An
 // Định, the houses of Vỹ Dạ, and Ngự Bình hill.
 
-import { Canvas, hash, mix } from '../core/canvas.mjs';
+import { Canvas, hash, mix, noise } from '../core/canvas.mjs';
 import { P, ROOF } from '../core/palette.mjs';
 import { drawn, glow, ground, mark, place, solid, used } from '../core/world.mjs';
 import { HOUSE, hall, roof } from '../draw/buildings.mjs';
 import { K, parterre } from '../hd/art.mjs';
+import { bench } from './parks.mjs';
+import { STONEWORK } from '../draw/tomb.mjs';
 import { STALL, SCHOOL_RED, SCHOOL_ROSE, anDinh, foodStallGroup, gaHue, planterTree, haiBaTrung, halve, quocHoc, quocHocGate, saigonMorin } from '../hd/landmarks.mjs';
 import { T } from '../layout.mjs';
 
@@ -206,16 +208,51 @@ export function drawSouthBank() {
 
 
   // Ngự Bình itself is terrain (hills.mjs: NGU_BINH) — terraces and cliffs,
-  // pines on the slopes (fill/greenery.mjs), stone stairs up its north face
-  // (roads.mjs). On its flat summit, at the head of the stairs, the pavilion
-  // where the Focus Zone is (meta.mjs puts its `focus` point before it).
+  // pines on the slopes and at the summit's ends (fill/greenery.mjs), a stone
+  // path winding up its north face (roads.mjs). The summit, west to east: a
+  // lookout railed along the edge facing the city, the pavilion of the Focus
+  // Zone in the middle (meta.mjs puts its `focus` point before its steps),
+  // benches under the pines — and kites over it all, flown at runtime
+  // (src/game/worldExtras.ts), as Huế's children fly them up here.
   {
-    const cv = new Canvas(2 * T, 2 * T);
-    cv.rect(2, 24, 28, 8, [184, 176, 164]);
-    cv.rect(2, 24, 28, 2, [206, 198, 186]);
-    for (const x of [5, 15, 25]) cv.rect(x, 13, 2, 11, [196, 70, 52]);
-    roof(cv, 1, 4, 30, 10, ROOF.glazed, 4);
-    cv.spec = { kind: 'nghenhLuong' };
-    place(cv, 56, 89, 1);
+    // The pavilion: two tiers of glazed roof on red columns, tall enough to
+    // stand out on the skyline from across the river.
+    const cv = new Canvas(3 * T, 4 * T);
+    cv.rect(2, 52, 44, 12, [184, 176, 164]);
+    cv.rect(2, 52, 44, 2, [206, 198, 186]);
+    for (const x of [6, 23, 40]) cv.rect(x, 34, 2, 18, [196, 70, 52]);
+    roof(cv, 1, 22, 46, 12, ROOF.glazed, 4);
+    for (const x of [14, 32]) cv.rect(x, 14, 2, 8, [196, 70, 52]);
+    roof(cv, 9, 2, 30, 12, ROOF.glazed, 4);
+    cv.spec = { kind: 'nguBinhDinh' };
+    place(cv, NB_PAVILION.x, NB_PAVILION.y, 1);
   }
+  {
+    // The lookout: a stone court at the summit's north edge, a balustrade
+    // along it, Huế laid out below — the river, the Citadel, Ngọ Môn.
+    const { x0, x1, y0, y1 } = NB_LOOKOUT;
+    for (let y = y0 * T; y < y1 * T; y++) for (let x = x0 * T; x < x1 * T; x++) {
+      const row = Math.floor(y / 8), joint = y % 8 === 0 || (x + (row % 2) * 6) % 12 === 0;
+      // Old weathered stone, warm and mossy, so the court reads as ground and not a slab standing up.
+      const c = joint ? [136, 128, 108] : mix([176, 166, 140], [150, 142, 118], hash(Math.floor(x / 12), row) * 0.6 + hash(x, y) * 0.2);
+      ground.set(x, y, noise(x, y, 9) > 0.66 ? mix(c, [104, 132, 78], 0.35) : c);
+    }
+    for (let x = x0 * T; x < x1 * T; x++) {
+      ground.set(x, y0 * T, [226, 220, 208]);
+      if ((x - x0 * T) % 6 < 2) ground.rect(x, y0 * T - 5, 1, 5, [206, 198, 186]);
+      ground.set(x, y0 * T - 5, [236, 230, 218]);
+    }
+    STONEWORK.push({ type: 'rail', x: x0, y: y0, w: x1 - x0 });
+    for (let tx = Math.floor(x0); tx < Math.ceil(x1); tx++) solid[Math.floor(y0) - 1][tx] = true;
+    mark(used, Math.floor(x0), Math.floor(y0) - 1, Math.ceil(x1) - Math.floor(x0), Math.ceil(y1) - Math.floor(y0) + 1);
+  }
+  // Benches in the clearings, looking out across the summit.
+  for (const [x, y] of NB_BENCHES) bench(x * T, y * T);
 }
+
+/** Ngự Bình's summit, in tiles (hills.mjs NGU_BINH: a ridge round x 51–63,
+ *  rows 87.6–90.8): the pavilion's top-left tile, the lookout's court, the
+ *  benches' feet. */
+export const NB_PAVILION = { x: 55, y: 86 };
+const NB_LOOKOUT = { x0: 51.8, x1: 54.6, y0: 88, y1: 89 };
+const NB_BENCHES = [[52.6, 90.1], [60.6, 89.8], [61.9, 90.2]];

@@ -506,7 +506,7 @@ export class WorldScene extends Phaser.Scene {
       scene: this,
       tilePx: this.tilePx,
       scale: SCALE,
-      depth: { ground: DEPTH_BUDDY - 1, actors: DEPTH_BUDDY - 1 },
+      depth: { ground: DEPTH_BUDDY - 1, actors: DEPTH_BUDDY - 1, sky: DEPTH_OVER + 1 },
       tinted: this.tinted,
       performer: (x, y, n) => {
         const look = keeperLookFor(n);

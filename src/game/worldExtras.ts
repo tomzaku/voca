@@ -28,6 +28,9 @@
 //             Ngọ Môn, where Huế fires its Tết fireworks — only while the Tết
 //             decorations are up (festiveDecor.ts draws them)
 //
+// And not a play spot, only life: kites over Ngự Bình's summit, two flown by
+// children and one tied to the lookout's rail, nodding on the wind.
+//
 // Each is also a "play" spot (WorldScene reads EXTRA_PLAYS with the map's own),
 // so walking up offers its activity, like the piano does.
 
@@ -93,12 +96,21 @@ const PODIUM = { x: 36.0, y: 70.0 };
 const STUDY = { x: 31.2, y: 70.0 };
 /** The class noticeboard, in Hai Bà Trưng's forecourt west of the gate. */
 const NOTICE = { x: 24.0, y: 70.0 };
+/** Kites over Ngự Bình's summit (scripts/hue/places/southBank.mjs), in tiles:
+ *  where each string comes down — a child flying it, or the lookout's rail —
+ *  and where the kite rides, up and away north on the wind off the hills. */
+const KITES: { x: number; y: number; flyer?: number; dx: number; up: number; kind: number }[] = [
+  { x: 54.2, y: 90.6, flyer: 4, dx: -1.6, up: 5.2, kind: 0 },
+  { x: 59.4, y: 90.4, flyer: 9, dx: 1.2, up: 6.4, kind: 1 },
+  { x: 52.1, y: 88.1, dx: -0.6, up: 3.6, kind: 2 },
+];
 
 export interface ExtrasContext {
   scene: Phaser.Scene;
   tilePx: number;
   scale: number;
-  depth: { ground: number; actors: number };
+  /** `sky` is over everything the map paints, roofs and crowns included. */
+  depth: { ground: number; actors: number; sky: number };
   tinted: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[];
   /** A villager sprite in a look, idle — the scene's own. */
   performer: (x: number, y: number, look: number) => Phaser.GameObjects.Sprite;
@@ -238,6 +250,25 @@ function makeTextures(scene: Phaser.Scene) {
     for (let i = 0; i < 3; i++) { px(2, 6 + i * 2.4, 7, 1, '#ffb43a'); px(11, 6 + i * 2.4, 4, 1, i === 0 ? '#ff6a4a' : '#ffb43a'); }
     px(7, 0, 4, 4, '#2f5a46'); px(8, 1, 2, 2, '#f6f1e4');                  // the clock
   });
+  // Kites, a tail of bows under each: a red and gold diamond, a blue one,
+  // and a swallow — the bird kite Huế flies at its kite festival.
+  const diamond = (key: string, a: string, b: string, tail: string) => canvasTexture(scene, key, 11, 22, (px) => {
+    for (let y = 0; y < 13; y++) {
+      const half = Math.round(5 * (y < 5 ? y / 5 : (12 - y) / 7));
+      px(5 - half, y, half, 1, a); px(5, y, half + 1, 1, b);
+    }
+    px(5, 0, 1, 13, '#5a3a24'); px(1, 5, 9, 1, '#5a3a24');                  // the spars
+    for (let i = 0; i < 3; i++) { px(5, 13 + i * 3, 1, 2, '#e8e0d0'); px(i % 2 ? 6 : 3, 14 + i * 3, 2, 1, tail); }
+  });
+  diamond('extra-kite-0', '#d8342a', '#f2c040', '#d8342a');
+  diamond('extra-kite-1', '#2a6cb4', '#e8eef6', '#f2c040');
+  canvasTexture(scene, 'extra-kite-2', 15, 16, (px) => {
+    px(0, 3, 6, 1, '#20242c'); px(1, 4, 5, 1, '#20242c'); px(3, 5, 3, 1, '#20242c');       // a wing
+    px(9, 3, 6, 1, '#20242c'); px(9, 4, 5, 1, '#20242c'); px(9, 5, 3, 1, '#20242c');       // the other
+    px(6, 1, 3, 7, '#20242c'); px(7, 0, 1, 1, '#20242c');                                  // the body, its head
+    px(6, 4, 3, 2, '#e8e0d0'); px(7, 2, 1, 1, '#d8342a');                                  // a white breast, red throat
+    px(5, 8, 2, 4, '#20242c'); px(8, 8, 2, 4, '#20242c'); px(4, 12, 1, 2, '#20242c'); px(10, 12, 1, 2, '#20242c'); // the forked tail
+  });
   // A floating note, for the music.
   canvasTexture(scene, 'extra-note', 5, 7, (px) => {
     px(3, 0, 1, 5, '#ffffff'); px(3, 0, 2, 1, '#ffffff'); px(4, 1, 1, 1, '#ffffff');
@@ -292,6 +323,34 @@ export function buildExtras(ctx: ExtrasContext) {
 
   const notice = scene.add.image(NOTICE.x * k, NOTICE.y * k, 'extra-notice').setOrigin(0.5, 1).setScale(scale).setDepth(depth.ground);
   ctx.tinted.push(notice);
+
+  // The kites, each on its string, sagging down to whoever holds it.
+  const strings = scene.add.graphics().setDepth(depth.sky);
+  const kites = KITES.map(({ x, y, flyer, dx, up, kind }, i) => {
+    if (flyer !== undefined) {
+      const child = ctx.performer(x * k, y * k, flyer).setDepth(depth.actors).setScale(scale * 0.7);
+      ctx.tinted.push(child);
+    }
+    const kite = scene.add.image((x + dx) * k, (y - up) * k, `extra-kite-${kind}`).setOrigin(0.5, 0.25).setScale(scale).setDepth(depth.sky);
+    ctx.tinted.push(kite);
+    if (!ctx.calm) {
+      scene.tweens.add({ targets: kite, x: kite.x + k * 0.35, duration: 2300 + i * 700, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      scene.tweens.add({ targets: kite, y: kite.y - k * 0.3, angle: { from: -7, to: 7 }, duration: 1500 + i * 400, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    }
+    return { kite, hand: { x: x * k, y: (y - (flyer !== undefined ? 0.6 : 0.3)) * k } };
+  });
+  const drawStrings = () => {
+    strings.clear().lineStyle(Math.max(1, scale * 0.5), 0xf6f1e4, 0.7);
+    for (const { kite, hand } of kites) {
+      // A string sags: a curve bellying below the straight line from hand to kite.
+      const mx = (hand.x + kite.x) / 2 + (hand.x - kite.x) * 0.15, my = (hand.y + kite.y) / 2 + Math.abs(hand.y - kite.y) * 0.12;
+      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(hand.x, hand.y), new Phaser.Math.Vector2(mx, my), new Phaser.Math.Vector2(kite.x, kite.y));
+      curve.draw(strings, 16);
+    }
+  };
+  drawStrings();
+  if (!ctx.calm) scene.events.on(Phaser.Scenes.Events.UPDATE, drawStrings);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, drawStrings));
 
   KEEPERS.forEach(({ x, y, dress }, i) => {
     const keeper = new Dressed(scene, x * k, y * k, dress.look, propLayers(dress)).setScale(scale).setDepth(depth.actors);

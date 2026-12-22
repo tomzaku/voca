@@ -7,6 +7,7 @@
 import { hash, mix, noise } from '../core/canvas.mjs';
 import { drawn, ground, mark, solid, used } from '../core/world.mjs';
 import { T } from '../layout.mjs';
+import { roadGap } from '../roads.mjs';
 
 /** The fields: [x0, y0, w, h] in tiles. */
 export const FIELDS = [[1, 82, 18, 7], [94, 82, 24, 7]];
@@ -90,7 +91,8 @@ export function drawFields() {
         // a darker earth lip all round.
         for (let x = X0; x < X1; x++) { ground.set(x, Y0, [70, 104, 92]); ground.set(x, Y0 + 1, [0, 0, 0], 0.15); ground.set(x, Y1 - 1, [120, 98, 64]); }
         for (let y = Y0; y < Y1; y++) { ground.set(X0, y, [96, 86, 60]); ground.set(X1 - 1, y, [120, 98, 64]); }
-        mark(solid, px, py, pw, 2);
+        // Wade in anywhere but onto a lane: a paddy's edge that a lane's verge overlaps stays walkable.
+        for (let ty = py; ty < py + 2; ty++) for (let tx = px; tx < px + pw; tx++) if (roadGap(tx, ty) >= 0.35) solid[ty][tx] = true;
         drawn.push({ type: 'paddy', x: X0 + 1, y: Y0 + 2, w: X1 - X0 - 2, h: Y1 - Y0 - 3, stage });
         if (hash(px, py) < 0.4) FARMERS.push([px + 0.5 + hash(py, px) * (pw - 1), py + 1.4]);
       }

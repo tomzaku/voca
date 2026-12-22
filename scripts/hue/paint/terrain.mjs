@@ -3,7 +3,7 @@
 import { hash, mix, noise } from '../core/canvas.mjs';
 import { P } from '../core/palette.mjs';
 import { ground } from '../core/world.mjs';
-import { cliff, height, level, light, nbHeight } from '../hills.mjs';
+import { cliff, height, inNguBinhZone, level, light, nbHeight } from '../hills.mjs';
 import { HILLS_Y, PH, PW, T } from '../layout.mjs';
 
 /** The grass at map pixel (x, y), before anything's built on it. */
@@ -41,7 +41,9 @@ export function hillTint(c, x, y) {
   if (nh > 0) c = mix(c, [52, 112, 72], Math.min(0.3, nh * 0.25));
   const l = light(x, y) * fade;
   if (l) c = l > 0 ? mix(c, [184, 218, 132], l * 0.3) : mix(c, [28, 60, 44], -l * 0.3);
+  // Ngự Bình's cliffs are built in the 3D bake; here only the shade at each step's foot.
   const cl = cliff(x, y);
+  if (cl && !cl.back && inNguBinhZone(x / T, y / T)) return c;
   if (cl?.face !== undefined) {
     const down = cl.d;                                                        // 0 at the top of the face, 1 at its foot
     const col = 10, sx = x + Math.floor(noise(x, y, 16) * 5);

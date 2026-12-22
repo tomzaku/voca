@@ -130,7 +130,10 @@ export const ROADS = [
   road('lane', 1.4, [[22, 77], [50, 77]]), road('lane', 1.4, [[66, 77], [86, 77]]),
   // From Lê Lợi down past the hotel to the canal lane.
   box(85, 67, 2, 10, 'street'),
-  box(56, 83, 2, 6, 'stone', { stairs: true }),                                   // the stairs up Ngự Bình to its summit
+  // Up Ngự Bình: a stone path from the lane, zigzagging up its north face
+  // between the pines — west, then back east across the whole slope — to
+  // the summit beside the pavilion. Its steps are the terraces it crosses.
+  road('stone', 1.2, [[55.2, 82.4], [55.2, 83.4], [51.8, 84.2], [51.8, 85.2], [60.8, 86.6], [60.8, 87.4], [59.6, 88.2]], { trail: true }),
   road('lane', 2, [[70.5, 84], [69, 88.5]]),
   road('mountain', 2, curve([[69, 88], [67.5, 91], [64.6, 93.5], [64.4, 96], [67.4, 98.5], [67.4, 101], [64.4, 103.5], [64.4, 106], [67, 108.5], [66.6, 111.5], [65.5, 115]])),
   // The tombs' road, winding along the foot of the range from one side of

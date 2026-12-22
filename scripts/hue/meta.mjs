@@ -82,7 +82,7 @@ export function writeMeta(shelters = []) {
   for (const [x, y] of [[11.5, 46.4], [20, 43.6], [62.9, 27.9], [66.1, 27.9], [57.7, 67.6]]) point('smoke', x, y);   // the last over the nem lụi grill
   point('spray', 72, 63.3);
   // The Focus Zone, on Ngự Bình's summit before the pavilion.
-  point('focus', 57, 88.6);
+  point('focus', 56.5, 90.3);
   // The playground's games: the street piano in the market square, the type race at
   // Ga Huế, on the platform between the station and its tracks.
   point('play', 52, 74.6, { game: 'piano' });

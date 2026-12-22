@@ -31,7 +31,7 @@ function flowerBed(x, y) {
 }
 
 /** A park bench, its back to the river. */
-function bench(x, y) {
+export function bench(x, y) {
   ground.rect(x - 5, y - 4, 11, 2, [140, 96, 60]);
   ground.rect(x - 5, y - 2, 11, 2, [168, 120, 78]);
   ground.rect(x - 4, y, 1, 2, [70, 60, 54]);

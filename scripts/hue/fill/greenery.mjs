@@ -6,7 +6,7 @@ import { hash, mix, noise, rand } from '../core/canvas.mjs';
 import { P } from '../core/palette.mjs';
 import { deck, drawn, ground, mark, solid, used } from '../core/world.mjs';
 import { bankOk, bush, canPlant, canPlantDense, canPlantLoose, grandTree, palm, pine, plant, plantAround, tree } from '../draw/trees.mjs';
-import { NGU_BINH, cliff, drawLadder, height, light, markCliffs, nbHeight } from '../hills.mjs';
+import { NGU_BINH, cliff, drawLadder, height, light, markCliffs, nbHeight, nbSummitDistance } from '../hills.mjs';
 import { H, HILLS_Y, RIVER, T, W, isWater, nearSlot, onIslet, riverHalfWidth } from '../layout.mjs';
 import { ROADS, onAnyRoad, roadGap } from '../roads.mjs';
 import { SCHOOL_GROUNDS } from '../places/southBank.mjs';
@@ -144,12 +144,15 @@ export function plantGreenery() {
   // Ngự Bình's pines (thông Ngự Bình): a forest on its slopes, the summit
   // left open round the pavilion — a hill you can see is a hill from the river.
   {
-    const { x0, y0, x1, y1, fall } = NGU_BINH;
+    const { x0, y0, x1, fall } = NGU_BINH;
     for (let ty = Math.floor(y0 - fall); ty < HILLS_Y - 2; ty++) {
       for (let tx = Math.floor(x0 - fall); tx <= Math.ceil(x1 + fall); tx++) {
-        const h = height(tx * T + 8, ty * T + 8);
-        const summit = tx >= x0 && tx < x1 && ty >= y0 && ty < y1;
-        if (h < 0.1 || hash(tx * 17, ty * 5) > (summit ? 0.12 : 0.8)) continue;
+        const h = nbHeight(tx * T + 8, ty * T + 8);
+        // The summit is a grove, not a forest: pines at its rounded ends,
+        // clearings in the middle for the lookout, the pavilion and benches.
+        const summit = nbSummitDistance(tx + 0.5, ty + 0.5) <= 0;
+        const end = Math.abs(tx + 0.5 - NGU_BINH.cx) > NGU_BINH.half - 0.5;
+        if (h < 0.1 || hash(tx * 17, ty * 5) > (summit ? (end ? 0.6 : 0.1) : 0.8)) continue;
         if (solid[ty][tx] || solid[ty - 1]?.[tx] || used[ty][tx] || roadGap(tx, ty) < 1.5) continue;
         pine(tx, ty);
       }

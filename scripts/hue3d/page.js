@@ -47,12 +47,14 @@ scene.background = new THREE.Color(0, 0, 0);
 // a step a pixel or two tall between two of them draws a dark line across every place they join.
 // A rice paddy sits a step below the bunds round it, its water held in by their banks.
 const BASE = { w: -0.25, a: 0, p: 0, s: 0, f: 0.26, l: 0, g: 0.26, b: 0, W: 0.7, F: 0.26, r: 0.1 };
+/** Ngự Bình's cells: north of the hills' line, between the tombs' mesas — its terraces the tall ones. */
+const onNguBinh = (i, j) => j / N < S.hillsY - 2 && i / N > 45 && i / N < 68.8;
 const height = new Float32Array(CW * CH), lvl = new Uint8Array(CW * CH), kind = new Uint8Array(CW * CH);
 for (let j = 0; j < CH; j++) {
   for (let i = 0; i < CW; i++) {
     // Ngự Bình's terraces are the tall ones; it stands alone north of the hills, between the tombs' mesas —
     // which reach north of the hills' line too, and are the hills' height all the way.
-    const unit = j / N < S.hillsY - 2 && i / N > 45 && i / N < 68.8 ? 12 / 16 : 26 / 64;
+    const unit = onNguBinh(i, j) ? 12 / 16 : 26 / 64;
     const c = S.cells[j][i], l = parseInt(S.levels[j][i], 36), k = j * CW + i;
     kind[k] = ch(c); lvl[k] = l;
     height[k] = BASE[c] + l * unit;
@@ -124,6 +126,13 @@ const groundTex = await (async () => {
       if (c === ch('F')) own = lerp(own, FOREST, 0.6);
       // The hills' grass a little deeper with each level.
       own = lerp(own, [70, 140, 70], Math.min(0.3, lvl[k] * 0.035));
+      // Ngự Bình's north face steps up away from you, its faces hidden: a band of shade at each step's foot
+      // and its lip caught by the light, so the climb reads as terraces and not a lawn.
+      if (onNguBinh(i, j)) {
+        const up = [1, 2, 3].find((d) => j + d < CH && lvl[k + d * CW] > lvl[k]);
+        if (up) own = lerp(own, [38, 92, 58], 0.42 - up * 0.1);
+        else if (j > 0 && lvl[k - CW] < lvl[k]) own = lerp(own, [196, 232, 140], 0.45);
+      }
     } else if (c === ch('w') && ((b > r + 24 && b >= g - 6) || underBridge(i, j))) {
       const dd = shore[k];
       own = dd <= 3 ? lerp(WATER[0], WATER[1], hash(i >> 1, j >> 1) * 0.6) : lerp(WATER[1], WATER[2], Math.min(1, (dd - 3) / 14));
@@ -160,6 +169,21 @@ const groundTex = await (async () => {
   // Bright, all of them: a face turned to the viewer has its back to the sun, and only the sky lights it.
   const STONE = C('#f2ece0'), EARTH = C('#f0d9aa'), ROCK = C('#d0c6b6');
   const faceColor = (k, kLow) => ((k === ch('g') || k === ch('F')) && (kLow === ch('w') || kLow === ch('r')) ? EARTH : FACE[k] ?? STONE);
+  // Ngự Bình's cliffs are taller than the 2D map paints them, so the picture under them would be the grass
+  // below: built of their own sandstone instead — columns of it, strata across, darkening to the foot, and
+  // the grass hanging over the lip.
+  const SAND = [C('#f2dcae'), C('#e4c896'), C('#d6b886')], CREVICE = C('#a88a64'), LIP = C('#9fdc66');
+  const nbRock = (i0, i1, zw, h, hs) => {
+    const B = 0.18;
+    for (let i = i0; i < i1; i++) {
+      const col = Math.floor(i / 3), crevice = i % 3 === 2 && hash(col, 5) < 0.5;
+      for (let y = h, b = 0; y > hs + 1e-6; y -= B, b++) {
+        const yb = Math.max(hs, y - B), down = (h - yb) / Math.max(0.01, h - hs);
+        const c = b === 0 ? LIP : (crevice ? CREVICE : SAND[(col + b + (hash(col, b) < 0.3 ? 1 : 0)) % 3]).clone().lerp(CREVICE, down * 0.45);
+        fq([i * U, y, zw], [i * U, yb, zw], [(i + 1) * U, yb, zw], [(i + 1) * U, y, zw], c);
+      }
+    }
+  };
   for (let j = 0; j < CH; j++) {
     for (let i = 0; i < CW;) {
       const h = height[j * CW + i];
@@ -177,7 +201,10 @@ const groundTex = await (async () => {
       let e = i + 1;
       while (e < CW && height[j * CW + e] === h && height[(j + 1) * CW + e] === hs && kind[j * CW + e] === kind[k] && kind[(j + 1) * CW + e] === kind[ks]) e++;
       const x0 = i * U, x1 = e * U, zw = (j + 1) * U + K * h;
-      if (cliff) tq([x0, h, zw], [x0, hs, zw], [x1, hs, zw], [x1, h, zw]);
+      // Where Ngự Bình meets the tombs' highland the levels may match and the heights not (their steps are
+      // different sizes): that drop is a cliff all the same.
+      if (onNguBinh(i, j) && (cliff || h - hs > 0.3)) nbRock(i, e, zw, h, hs);
+      else if (cliff) tq([x0, h, zw], [x0, hs, zw], [x1, hs, zw], [x1, h, zw]);
       else fq([x0, h, zw], [x0, hs, zw], [x1, hs, zw], [x1, h, zw], faceColor(kind[k], kind[ks]));
       i = e;
     }
@@ -688,6 +715,12 @@ function stoneworkB() {
         if (t.open.includes(tx + 1) || tx === t.x + t.w - 1) box(tx + 0.86, e, z - 0.08, 0.14, 0.4, 0.14, pale);
         if (t.open.includes(tx - 1) || tx === t.x) box(tx, e, z - 0.08, 0.14, 0.4, 0.14, pale);
       }
+    } else if (t.type === 'rail') {
+      // A lookout's balustrade along its north edge: posts, a rail, the city beyond.
+      const e = heightAt(t.x + 0.5, t.y + 0.3), z = t.y + 0.04 + K * e;
+      for (let px = t.x; px < t.x + t.w - 0.05; px += 0.46) box(px, e, z - 0.05, 0.1, 0.34, 0.1, c);
+      box(t.x, e + 0.3, z - 0.06, t.w, 0.07, 0.12, pale); box(t.x, e + 0.14, z - 0.03, t.w, 0.04, 0.06, pale);
+      for (const px of [t.x - 0.04, t.x + t.w - 0.12]) box(px, e, z - 0.08, 0.16, 0.44, 0.16, pale);
     } else if (t.dragons) {
       const e = heightAt(t.x + t.w / 2, t.y + 0.5);
       for (const px of [t.x + 0.02, t.x + t.w - 0.2]) {
@@ -997,6 +1030,8 @@ for (const b of S.builds) {
   else if (b.kind === 'sideGateTower') sideGateB(b);
   else if (GATES.includes(b.kind)) gateB(b);
   else if (PAVILIONS.includes(b.kind)) pavilionB(b, { gable: b.kind === 'nghenhLuong' });
+  // Ngự Bình's: two tiers, gilt at the ridge — it's the summit's crown, seen from across the river.
+  else if (b.kind === 'nguBinhDinh') pavilionB(b, { tiers: 2, crest: true });
   else if (SCHOOLS[b.kind]) schoolB(b);
   else if (b.kind === 'quocHocGate') schoolGateB(b);
   // Thiên Mụ's hall and bell pavilion in the pagoda's own colours: grey tile, cream walls, gilt lattice.

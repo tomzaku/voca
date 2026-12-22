@@ -50,24 +50,45 @@ function frontY(tx) {
   return TOMB_FRONT + wander * smooth(0, 3, d);
 }
 /** Ngự Bình, the "royal screen" the Citadel faces across the river: a
- *  long, flat-topped hill standing on its own in the plain north of the
- *  range, higher than the tombs' plateaus — its summit [x0, y0, x1, y1] in
- *  tiles, level at `top`, the land falling from its edge over `fall` tiles
- *  in terraces. Stone stairs climb its north face (roads.mjs) to the
- *  pavilion on top (places/southBank.mjs). */
-export const NGU_BINH = { x0: 51, y0: 87.5, x1: 63, y1: 90.5, top: 1.2, fall: 5 };
+ *  long, flat-topped ridge standing on its own in the plain north of the
+ *  range, its ends rounded, higher than the tombs' plateaus. Its summit is a
+ *  stadium — `half` tiles either side of (cx, cy) along its length, `r`
+ *  across — level at `top`, the land falling from its edge over `fall`
+ *  tiles in terraces. Tả Bật and Hữu Bật, the two small hills that flank it
+ *  like a screen's wings, stand either side (`knolls`). A stone path winds
+ *  up its north face (roads.mjs) to the summit: a lookout over the city, the
+ *  pavilion of the Focus Zone, benches among the pines (places/southBank.mjs).
+ *  x0–x1, y0–y1 are the summit's bounds, for whatever only needs a box. */
+const NB = { cx: 57, cy: 89.2, half: 4.4, r: 1.6, top: 1.2, fall: 5 };
+export const NGU_BINH = {
+  ...NB, x0: NB.cx - NB.half - NB.r, x1: NB.cx + NB.half + NB.r, y0: NB.cy - NB.r, y1: NB.cy + NB.r,
+  knolls: [{ x: 48.6, y: 88.8, r: 0.7, top: 0.48, fall: 2.2 }, { x: 65.4, y: 88.8, r: 0.7, top: 0.48, fall: 2.2 }],
+};
 /** The terrain starts here (tiles): Ngự Bình's foot, above the range's. */
 const TOP_Y = 81;
 
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** Ngự Bình's ground, in tiles: north of the tombs' mesas, between them. The
+ *  3D bake (hue3d/page.js) builds its cliffs itself, taller than this map
+ *  paints them — rock painted here would only lie flat on the land below. */
+export const inNguBinhZone = (tx, ty) => tx > 45 && tx < 68.8 && ty < HILLS_Y;
+
+/** How far tile point (tx, ty) is outside Ngự Bình's summit (≤ 0 on it). */
+export const nbSummitDistance = (tx, ty) => Math.hypot(Math.max(Math.abs(tx - NB.cx) - NB.half, 0), ty - NB.cy) - NB.r;
+
 /** Ngự Bình's height at tile (tx, ty): its summit, then the slopes, the
- *  edge wandering a little so the terraces aren't drawn with a compass. */
+ *  edge wandering a little so the terraces aren't drawn with a compass —
+ *  and its two wings, each a round knoll of its own. */
 function nguBinh(tx, ty, x, y) {
-  const { x0, y0, x1, y1, top, fall } = NGU_BINH;
-  const dx = Math.max(x0 - tx, 0, tx - x1), dy = Math.max(y0 - ty, 0, ty - y1);
-  const d = Math.hypot(dx, dy) + (dx || dy ? (noise(x, y, 40) - 0.5) * 1.6 : 0);
-  return top * (1 - smooth(0, fall, d));
+  const wander = (noise(x, y, 40) - 0.5) * 1.2;
+  const d = nbSummitDistance(tx, ty);
+  let h = NB.top * (1 - smooth(0, NB.fall, d > 0 ? d + wander : d));
+  for (const k of NGU_BINH.knolls) {
+    const dk = Math.hypot(tx - k.x, ty - k.y) - k.r;
+    h = Math.max(h, k.top * (1 - smooth(0, k.fall, dk > 0 ? dk + wander * 0.5 : dk)));
+  }
+  return h;
 }
 
 function rawHeight(x, y) {
@@ -184,7 +205,7 @@ export function markCliffs(solid, open) {
   for (let ty = Math.floor(Y0 / T); ty < solid.length; ty++) for (let tx = 0; tx < solid[ty].length; tx++) {
     if (solid[ty][tx] || open(tx, ty)) continue;
     if (cliff(tx * T + 8, ty * T + 8)?.face === undefined) continue;
-    if (isLadder(tx)) ladders.push([tx, ty]);
+    if (isLadder(tx) && !inNguBinhZone(tx, ty)) ladders.push([tx, ty]);   // up Ngự Bình, its path
     else solid[ty][tx] = true;
   }
   return ladders;

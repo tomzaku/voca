@@ -248,6 +248,22 @@ export function furnishStreets() {
     }
   }
 
+  // A winding hill path (Ngự Bình's) has a lantern at each bend, on its
+  // outside, where the path turns back on itself and you'd want the light.
+  for (const r of ROADS) {
+    if (!r.trail) continue;
+    const half = r.width / 2;
+    for (let i = 1; i < r.points.length - 1; i++) {
+      const [px, py] = r.points[i], unit = ([ax, ay], [bx, by]) => { const l = Math.hypot(bx - ax, by - ay) || 1; return [(bx - ax) / l, (by - ay) / l]; };
+      const a = unit(r.points[i - 1], r.points[i]), b = unit(r.points[i], r.points[i + 1]);
+      const ox = a[0] - b[0], oy = a[1] - b[1], l = Math.hypot(ox, oy);
+      if (l < 0.5) continue;                                                  // hardly a bend
+      const x = Math.round((px + (ox / l) * (half + 0.4)) * T), y = Math.round((py + (oy / l) * (half + 0.4)) * T);
+      if (isWater(x, y) || cliff(x, y) || roadGap(Math.floor(x / T), Math.floor(y / T)) < 0.2) continue;
+      lantern(x, y);
+    }
+  }
+
   // Lamps along both pavements of every street, every few steps.
   for (const r of ROADS) {
     if (r.kind !== 'street') continue;
