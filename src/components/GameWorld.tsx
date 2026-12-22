@@ -258,7 +258,7 @@ function WorldCard({ emoji, icon, color = 'var(--px-gold)', title, subtitle, chi
   children: ReactNode;
 }) {
   return (
-    <div className="px absolute bottom-[calc(3.75rem+var(--sab))] sm:bottom-[calc(0.5rem+var(--sab))] left-1/2 -translate-x-1/2 z-20 w-[min(94%,420px)] max-h-[calc(100%-8rem-var(--sat)-var(--sab))] flex flex-col px-in-up">
+    <div className="world-card px absolute bottom-[calc(3.75rem+var(--sab))] sm:bottom-[calc(0.5rem+var(--sab))] left-1/2 -translate-x-1/2 z-20 w-[min(94%,420px)] max-h-[calc(100%-8rem-var(--sat)-var(--sab))] flex flex-col px-in-up">
       <div className="px-notch px-frame p-3.5 overflow-y-auto min-h-0">
         <div className="flex items-center gap-2.5 mb-3">
           <span className="px-inset px-notch w-10 h-10 shrink-0 flex items-center justify-center" style={{ color }}>
@@ -1193,7 +1193,7 @@ export function GameWorld({
   return (
     <div
       ref={frameRef}
-      className="relative overflow-hidden select-none touch-none"
+      className="group/world relative overflow-hidden select-none touch-none"
       // The phone's notch, home bar and rounded corners, for the HUD to keep clear of.
       style={{
         background: '#1c120c', height: vpH,
@@ -1577,6 +1577,9 @@ export function GameWorld({
       {link?.game === 'guard' && <CitadelGuard key={link.id} link={link} onClose={endMatch} />}
 
       {/* ── The chat ── who's here, at the bottom left, and the bar beside it. ── */}
+      {/* On a phone its lines would stack up over the bottom card (a play
+          spot's Play, a bus stop's): while one is up (.world-card) only the
+          bar stays, below it. */}
       {!panel && (
         <div className="px absolute left-[calc(0.5rem+var(--sal))] bottom-[calc(0.5rem+var(--sab))] z-30 flex flex-col gap-1.5 w-[calc(100%-5rem)] max-w-[520px] pointer-events-none">
           {/* The history: open, the recent lines to scroll back through;
@@ -1614,13 +1617,13 @@ export function GameWorld({
             </div>
           )}
           {chatLog.length > 0 && (chatOpen ? (
-            <div ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }} className="max-h-44 overflow-y-auto bg-black/45 px-notch px-2.5 py-1.5 space-y-0.5 pointer-events-auto">
+            <div ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }} className="max-sm:group-has-[.world-card]/world:hidden max-h-44 overflow-y-auto bg-black/45 px-notch px-2.5 py-1.5 space-y-0.5 pointer-events-auto">
               {chatLog.map((c) => (
                 <ChatLine key={c.key} name={c.name} text={c.text} mine={c.mine} dm={!!c.dm} onReply={c.dm ? () => setDmTo({ id: c.dm!.id, name: c.name }) : undefined} />
               ))}
             </div>
           ) : (
-            <div className="space-y-0.5">
+            <div className="max-sm:group-has-[.world-card]/world:hidden space-y-0.5">
               {chatLog.slice(-5).map((c) => (
                 <div key={c.key} className="px-chat-fade w-fit max-w-full bg-black/35 px-2 py-0.5"><ChatLine name={c.name} text={c.text} mine={c.mine} dm={!!c.dm} /></div>
               ))}
@@ -1628,7 +1631,7 @@ export function GameWorld({
           ))}
           {/* Lines to start with, one tap to send, as the home page shows them. */}
           {chatOpen && user && !chatText && !dmTo && (
-            <div className="flex gap-1 overflow-x-auto pointer-events-auto [scrollbar-width:none]">
+            <div className="max-sm:group-has-[.world-card]/world:hidden flex gap-1 overflow-x-auto pointer-events-auto [scrollbar-width:none]">
               {QUICK_LINES.map((l) => (
                 <button key={l} type="button" onClick={() => sendChat(l)} className="px-notch shrink-0 bg-black/55 hover:bg-black/75 px-2 py-0.5 text-[13px] text-[#cfe8ff]">
                   {l}

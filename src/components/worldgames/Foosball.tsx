@@ -6,6 +6,7 @@ import type { WordQuestion } from '../../lib/questionsApi';
 import { HudClose, PixelButton, PixelChip, PixelIcon } from './pixel';
 import { useWordQuestions } from '../../hooks/useWordQuestions';
 import { WordQuestionCard } from './WordQuestion';
+import { toLandscape, uprightTransform, useTableFit } from './useTableFit';
 
 const STEP_MS = 1000 / 120;
 const RAIL = 4;
@@ -25,18 +26,15 @@ export function Foosball({ onClose }: { onClose: () => void }) {
   const input = useRef({ y: H / 2, kick: false });
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(640);
+  // Phones drag to move and kick with the button (or a second finger): a
+  // touch that kicked as it landed kicked before the rods got there.
+  const [touch] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  const fingers = useRef(new Set<number>());
   const [question, setQuestion] = useState<WordQuestion | null>(null);
   // From the server, sealed, from the collection you're studying; none, and kick-offs just go on.
   const { next: nextQuestion } = useWordQuestions(6);
 
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.min(760, el.clientWidth)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const { length: width, upright } = useTableFit(wrap, W + RAIL * 2, H + RAIL * 2, 760);
 
   // The match clock: fixed steps, however fast the screen draws.
   const paused = !level || !!question || !!game.scored || !!game.winner;
@@ -104,8 +102,18 @@ export function Foosball({ onClose }: { onClose: () => void }) {
   const px = (v: number) => (v + RAIL) * scale;
 
   const point = (e: React.PointerEvent) => {
-    const r = canvas.current!.getBoundingClientRect();
-    input.current.y = Math.max(0, Math.min(H, (e.clientY - r.top) / scale - RAIL));
+    const p = toLandscape(e, canvas.current!, upright, width);
+    input.current.y = Math.max(0, Math.min(H, p.y / scale - RAIL));
+  };
+  const down = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') { point(e); kick(); return; }
+    // The first finger steers; another one landing alongside it kicks.
+    if (fingers.current.size > 0) kick(); else point(e);
+    fingers.current.add(e.pointerId);
+  };
+  const lift = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); };
+  const move = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' || e.pointerId === [...fingers.current][0]) point(e);
   };
 
   // Draw.
@@ -113,9 +121,9 @@ export function Foosball({ onClose }: { onClose: () => void }) {
     const cv = canvas.current;
     if (!cv) return;
     const dpr = window.devicePixelRatio || 1;
-    cv.width = Math.round(width * dpr); cv.height = Math.round(height * dpr);
+    cv.width = Math.round((upright ? height : width) * dpr); cv.height = Math.round((upright ? width : height) * dpr);
     const c = cv.getContext('2d')!;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (upright) uprightTransform(c, dpr, width); else c.setTransform(dpr, 0, 0, dpr, 0, 0);
     // The box and the pitch, mown in stripes.
     c.fillStyle = '#3a2214'; c.fillRect(0, 0, width, height);
     for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#2e8a4a' : '#2a7f44'; c.fillRect(px((W / 12) * i), px(0), (W / 12) * scale + 1, H * scale); }
@@ -161,8 +169,8 @@ export function Foosball({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <div className="px absolute inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
-      <div className="px-notch px-frame w-full max-w-[800px] p-4 px-in-up max-h-full overflow-y-auto">
+    <div className="px absolute inset-0 z-40 flex items-end sm:items-center justify-center p-1.5 sm:p-3 pb-[calc(0.375rem+var(--sab))] bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
+      <div className="px-notch px-frame w-full max-w-[800px] p-3 sm:p-4 px-in-up max-h-full overflow-y-auto">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div>
             <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="foos" size={2} /> <FormattedMessage id="world.foosTitle" /></p>
@@ -194,10 +202,13 @@ export function Foosball({ onClose }: { onClose: () => void }) {
             <div ref={wrap} className="relative w-full select-none">
               <canvas
                 ref={canvas}
-                style={{ width, height, touchAction: 'none' }}
-                className="block mx-auto cursor-ns-resize"
-                onPointerMove={point}
-                onPointerDown={(e) => { point(e); kick(); }}
+                style={{ width: upright ? height : width, height: upright ? width : height, touchAction: 'none' }}
+                className={`block mx-auto ${upright ? 'cursor-ew-resize' : 'cursor-ns-resize'}`}
+                onPointerMove={move}
+                onPointerDown={down}
+                onPointerUp={lift}
+                onPointerCancel={lift}
+                onContextMenu={(e) => e.preventDefault()}
               />
               {game.scored && !question && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -221,7 +232,19 @@ export function Foosball({ onClose }: { onClose: () => void }) {
                 <PixelButton tone="gold" onClick={() => { const s = newMatch('you'); live.current = s; setGame(s); }}><FormattedMessage id="world.foosAgain" /></PixelButton>
               </div>
             )}
-            {!game.winner && <p className="text-[11px] opacity-70 mt-2 text-center"><FormattedMessage id="world.foosHint" /></p>}
+            {touch && !game.winner && !question && (
+              <PixelButton
+                tone="gold"
+                block
+                onPointerDown={(e) => { e.preventDefault(); kick(); }}
+                onContextMenu={(e) => e.preventDefault()}
+                style={{ touchAction: 'none' }}
+                className="mt-2 !py-3 !text-[15px] select-none"
+              >
+                <FormattedMessage id="world.foosKick" />
+              </PixelButton>
+            )}
+            {!game.winner && <p className="text-[11px] opacity-70 mt-2 text-center"><FormattedMessage id={touch ? (upright ? 'world.foosHintTouchUpright' : 'world.foosHintTouch') : 'world.foosHint'} /></p>}
           </>
         )}
       </div>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { BALL_R, canPlace, groupOf, HEAD_X, POCKET_R, POCKETS, TABLE_H, TABLE_W, type Ball } from '../../lib/pool';
-import { PixelButton } from './pixel';
+import { PixelButton, PixelIcon } from './pixel';
+import { toLandscape, uprightTransform, useTableFit } from './useTableFit';
 
 /** Each ball's colour; 9–15 are the same colours as a band on white. */
 const COLOR: Record<number, string> = {
@@ -44,10 +45,13 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(560);
   const [angle, setAngle] = useState(0);
   const [cue, setCue] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  // A finger on the cloth: the aim follows it until it lifts (a tap alone
+  // can't be placed finely enough on a phone-sized table).
+  const [steering, setSteering] = useState(false);
+  const [touch] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false);
   // A clicked direction stays put until the next click.
   const [locked, setLocked] = useState(false);
   const [charge, setCharge] = useState<number | null>(null);   // ms the shot began charging
@@ -59,13 +63,7 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
   const cueAt = cue ?? { x: lying.x, y: lying.y };
   useEffect(() => { setCue(null); setLocked(false); }, [balls]);
 
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.min(720, el.clientWidth)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const { length: width, upright } = useTableFit(wrap, TABLE_W + RAIL * 2, TABLE_H + RAIL * 2, 720);
 
   const scale = width / (TABLE_W + RAIL * 2);
   const height = (TABLE_H + RAIL * 2) * scale;
@@ -128,10 +126,10 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
     const cv = canvas.current;
     if (!cv) return;
     const dpr = window.devicePixelRatio || 1;
-    cv.width = Math.round(width * dpr);
-    cv.height = Math.round(height * dpr);
+    cv.width = Math.round((upright ? height : width) * dpr);
+    cv.height = Math.round((upright ? width : height) * dpr);
     const c = cv.getContext('2d')!;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (upright) uprightTransform(c, dpr, width); else c.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Rail and cloth.
     c.fillStyle = '#5a3420'; c.fillRect(0, 0, width, height);
     c.fillStyle = '#7a4a2c'; c.fillRect(scale * 2, scale * 2, width - scale * 4, height - scale * 4);
@@ -185,7 +183,10 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
       if (b.id !== 0 && r > 4) {
         c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * 0.45, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#111'; c.font = `bold ${Math.max(6, r * 0.75)}px monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(String(b.id), x, y + 0.5);
+        // Upright, the numbers turn back to read the right way up.
+        c.save(); c.translate(x, y + 0.5); if (upright) c.rotate(Math.PI / 2);
+        c.fillText(String(b.id), 0, 0);
+        c.restore();
       }
       c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, Math.PI * 2); c.fill();
       // A ring round the balls you may hit first.
@@ -203,8 +204,8 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
   });
 
   const toTable = (e: React.PointerEvent) => {
-    const r = canvas.current!.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / scale - RAIL, y: (e.clientY - r.top) / scale - RAIL };
+    const p = toLandscape(e, canvas.current!, upright, width);
+    return { x: p.x / scale - RAIL, y: p.y / scale - RAIL };
   };
   const down = (e: React.PointerEvent) => {
     if (!aiming || charge !== null) return;
@@ -218,6 +219,7 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
     // Click (or tap) to aim there and lock it.
     setAngle(Math.atan2(p.y - cueAt.y, p.x - cueAt.x));
     setLocked(true);
+    if (e.pointerType !== 'mouse') { setSteering(true); (e.target as Element).setPointerCapture(e.pointerId); }
   };
   const move = (e: React.PointerEvent) => {
     if (!aiming) return;
@@ -228,12 +230,15 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
       return;
     }
     // Preview only: a locked aim, or one being charged, doesn't follow the mouse.
-    if (e.pointerType === 'mouse' && !locked && charge === null) setAngle(Math.atan2(p.y - cueAt.y, p.x - cueAt.x));
+    if (charge === null && (steering || (e.pointerType === 'mouse' && !locked))) setAngle(Math.atan2(p.y - cueAt.y, p.x - cueAt.x));
   };
-  const up = () => setDragging(false);
+  const up = () => { setDragging(false); setSteering(false); };
+  const nudge = (dir: -1 | 1) => { if (charge !== null) return; setLocked(true); setAngle((a) => a + dir * 0.008); };
 
   const placeOk = !inHand || canPlace(balls, cueAt, breaking);
   const startCharge = () => { if (aiming && placeOk && charge === null) { setCharge(performance.now()); setNow(performance.now()); } };
+  // A press the browser took back (a scroll, a call) shoots nothing.
+  const abort = () => setCharge(null);
   const release = () => {
     if (charge === null) return;
     const p = power;
@@ -262,30 +267,45 @@ export function PoolTable({ balls, canShoot, inHand, breaking, targets, replay, 
     <div ref={wrap} className="w-full select-none">
       <canvas
         ref={canvas}
-        style={{ width, height, touchAction: 'none' }}
+        style={{ width: upright ? height : width, height: upright ? width : height, touchAction: 'none' }}
         className="block mx-auto cursor-crosshair"
+        onContextMenu={(e) => e.preventDefault()}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
       />
-      <div className="flex items-center gap-3 mt-3" style={{ maxWidth: width, marginInline: 'auto' }}>
+      <div className="flex items-center gap-2 sm:gap-3 mt-3" style={{ maxWidth: upright ? height : width, marginInline: 'auto' }}>
         <PixelButton
           tone="gold"
           disabled={!aiming || !placeOk}
-          onPointerDown={(e) => { e.preventDefault(); startCharge(); }}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); startCharge(); }}
           onPointerUp={release}
-          onPointerLeave={release}
-          className="!px-4 !py-2 !text-[14px] shrink-0"
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') release(); }}
+          onPointerCancel={abort}
+          onContextMenu={(e) => e.preventDefault()}
+          style={{ touchAction: 'none' }}
+          className="!px-4 !py-2 !text-[14px] shrink-0 select-none"
         >
           <FormattedMessage id={charge === null ? 'world.poolShoot' : 'world.poolRelease'} />
         </PixelButton>
         <PowerMeter power={power} charging={charge !== null} />
+        {/* Fine aim, for fingers: what ← → do on a keyboard. */}
+        {touch && (
+          <>
+            <PixelButton tone="paper" disabled={!aiming || charge !== null} onClick={() => nudge(-1)} aria-label="←" className="!px-2.5 !py-2 shrink-0">
+              <PixelIcon name="back" size={2} />
+            </PixelButton>
+            <PixelButton tone="paper" disabled={!aiming || charge !== null} onClick={() => nudge(1)} aria-label="→" className="!px-2.5 !py-2 shrink-0">
+              <PixelIcon name="back" size={2} className="-scale-x-100" />
+            </PixelButton>
+          </>
+        )}
       </div>
       {aiming && (
         <p className="text-[11px] opacity-70 mt-1.5 text-center">
           {locked && <span className="text-[var(--px-gold)]">🔒 <FormattedMessage id="world.poolLocked" /> · </span>}
-          <FormattedMessage id={inHand && !locked ? 'world.poolHintInHand' : locked ? 'world.poolHintLocked' : 'world.poolHint'} />
+          <FormattedMessage id={inHand && !locked ? (touch ? 'world.poolHintInHandTouch' : 'world.poolHintInHand') : locked ? (touch ? 'world.poolHintLockedTouch' : 'world.poolHintLocked') : touch ? 'world.poolHintTouch' : 'world.poolHint'} />
         </p>
       )}
     </div>

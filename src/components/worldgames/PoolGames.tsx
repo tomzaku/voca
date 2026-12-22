@@ -93,8 +93,8 @@ export function PoolSolo({ onClose }: { onClose: () => void }) {
   const left = state.balls.filter((b) => !b.down && b.id !== 0).length;
 
   return (
-    <div className="px absolute inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
-      <div className="px-notch px-frame w-full max-w-[780px] p-4 px-in-up max-h-full overflow-y-auto">
+    <div className="px absolute inset-0 z-40 flex items-end sm:items-center justify-center p-1.5 sm:p-3 pb-[calc(0.375rem+var(--sab))] bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
+      <div className="px-notch px-frame w-full max-w-[780px] p-3 sm:p-4 px-in-up max-h-full overflow-y-auto">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
             <p className="px-title !text-[18px] text-[var(--px-gold)] flex items-center gap-2"><PixelIcon name="eightball" size={2} /> <FormattedMessage id="world.poolTitle" /></p>
