@@ -1579,7 +1579,8 @@ export function GameWorld({
       {/* ── The chat ── who's here, at the bottom left, and the bar beside it. ── */}
       {/* On a phone its lines would stack up over the bottom card (a play
           spot's Play, a bus stop's): while one is up (.world-card) only the
-          bar stays, below it. */}
+          bar stays, below it — so every block above the bar carries the
+          group-has hide. */}
       {!panel && (
         <div className="px absolute left-[calc(0.5rem+var(--sal))] bottom-[calc(0.5rem+var(--sab))] z-30 flex flex-col gap-1.5 w-[calc(100%-5rem)] max-w-[520px] pointer-events-none">
           {/* The history: open, the recent lines to scroll back through;
@@ -1587,7 +1588,7 @@ export function GameWorld({
               so the world stays in view. */}
           {/* Who's here: everyone else in Huế, where they are, and a way there. */}
           {chatOpen && (
-            <div className="bg-black/55 px-notch px-2.5 py-1.5 pointer-events-auto">
+            <div className="max-sm:group-has-[.world-card]/world:hidden bg-black/55 px-notch px-2.5 py-1.5 pointer-events-auto">
               <p className="flex items-center gap-1.5 text-[12px] text-[var(--px-muted)] mb-1">
                 <span className="w-2 h-2 bg-[var(--px-good)] shrink-0" />
                 <FormattedMessage id="world.livePlayers" values={{ n: players }} />
