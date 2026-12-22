@@ -21,6 +21,7 @@ export default {
   'bucket.yourVocabulary': 'Your vocabulary',
   'bucket.wordCount': '{count, plural, one {# word} other {# words}}',
   'bucket.hide': 'Hide',
+  'bucket.review': 'Review',
   'bucket.seeAllInHistory': 'See all {count} in History',
   'bucket.dismissedNote': '{count, plural, one {# word} other {# words}} skipped for good and left out of the total — restore them from History.',
   'bucket.tagTitle': '{hint} — see other {bucket} words',

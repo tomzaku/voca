@@ -1,4 +1,4 @@
-// Where your vocabulary stands, as one stacked bar.
+// Where your vocabulary stands: one stacked bar, then a row per bucket.
 //
 // The rest of the dashboard measures *activity* — what you did and when. This
 // measures *state*, which is the thing that says whether the activity is
@@ -60,13 +60,13 @@ export function MasteryBar() {
   if (total === 0) return null;
 
   return (
-    <section className="rounded-2xl border-[3px] border-border bg-bg-card p-5 sm:p-6">
+    <section className="rounded-2xl border-[3px] border-border bg-bg-card p-5">
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <h2 className="flex items-center gap-2 text-sm font-display font-bold text-text-primary">
+        <h2 className="flex items-center gap-2 text-base font-display font-extrabold text-text-primary">
           <Icon icon="lucide:chart-pie" className="text-accent-purple" />
           <FormattedMessage id="bucket.yourVocabulary" />
         </h2>
-        <span className="text-xs text-text-muted tabular-nums shrink-0">
+        <span className="text-xs text-text-secondary tabular-nums shrink-0">
           <FormattedMessage id="bucket.wordCount" values={{ count: total }} />
         </span>
       </div>
@@ -90,26 +90,35 @@ export function MasteryBar() {
       </div>
 
       {/* Labels and counts carry the data; colour only reinforces — so the
-          panel still reads without colour vision. Each one opens its words:
-          "12 struggling" is only useful if you can see WHICH twelve. */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2">
+          panel still reads without colour vision. Each row opens its words:
+          "12 struggling" is only useful if you can see WHICH twelve. The
+          struggling row also offers the way to do something about them. */}
+      <div className="flex flex-col divide-y divide-border/60">
         {BUCKETS.map((b) => (
-          <button
-            key={b.id}
-            onClick={() => setOpen((cur) => (cur === b.id ? null : b.id))}
-            disabled={counts[b.id] === 0}
-            aria-expanded={open === b.id}
-            title={intl.formatMessage({ id: b.hintId })}
-            className={`flex items-center gap-1.5 text-xs rounded-lg px-1.5 py-1 -mx-1.5 text-left transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
-              open === b.id ? 'bg-bg-tertiary' : 'hover:bg-bg-hover'
-            }`}
-          >
-            <Icon icon={b.icon} className={`${b.text} text-sm shrink-0`} />
-            <span className="text-text-secondary truncate"><FormattedMessage id={b.labelId} /></span>
-            <span className={`ml-auto font-display font-extrabold tabular-nums ${b.text}`}>
-              {counts[b.id]}
-            </span>
-          </button>
+          <div key={b.id} className="flex items-center gap-2">
+            <button
+              onClick={() => setOpen((cur) => (cur === b.id ? null : b.id))}
+              disabled={counts[b.id] === 0}
+              aria-expanded={open === b.id}
+              title={intl.formatMessage({ id: b.hintId })}
+              className={`flex-1 min-w-0 flex items-center gap-2.5 py-2.5 px-1 rounded-lg text-left transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                open === b.id ? 'bg-bg-tertiary' : 'hover:bg-bg-hover'
+              }`}
+            >
+              <Icon icon={b.icon} className={`${b.text} text-base shrink-0`} />
+              <span className="flex-1 min-w-0 text-sm font-bold text-text-primary truncate"><FormattedMessage id={b.labelId} /></span>
+              <span className={`font-display font-extrabold tabular-nums ${b.text}`}>{counts[b.id]}</span>
+              <Icon icon="lucide:chevron-down" className={`text-text-muted shrink-0 transition-transform ${open === b.id ? '' : '-rotate-90'}`} />
+            </button>
+            {b.id === 'difficult' && counts[b.id] > 0 && (
+              <Link
+                to={`/history?tab=${b.tab}`}
+                className="btn-3d shrink-0 px-2.5 py-1 rounded-lg bg-accent-red text-white text-[11px] font-bold"
+              >
+                <FormattedMessage id="bucket.review" />
+              </Link>
+            )}
+          </div>
         ))}
       </div>
 

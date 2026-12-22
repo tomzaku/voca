@@ -1,6 +1,8 @@
-// Progress: how it went. The streak, and a month-by-month calendar of what was
-// actually answered each day and which plan sessions were ticked off — the one
-// calendar of the past. What's still to come is /plan's; this page only says
+// Progress: how it went. Four headline numbers, words per day, and a month
+// heat map of what was answered each day and which plan sessions were ticked
+// off — the one calendar of the past — with the chosen day open beside it. The
+// side column is state rather than activity: where the vocabulary stands and
+// how the learner ranks. What's still to come is /plan's; this page only says
 // how today stands, in one line.
 //
 // The chart and the calendar are both built from the answer feed in
@@ -17,6 +19,7 @@ import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { useActivity } from '../hooks/useActivity';
+import { useProgressCounts } from '../hooks/useProgressQuery';
 import { MasteryBar } from './MasteryBar';
 import { Leaderboard } from './Leaderboard';
 import { TodayPlanBar } from './course/TodayPlanBar';
@@ -27,8 +30,6 @@ import { useStreak, localDateString } from '../hooks/useStreak';
 import type { ActivityEvent as DayEvent } from '../lib/progressApi';
 
 type Filter = 'all' | 'correct' | 'incorrect';
-/** Which edge the day drawer slides in from. */
-type Side = 'left' | 'right';
 type Range = 'day' | 'week';
 
 /** How many periods the activity chart covers. */
@@ -65,29 +66,6 @@ function dayKeyOf(iso: string): string {
   return localDateString(new Date(iso));
 }
 
-/**
- * How many words fit in one calendar cell at the current width. Measured in JS
- * rather than hidden with responsive classes because the "+N more" count has to
- * match what's actually visible — CSS can hide the chips but can't recount them.
- */
-function wordsPerCell(): number {
-  if (window.matchMedia('(min-width: 1024px)').matches) return 6;
-  if (window.matchMedia('(min-width: 640px)').matches) return 3;
-  // A 7-column grid on a phone leaves no room for text; the count and the day
-  // panel below carry it instead.
-  return 0;
-}
-
-function useWordsPerCell(): number {
-  const [count, setCount] = useState(wordsPerCell);
-  useEffect(() => {
-    const onResize = () => setCount(wordsPerCell());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  return count;
-}
-
 export function DashboardPage() {
   const intl = useIntl();
   const events = useActivity((s) => s.events);
@@ -106,11 +84,10 @@ export function DashboardPage() {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  // null = no day open. The detail is a drawer, not a permanent panel.
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [drawerSide, setDrawerSide] = useState<Side>('right');
+  // The day open in the panel beside the calendar; today until one is picked.
+  const [selectedDay, setSelectedDay] = useState(() => localDateString());
   const [range, setRange] = useState<Range>('day');
-  const perCell = useWordsPerCell();
+  const { counts: bucketCounts } = useProgressCounts();
 
   // The earliest instant anything on screen needs: the chart's window, or the
   // month grid being browsed, whichever reaches further back. Asked for on every
@@ -195,13 +172,13 @@ export function DashboardPage() {
   const monthTotals = useMemo(() => {
     let days = 0;
     let words = 0;
-    for (const [day, list] of filteredByDay) {
+    for (const [day, list] of eventsByDay) {
       if (!day.startsWith(localDateString(month).slice(0, 7))) continue;
       days++;
-      words += list.length;
+      words += uniqueByWord(list).length;
     }
     return { days, words };
-  }, [filteredByDay, month]);
+  }, [eventsByDay, month]);
 
   /**
    * Distinct words studied per period, most recent last. Always unfiltered —
@@ -253,347 +230,264 @@ export function DashboardPage() {
   }, [eventsByDay, range, intl]);
 
   const today = localDateString();
-  const selected = selectedDay ? (filteredByDay.get(selectedDay) ?? []) : [];
-  const selectedSessions = selectedDay ? doneTasks(course, goal, selectedDay, planLog[selectedDay] ?? []) : [];
+  const dayWords = uniqueByWord(eventsByDay.get(selectedDay) ?? []);
+  const selected = filteredByDay.get(selectedDay) ?? [];
+  const selectedSessions = doneTasks(course, goal, selectedDay, planLog[selectedDay] ?? []);
+  const rightCount = dayWords.filter((e) => e.ok).length;
   const shiftMonth = (delta: number) =>
     setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
 
+  // The headline numbers don't follow the chart's Daily/Weekly switch: they're
+  // always the last fortnight, day by day.
+  const fortnight = useMemo(() => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const days = Array.from({ length: DAY_BUCKETS }, (_, i) => {
+      const key = localDateString(new Date(startOfToday.getTime() - (DAY_BUCKETS - 1 - i) * DAY_MS));
+      return { key, count: uniqueByWord(eventsByDay.get(key) ?? []).length };
+    });
+    const total = days.reduce((a, d) => a + d.count, 0);
+    const best = days.reduce((a, d) => (d.count > a.count ? d : a), days[0]);
+    return { days, total, best, average: Math.round((total / DAY_BUCKETS) * 10) / 10 };
+  }, [eventsByDay]);
+  const lastWeek = fortnight.days.slice(-7);
+
+  // Skipped-for-good words are out of rotation, so they're out of the total.
+  const vocabTotal = bucketCounts['not-started'] + bucketCounts.struggling + bucketCounts.learning + bucketCounts.mastered;
+
+  // How much was studied, as the cell's tint: four steps relative to the
+  // learner's own daily goal, so a light day reads light for anyone.
+  const heat = (n: number) =>
+    n === 0 ? 'bg-bg-tertiary/60'
+    : n < goal / 2 ? 'bg-accent-cyan/20'
+    : n < goal ? 'bg-accent-cyan/45'
+    : 'bg-accent-cyan/75';
+
+  const card = 'rounded-2xl border-[3px] border-border bg-bg-card';
+  const tileLabel = 'flex items-center gap-1.5 text-xs font-bold text-text-secondary';
+
   return (
-    <div className="max-w-page mx-auto px-4 py-8 flex flex-col gap-6">
-      {/* How today stands, in one line — the plan itself is /plan's. */}
-      <TodayPlanBar className="w-full" />
-
-      {/* First on the page: where you stand against everyone else is the thing
-          people come back for, and it's also the only section that changes
-          because of what someone ELSE did since you last looked. */}
-      <Leaderboard />
-
-      {/* Headline: the three numbers worth knowing, plus what the last two
-          weeks actually looked like. Bars, not a line — daily counts are
-          discrete events, and a line would imply a continuous quantity. */}
-      <div className="rounded-2xl border-[3px] border-border bg-bg-card p-5 sm:p-6 flex flex-col gap-5">
-        <div className="flex items-center justify-around text-center">
-          <div className="flex flex-col items-center gap-1">
-            <Icon icon="lucide:flame" className="text-2xl text-accent-orange" />
-            <span className="text-3xl font-title font-black text-accent-orange tabular-nums">{streak}</span>
-            <span className="text-xs text-text-muted"><FormattedMessage id="dashboard.dayStreak" /></span>
-          </div>
-          <div className="w-px h-14 bg-border" />
-          <div className="flex flex-col items-center gap-1">
-            <Icon icon="lucide:trophy" className="text-2xl text-accent-yellow" />
-            <span className="text-3xl font-title font-black text-accent-yellow tabular-nums">{longest}</span>
-            <span className="text-xs text-text-muted"><FormattedMessage id="dashboard.personalBest" /></span>
-          </div>
-          <div className="w-px h-14 bg-border" />
-          <div className="flex flex-col items-center gap-1">
-            <Icon icon="lucide:book-open" className="text-2xl text-accent-cyan" />
-            <span className="text-3xl font-title font-black text-accent-cyan tabular-nums">
-              {activity.total}
-            </span>
-            <span className="text-xs text-text-muted">
-              <FormattedMessage
-                id={range === 'day' ? 'dashboard.wordsInDays' : 'dashboard.wordsInWeeks'}
-                values={{ count: range === 'day' ? DAY_BUCKETS : WEEK_BUCKETS }}
-              />
-            </span>
-          </div>
-        </div>
-
-        {/* Activity chart */}
-        <div className="border-t border-border pt-4">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div>
-              <p className="text-xs font-bold text-text-secondary">
-                <FormattedMessage id={range === 'day' ? 'dashboard.wordsPerDay' : 'dashboard.wordsPerWeek'} />
-              </p>
-              {/* "0 on average" is a claim about the learner; while the feed is
-                  still arriving it isn't one we can make yet. */}
-              <p className="text-[11px] text-text-muted tabular-nums">
-                {loadingActivity && activity.total === 0
-                  ? intl.formatMessage({ id: 'dashboard.loading' })
-                  : intl.formatMessage({ id: 'dashboard.averageBest' }, { average: activity.average, best: activity.max })}
-              </p>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {(['day', 'week'] as const).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRange(r)}
-                  aria-pressed={range === r}
-                  className={`btn-3d px-2.5 py-1 text-[11px] font-bold ${
-                    range === r ? 'bg-accent-cyan text-bg-primary' : 'bg-bg-tertiary text-text-secondary'
-                  }`}
-                >
-                  <FormattedMessage id={r === 'day' ? 'dashboard.daily' : 'dashboard.weekly'} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* One measure over time, so one hue; height carries the magnitude and
-              the tooltip carries the exact value. Labelling every bar would be
-              noise at 14 of them. */}
-          <div className="flex items-end gap-0.5 sm:gap-1 h-24">
-            {activity.buckets.map((b) => (
-              <div
-                key={b.key}
-                title={intl.formatMessage({ id: 'dashboard.barTitle' }, { date: b.tooltip, count: b.count })}
-                className="flex-1 h-full flex items-end min-w-0"
-              >
-                <div
-                  className={`w-full rounded-t transition-[height] ${
-                    b.count > 0 ? 'bg-accent-cyan' : 'bg-bg-tertiary'
-                  }`}
-                  style={{
-                    // Empty periods keep a 2px stub so the baseline stays
-                    // readable as a row rather than disappearing.
-                    height: b.count > 0 ? `${Math.max((b.count / activity.max) * 100, 6)}%` : '2px',
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-
-          {/* Ends only — a tick under all 14 bars is unreadable and adds nothing. */}
-          <div className="flex justify-between mt-1.5 text-[10px] text-text-muted/70">
-            <span>{activity.buckets[0]?.tooltip}</span>
-            <span>{activity.buckets[activity.buckets.length - 1]?.tooltip}</span>
-          </div>
-        </div>
+    <div className="max-w-page mx-auto px-4 py-8 flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="flex-1 min-w-40 text-2xl font-display font-black text-text-primary">
+          <FormattedMessage id="dashboard.title" />
+        </h1>
+        {/* How today stands, in one line — the plan itself is /plan's. */}
+        <TodayPlanBar className="w-full sm:w-auto sm:min-w-96" />
       </div>
 
-      {/* Where the vocabulary stands — state, as opposed to the activity
-          everything else on this page measures. */}
-      <MasteryBar />
-
-      {/* Calendar */}
-      <div className="relative rounded-2xl border-[3px] border-border bg-bg-card overflow-hidden">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b-[3px] border-border">
-          <div className="min-w-0">
-            <p className="font-display font-bold text-lg text-text-primary truncate">
-              {intl.formatDate(month, { month: 'long', year: 'numeric' })}
-            </p>
-            <p className="text-[11px] text-text-muted">
-              <FormattedMessage id="dashboard.monthTotals" values={{ days: monthTotals.days, words: monthTotals.words }} />
-            </p>
-          </div>
-          {/* Segmented control: mutually exclusive, so radio semantics rather
-              than three independent toggle buttons. */}
+      {/* The four numbers worth knowing, each with what makes it mean
+          something: a streak beside its best, a total beside its average. */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`${card} p-4`}>
+          <p className={tileLabel}><Icon icon="lucide:flame" className="text-accent-orange" /><FormattedMessage id="dashboard.streak" /></p>
+          <p className="mt-1 text-3xl font-display font-black text-accent-orange tabular-nums">
+            <FormattedMessage id="dashboard.streakDays" values={{ count: streak }} />
+          </p>
           <div
-            role="radiogroup"
-            aria-label={intl.formatMessage({ id: 'dashboard.filterLabel' })}
-            className="inline-flex items-center rounded-full bg-bg-tertiary p-0.5 order-last sm:order-none w-full sm:w-auto"
+            className="flex gap-1 mt-2"
+            role="img"
+            aria-label={intl.formatMessage({ id: 'dashboard.last7' }, { count: lastWeek.filter((d) => d.count > 0).length })}
           >
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                role="radio"
-                aria-checked={filter === f.id}
-                onClick={() => setFilter(f.id)}
-                className={`flex-1 sm:flex-none px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
-                  filter === f.id
-                    ? 'bg-bg-card text-text-primary shadow-sm'
-                    : 'text-text-muted hover:text-text-secondary'
-                }`}
-              >
-                <FormattedMessage id={f.labelId} />
-              </button>
+            {lastWeek.map((d) => (
+              <span
+                key={d.key}
+                title={intl.formatMessage({ id: 'dashboard.barTitle' }, { date: d.key, count: d.count })}
+                className={`flex-1 h-2 rounded-full ${d.count > 0 ? 'bg-accent-orange' : d.key === today ? 'bg-accent-orange/25' : 'bg-bg-tertiary'}`}
+              />
             ))}
           </div>
+          <p className="mt-2 text-xs text-text-secondary"><FormattedMessage id="dashboard.bestEver" values={{ count: longest }} /></p>
+        </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}
-              className="btn-3d px-3 py-1.5 text-xs font-bold bg-bg-tertiary text-text-secondary"
-            >
-              <FormattedMessage id="dashboard.today" />
-            </button>
-            <button
-              onClick={() => shiftMonth(-1)}
-              aria-label={intl.formatMessage({ id: 'dashboard.prevMonth' })}
-              className="btn-3d w-8 h-8 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center"
-            >
-              <Icon icon="lucide:chevron-left" />
-            </button>
-            <button
-              onClick={() => shiftMonth(1)}
-              aria-label={intl.formatMessage({ id: 'dashboard.nextMonth' })}
-              className="btn-3d w-8 h-8 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center"
-            >
-              <Icon icon="lucide:chevron-right" />
-            </button>
+        <div className={`${card} p-4`}>
+          <p className={tileLabel}><Icon icon="lucide:book-open" className="text-accent-cyan" /><FormattedMessage id="dashboard.wordsLastDays" values={{ count: DAY_BUCKETS }} /></p>
+          <p className="mt-1 text-3xl font-display font-black text-accent-cyan tabular-nums">{fortnight.total}</p>
+          <p className="mt-2 text-xs text-text-secondary">
+            {loadingActivity && fortnight.total === 0
+              ? intl.formatMessage({ id: 'dashboard.loading' })
+              : intl.formatMessage({ id: 'dashboard.perDayAverage' }, { average: fortnight.average })}
+          </p>
+        </div>
+
+        <div className={`${card} p-4`}>
+          <p className={tileLabel}><Icon icon="lucide:trophy" className="text-accent-yellow" /><FormattedMessage id="dashboard.bestDay" /></p>
+          <p className="mt-1 text-3xl font-display font-black text-text-primary tabular-nums">{fortnight.best.count}</p>
+          <p className="mt-2 text-xs text-text-secondary">
+            {fortnight.best.count > 0
+              ? intl.formatMessage({ id: 'dashboard.bestDayOn' }, { date: intl.formatDate(new Date(`${fortnight.best.key}T00:00:00`), { weekday: 'short', day: 'numeric', month: 'short' }) })
+              : intl.formatMessage({ id: 'dashboard.bestDayNone' })}
+          </p>
+        </div>
+
+        <div className={`${card} p-4`}>
+          <p className={tileLabel}><Icon icon="lucide:sparkles" className="text-accent-green" /><FormattedMessage id="dashboard.mastered" /></p>
+          <p className="mt-1 text-3xl font-display font-black text-accent-green tabular-nums">{bucketCounts.mastered}</p>
+          <div className="mt-2 h-2 rounded-full bg-bg-tertiary overflow-hidden">
+            <div className="h-full bg-accent-green" style={{ width: `${vocabTotal ? (bucketCounts.mastered / vocabTotal) * 100 : 0}%` }} />
           </div>
+          <p className="mt-2 text-xs text-text-secondary"><FormattedMessage id="dashboard.ofWords" values={{ count: vocabTotal }} /></p>
         </div>
+      </section>
 
-        {/* Weekday header */}
-        <div className="grid grid-cols-7 border-b border-border">
-          {WEEK_DATES.map((d, i) => (
-            <div
-              key={i}
-              className="py-2 text-center text-[10px] font-bold uppercase tracking-wider text-text-muted/70"
-            >
-              <span className="sm:hidden">{intl.formatDate(d, { weekday: 'narrow' })}</span>
-              {/* Spelled out from `sm` up, where there's room — as Google Calendar does. */}
-              <span className="hidden sm:inline">{intl.formatDate(d, { weekday: 'short' })}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Grid. Continuous hairlines rather than gapped cards — that unbroken
-            ruling is most of what makes a calendar read as a calendar. */}
-        <div className="grid grid-cols-7">
-          {cells.map((cell, i) => {
-            const list = filteredByDay.get(cell.key) ?? [];
-            const isToday = cell.key === today;
-            const isSelected = cell.key === selectedDay;
-            // Drop the outer hairlines so they don't double up with the card's
-            // own border.
-            const lastCol = i % 7 === 6;
-            const lastRow = i >= cells.length - 7;
-            return (
-              <button
-                key={cell.key}
-                onClick={() => {
-                  // Columns 0-3 sit in the left half, so the drawer goes right;
-                  // 4-6 the reverse. The day you clicked is never covered.
-                  setDrawerSide(i % 7 <= 3 ? 'right' : 'left');
-                  setSelectedDay((d) => (d === cell.key ? null : cell.key));
-                }}
-                aria-label={intl.formatMessage({ id: 'dashboard.cellLabel' }, { date: cell.key, count: list.length })}
-                aria-pressed={isSelected}
-                className={`relative ${lastCol ? '' : 'border-r'} ${lastRow ? '' : 'border-b'} border-border min-h-16 sm:min-h-28 lg:min-h-36 p-1 sm:p-1.5 flex flex-col items-center sm:items-stretch gap-1 text-left transition-colors overflow-hidden ${
-                  isSelected ? 'bg-accent-cyan/10' : 'hover:bg-bg-hover'
-                } ${cell.inMonth ? '' : 'bg-bg-tertiary/25'}`}
-              >
-                {/* Day number: top-left, with today as a filled disc. */}
-                <span
-                  className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs tabular-nums sm:self-start ${
-                    isToday
-                      ? 'bg-accent-cyan text-bg-primary font-extrabold'
-                      : cell.inMonth
-                        ? 'text-text-secondary'
-                        : 'text-text-muted/40'
-                  }`}
-                >
-                  {cell.dayNum}
-                </span>
-
-                {/* One mark per plan session ticked off that day. */}
-                {(planLog[cell.key]?.length ?? 0) > 0 && (
-                  <span
-                    className="absolute top-1.5 right-1.5 flex gap-0.5"
-                    title={intl.formatMessage({ id: 'dashboard.sessionsDone' }, { count: planLog[cell.key].length })}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="flex flex-col gap-5 min-w-0">
+          {/* Bars, not a line — daily counts are discrete events, and a line
+              would imply a continuous quantity. The dashed rule is the average,
+              so a day reads as above or below the learner's own norm. */}
+          <section className={`${card} p-5`}>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h2 className="text-base font-display font-extrabold text-text-primary">
+                <FormattedMessage id={range === 'day' ? 'dashboard.wordsPerDay' : 'dashboard.wordsPerWeek'} />
+              </h2>
+              <div role="radiogroup" aria-label={intl.formatMessage({ id: 'dashboard.rangeLabel' })} className="inline-flex rounded-full bg-bg-tertiary p-0.5">
+                {(['day', 'week'] as const).map((r) => (
+                  <button
+                    key={r}
+                    role="radio"
+                    aria-checked={range === r}
+                    onClick={() => setRange(r)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                      range === r ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-secondary'
+                    }`}
                   >
-                    {planLog[cell.key].slice(0, 4).map((k) => (
-                      <span key={k} className="w-1.5 h-1.5 rounded-full bg-accent-purple" />
-                    ))}
-                  </span>
-                )}
-
-                {/* Mobile: dots, since a 7-column grid on a phone has no room
-                    for text. Desktop: full-width event chips. */}
-                {list.length > 0 && perCell === 0 && (
-                  <span className="flex items-center gap-0.5">
-                    {list.slice(0, 3).map((e) => (
-                      <span
-                        key={e.word}
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          e.ok ? 'bg-accent-green' : 'bg-accent-red'
-                        }`}
-                      />
-                    ))}
-                    {list.length > 3 && (
-                      <span className="text-[9px] text-text-muted leading-none">
-                        +{list.length - 3}
-                      </span>
-                    )}
-                  </span>
-                )}
-
-                {list.length > 0 && perCell > 0 && (
-                  <span className="flex flex-col gap-px w-full min-w-0">
-                    {list.slice(0, perCell).map((e) => (
-                      <span
-                        key={e.word}
-                        title={e.word}
-                        className={`flex items-center gap-1 w-full rounded px-1 py-0.5 text-[11px] leading-tight ${
-                          e.ok
-                            ? 'bg-accent-green/10 text-accent-green'
-                            : 'bg-accent-red/10 text-accent-red'
-                        }`}
-                      >
-                        {/* A mark, not a dot: correct vs incorrect must survive
-                            colour blindness. */}
-                        <Icon
-                          icon={e.ok ? 'lucide:check' : 'lucide:x'}
-                          className="text-[10px] shrink-0"
-                        />
-                        <span className="truncate">{e.word}</span>
-                      </span>
-                    ))}
-                    {list.length > perCell && (
-                      <span className="px-1 text-[11px] leading-tight text-text-muted hover:underline">
-                        <FormattedMessage id="dashboard.more" values={{ count: list.length - perCell }} />
-                      </span>
-                    )}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Day detail, drawn inside the calendar and clipped to it. Opens on
-            the side opposite the day you clicked, so that day stays visible.
-            No tint or blur — being able to still read the grid is the point. */}
-        {selectedDay && (
-          <>
-            {/* Transparent catcher: dismisses on an outside click without
-                dimming anything. Scoped to the card, so the rest of the page
-                stays interactive. */}
-            <div className="absolute inset-0 z-10" onClick={() => setSelectedDay(null)} />
-            <aside
-              className={`absolute top-0 bottom-0 z-20 w-72 max-w-[80%] bg-bg-secondary shadow-2xl flex flex-col ${
-                drawerSide === 'right'
-                  ? 'right-0 border-l-[3px] border-border animate-slide-in-right'
-                  : 'left-0 border-r-[3px] border-border animate-slide-in-left'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3 px-4 py-3 border-b-[3px] border-border">
-                <div className="min-w-0">
-                  <h3 className="text-sm font-display font-extrabold text-text-primary">
-                    {selectedDay === today
-                      ? intl.formatMessage({ id: 'dashboard.today' })
-                      : intl.formatDate(new Date(`${selectedDay}T00:00:00`), { weekday: 'short', month: 'short', day: 'numeric' })}
-                    {selected.length > 0 && (
-                      <span className="ml-2 text-[11px] font-bold text-text-muted">
-                        {selected.length}
-                      </span>
-                    )}
-                  </h3>
-                  <p className="mt-1 text-[11px] text-text-muted leading-relaxed">
-                    {selected.length === 0
-                      ? intl.formatMessage({
-                          id: filter === 'all'
-                            ? (selectedSessions.length > 0 ? 'dashboard.dayNoWords' : 'dashboard.dayEmpty')
-                            : filter === 'correct' ? 'dashboard.dayNoCorrect' : 'dashboard.dayNoIncorrect',
-                        })
-                      : intl.formatMessage({ id: 'dashboard.dayHint' })}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSelectedDay(null)}
-                  aria-label={intl.formatMessage({ id: 'dashboard.close' })}
-                  className="w-8 h-8 shrink-0 rounded-full bg-bg-tertiary text-text-muted flex items-center justify-center hover:text-text-primary cursor-pointer"
+                    <FormattedMessage id={r === 'day' ? 'dashboard.daily' : 'dashboard.weekly'} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="relative flex items-end gap-0.5 sm:gap-1 h-28 border-b-2 border-border">
+              {activity.total > 0 && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-border-light/70"
+                  style={{ bottom: `${(activity.average / activity.max) * 100}%` }}
                 >
-                  <Icon icon="lucide:x" />
-                </button>
+                  <span className="absolute right-0 -top-5 px-1 rounded bg-bg-card text-[10px] font-bold text-text-secondary tabular-nums">
+                    <FormattedMessage id="dashboard.average" values={{ average: activity.average }} />
+                  </span>
+                </div>
+              )}
+              {activity.buckets.map((b) => (
+                <div
+                  key={b.key}
+                  title={intl.formatMessage({ id: 'dashboard.barTitle' }, { date: b.tooltip, count: b.count })}
+                  className="flex-1 h-full flex items-end min-w-0"
+                >
+                  <div
+                    className={`w-full rounded-t transition-[height] ${b.count > 0 ? 'bg-accent-cyan' : 'bg-bg-tertiary'}`}
+                    // Empty periods keep a stub so the baseline reads as a row.
+                    style={{ height: b.count > 0 ? `${Math.max((b.count / activity.max) * 100, 6)}%` : '3px' }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between mt-1.5 text-[10px] text-text-muted">
+              <span>{activity.buckets[0]?.tooltip}</span>
+              <span>{activity.buckets[activity.buckets.length - 1]?.tooltip}</span>
+            </div>
+          </section>
+
+          {/* The month as a heat map: tint for how much was answered, purple
+              dots for the plan sessions done. The chosen day opens beside it
+              rather than over it, so the month stays readable. */}
+          <section className={`${card} p-5 flex flex-col md:flex-row gap-5`}>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-display font-extrabold text-text-primary">
+                  {intl.formatDate(month, { month: 'long', year: 'numeric' })}
+                </h2>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => { setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); setSelectedDay(today); }}
+                    className="px-2.5 py-1 rounded-full bg-bg-tertiary text-[11px] font-bold text-text-secondary hover:text-text-primary cursor-pointer"
+                  >
+                    <FormattedMessage id="dashboard.today" />
+                  </button>
+                  <button
+                    onClick={() => shiftMonth(-1)}
+                    aria-label={intl.formatMessage({ id: 'dashboard.prevMonth' })}
+                    className="w-8 h-8 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center hover:text-text-primary cursor-pointer"
+                  >
+                    <Icon icon="lucide:chevron-left" />
+                  </button>
+                  <button
+                    onClick={() => shiftMonth(1)}
+                    aria-label={intl.formatMessage({ id: 'dashboard.nextMonth' })}
+                    className="w-8 h-8 rounded-full bg-bg-tertiary text-text-secondary flex items-center justify-center hover:text-text-primary cursor-pointer"
+                  >
+                    <Icon icon="lucide:chevron-right" />
+                  </button>
+                </div>
+              </div>
+              <p className="text-xs text-text-secondary mb-3">
+                <FormattedMessage id="dashboard.monthTotals" values={{ days: monthTotals.days, words: monthTotals.words }} />
+              </p>
+
+              <div className="grid grid-cols-7 gap-1 mb-1">
+                {WEEK_DATES.map((d, i) => (
+                  <span key={i} className="text-center text-[10px] font-bold uppercase text-text-muted">
+                    {intl.formatDate(d, { weekday: 'narrow' })}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {cells.map((cell) => {
+                  const words = uniqueByWord(eventsByDay.get(cell.key) ?? []).length;
+                  const sessions = planLog[cell.key]?.length ?? 0;
+                  const future = cell.key > today;
+                  const isSelected = cell.key === selectedDay;
+                  return (
+                    <button
+                      key={cell.key}
+                      disabled={future}
+                      onClick={() => setSelectedDay(cell.key)}
+                      aria-pressed={isSelected}
+                      aria-label={`${intl.formatMessage({ id: 'dashboard.cellLabel' }, { date: cell.key, count: words })}${
+                        sessions ? `, ${intl.formatMessage({ id: 'dashboard.sessionsDone' }, { count: sessions })}` : ''
+                      }`}
+                      className={`h-11 sm:h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                        future ? 'text-text-muted/40 cursor-default' : `${heat(words)} text-text-primary hover:ring-2 hover:ring-border-light cursor-pointer`
+                      } ${cell.inMonth ? '' : 'opacity-40'} ${
+                        isSelected ? 'ring-[3px] ring-text-primary' : cell.key === today ? 'outline-2 outline-dashed outline-accent-cyan -outline-offset-2' : ''
+                      }`}
+                    >
+                      <span className="text-xs font-extrabold tabular-nums leading-none">{cell.dayNum}</span>
+                      {sessions > 0 && (
+                        <span className="flex gap-0.5">
+                          {Array.from({ length: Math.min(sessions, 4) }, (_, i) => (
+                            <span key={i} className="w-1 h-1 rounded-full bg-accent-purple" />
+                          ))}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
+              <div className="flex flex-wrap items-center gap-1.5 mt-3 text-[11px] text-text-secondary">
+                <FormattedMessage id="dashboard.legendFewer" />
+                {[0, 1, goal - 1, goal].map((n, i) => <span key={i} className={`w-3.5 h-3.5 rounded ${heat(n)}`} />)}
+                <FormattedMessage id="dashboard.legendMore" />
+                <span className="ml-3 w-1.5 h-1.5 rounded-full bg-accent-purple" />
+                <FormattedMessage id="dashboard.legendSession" />
+              </div>
+            </div>
+
+            <aside className="md:w-64 shrink-0 rounded-xl bg-bg-secondary p-4 flex flex-col min-w-0">
+              <h3 className="text-sm font-display font-extrabold text-text-primary">
+                {selectedDay === today
+                  ? intl.formatMessage({ id: 'dashboard.today' })
+                  : intl.formatDate(new Date(`${selectedDay}T00:00:00`), { weekday: 'short', month: 'short', day: 'numeric' })}
+              </h3>
+              <p className="text-xs text-text-secondary mb-3">
+                {dayWords.length > 0
+                  ? intl.formatMessage({ id: 'dashboard.dayRightWrong' }, { count: dayWords.length, right: rightCount, wrong: dayWords.length - rightCount })
+                  : intl.formatMessage({ id: selectedSessions.length ? 'dashboard.dayNoWords' : 'dashboard.dayEmpty' })}
+              </p>
+
               {selectedSessions.length > 0 && (
-                <div className="px-4 pt-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-accent-purple mb-2">
+                <div className="mb-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-accent-purple mb-1.5">
                     <FormattedMessage id="dashboard.planSessions" />
                   </p>
                   <ul className="flex flex-col gap-1.5">
@@ -608,27 +502,62 @@ export function DashboardPage() {
                 </div>
               )}
 
-              {selected.length > 0 && (
-                <div className="flex flex-wrap gap-2 p-4 overflow-y-auto">
-                  {selected.map((e) => (
-                    <Link
-                      key={e.word}
-                      to={`/?word=${encodeURIComponent(e.word)}`}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border ${
-                        e.ok
-                          ? 'bg-accent-green/10 text-accent-green border-accent-green/25'
-                          : 'bg-accent-red/10 text-accent-red border-accent-red/25'
-                      }`}
-                    >
-                      <Icon icon={e.ok ? 'lucide:check' : 'lucide:x'} className="text-[11px]" />
-                      {e.word}
-                    </Link>
-                  ))}
-                </div>
+              {dayWords.length > 0 && (
+                <>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-accent-cyan">
+                      <FormattedMessage id="dashboard.words" />
+                    </p>
+                    <div role="radiogroup" aria-label={intl.formatMessage({ id: 'dashboard.filterLabel' })} className="inline-flex rounded-full bg-bg-tertiary p-0.5">
+                      {FILTERS.map((f) => (
+                        <button
+                          key={f.id}
+                          role="radio"
+                          aria-checked={filter === f.id}
+                          onClick={() => setFilter(f.id)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                            filter === f.id ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-secondary'
+                          }`}
+                        >
+                          <FormattedMessage id={f.labelId} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {selected.length === 0 ? (
+                    <p className="text-xs text-text-muted">
+                      <FormattedMessage id={filter === 'correct' ? 'dashboard.dayNoCorrect' : 'dashboard.dayNoIncorrect'} />
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto">
+                      {selected.map((e) => (
+                        <Link
+                          key={e.word}
+                          to={`/?word=${encodeURIComponent(e.word)}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                            e.ok ? 'bg-accent-green/10 text-accent-green' : 'bg-accent-red/10 text-accent-red'
+                          }`}
+                        >
+                          {/* A mark, not just a colour: right vs wrong must
+                              survive colour blindness. */}
+                          <Icon icon={e.ok ? 'lucide:check' : 'lucide:x'} className="text-[11px]" />
+                          {e.word}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </aside>
-          </>
-        )}
+          </section>
+        </div>
+
+        {/* State rather than activity: where the words stand, and where the
+            learner stands against everyone else. */}
+        <div className="flex flex-col gap-5 min-w-0">
+          <MasteryBar />
+          <Leaderboard />
+        </div>
       </div>
     </div>
   );

@@ -21,6 +21,7 @@ export default {
   'bucket.yourVocabulary': 'Vốn từ của bạn',
   'bucket.wordCount': '{count} từ',
   'bucket.hide': 'Ẩn',
+  'bucket.review': 'Ôn tập',
   'bucket.seeAllInHistory': 'Xem cả {count} từ trong Lịch sử',
   'bucket.dismissedNote': '{count} từ đã bỏ qua hẳn và không tính vào tổng — khôi phục trong Lịch sử.',
   'bucket.tagTitle': '{hint} — xem các từ {bucket} khác',
