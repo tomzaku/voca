@@ -142,4 +142,7 @@ export default {
   'plan.s.reminderTomorrow': 'Nhắc tiếp lúc {time} ngày mai',
   'plan.s.reminderOn': 'Nhắc tiếp lúc {time} {day}',
   'plan.remind.add': 'Thêm giờ nhắc',
+  'plan.level.ahead': 'Trình độ {level} của bạn đã vượt mức từ vựng {target} mà IELTS {band} cần, nên kế hoạch này chỉ ôn lại.',
+  'plan.level.aim': 'Đặt mục tiêu {band}',
+  'plan.level.needs': 'IELTS {band} cần từ vựng {target}',
 } satisfies Record<keyof typeof en, string>;

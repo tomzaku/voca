@@ -142,4 +142,7 @@ export default {
   'plan.s.reminderTomorrow': 'Next reminder tomorrow {time}',
   'plan.s.reminderOn': 'Next reminder {day} {time}',
   'plan.remind.add': 'Add a time',
+  'plan.level.ahead': 'Your {level} already covers the {target} words IELTS {band} needs, so this plan reviews them.',
+  'plan.level.aim': 'Aim for {band} instead',
+  'plan.level.needs': 'IELTS {band} needs {target} words',
 } satisfies Catalog;

@@ -23,6 +23,7 @@ type Open = 'course' | 'level' | 'date' | 'amount' | 'days' | 'remind' | null;
 /** Monday first — how a week reads in both languages here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAYS = [1, 2, 3, 4, 5];
+const TOP_BAND = IELTS_BANDS[IELTS_BANDS.length - 1];
 /** Every reminder time on offer: the half hours of a day, as minutes. */
 const SLOTS = Array.from({ length: (24 * 60) / SLOT_MINUTES }, (_, i) => i * SLOT_MINUTES);
 const MAX_WORDS = 60;
@@ -92,6 +93,7 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
       ? { ...base, id, band, target: bandToCefr(band ?? '6.5'), ...(examDate ? { examDate } : {}) }
       : { ...base, id, target: everydayTarget(course.level) });
   };
+  const ahead = course.id === 'ielts' && CEFR.indexOf(course.level) > CEFR.indexOf(course.target);
   const pickLevel = (level: Cefr) =>
     change({ ...course, level, target: course.id === 'ielts' ? course.target : everydayTarget(level) });
 
@@ -145,7 +147,9 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
         ))}
       </div>
       <p className="px-1 text-xs text-text-muted">
-        <FormattedMessage id="plan.level.path" values={{ from: course.level, to: course.target }} />
+        {course.id === 'ielts'
+          ? <FormattedMessage id="plan.level.needs" values={{ band: course.band, target: course.target }} />
+          : <FormattedMessage id="plan.level.path" values={{ from: course.level, to: course.target }} />}
       </p>
       <button
         type="button"
@@ -264,6 +268,18 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
       <div className="text-xl sm:text-2xl font-bold leading-[1.9] text-text-primary">
         <FormattedMessage id={course.id === 'ielts' ? 'plan.s.ielts' : 'plan.s.everyday'} values={values} />
       </div>
+      {/* A learner already past what their band needs (C2 aiming at 6.0) gets
+          the band's words as review — say so, and offer a goal that stretches. */}
+      {ahead && (
+        <p className="text-sm font-bold text-accent-orange">
+          <FormattedMessage id="plan.level.ahead" values={{ level: course.level, band: course.band, target: course.target }} />
+          {course.band !== TOP_BAND && (
+            <button type="button" onClick={() => pickCourse('ielts', TOP_BAND)} className="ml-2 underline underline-offset-2 hover:no-underline">
+              <FormattedMessage id="plan.level.aim" values={{ band: TOP_BAND }} />
+            </button>
+          )}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {outlook && (
           outlook.spare >= 0 ? (
