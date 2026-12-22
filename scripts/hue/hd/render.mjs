@@ -16,7 +16,7 @@ import { H as MAP_H, RIVER_BRIDGES, T, W as MAP_W, isWater } from '../layout.mjs
 import { grassColor, tinted } from '../paint/terrain.mjs';
 import { mountainRoad, shade } from '../paint/roads.mjs';
 import { WATER, waterColor } from '../paint/water.mjs';
-import { ROADS, roadHit } from '../roads.mjs';
+import { ROADS, roadHit, roadRank } from '../roads.mjs';
 import { K, pathLantern, bench, bicycle, boardwalk, cyclo, flowerBed, fountain, dragonBoat, forestCanopy, halfMoon, house, kyDai, ladder, lamp, market, paddy, parkLamp, sampan, tree, truongTienDeck, wallTile } from './art.mjs';
 import { anDinh, cheStall, foodStallGroup, gaHue, planterTree, gardenHouse, gateTower, haiBaTrung, hienLam, ngoMon, nghenhLuong, phuVanLau, quocHoc, quocHocGate, saigonMorin, sideGateTower, stele, tangThuLau, thaiHoa, thienMuBell, thienMuHall, thienMuTower, vanMieu } from './landmarks.mjs';
 import { biDinh, biDinhKhaiDinh, biDinhMinhMang, daiHongMon, grave, minhLau, obelisk, thienDinh, tombGate, tombHall, xungKhiem } from './tombs.mjs';
@@ -76,9 +76,9 @@ function roadAt(X, Y, mx, my, roads) {
     const hit = roadHit(r, mx, my);
     if (!hit) continue;
     const e = (r.width * T) / 2 - Math.abs(hit.o);
-    // A footpath gives way to any road or paved way it meets.
-    const path = r.kind === 'path', bestPath = best?.r.kind === 'path';
-    if (!best || (bestPath && !path) || (path === bestPath && e > best.e)) best = { r, e, o: hit.o, s: hit.s };
+    // The lesser road gives way, as on the map (roadRank).
+    const rank = roadRank(r), bestRank = best ? roadRank(best.r) : -1;
+    if (rank > bestRank || (rank === bestRank && e > best.e)) best = { r, e, o: hit.o, s: hit.s };
   }
   if (!best) return null;
   const { r, e, o, s } = best;

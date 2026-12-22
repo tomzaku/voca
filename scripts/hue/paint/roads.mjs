@@ -6,7 +6,7 @@ import { hash, mix, noise } from '../core/canvas.mjs';
 import { P, STREET } from '../core/palette.mjs';
 import { deck, drawn, glow, ground, mark, used } from '../core/world.mjs';
 import { H, PH, PW, RIVER_BRIDGES, T, W, isWater } from '../layout.mjs';
-import { ROADS, roadGap, roadHit } from '../roads.mjs';
+import { ROADS, roadGap, roadHit, roadRank } from '../roads.mjs';
 import { cliff } from '../hills.mjs';
 
 const { asphalt: ASPHALT, asphaltDark: ASPHALT_DARK, asphaltSpeck: ASPHALT_SPECK, pavement: PAVEMENT, pavementJoint: PAVEMENT_JOINT, kerb: KERB, kerbShadow: KERB_SHADOW, centreLine: CENTRE_LINE } = STREET;
@@ -100,12 +100,11 @@ export function paintRoads() {
         if (!hit) continue;
         const k = y * PW + x, e = half - Math.abs(hit.o);
         if (r.kind === 'street') streets[k]++;
-        // A footpath always gives way to a road or paved way it meets (stopping
-        // at its kerb); otherwise the road a pixel's deepest in shows.
+        // The lesser road gives way (stopping at the other's kerb); between
+        // equals, the one a pixel's deepest in shows.
         if (at[k] >= 0) {
-          const was = ROADS[at[k]].kind === 'path', is = r.kind === 'path';
-          if (is && !was) continue;
-          if (is === was && depth[k] >= e) continue;
+          const was = roadRank(ROADS[at[k]]), is = roadRank(r);
+          if (is < was || (is === was && depth[k] >= e)) continue;
         }
         at[k] = i; depth[k] = e; offset[k] = hit.o; along[k] = hit.s;
       }
@@ -122,25 +121,56 @@ export function paintRoads() {
 }
 
 /** Where a street crosses a canal: the street carried on over it (repainted
- *  over the water), a stone parapet along each side. */
+ *  over the water), and a low stone parapet outside each kerb from bank to
+ *  bank, a post at either end. The deck is as wide as the street itself, not
+ *  the box it's given, so no parapet stands off in the water. */
 export function streetBridge(tx, ty, tw, th) {
   const x0 = tx * T, y0 = ty * T, x1 = (tx + tw) * T, y1 = (ty + th) * T;
+  const across = th > tw;   // the street runs north–south over an east–west canal
+  let lo = Infinity, hi = -Infinity;
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
-      if (at[y * PW + x] < 0) continue;
+      const k = y * PW + x;
+      if (at[k] < 0) continue;
       const c = shade(x, y);
       if (c) ground.set(x, y, c);
+      if (ROADS[at[k]].kind !== 'street') continue;
+      const a = across ? x : y;
+      lo = Math.min(lo, a); hi = Math.max(hi, a);
     }
   }
-  const across = th > tw;   // the street runs north–south over an east–west canal
-  for (let i = across ? y0 : x0; i < (across ? y1 : x1); i++) {
-    for (const [px, py] of across ? [[x0, i], [x1 - 2, i]] : [[i, y0], [i, y1 - 2]]) {
-      ground.rect(px, py, across ? 2 : 1, across ? 1 : 2, i % 6 === 0 ? P.stoneEdge : P.stone);
+  if (lo > hi) return;
+  // Each side's parapet: [first px across, the direction outward].
+  for (const [p, out] of [[lo - 3, -1], [hi + 1, 1]]) {
+    // It spans the water beside the deck, and a little onto each bank.
+    let a = Infinity, b = -Infinity;
+    for (let i = across ? y0 : x0; i < (across ? y1 : x1); i++) {
+      if (across ? isWater(p + 1.5, i + 0.5) : isWater(i + 0.5, p + 1.5)) { a = Math.min(a, i); b = Math.max(b, i); }
+    }
+    if (a > b) continue;
+    a -= 3; b += 3;
+    const put = (u, v, c, alpha = 1) => (across ? ground.set(p + u, v, c, alpha) : ground.set(v, p + u, c, alpha));
+    for (let i = a; i <= b; i++) {
+      // Coping stone on top, lit on the deck side; its outer face in shade.
+      const joint = (i - a) % 8 === 0;
+      for (let u = 0; u < 3; u++) {
+        const inner = out < 0 ? u === 2 : u === 0, outer = out < 0 ? u === 0 : u === 2;
+        put(u, i, joint ? P.stoneEdge : outer ? P.stoneEdge : inner ? [226, 220, 208] : P.stone);
+      }
+      // The far parapet's shadow on the water, to the south-east as everything's.
+      if (out > 0) for (let u = 3; u < 5; u++) put(u, i + 1, P.shadow, 0.28);
+    }
+    // A squat post at each end, a shade bigger than the wall.
+    for (const i of [a, b - 3]) {
+      for (let v = 0; v < 4; v++) for (let u = -1; u < 4; u++) {
+        const edge = v === 3 || u === (out < 0 ? -1 : 3);
+        put(u, i + v, edge ? [118, 110, 98] : v === 0 ? [236, 230, 218] : P.stone);
+      }
     }
   }
-  if (across) for (let y = y0; y < y1; y++) ground.set(x1, y + 2, P.shadow, 0.3);
-  else for (let x = x0; x < x1; x++) ground.set(x + 2, y1, P.shadow, 0.3);
-  mark(deck, tx, ty, tw, th);
+  const t0 = Math.floor(lo / T), t1 = Math.ceil((hi + 1) / T);
+  if (across) mark(deck, t0, ty, t1 - t0, th);
+  else mark(deck, tx, t0, tw, t1 - t0);
 }
 
 const onBridge = (x) => RIVER_BRIDGES.some(([a, b]) => x > (a - 1) * T && x < (b + 1) * T);

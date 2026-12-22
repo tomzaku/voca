@@ -118,7 +118,7 @@ export const ROADS = [
   road('mountain', 2, curve([[22.5, 90], [22.6, 92], [24.6, 94.5], [24.4, 97], [21.4, 99.5], [21.4, 102], [24.6, 104.5], [24.6, 107], [21.6, 109.5], [22.4, 112.5], [23.5, 115]])),
   // Hùng Vương: south-east from Phú Xuân bridge, over the An Cựu canal.
   road('street', 2, [[67.5, 67], [68, 72], [70.5, 77], [70.5, 84]], { main: true }),
-  box(48, 67, 2, 16, 'street'),                                   // from Lê Lợi park, over the canal, to the lane round Ngự Bình
+  box(48, 67, 2, 16.4, 'street'),                                 // from Lê Lợi park, over the canal, through the lane round Ngự Bình
   // South of the canal: the lane round Ngự Bình, and on down through the
   // pines to Minh Mạng's tomb.
   road('lane', 2, [[44, 83], [52, 82], [60, 82.5], [70.5, 83.5]]),
@@ -162,6 +162,12 @@ export const ROADS = [
   // the park's grass ends behind them rather than part-way along the bank.
   road('stone', 3.4, [[50, 63.3], [75, 63.3]], { court: true }),         // from the boardwalk's steps to Trường Tiền; wide enough for the stage and its name
 ];
+
+/** Which road shows where two meet: a footpath gives way to everything, a
+ *  lane or hill path to a street or paved way — it stops at the kerb rather
+ *  than cutting a wedge into the pavement — and between equals, the one the
+ *  pixel is deepest inside. */
+export const roadRank = (r) => (r.kind === 'path' ? 0 : r.kind === 'lane' || r.kind === 'mountain' ? 1 : 2);
 
 /** Where (x, y) px lies on a road: its signed offset from the centre line and
  *  how far along it, in px — or null if it's off the road. Square ends. */
