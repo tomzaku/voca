@@ -6,7 +6,7 @@ import { Canvas, mix } from '../core/canvas.mjs';
 import { P, ROOF } from '../core/palette.mjs';
 import { drawn, glow, ground, mark, night, nightOver, place, used } from '../core/world.mjs';
 import { HOUSE, archBridge, citadelGate, palace, plankDeck, roof, stoneSpan, wallRing } from '../draw/buildings.mjs';
-import { floodlight } from '../paint/lights.mjs';
+import { lightPavilion } from '../paint/lights.mjs';
 import { BASTION, CITADEL, EAST_GATE_Y, GATES, IMPERIAL, LIBRARY, NGO_MON, SOUTH_GATES, T, gatesOn, inPoly } from '../layout.mjs';
 
 /** Name a building's canvas, so the detailed renders (../hd) draw it as itself. */
@@ -271,7 +271,16 @@ export function drawCitadel() {
     roof(cv, 16, H - 60, W - 32, 10, ROOF.imperial, 5);
     // Open on all sides, as the real one is: the park's path runs through under it.
     place(named(cv, 'phuVanLau'), 52, 47, 1, { gaps: [52, 53, 54, 55, 56, 57] });
-    floodlight('phuVanLau', 52 * T, 47 * T, 3 * T);                 // lit over the river at night, as the real one is
+    // Lit over the river at night, as the real one is.
+    lightPavilion(52 * T, 47 * T, 3 * T, {
+      roofs: [
+        { ridge: [20, 76, 9], eave: [4, 92, 25] },
+        { ridge: [12, 84, 32], eave: [-1, 97, 45] },
+      ],
+      lamps: [[21, 29], [34, 29], [47, 29], [60, 29], [73, 29]],
+      hall: { x0: 5, x1: 91, y0: 46, y1: 57, columns: [5, 19, 33, 47, 61, 75, 89] },
+      terrace: { x0: 1, x1: 95, y0: 57, y1: 78 },
+    });
   }
   stoneSpan(52, 54, 6, 3);
   {
@@ -281,7 +290,11 @@ export function drawCitadel() {
     for (const x of [5, 15, 25]) cv.rect(x, 13, 2, 11, [196, 70, 52]);
     roof(cv, 1, 4, 30, 10, ROOF.imperial, 4);
     place(named(cv, 'nghenhLuong'), 54, 55, 1);
-    floodlight('nghenhLuong', 54 * T, 55 * T, T);
+    lightPavilion(54 * T, 55 * T, T, {
+      roofs: [{ ridge: [4, 28, 6], eave: [0, 32, 23] }],
+      hall: { x0: 4, x1: 28, y0: 24, y1: 27, columns: [4, 15, 26] },
+      terrace: { x0: 1, x1: 31, y0: 27, y1: 33 },
+    });
     // Steps down into the river from its landing.
     for (let i = 0; i < 3; i++) ground.rect(55 * T - 6 + i * 2, 57 * T + i * 3, 14 - i * 4, 3, i % 2 ? P.stoneEdge : P.stone);
   }

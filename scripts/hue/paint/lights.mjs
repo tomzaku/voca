@@ -1,48 +1,42 @@
-// Night lighting taken from a landmark's own picture, so it fits whatever the
-// picture is: the hand-placed boxes this replaced were shaped for the code
-// art, and floated off the painted one. Each detail pixel lights by what it
-// shows — stone in cool white from below, dark openings warm (the passages
-// lit from within), roofs washed gold with a bright line along every eave,
-// lacquer and wood in amber. Above the building's walking rows it goes on
-// the night-over layer, like the roofs it lights.
+// Night lighting for the river pavilions, fitted to them as the 3D bake
+// stands them (pavilionB in scripts/hue3d/page.js — keep the two in step).
+// It used to be traced from their painted pictures, which the bake no longer
+// shows: a curly-eaved ghost of the old pavilion hung over the new one.
 
-import { night, nightOver } from '../core/world.mjs';
-import { drawnArt } from '../hd/drawn.mjs';
+import { glow, night, nightOver } from '../core/world.mjs';
 
-const COOL = [205, 222, 255], WARM = [255, 214, 120], AMBER = [255, 168, 64], EAVE = [255, 196, 96];
+const COOL = [205, 222, 255], LAMP = [255, 240, 196], WARM = [255, 214, 120], AMBER = [255, 168, 64], EAVE = [255, 196, 96];
 
-function kind(d, i) {
-  if (d[i + 3] < 128) return null;
-  const r = d[i], g = d[i + 1], b = d[i + 2];
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
-  if (mx < 64) return 'dark';
-  if ((r > 150 && g > 100 && b < 120 && r > b + 60) || (g > r + 10 && g > b && sat > 0.25)) return 'roof';
-  if (sat < 0.2) return 'stone';
-  return 'lacquer';
-}
+/**
+ * Light a pavilion placed at map px (ox, oy), its top `overTo` px drawn over
+ * the walker (so lit on the night-over layer). All in px from there:
+ * `roofs`, each its front slope `{ ridge: [x0, x1, y], eave: [x0, x1, y] }`
+ * (x1 exclusive); `hall`, the open front under the lowest eave
+ * `{ x0, x1, y0, y1, columns }`, lit warm from within between its columns;
+ * `terrace`, the stone before it `{ x0, x1, y0, y1 }`, in cool white;
+ * `lamps`, points glowing on an upper storey.
+ */
+export function lightPavilion(ox, oy, overTo, { roofs, hall, terrace, lamps = [] }) {
+  const layerAt = (y) => (y < overTo ? nightOver : night);
+  const row = (x0, x1, y, c, a) => { for (let x = Math.round(x0); x < Math.round(x1); x++) layerAt(y).set(ox + x, oy + y, c, a); };
+  const lamp = (x, y, c, r) => glow(ox + x, oy + y, c, r, layerAt(y));
 
-/** Light the picture drawn for `kind` (scripts/hue/hd/drawn/) placed at map
- *  px (ox, oy), its top `overTo` px drawn over the walker. False when there's
- *  no picture, so the caller can light the code art its own way. */
-export function floodlight(name, ox, oy, overTo) {
-  const art = drawnArt(name);
-  if (!art) return false;
-  const w = art.w >> 1, h = art.h >> 1, d = art.d;
-  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? null : kind(d, ((y * 2) * art.w + x * 2) * 4));
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const k = at(x, y);
-      if (!k) continue;
-      const layer = y < overTo ? nightOver : night;
-      const set = (c, a) => layer.set(ox + x, oy + y, c, a);
-      if (k === 'dark') {
-        // An opening, not an outline: dark on both sides and above too.
-        if (y > h * 0.55 && at(x - 1, y) === 'dark' && at(x + 1, y) === 'dark' && at(x, y - 1) === 'dark') set(WARM, 0.7);
-      }
-      else if (k === 'stone') set(COOL, 0.1 + 0.38 * (y / h));
-      else if (k === 'roof') set(at(x, y + 1) === 'roof' ? AMBER : EAVE, at(x, y + 1) === 'roof' ? 0.24 : 0.9);
-      else set(AMBER, 0.42);
+  for (const { ridge, eave } of roofs) {
+    // The tiles catch more of the light the nearer they come to the eave.
+    for (let y = ridge[2] + 1; y < eave[2]; y++) {
+      const k = (y - ridge[2]) / (eave[2] - ridge[2]);
+      row(ridge[0] + (eave[0] - ridge[0]) * k, ridge[1] + (eave[1] - ridge[1]) * k, y, AMBER, 0.12 + 0.2 * k);
     }
+    row(ridge[0], ridge[1], ridge[2], EAVE, 0.7);
+    row(eave[0], eave[1], eave[2], EAVE, 0.95);
   }
-  return true;
+  for (const [x, y] of lamps) lamp(x, y, LAMP, 2);
+
+  for (let y = hall.y0; y < hall.y1; y++) row(hall.x0, hall.x1, y, WARM, 0.4 + 0.35 * ((y - hall.y0) / (hall.y1 - hall.y0)));
+  for (const x of hall.columns) for (let y = hall.y0; y < hall.y1; y++) row(x, x + 2, y, [150, 52, 34], 0.9);
+  // A lantern hung in each bay.
+  hall.columns.slice(1).forEach((x, i) => lamp(Math.round((x + hall.columns[i]) / 2) + 1, hall.y0 + 2, LAMP, 2));
+
+  // Light spilling out over the stone, gone by its far edge.
+  for (let y = terrace.y0; y < terrace.y1; y++) row(terrace.x0, terrace.x1, y, COOL, 0.38 * (1 - (y - terrace.y0) / (terrace.y1 - terrace.y0)));
 }
