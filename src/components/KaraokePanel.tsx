@@ -21,6 +21,13 @@ const tone = (accuracy: number) => (accuracy >= KARAOKE_HIT ? 'text-accent-green
  * against the line; a word the line repeats from the one before may light a
  * beat early, which is fine for a cue.
  */
+/** What was just heard, for the mic pill: the last few words, not the whole song. */
+const HEARD_WORDS = 6;
+function lastHeard(text: string): string {
+  const words = text.trim().split(/\s+/);
+  return words.length > HEARD_WORDS ? `… ${words.slice(-HEARD_WORDS).join(' ')}` : text.trim();
+}
+
 function litWords(text: string, heard: string): { text: string; lit: boolean }[] {
   const tokens = text.split(/\s+/).filter((t) => normalizeWords(t).length > 0);
   const said = heard.trim().split(/\s+/).filter(Boolean);
@@ -90,12 +97,13 @@ export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, mode
           </span>
         )}
         {step === 'sing' && (
-          // One pill: the mic is live and how loud it hears you. Only a
-          // line-by-line run says whose turn it is — singing along, it's always yours.
+          // One pill: the mic is live, how loud it hears you and what it
+          // heard last. Only a line-by-line run says whose turn it is —
+          // singing along, it's always yours.
           <span
             role="status"
             aria-label={intl.formatMessage({ id: mode === 'along' ? 'speaking.karaokeAlongSing' : 'speaking.karaokeSing' })}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-orange/10 text-accent-orange font-bold"
+            className="flex items-center gap-2 max-w-full px-3 py-1.5 rounded-full bg-accent-orange/10 text-accent-orange font-bold"
           >
             <Icon icon="lucide:mic" className="animate-pulse" />
             {mode === 'line' && <FormattedMessage id="speaking.karaokeSing" />}
@@ -104,6 +112,11 @@ export function KaraokeStage({ mode, lines, queue, pos, step, level, heard, mode
                 <span key={t} className={`w-1.5 rounded-sm transition-colors ${level >= t ? 'bg-accent-orange' : 'bg-accent-orange/20'}`} style={{ height: `${t * 100}%` }} />
               ))}
             </span>
+            {heard.trim() && (
+              <span className="min-w-0 truncate pl-2 border-l border-accent-orange/25 text-xs font-medium italic text-text-secondary">
+                “{lastHeard(heard)}”
+              </span>
+            )}
           </span>
         )}
         {step === 'check' && (
