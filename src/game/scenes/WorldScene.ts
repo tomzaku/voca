@@ -526,7 +526,7 @@ export class WorldScene extends Phaser.Scene {
       onTap: (p, game, x, y) => {
         if (this.tapPeer(p)) return;
         const spot = this.nearestPlay(game, x, y);
-        if (spot) this.routeTo(spot.x, spot.y);
+        this.routeTo(spot?.x ?? x, spot?.y ?? y + this.tilePx);
       },
     });
     this.setPlayed([...this.played]);
@@ -708,21 +708,6 @@ export class WorldScene extends Phaser.Scene {
     if (!this.ready) return;
     const node = this.nodes.find((n) => n.id === nodeId);
     if (node) this.jumpTo(node.x, node.y + 50);
-  }
-
-  /** Fast travel to a named place (its label on the map) — the welcome's
-   *  history stop. Just below the name, so its story card comes up. */
-  travelToPlace(placeId: string) {
-    if (!this.ready) return;
-    const l = this.meta.labels.find((m) => m.place === placeId);
-    if (l) this.jumpTo(l.x, l.y + this.tilePx);
-  }
-
-  /** Fast travel to one of the playground's games. */
-  travelToPlay(game: string) {
-    if (!this.ready) return;
-    const p = this.meta.plays.find((m) => m.game === game);
-    if (p) this.jumpTo(p.x, p.y);
   }
 
   /** Fast travel to another player: beside them, where they're headed. */
@@ -1637,7 +1622,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (near === this.atPlay) return;
     this.atPlay = near;
-    for (const s of this.signs) s.ring.setVisible(s.game === near && Math.hypot(this.buddy.x - s.x, this.buddy.y - s.y) < this.tilePx * 4);
+    for (const s of this.signs) if (s.game !== 'bus') s.ring.setVisible(s.game === near && Math.hypot(this.buddy.x - s.x, this.buddy.y - s.y) < this.tilePx * 4);
     this.game.events.emit(WORLD_EVENTS.play, near);
   }
 
@@ -1743,6 +1728,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (near === this.atBusStop) return;
     this.atBusStop = near;
+    for (const s of this.signs) if (s.game === 'bus') s.ring.setVisible(near >= 0 && Math.hypot(this.buddy.x - s.x, this.buddy.y - s.y) < this.tilePx * 4);
     this.game.events.emit(WORLD_EVENTS.busStop, near);
   }
 

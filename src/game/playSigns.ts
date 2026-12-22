@@ -19,6 +19,8 @@ export const PLAY_SIGNS: { game: string; x: number; y: number; tall: number }[] 
   { game: 'swarm', x: 63, y: 74.4, tall: 20 },
   // Fishing's other spot is behind the stage, where a second sign would only clutter.
   { game: 'fish', x: 55, y: 61.4, tall: 18 },
+  // One bus stop of the thirteen, the busy one by the walking street: enough to show there are buses.
+  { game: 'bus', x: 55, y: 64.8, tall: 26 },
   { game: 'race', x: 13.5, y: 75.4, tall: 18 },
   { game: 'train', x: 18.0, y: 75.4, tall: 20 },
 ];

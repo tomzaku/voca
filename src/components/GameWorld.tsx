@@ -58,7 +58,7 @@ import { LookSprite } from './worldgames/LookSprite';
 import { PeerCard } from './worldgames/PeerCard';
 import { AskingCard, InviteCard } from './worldgames/MatchInviteCards';
 import { WorldLoading } from './worldgames/WorldLoading';
-import { WorldIntro, type IntroStop } from './worldgames/WorldIntro';
+import { WorldIntro } from './worldgames/WorldIntro';
 import { WorldGuestName } from './worldgames/WorldGuestName';
 import { ProfileCard } from './worldgames/ProfileCard';
 import { BusTicket } from './worldgames/BusTicket';
@@ -1060,13 +1060,6 @@ export function GameWorld({
     setIntro(false);
     try { localStorage.setItem(INTRO_SEEN, '1'); } catch { /* ignore */ }
   }, []);
-  const introGo = (stop: IntroStop) => {
-    closeIntro();
-    const sc = scene();
-    if (stop === 'keeper' && skills[0]) sc?.travelTo(featureNodeId(skills[0]));
-    else if (stop === 'history') sc?.travelToPlace('ngoMon');
-    else if (stop === 'games') sc?.travelToPlay('piano');
-  };
 
   // Inside a skill, Esc leaves it. (Not Backspace for Menu — the spelling
   // round uses it to take a letter back.)
@@ -1099,9 +1092,10 @@ export function GameWorld({
     setSnap(scene()?.snapshot() ?? null);
   }, [sceneUp, snap]);
 
-  // A play spot not opened yet wears a "!". The departures board has nothing
+  // A play spot not opened yet wears a "!", as does a bus stop until you've
+  // looked at a ticket. The departures board has nothing
   // to open: walking up to it shows all of it.
-  const opened = playing ?? (atPlay === 'train' ? atPlay : null);
+  const opened = playing ?? (atPlay === 'train' ? atPlay : busTicket || busRide ? 'bus' : null);
   useEffect(() => {
     if (opened) setPlayed((p) => (p.includes(opened) ? p : [...p, opened]));
   }, [opened]);
@@ -1160,6 +1154,42 @@ export function GameWorld({
     return () => window.removeEventListener('keydown', down);
   }, []);
 
+  // By bus: every stop in the city — picking one buys a ticket (a word) and
+  // the bus drives you there. Last in the travel list, but first when you're
+  // standing at a stop: "Take the bus" opens the list to choose from these.
+  const busSection = (
+    <DrawerSection
+      open={!folded.has('bus')}
+      onToggle={() => toggleFold('bus')}
+      title={<><PixelIcon name="flag" size={2} className="text-[var(--px-gold)]" /> <FormattedMessage id="world.busStops" /></>}
+    >
+      {busStops.length > 1 && (
+        <button
+          disabled={!!busRide}
+          onClick={() => { setDrawerOpen(false); setBusTicket({ index: -1, place: '', tour: true }); }}
+          className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
+        >
+          <span className="flex-1 min-w-0">
+            <span className="block truncate text-[14px] font-bold text-[var(--px-gold)]"><FormattedMessage id="world.tourName" /></span>
+            <span className="block truncate text-[11px] text-[var(--px-muted)]"><FormattedMessage id="world.tourBlurb" values={{ n: busStops.length }} /></span>
+          </span>
+          <PixelIcon name="compass" size={2} />
+        </button>
+      )}
+      {busStops.map((place, i) => (
+        <button
+          key={place}
+          disabled={!!busRide}
+          onClick={() => { setDrawerOpen(false); setBusTicket({ index: i, place }); }}
+          className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
+        >
+          <span className="flex-1 min-w-0 truncate text-[14px] font-bold">{intl.formatMessage({ id: `places.${place}` })}</span>
+          <PixelIcon name="flag" size={1} className="text-[var(--px-muted)]" />
+        </button>
+      ))}
+    </DrawerSection>
+  );
+
   return (
     <div
       ref={frameRef}
@@ -1177,7 +1207,7 @@ export function GameWorld({
       {!sceneUp && <WorldLoading />}
       {askName && sceneUp && <WorldGuestName onSave={renameBuddy} onSignIn={() => void signInWithGoogle()} />}
       {!panel && intro && sceneUp && !askName && (
-        <WorldIntro onGo={introGo} onSignIn={() => { closeIntro(); void signInWithGoogle(); }} onClose={closeIntro} />
+        <WorldIntro onSignIn={() => { closeIntro(); void signInWithGoogle(); }} onClose={closeIntro} />
       )}
 
       {/* ── HUD (DOM, on top of the canvas) ── the world's own controls, in the
@@ -1262,7 +1292,7 @@ export function GameWorld({
               plainly, and sign in from here — Google brings you straight back
               to the world. */}
           {!user && (
-            <button onClick={() => setIntro(true)} title={intl.formatMessage({ id: 'world.intro.welcome.title' })} aria-label={intl.formatMessage({ id: 'world.intro.welcome.title' })} className="px-round">
+            <button onClick={() => setIntro(true)} title={intl.formatMessage({ id: 'world.intro.title' })} aria-label={intl.formatMessage({ id: 'world.intro.title' })} className="px-round">
               <PixelIcon name="info" size={2} />
             </button>
           )}
@@ -1388,6 +1418,7 @@ export function GameWorld({
               <span className="px-title text-[var(--px-gold)]"><FormattedMessage id="world.fastTravel" /></span>
             </div>
             <div className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-3">
+              {atBusStop >= 0 && busSection}
               {/* Skills first — they're what you came to do. Each section is a
                   skill with its activities (picking one walks to the keeper and
                   opens it); the bus to a place comes after. Every section folds. */}
@@ -1417,38 +1448,7 @@ export function GameWorld({
                   ))}
                 </DrawerSection>
               ))}
-              {/* By bus: every stop in the city — picking one buys a ticket
-                  (a word) and the bus drives you there. */}
-              <DrawerSection
-                open={!folded.has('bus')}
-                onToggle={() => toggleFold('bus')}
-                title={<><PixelIcon name="flag" size={2} className="text-[var(--px-gold)]" /> <FormattedMessage id="world.busStops" /></>}
-              >
-                {busStops.length > 1 && (
-                  <button
-                    disabled={!!busRide}
-                    onClick={() => { setDrawerOpen(false); setBusTicket({ index: -1, place: '', tour: true }); }}
-                    className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
-                  >
-                    <span className="flex-1 min-w-0">
-                      <span className="block truncate text-[14px] font-bold text-[var(--px-gold)]"><FormattedMessage id="world.tourName" /></span>
-                      <span className="block truncate text-[11px] text-[var(--px-muted)]"><FormattedMessage id="world.tourBlurb" values={{ n: busStops.length }} /></span>
-                    </span>
-                    <PixelIcon name="compass" size={2} />
-                  </button>
-                )}
-                {busStops.map((place, i) => (
-                  <button
-                    key={place}
-                    disabled={!!busRide}
-                    onClick={() => { setDrawerOpen(false); setBusTicket({ index: i, place }); }}
-                    className="px-pick px-notch w-full flex items-center gap-2 px-2.5 py-1.5 text-left"
-                  >
-                    <span className="flex-1 min-w-0 truncate text-[14px] font-bold">{intl.formatMessage({ id: `places.${place}` })}</span>
-                    <PixelIcon name="flag" size={1} className="text-[var(--px-muted)]" />
-                  </button>
-                ))}
-              </DrawerSection>
+              {atBusStop < 0 && busSection}
             </div>
           </div>
         </>
