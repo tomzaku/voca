@@ -1094,8 +1094,9 @@ export function GameWorld({
   const playHere = atPlay === 'fireworks' && !festive ? null : atPlay;
 
   // The đờn tune off the cải lương stage: heard while you stand by it, not
-  // once you're up performing (the voices need the quiet).
-  const byStage = nearestFeature?.id === 'speaking' && !playing;
+  // once a menu or an activity is open over the world (the voices — and your
+  // microphone — need the quiet).
+  const byStage = nearestFeature?.id === 'speaking' && !playing && !paused;
   useEffect(() => {
     if (byStage) startDonTune(); else stopDonTune();
   }, [byStage]);
