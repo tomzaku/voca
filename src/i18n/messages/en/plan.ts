@@ -94,7 +94,6 @@ export default {
   'plan.remind.signIn': 'Sign in to get reminders.',
   'plan.remind.unavailable': 'This browser can’t send reminders. See Profile for other options.',
   'plan.remind.turnOn': 'Turn on reminders',
-  'plan.remind.at': 'Remind me at',
   'plan.remind.off': 'Turn reminders off',
   'plan.remind.more': 'More reminder settings',
   'plan.rest.title': 'Rest day',
@@ -144,7 +143,7 @@ export default {
   'plan.level.ahead': 'Your {level} already covers the {target} words IELTS {band} needs, so this plan reviews them.',
   'plan.level.aim': 'Aim for {band} instead',
   'plan.level.needs': 'IELTS {band} needs {target} words',
-  'plan.remind.earlier': 'Earlier than {time}',
-  'plan.remind.later': 'Later than {time}',
-  'plan.remind.add': 'Add a time',
+  'plan.remind.days': 'On these days',
+  'plan.remind.at': 'At',
+  'plan.remind.max': '(up to {n})',
 } satisfies Catalog;

@@ -94,7 +94,6 @@ export default {
   'plan.remind.signIn': 'Đăng nhập để nhận nhắc nhở.',
   'plan.remind.unavailable': 'Trình duyệt này không gửi được nhắc nhở. Xem thêm trong Hồ sơ.',
   'plan.remind.turnOn': 'Bật nhắc nhở',
-  'plan.remind.at': 'Nhắc mình lúc',
   'plan.remind.off': 'Tắt nhắc nhở',
   'plan.remind.more': 'Cài đặt nhắc nhở khác',
   'plan.rest.title': 'Ngày nghỉ',
@@ -144,7 +143,7 @@ export default {
   'plan.level.ahead': 'Trình độ {level} của bạn đã vượt mức từ vựng {target} mà IELTS {band} cần, nên kế hoạch này chỉ ôn lại.',
   'plan.level.aim': 'Đặt mục tiêu {band}',
   'plan.level.needs': 'IELTS {band} cần từ vựng {target}',
-  'plan.remind.earlier': 'Sớm hơn {time}',
-  'plan.remind.later': 'Muộn hơn {time}',
-  'plan.remind.add': 'Thêm giờ nhắc',
+  'plan.remind.days': 'Vào các ngày',
+  'plan.remind.at': 'Lúc',
+  'plan.remind.max': '(tối đa {n})',
 } satisfies Record<keyof typeof en, string>;
