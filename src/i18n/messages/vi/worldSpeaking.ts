@@ -63,6 +63,7 @@ export default {
   'world.sayStop': 'Xong',
   'world.sayAgain': 'Thử lại',
   'world.sayNextWord': 'Từ khác',
+  'world.sayPrevWord': 'Từ trước',
   'world.rpPick': 'Chọn kịch bản',
   'world.rpScripts': 'Kịch bản',
   'world.rpReveal': 'Xem lời của tôi',

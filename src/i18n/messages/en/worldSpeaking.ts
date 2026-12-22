@@ -65,6 +65,7 @@ export default {
   'world.sayStop': 'Done',
   'world.sayAgain': 'Try again',
   'world.sayNextWord': 'Another word',
+  'world.sayPrevWord': 'Previous word',
   'world.rpPick': 'Choose a script',
   'world.rpScripts': 'Scripts',
   'world.rpReveal': 'Show my line',

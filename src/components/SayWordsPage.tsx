@@ -13,7 +13,7 @@ import { TEXT, VERDICT_ID, tone } from './pronunciation/styles';
 export default function SayWordsPage() {
   const [pool] = useState(() => useCollections.getState().activeWords().map((w) => w.word));
   const intl = useIntl();
-  const { word, turn, said, needed, done, next } = useSayWords(pool);
+  const { word, turn, said, needed, done, next, prev } = useSayWords(pool);
 
   return (
     <div className="max-w-lg mx-auto px-4 py-8">
@@ -32,16 +32,21 @@ export default function SayWordsPage() {
           </p>
         )}
         {word
-          ? <OneWord key={`${word}-${turn}`} word={word} onNext={next} />
+          ? <OneWord key={`${word}-${turn}`} word={word} onNext={next} onPrev={turn > 0 ? prev : undefined} />
           : <p className="mt-6 text-center text-text-muted"><FormattedMessage id="world.steleNoWords" /></p>}
       </div>
     </div>
   );
 }
 
-function OneWord({ word, onNext }: { word: string; onNext: () => void }) {
+/**
+ * One word. A score stays up, passed or not — the breakdown and your own
+ * recording are how a 76 becomes a 95 — and Previous goes back to a word to
+ * check it again.
+ */
+function OneWord({ word, onNext, onPrev }: { word: string; onNext: () => void; onPrev?: () => void }) {
   const intl = useIntl();
-  const { data, headword, ipas, take, result, passed, listen } = useSayWord(word, onNext);
+  const { data, headword, ipas, take, result, passed, listen } = useSayWord(word, onNext, { autoNext: false });
   if (!data) {
     return <p className="mt-10 mb-6 text-center text-text-muted"><Icon icon="lucide:loader-circle" className="inline animate-spin mr-2" />{word}</p>;
   }
@@ -79,12 +84,10 @@ function OneWord({ word, onNext }: { word: string; onNext: () => void }) {
             {result && (
               <div className="space-y-3">
                 <p className={`text-lg font-black ${TEXT[tone(result.score)]}`}>{result.score} · <FormattedMessage id={VERDICT_ID[tone(result.score)]} /></p>
-                {!passed && (
-                  <div className="flex flex-col items-center gap-2">
-                    <SpelledResult word={headword} phones={result.phones} active={null} onPick={() => {}} />
-                    {take.recordingUrl && <PlayButton url={take.recordingUrl} />}
-                  </div>
-                )}
+                <div className="flex flex-col items-center gap-2">
+                  <SpelledResult word={headword} phones={result.phones} active={null} onPick={() => {}} />
+                  {take.recordingUrl && <PlayButton url={take.recordingUrl} />}
+                </div>
               </div>
             )}
           </div>
@@ -93,11 +96,21 @@ function OneWord({ word, onNext }: { word: string; onNext: () => void }) {
         <p className="mt-5 text-sm text-text-muted"><FormattedMessage id="world.practiceRepeat" /></p>
       )}
 
-      {!passed && (
-        <button onClick={onNext} className="mt-3 text-sm font-bold text-text-muted hover:text-text-primary">
-          <FormattedMessage id="world.sayNextWord" /> →
+      <div className="mt-5 flex items-center justify-between gap-3">
+        {onPrev ? (
+          <button onClick={onPrev} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors">
+            <Icon icon="lucide:arrow-left" /><FormattedMessage id="world.sayPrevWord" />
+          </button>
+        ) : <span />}
+        <button
+          onClick={onNext}
+          className={passed
+            ? 'btn-3d flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold bg-accent-green text-bg-primary'
+            : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors'}
+        >
+          <FormattedMessage id="world.sayNextWord" /><Icon icon="lucide:arrow-right" />
         </button>
-      )}
+      </div>
     </div>
   );
 }

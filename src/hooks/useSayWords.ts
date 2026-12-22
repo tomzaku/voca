@@ -30,15 +30,17 @@ export function useSayWords(pool: readonly string[]) {
   const [queue] = useState(() => sayQueue(useVocabularyStore.getState().progress, pool, today, said));
   const [at, setAt] = useState(0);
   const word = queue.length ? queue[at % queue.length] : null;
-  return { word, turn: at, said: Math.min(said.length, needed), needed, done: said.length >= needed, next: () => setAt((i) => i + 1) };
+  return { word, turn: at, said: Math.min(said.length, needed), needed, done: said.length >= needed, next: () => setAt((i) => i + 1), prev: () => setAt((i) => Math.max(0, i - 1)) };
 }
 
 /**
  * One word to say: its data (spoken aloud once it's in, so you hear it before
  * you say it), the mic, and — once a try reaches SAY_PASS — on to the next
- * word by itself. A word whose data won't load is skipped.
+ * word by itself, unless `autoNext` is off: a screen with room to show the
+ * breakdown keeps a good try up, so it can be listened to and improved on.
+ * A word whose data won't load is skipped.
  */
-export function useSayWord(word: string, onNext: () => void) {
+export function useSayWord(word: string, onNext: () => void, { autoNext = true }: { autoNext?: boolean } = {}) {
   const [data, setData] = useState<VocabularyWord | null>(null);
   const ipas = Object.values(data?.phonetics ?? {});
   const take = usePronunciationCheck(ipas, word);
@@ -59,6 +61,7 @@ export function useSayWord(word: string, onNext: () => void) {
   useEffect(() => {
     if (!passed) return;
     playCorrect();
+    if (!autoNext) return;
     const t = window.setTimeout(onNext, NEXT_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per good try
