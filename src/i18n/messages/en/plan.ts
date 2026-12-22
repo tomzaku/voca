@@ -141,4 +141,5 @@ export default {
   'plan.s.reminderToday': 'Next reminder {time}',
   'plan.s.reminderTomorrow': 'Next reminder tomorrow {time}',
   'plan.s.reminderOn': 'Next reminder {day} {time}',
+  'plan.remind.add': 'Add a time',
 } satisfies Catalog;

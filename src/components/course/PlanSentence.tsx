@@ -10,7 +10,7 @@ import { useCollections } from '../../hooks/useCollections';
 import { useAuth } from '../../hooks/useAuth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { localDateString } from '../../hooks/useStreak';
-import { formatTime, fromTimeInputValue, SLOT_MINUTES, toTimeInputValue } from '../../lib/push';
+import { formatTime, MAX_REMINDER_TIMES, nextFreeSlot, SLOT_MINUTES } from '../../lib/push';
 import {
   bandToCefr, CEFR, cefrOfCollection, currentStage, everydayTarget, examOutlook, tasksPerDay, IELTS_BANDS, MAX_SESSIONS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
   type Cefr, type CourseChoice, type CourseId,
@@ -23,6 +23,8 @@ type Open = 'course' | 'level' | 'date' | 'amount' | 'days' | 'remind' | null;
 /** Monday first — how a week reads in both languages here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAYS = [1, 2, 3, 4, 5];
+/** Every reminder time on offer: the half hours of a day, as minutes. */
+const SLOTS = Array.from({ length: (24 * 60) / SLOT_MINUTES }, (_, i) => i * SLOT_MINUTES);
 const MAX_WORDS = 60;
 
 /**
@@ -371,20 +373,39 @@ function Reminder({ open, onOpen, onClose }: { open: boolean; onOpen: () => void
           ) : (
             <>
               <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-muted"><FormattedMessage id="plan.remind.at" /></p>
+              {/* A list of half-hour slots, not a time field: a field saves on
+                  every keystroke and loses its place, and its picker shows a
+                  different clock from the label. */}
               {push.times.map((t) => (
-                <input
-                  key={t}
-                  type="time"
-                  step={SLOT_MINUTES * 60}
-                  value={toTimeInputValue(t)}
-                  aria-label={intl.formatMessage({ id: 'profile.reminderTimeAria' }, { time: formatTime(t) })}
-                  onChange={(e) => {
-                    const next = fromTimeInputValue(e.target.value);
-                    if (next !== null) void push.updateTime(t, next);
-                  }}
-                  className="h-11 px-3 rounded-xl border-2 border-border bg-bg-primary font-bold text-text-primary"
-                />
+                <div key={t} className="flex items-center gap-1.5">
+                  <select
+                    value={t}
+                    aria-label={intl.formatMessage({ id: 'profile.reminderTimeAria' }, { time: formatTime(t) })}
+                    onChange={(e) => void push.updateTime(t, Number(e.target.value))}
+                    className="flex-1 h-11 px-3 rounded-xl border-2 border-border bg-bg-primary font-bold text-text-primary"
+                  >
+                    {SLOTS.map((m) => (
+                      <option key={m} value={m} disabled={m !== t && push.times.includes(m)}>{formatTime(m)}</option>
+                    ))}
+                  </select>
+                  {push.times.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => void push.removeTime(t)}
+                      aria-label={intl.formatMessage({ id: 'profile.removeReminderAria' }, { time: formatTime(t) })}
+                      className="w-11 h-11 rounded-xl flex items-center justify-center text-text-muted hover:bg-bg-tertiary hover:text-text-primary"
+                    >
+                      <Icon icon="lucide:x" />
+                    </button>
+                  )}
+                </div>
               ))}
+              {push.times.length < MAX_REMINDER_TIMES && (
+                <MenuItem onClick={() => void push.addTime(nextFreeSlot(push.times))}>
+                  <Icon icon="lucide:plus" className="text-accent-purple" />
+                  <span className="font-bold text-accent-purple"><FormattedMessage id="plan.remind.add" /></span>
+                </MenuItem>
+              )}
               <MenuItem muted onClick={() => { void push.toggle(); onClose(); }}>
                 <FormattedMessage id="plan.remind.off" />
               </MenuItem>

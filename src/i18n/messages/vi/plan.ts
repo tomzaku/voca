@@ -141,4 +141,5 @@ export default {
   'plan.s.reminderToday': 'Nhắc tiếp lúc {time}',
   'plan.s.reminderTomorrow': 'Nhắc tiếp lúc {time} ngày mai',
   'plan.s.reminderOn': 'Nhắc tiếp lúc {time} {day}',
+  'plan.remind.add': 'Thêm giờ nhắc',
 } satisfies Record<keyof typeof en, string>;

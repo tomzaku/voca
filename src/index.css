@@ -88,6 +88,18 @@ html, body {
   min-height: 100%;
 }
 
+/* Tailwind 4 dropped the pointer cursor from buttons, so anything without its
+   own cursor-pointer looked unclickable. In the base layer, so a utility
+   (cursor-grab, cursor-not-allowed) still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 body {
   margin: 0;
   background: var(--bg-gradient) fixed;
