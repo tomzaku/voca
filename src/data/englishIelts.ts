@@ -1,3 +1,4 @@
+import { batches } from './ielts/speaking/index.ts';
 export interface IeltsConversation {
   id: string;
   title: string;
@@ -3018,9 +3019,7 @@ There's also a slight sense of adventure about it. I like the idea of seeing my 
 
 // More conversations, one file per batch under ./ielts/speaking — each a
 // default-exported IeltsConversation[]. Sorted by path so the order is stable.
-const batches = import.meta.glob<{ default: IeltsConversation[] }>('./ielts/speaking/*.ts', { eager: true });
-
 export const ieltsConversations: IeltsConversation[] = [
   ...written,
-  ...Object.entries(batches).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, m]) => m.default),
+  ...batches,
 ];

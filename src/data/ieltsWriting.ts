@@ -5,6 +5,8 @@
 // but reading the prompt, its chart, the sample answers and the tips is free
 // and needs no network call.
 
+import { batches } from './ielts/writing/index.ts';
+
 import type { IeltsChartData } from '../components/IeltsChart';
 
 export type IeltsTask = 1 | 2;
@@ -1043,11 +1045,9 @@ What is most notable is not any single figure but the overall convergence: a fou
 /** A random prompt, optionally restricted to one task. */
 // More questions, one file per batch under ./ielts/writing — each a
 // default-exported IeltsWritingQuestion[]. Sorted by path so the order is stable.
-const batches = import.meta.glob<{ default: IeltsWritingQuestion[] }>('./ielts/writing/*.ts', { eager: true });
-
 export const ieltsWritingQuestions: IeltsWritingQuestion[] = [
   ...written,
-  ...Object.entries(batches).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, m]) => m.default),
+  ...batches,
 ];
 
 export function randomIeltsWritingQuestion(task?: IeltsTask): IeltsWritingQuestion | null {

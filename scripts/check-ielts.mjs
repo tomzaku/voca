@@ -80,7 +80,10 @@ function checkQuestion(q, file) {
 const counts = { 'Part 1': 0, 'Part 2': 0, 'Part 3': 0, 'Task 1': 0, 'Task 2': 0 };
 for (const [kind, dir] of Object.entries(DIRS)) {
   let files = [];
-  try { files = readdirSync(dir).filter((f) => f.endsWith('.ts')).sort(); } catch { continue; }
+  try { files = readdirSync(dir).filter((f) => f.endsWith('.ts') && f !== 'index.ts').sort(); } catch { continue; }
+  // index.ts imports each batch by name (Node, which pregen-speech uses, has no import.meta.glob).
+  const index = readFileSync(join(dir, 'index.ts'), 'utf8');
+  for (const name of files) if (!index.includes(`'./${name}'`)) fail(join(dir, 'index.ts'), null, `doesn't import ${name}`);
   for (const name of files) {
     const file = join(dir, name);
     let items;
