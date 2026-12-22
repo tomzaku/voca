@@ -57,6 +57,7 @@ export default {
   'world.hat.cap': 'Cap',
   'world.hat.mandarin': 'Mandarin’s hat',
   'world.hat.crown': 'Crown',
+  'world.hat.santa': 'Santa hat',
   'world.back.none': 'None',
   'world.back.backpack': 'Backpack',
   'world.back.gui': 'Gùi basket',

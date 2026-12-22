@@ -689,6 +689,9 @@ export function GameWorld({
     gameRef.current = game;
     return () => {
       gameRef.current = null;
+      // The next game (a new name, another language) says for itself when it's
+      // up, and is dressed then: decorations, quest marks.
+      setSceneUp(false);
       ro.disconnect();
       game.events.off(WORLD_EVENTS.near, onNear);
       game.events.off(WORLD_EVENTS.landmark, onLandmark);
@@ -1086,12 +1089,12 @@ export function GameWorld({
     setSnap(scene()?.snapshot() ?? null);
   }, [sceneUp, snap]);
 
-  // Tết decorations: hung when the scene is up, and on every switch after.
+  // The season's decorations: hung when the scene is up, and on every switch after.
   // (The first position report is the scene saying it's live.)
-  const festive = useFestive((s) => s.active);
-  useEffect(() => { if (sceneUp) scene()?.setFestive(festive); }, [festive, sceneUp]);
+  const season = useFestive((s) => s.season);
+  useEffect(() => { if (sceneUp) scene()?.setFestive(season); }, [season, sceneUp]);
   // The launch pad is only there while Tết is.
-  const playHere = atPlay === 'fireworks' && !festive ? null : atPlay;
+  const playHere = atPlay === 'fireworks' && season !== 'lunar' ? null : atPlay;
 
   // The đờn tune off the cải lương stage: heard while you stand by it, not
   // once a menu or an activity is open over the world (the voices — and your
@@ -1732,7 +1735,7 @@ export function GameWorld({
           signIn={user ? undefined : () => void signInWithGoogle()}
         />
       )}
-      {!panel && playing === 'fireworks' && festive && (
+      {!panel && playing === 'fireworks' && season === 'lunar' && (
         <FireworksLaunch onClose={() => setPlaying(null)} onLaunch={(word, big) => scene()?.launchFirework(word, big)} />
       )}
 

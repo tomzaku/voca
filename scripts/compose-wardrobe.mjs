@@ -98,7 +98,7 @@ const TROUSERS = [[196, 190, 180], [238, 234, 226]];
 const TROUSERS_PACK = [[36, 43, 66], [55, 68, 100]];
 const DENIM = [[44, 70, 120], [70, 104, 160]];
 const GOLD = [[196, 146, 30], [246, 206, 90]];
-const HATS = ['nonLa', 'khanDong', 'cap', 'mandarin', 'crown'];
+const HATS = ['nonLa', 'khanDong', 'cap', 'mandarin', 'crown', 'santa'];
 const PROPS = ['book', 'teacup', 'brush', 'scroll', 'headphones', 'beads'];
 const BACKS = ['backpack', 'gui', 'cape'];
 
@@ -306,6 +306,16 @@ function hat(id, base) {
     for (let x = h.l + 1; x <= h.r - 1; x++) { put(out, x, h.top, dark); put(out, x, h.top - 1, gold); }
     for (const x of [h.l + 1, Math.round(h.cx), h.r - 1]) { put(out, x, h.top - 2, gold); put(out, x, h.top - 3, dark); }
     put(out, Math.round(h.cx), h.top - 1, ruby);
+  } else if (id === 'santa') {
+    // Santa's: a white fur band, a red cone over it, its tip flopped to the
+    // back (the left, in the side view) with a bobble on the end.
+    const red = [214, 44, 48], light = [238, 84, 80], dark = [150, 24, 34], fur = [250, 250, 252], shade = [208, 214, 226];
+    for (let x = h.l; x <= h.r; x++) { put(out, x, h.top, fur); put(out, x, h.top + 1, (x - h.l) % 3 === 2 ? shade : fur); }
+    const cx = Math.round(h.cx);
+    [[h.l + 1, h.r - 1], [h.l + 1, h.r - 2], [h.l + 1, cx + 1], [h.l, cx]].forEach(([l, r], k) => {
+      for (let x = l; x <= r; x++) put(out, x, h.top - 1 - k, x === r ? dark : x <= l + 1 ? light : red);
+    });
+    for (const [dx, dy] of [[-1, -3], [-2, -3], [-1, -2], [-2, -2]]) put(out, h.l + dx, h.top + dy, dy === -2 ? shade : fur);
   }
   return out;
 }

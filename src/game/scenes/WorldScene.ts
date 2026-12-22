@@ -20,7 +20,9 @@ import {
   type BuddyDir, type VillagerLook,
 } from '../textures';
 import { tourOrder, TOUR_STOP_MS } from '../busTour';
-import { buildFestive, type FestiveDecor } from '../festiveDecor';
+import { buildFestive, type FestiveContext, type FestiveDecor } from '../festiveDecor';
+import { buildChristmas, type SnowLayers } from '../christmasDecor';
+import type { Season } from '../../lib/festive';
 import { buildExtras, EXTRA_PLAYS, FIREWORKS_PADS, STAGE_AREA, STAGE_CAST } from '../worldExtras';
 
 export interface WorldSceneData {
@@ -288,9 +290,13 @@ export class WorldScene extends Phaser.Scene {
   private tinted: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] = [];
   /** Area labels, kept so a theme switch can recolor them in place. */
   private labels: { text: Phaser.GameObjects.Text; theme: ThemeId; place?: string }[] = [];
-  /** Tết decorations while they're up (src/game/festiveDecor.ts); `festiveWanted` holds the switch until the scene is ready. */
+  /** The season's decorations while they're up (festiveDecor.ts for Tết,
+   *  christmasDecor.ts); `festiveWanted` holds the switch until the scene is ready. */
   private festive?: FestiveDecor;
-  private festiveWanted = false;
+  private festiveUp: Season | null = null;
+  private festiveWanted: Season | null = null;
+  /** The market's vendors, who put Santa hats on for Christmas. */
+  private vendors: { sprite: Dressed; look: Look }[] = [];
   /** The named place the buddy is at, if any (a label's `place`). */
   private litPlace: string | null = null;
   private nodes: KeeperNode[] = [];
@@ -523,6 +529,9 @@ export class WorldScene extends Phaser.Scene {
 
     this.cameras.main.startFollow(this.buddy, true, FOLLOW_LERP, FOLLOW_LERP);
     this.ready = true;
+    // A restarted scene starts bare: what was up went with the old one.
+    this.festive = undefined;
+    this.festiveUp = null;
     this.setFestive(this.festiveWanted);
 
     // Map tags use the HUD's web font, which may still be loading when the
@@ -601,34 +610,55 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Lunar New Year decorations, up or down. Safe to call before the scene is
+   * A season's decorations up, or none. Safe to call before the scene is
    * ready (it's remembered and applied then) and as often as you like.
    */
-  setFestive(on: boolean) {
-    this.festiveWanted = on;
-    if (!this.ready) return;
-    if (on && !this.festive) {
-      this.festive = buildFestive({
-        scene: this,
-        tilePx: this.tilePx,
-        scale: SCALE,
-        strolls: this.meta.strolls,
-        labels: this.labels,
-        keepers: this.meta.slots,
-        depth: { ground: DEPTH_BUDDY - 1, over: DEPTH_OVER + 1, glow: DEPTH_OVER },
-        tinted: this.tinted,
-        night: !this.pal.light,
-        calm: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-        // Fired from the citadel wall either side of Kỳ Đài; words written past
-        // Ngọ Môn, over the blue of the Thái Dịch lakes, where they read best.
-        pads: FIREWORKS_PADS,
-        sky: { x: (FIREWORKS_PADS[0].x + FIREWORKS_PADS[1].x) / 2, y: 32 },
-        avoid: [STAGE_AREA],
-      });
-    } else if (!on && this.festive) {
-      this.festive.destroy();
-      this.festive = undefined;
+  setFestive(season: Season | null) {
+    this.festiveWanted = season;
+    if (!this.ready || season === this.festiveUp) return;
+    this.festive?.destroy();
+    this.festive = undefined;
+    this.festiveUp = season;
+    for (const v of this.vendors) {
+      v.sprite.setLook(season === 'christmas' ? { ...v.look, hat: 'santa' } : v.look);
     }
+    if (!season) return;
+    const ctx = (): FestiveContext => ({
+      scene: this,
+      tilePx: this.tilePx,
+      scale: SCALE,
+      strolls: this.meta.strolls,
+      labels: this.labels,
+      keepers: this.meta.slots,
+      depth: { ground: DEPTH_BUDDY - 1, over: DEPTH_OVER + 1, glow: DEPTH_OVER },
+      tinted: this.tinted,
+      night: !this.pal.light,
+      calm: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      // Fired from the citadel wall either side of Kỳ Đài; words written past
+      // Ngọ Môn, over the blue of the Thái Dịch lakes, where they read best.
+      pads: FIREWORKS_PADS,
+      sky: { x: (FIREWORKS_PADS[0].x + FIREWORKS_PADS[1].x) / 2, y: 32 },
+      avoid: [STAGE_AREA],
+    });
+    if (season === 'lunar') { this.festive = buildFestive(ctx()); return; }
+    this.loadSnow((snow) => {
+      // The switch may have moved while the snow was on its way.
+      if (this.festiveUp === 'christmas' && !this.festive) this.festive = buildChristmas(ctx(), snow);
+    });
+  }
+
+  /** Christmas's snow layers, fetched the first time they're wanted; null if they can't be. */
+  private loadSnow(then: (snow: SnowLayers | null) => void) {
+    const src = defaultMap(), snow = { ground: `snow-${src.key}`, over: `snow-over-${src.key}` };
+    const have = () => this.textures.exists(snow.ground) && this.textures.exists(snow.over);
+    if (have() || !src.snowUrl || !src.snowOverUrl) { then(have() ? snow : null); return; }
+    if (!this.textures.exists(snow.ground)) this.load.image(snow.ground, src.snowUrl);
+    if (!this.textures.exists(snow.over)) this.load.image(snow.over, src.snowOverUrl);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      if (have()) for (const key of Object.values(snow)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      then(have() ? snow : null);
+    });
+    this.load.start();
   }
 
   /** A right answer at the launch pad: a firework spelling the word. Only while Tết is up. */
@@ -1600,12 +1630,14 @@ export class WorldScene extends Phaser.Scene {
    *  and swaying a little as they wait for custom. */
   private spawnVendors() {
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.vendors = [];
     this.meta.stalls.forEach((s, i) => {
       const dress = VENDOR_DRESS[s.place];
       if (!dress) return;
       const x = s.x + this.tilePx * 3.5, y = s.y - this.tilePx * 0.4;
       const vendor = new Dressed(this, x, y, dress.look, propLayers(dress)).setScale(SCALE).setDepth(DEPTH_BUDDY - 1);
       vendor.playClip('idle', false, 'front');
+      this.vendors.push({ sprite: vendor, look: dress.look });
       if (!calm) this.tweens.add({ targets: vendor, y: y - 1, duration: 1100 + (i * 173) % 500, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: (i * 257) % 900 });
     });
   }

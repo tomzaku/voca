@@ -103,6 +103,7 @@ import { busRoads, checkBus, drawBusStops } from './hue/bus.mjs';
 import { nextId, objects, writeMeta } from './hue/meta.mjs';
 import { checkReach, seen } from './hue/check.mjs';
 import { bake, bakeView } from './hue3d/bake.mjs';
+import { writeSnow } from './hue/snow.mjs';
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 
@@ -176,7 +177,10 @@ await Promise.all([
 ]);
 // The map's pictures — the detail patches, the list the game loads them
 // from, and the whole map at 1× — baked in 3D from what was drawn above.
-if (!flags.includes('--no-bake')) await bake(fileURLToPath(MAPS));
+if (!flags.includes('--no-bake')) {
+  await bake(fileURLToPath(MAPS));
+  await writeSnow(fileURLToPath(MAPS));   // Christmas's snow lies on what was baked
+}
 console.log(`hue.tmj ${W}×${H} — ${objects.length} meta points`);
 
 // Optional QA render: ground + over, blocked tiles tinted, slots marked.

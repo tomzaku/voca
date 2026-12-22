@@ -133,6 +133,19 @@ const GRIDS = {
     '....#....',
     '...#.#...',
   ],
+  // A fir with its star — the same switch, at Christmas.
+  fir: [
+    '....#....',
+    '...###...',
+    '....#....',
+    '...###...',
+    '..#####..',
+    '...###...',
+    '..#####..',
+    '.#######.',
+    '#########',
+    '....#....',
+  ],
   // Day and night, for the world's day/night switch.
   sun: [
     '....#....',

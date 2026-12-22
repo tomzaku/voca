@@ -1,13 +1,14 @@
 import { useFestive } from '../hooks/useFestive';
 
 /**
- * A string of Tết lanterns hanging just under the top bar while the festive
- * decorations are up (Settings → Festive decorations). Purely decoration:
+ * A string of Tết lanterns — or, at Christmas, coloured bulbs — hanging just
+ * under the top bar while the festive decorations are up (Settings → Festive decorations). Purely decoration:
  * it lets clicks through and is hidden from screen readers.
  */
 export function FestiveGarland() {
-  const active = useFestive((s) => s.active);
-  if (!active) return null;
+  const season = useFestive((s) => s.season);
+  if (!season) return null;
+  const christmas = season === 'christmas';
   // Spread evenly; the in-between ones drop out on a phone to leave room.
   const spots = [4, 16, 28, 40, 52, 64, 76, 88, 96];
   // Tied at each lantern, sagging between: from the left edge, through every
@@ -21,7 +22,7 @@ export function FestiveGarland() {
         <path
           d={cord}
           fill="none"
-          stroke="#9c1414"
+          stroke={christmas ? '#1f6b42' : '#9c1414'}
           strokeWidth="1.5"
           vectorEffect="non-scaling-stroke"
         />
@@ -32,10 +33,23 @@ export function FestiveGarland() {
           className={`festive-sway absolute top-1 ${i % 2 ? 'hidden sm:block' : ''}`}
           style={{ left: `${left}%`, animationDelay: `${(i * 0.37) % 1.6}s` }}
         >
-          <Lantern />
+          {christmas ? <Bulb color={BULBS[i % BULBS.length]} /> : <Lantern />}
         </span>
       ))}
     </div>
+  );
+}
+
+const BULBS = ['#e0342c', '#ffc62e', '#2f9e5a', '#3f8ff0', '#d64fb0'];
+
+/** A fairy light: a green cap and a glass bulb in `color`. */
+function Bulb({ color }: { color: string }) {
+  return (
+    <svg width="12" height="20" viewBox="0 0 12 20" style={{ filter: `drop-shadow(0 0 4px ${color})` }}>
+      <rect x="4" y="0" width="4" height="5" rx="1" fill="#1f6b42" />
+      <path d="M6 4 C11 6 11.5 13 6 19 C0.5 13 1 6 6 4 Z" fill={color} />
+      <ellipse cx="4.2" cy="9" rx="1" ry="2.4" fill="#fff" opacity="0.6" />
+    </svg>
   );
 }
 

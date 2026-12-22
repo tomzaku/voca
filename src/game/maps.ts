@@ -28,6 +28,10 @@ export interface WorldMapSource {
   nightUrl?: string;
   /** Dark-mode lights on roofs and eaves, drawn over the over layer. */
   nightOverUrl?: string;
+  /** Christmas snow (scripts/hue/snow.mjs): on the ground, and capping the
+   *  over layer. Loaded only when that season's decorations go up. */
+  snowUrl?: string;
+  snowOverUrl?: string;
   /** The high-detail patches' list (scripts/hue/hd): each a part of the map
    *  drawn again at twice the resolution — `x, y` its top-left in map px —
    *  with its own ground and over images. */
@@ -48,6 +52,8 @@ export function defaultMap(): WorldMapSource {
     overUrl: `${base}game/maps/hue-over.webp`,
     nightUrl: `${base}game/maps/hue-night.png`,
     nightOverUrl: `${base}game/maps/hue-night-over.png`,
+    snowUrl: `${base}game/maps/hue-snow.webp`,
+    snowOverUrl: `${base}game/maps/hue-snow-over.webp`,
     detailUrl: `${base}game/maps/hue-detail.json`,
   };
 }

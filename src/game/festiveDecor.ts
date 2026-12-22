@@ -40,7 +40,7 @@ export interface FestiveContext {
 
 export interface FestiveDecor {
   setNight(night: boolean): void;
-  /** Sends one up from a pad (the one nearest `from`, world px), spelling `word` in sparks; `big` for a streak. */
+  /** Tết only: sends one up from a pad (the one nearest `from`, world px), spelling `word` in sparks; `big` for a streak. */
   launch(word: string, big: boolean, from?: { x: number; y: number }): void;
   destroy(): void;
 }
@@ -50,7 +50,7 @@ const SPARK_COLORS = [0xff4d4d, 0xffd23f, 0x4dd2ff, 0x9dff6a, 0xff7af0, 0xffffff
 const RED = '#d42a2a', RED_DARK = '#9c1414', GOLD = '#ffcf3f', GOLD_DARK = '#c98f12';
 
 /** Draws a texture once per game, pixel by pixel. */
-function canvasTexture(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+export function canvasTexture(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   if (scene.textures.exists(key)) return;
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;

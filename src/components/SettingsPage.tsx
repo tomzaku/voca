@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useFestive } from '../hooks/useFestive';
-import { FESTIVE_MODES, nextLunarNewYear } from '../lib/festive';
+import { FESTIVE_MODES, nextLunarNewYear, type FestiveMode } from '../lib/festive';
 import { useTtsSettings, KOKORO_VOICES, PIPER_VOICES, type TtsEngine, type TtsEnginePref } from '../hooks/useTtsSettings';
 import { isHeavyFor } from '../lib/deviceTier';
 import { speakText, stopSpeaking } from '../lib/tts';
@@ -204,6 +204,10 @@ function GuestNote({ onSignIn }: { onSignIn: () => void }) {
 
 const SELECT_CLASS = 'select-field w-full bg-bg-tertiary border-2 border-transparent rounded-xl pl-3 py-2.5 text-sm font-bold text-text-primary focus:outline-none focus:border-accent-blue/50 cursor-pointer';
 
+const FESTIVE_ICON: Record<FestiveMode, string> = {
+  auto: 'lucide:calendar-heart', christmas: 'lucide:tree-pine', lunar: 'game-icons:paper-lantern', off: 'lucide:circle-off',
+};
+
 export function SettingsPage() {
   const intl = useIntl();
   const [params, setParams] = useSearchParams();
@@ -211,7 +215,7 @@ export function SettingsPage() {
   const tab: SettingsTab = isTab(tabParam) ? tabParam : 'learning';
   const setTab = (t: SettingsTab) => setParams(t === 'learning' ? {} : { tab: t }, { replace: true });
   const { theme, setTheme } = useTheme();
-  const { mode: festiveMode, active: festiveOn, setMode: setFestiveMode } = useFestive();
+  const { mode: festiveMode, season: festiveOn, setMode: setFestiveMode } = useFestive();
   const [nextTet] = useState(() => nextLunarNewYear(new Date()));
   const { enginePref, engine, recommended, setEngine, voice, setVoice, piperVoice, setPiperVoice, speed, setSpeed } = useTtsSettings();
   const { user, signInWithGoogle, signOut } = useAuth();
@@ -580,14 +584,14 @@ export function SettingsPage() {
           >
             <OptionTiles
               tone="red"
-              cols="grid-cols-3"
+              cols="grid-cols-2 sm:grid-cols-4"
               label={intl.formatMessage({ id: 'settings.festive' })}
               value={festiveMode}
               onChange={setFestiveMode}
               options={FESTIVE_MODES.map((m) => ({
                 value: m,
                 label: <FormattedMessage id={`settings.festive.${m}`} />,
-                icon: m === 'auto' ? 'lucide:calendar-heart' : m === 'on' ? 'game-icons:paper-lantern' : 'lucide:circle-off',
+                icon: FESTIVE_ICON[m],
               }))}
             />
             <p className="text-xs text-text-muted mt-3">

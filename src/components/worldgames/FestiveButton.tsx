@@ -1,25 +1,30 @@
 import { useIntl } from 'react-intl';
 import { useFestive } from '../../hooks/useFestive';
+import { comingSeason, seasonAt } from '../../lib/festive';
 import { PixelButton, PixelIcon } from './pixel';
 
-// Lunar New Year over Huế: a lantern, lit while the decorations are up. A tap
-// turns them on or off here and now — an explicit choice, so it leaves "Auto"
-// (Settings → Festive decorations puts it back).
+// The season over Huế: a fir at Christmas, a lantern for Tết, lit while the
+// decorations are up. A tap takes them down, or puts up this season's — back
+// on "Auto" when there's one on now, else the next one round. (Settings →
+// Festive decorations has the whole choice.)
 
 export function FestiveButton() {
   const intl = useIntl();
-  const { active, setMode } = useFestive();
-  const label = intl.formatMessage({ id: active ? 'world.festiveOff' : 'world.festiveOn' });
+  const { season, setMode } = useFestive();
+  const shown = season ?? comingSeason(new Date());
+  const label = intl.formatMessage({ id: `world.festive${season ? 'Off' : 'On'}.${shown}` });
   return (
     <PixelButton
-      tone={active ? 'gold' : 'paper'}
-      onClick={() => setMode(active ? 'off' : 'on')}
+      tone={season ? 'gold' : 'paper'}
+      onClick={() => setMode(season ? 'off' : seasonAt(new Date()) ? 'auto' : shown)}
       title={label}
       aria-label={label}
-      aria-pressed={active}
+      aria-pressed={!!season}
       className="!px-2.5 !py-0 !h-[2.6rem]"
     >
-      <span className={active ? 'text-[#d42a2a]' : 'opacity-50'}><PixelIcon name="lantern" size={2} /></span>
+      <span className={!season ? 'opacity-50' : shown === 'christmas' ? 'text-[#1f6b42]' : 'text-[#d42a2a]'}>
+        <PixelIcon name={shown === 'christmas' ? 'fir' : 'lantern'} size={2} />
+      </span>
     </PixelButton>
   );
 }

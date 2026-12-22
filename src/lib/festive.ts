@@ -1,13 +1,22 @@
-// The festive season the app dresses up for — Lunar New Year (Tết) for now.
+// The festive seasons the app dresses up for: Christmas and Lunar New Year (Tết).
 //
-// "Auto" turns it on for the season: three weeks before the first day of the
+// "Auto" turns each on for its season: Christmas from 1 December through New
+// Year's Day (before the earliest a Tết season starts); Tết three weeks before the first day of the
 // new year, through Rằm tháng Giêng, the 15th day, when Tết traditionally
 // winds down. Lunar dates move every year, so they're listed rather than
 // computed — a lunisolar calendar is a lot of code to be wrong in, and a
 // table is easy to check against any calendar.
 
-export type FestiveMode = 'auto' | 'on' | 'off';
-export const FESTIVE_MODES: FestiveMode[] = ['auto', 'on', 'off'];
+export type Season = 'christmas' | 'lunar';
+/** Follow the calendar, one season whatever the date, or none. */
+export type FestiveMode = 'auto' | Season | 'off';
+export const FESTIVE_MODES: FestiveMode[] = ['auto', 'christmas', 'lunar', 'off'];
+
+/** A stored mode. `on` is from when Tết was the only season. */
+export function parseFestiveMode(v: string | null): FestiveMode {
+  if (v === 'on') return 'lunar';
+  return FESTIVE_MODES.find((m) => m === v) ?? 'auto';
+}
 
 /** The first day of each Lunar New Year (Vietnam), local date. */
 export const LUNAR_NEW_YEARS = [
@@ -51,6 +60,23 @@ export function nextLunarNewYear(now: Date): Date | null {
   return iso ? new Date(localDay(iso)) : null;
 }
 
-export function festiveActive(mode: FestiveMode, now: Date): boolean {
-  return mode === 'on' || (mode === 'auto' && inLunarSeason(now));
+/** Whether `now` falls in the Christmas season: December, and New Year's Day. */
+export function inChristmasSeason(now: Date): boolean {
+  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() === 1);
+}
+
+/** The season `now` falls in, if any. */
+export function seasonAt(now: Date): Season | null {
+  return inChristmasSeason(now) ? 'christmas' : inLunarSeason(now) ? 'lunar' : null;
+}
+
+/** The season whose decorations are up. */
+export function festiveSeason(mode: FestiveMode, now: Date): Season | null {
+  return mode === 'auto' ? seasonAt(now) : mode === 'off' ? null : mode;
+}
+
+/** The season now, or whichever comes next: Tết from New Year until it's over, else Christmas. */
+export function comingSeason(now: Date): Season {
+  const tet = nextLunarNewYear(now);
+  return seasonAt(now) ?? (tet && tet.getFullYear() === now.getFullYear() ? 'lunar' : 'christmas');
 }

@@ -1,45 +1,41 @@
 import { create } from 'zustand';
-import { festiveActive, type FestiveMode } from '../lib/festive';
+import { festiveSeason, parseFestiveMode, type FestiveMode, type Season } from '../lib/festive';
 
-// The festive-decorations setting — Auto (the season's dates), On or Off —
-// kept per device like the light/dark theme (useTheme). While it's active,
-// <html> carries data-festive="lunar": the app's small touches key off that
-// in CSS, and the world watches it to hang its lanterns.
+// The festive-decorations setting — Auto (the seasons' dates), one season
+// whatever the date, or Off — kept per device like the light/dark theme
+// (useTheme). While decorations are up, <html> carries data-festive with the
+// season's name, and the world watches `season` to dress itself.
 
 const KEY = 'voca-festive';
 
 function load(): FestiveMode {
-  try {
-    const v = localStorage.getItem(KEY);
-    if (v === 'auto' || v === 'on' || v === 'off') return v;
-  } catch { /* ignore */ }
-  return 'auto';
+  try { return parseFestiveMode(localStorage.getItem(KEY)); } catch { return 'auto'; }
 }
 
-function applyDom(active: boolean) {
+function applyDom(season: Season | null) {
   if (typeof document === 'undefined') return;
-  if (active) document.documentElement.setAttribute('data-festive', 'lunar');
+  if (season) document.documentElement.setAttribute('data-festive', season);
   else document.documentElement.removeAttribute('data-festive');
 }
 
 interface FestiveState {
   mode: FestiveMode;
-  /** Whether decorations are up right now — the mode, read against today's date. */
-  active: boolean;
+  /** The season whose decorations are up right now — the mode, read against today's date. */
+  season: Season | null;
   setMode: (m: FestiveMode) => void;
 }
 
 const initialMode = typeof window === 'undefined' ? 'auto' : load();
-const initialActive = festiveActive(initialMode, new Date());
-applyDom(initialActive);
+const initialSeason = festiveSeason(initialMode, new Date());
+applyDom(initialSeason);
 
 export const useFestive = create<FestiveState>((set) => ({
   mode: initialMode,
-  active: initialActive,
+  season: initialSeason,
   setMode: (mode) => {
     try { localStorage.setItem(KEY, mode); } catch { /* ignore */ }
-    const active = festiveActive(mode, new Date());
-    applyDom(active);
-    set({ mode, active });
+    const season = festiveSeason(mode, new Date());
+    applyDom(season);
+    set({ mode, season });
   },
 }));

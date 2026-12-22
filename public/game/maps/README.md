@@ -5,7 +5,7 @@
 Laid out and drawn in code, then baked in 3D (`scripts/hue3d`, needs
 Chrome): the land gets height, the buildings stand on it, and the light and
 shadows are real. `hue.tmj` and its images (`hue-ground.webp`,
-`hue-over.webp`, `hue-detail-*.webp`, `hue-night.png`, `hue-tiles.png`) are
+`hue-over.webp`, `hue-detail-*.webp`, `hue-snow*.webp`, `hue-night.png`, `hue-tiles.png`) are
 generated; don't edit them by hand. Regenerate with:
 
 ```

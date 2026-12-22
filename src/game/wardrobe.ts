@@ -21,7 +21,7 @@ export const GARMENTS = {
   overalls: ['blue', 'red', 'green', 'brown', 'pink', 'orange', 'black'],
   tracksuit: ['red', 'blue', 'black', 'green', 'navy', 'teal', 'orange', 'maroon'],
 } as const;
-export const HATS = ['none', 'nonLa', 'khanDong', 'cap', 'mandarin', 'crown'] as const;
+export const HATS = ['none', 'nonLa', 'khanDong', 'cap', 'mandarin', 'crown', 'santa'] as const;
 /** Worn on the back. */
 export const BACKS = ['none', 'backpack', 'gui', 'cape'] as const;
 

@@ -55,6 +55,7 @@ export default {
   'world.hat.cap': 'Mũ lưỡi trai',
   'world.hat.mandarin': 'Mũ cánh chuồn',
   'world.hat.crown': 'Vương miện',
+  'world.hat.santa': 'Mũ ông già Noel',
   'world.back.none': 'Không',
   'world.back.backpack': 'Ba lô',
   'world.back.gui': 'Gùi',
