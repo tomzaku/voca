@@ -106,7 +106,7 @@ export function cleanGoal(v: unknown): number | null {
 
 const COURSES = ['everyday', 'ielts'];
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0'];
+const BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0', '8.5', '9.0'];
 
 /**
  * A course, kept to what one is: a known course id, CEFR start and target,

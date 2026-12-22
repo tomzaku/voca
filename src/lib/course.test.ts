@@ -15,6 +15,9 @@ describe('targets', () => {
     expect(bandToCefr('5.5')).toBe('B2');
     expect(bandToCefr('6.5')).toBe('B2');
     expect(bandToCefr('7.0')).toBe('C1');
+    expect(bandToCefr('8.0')).toBe('C1');
+    expect(bandToCefr('8.5')).toBe('C2');
+    expect(bandToCefr('9.0')).toBe('C2');
   });
 
   it('aims everyday English one band up, capped at C2', () => {

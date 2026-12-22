@@ -50,17 +50,19 @@ export interface CourseChoice {
 }
 
 export const COURSES: CourseId[] = ['everyday', 'ielts'];
-export const IELTS_BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0'] as const;
+export const IELTS_BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0', '8.5', '9.0'] as const;
 
 /**
  * The vocabulary band an IELTS score needs — the published CEFR alignment,
- * rounded to the band that covers it: 5.0 is B1, 5.5–6.5 B2, 7.0+ C1.
+ * rounded to the band that covers it: 5.0 is B1, 5.5–6.5 B2, 7.0–8.0 C1,
+ * 8.5+ C2 — the top bands, so a C2 learner has a goal that still stretches.
  */
 export function bandToCefr(band: string): Cefr {
   const n = Number(band);
   if (n < 5.5) return 'B1';
   if (n < 7) return 'B2';
-  return 'C1';
+  if (n < 8.5) return 'C1';
+  return 'C2';
 }
 
 /** Everyday English aims one band above where you are — far enough to matter, near enough to see. */
