@@ -1,0 +1,247 @@
+/* How the pets move. PetRig.tsx draws each body in parts and names what it is
+   doing in `data-act`; everything here is keyed on that and on `data-pet`.
+   Transform and opacity only, so a pet wandering around stays cheap. */
+
+/* ── Face: one of three eye shapes, one of two mouths ── */
+.pet-eyes-happy, .pet-eyes-shut, .pet-mouth-open { opacity: 0; }
+.pet-rig:is([data-act='happy'], [data-act='love'], [data-act='eat']) .pet-eyes-happy,
+.pet-rig:is([data-act='sleep'], [data-act='quirk2'][data-pet='cat'], [data-act='quirk1'][data-pet='cat']) .pet-eyes-shut { opacity: 1; }
+.pet-rig:is([data-act='happy'], [data-act='love'], [data-act='eat'], [data-act='sleep']) .pet-eyes-open,
+.pet-rig[data-pet='cat']:is([data-act='quirk1'], [data-act='quirk2']) .pet-eyes-open { opacity: 0; }
+.pet-rig:is([data-act='happy'], [data-act='beg'], [data-act='run'], [data-act='leap']) .pet-mouth-open { opacity: 1; }
+.pet-rig:is([data-act='happy'], [data-act='beg'], [data-act='run'], [data-act='leap']) .pet-mouth { opacity: 0; }
+
+/* ── Resting life: breathing, blinking, tail, ears ── */
+.pet-all { animation: petBreathe 2.8s ease-in-out infinite; }
+.pet-eyes-open { animation: petBlink 4.3s linear infinite; }
+.pet-tail { animation: petSway 2.4s ease-in-out infinite; }
+.pet-ear { animation: petTwitch 5.3s linear infinite; }
+.pet-ear-2 { animation-delay: -2.1s; }
+@keyframes petBreathe { 50% { transform: scale(1.015, 0.975); } }
+@keyframes petBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes petSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+@keyframes petTwitch { 0%, 86%, 94%, 100% { transform: rotate(0); } 90% { transform: rotate(-13deg); } }
+
+.pet-rig[data-act='still'] * { animation: none; }
+
+/* ── Getting about ── */
+.pet-rig:is([data-act='walk'], [data-act='run'], [data-act='climb']) .pet-all { animation: petStep 0.28s ease-in-out infinite; }
+.pet-rig:is([data-act='walk'], [data-act='run'], [data-act='climb']) .pet-leg { animation: petSwing 0.56s ease-in-out infinite; }
+/* Diagonal pairs move together, the way four legs really walk. */
+.pet-rig:is([data-act='walk'], [data-act='run'], [data-act='climb']) :is(.pet-back.pet-near, .pet-front.pet-far) { animation-delay: -0.28s; }
+.pet-rig[data-act='run'] .pet-leg { animation-duration: 0.3s; }
+.pet-rig[data-act='run'] :is(.pet-back.pet-near, .pet-front.pet-far) { animation-delay: -0.15s; }
+.pet-rig[data-act='run'] .pet-all { animation: petGallop 0.3s ease-in-out infinite; }
+.pet-rig[data-act='run'] .pet-tail { animation-duration: 0.3s; }
+.pet-rig[data-act='run'] .pet-ear { animation: none; transform: rotate(-16deg); }
+@keyframes petStep { 50% { transform: translateY(-2px); } }
+@keyframes petSwing { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes petGallop { 0%, 100% { transform: translateY(0) rotate(3deg); } 50% { transform: translateY(-7px) rotate(-4deg); } }
+
+/* An owl on foot waddles; a turtle in a hurry is still a turtle. */
+.pet-rig[data-pet='owl']:is([data-act='walk'], [data-act='run']) .pet-all { animation: petWaddle 0.56s ease-in-out infinite; }
+.pet-rig[data-pet='owl'][data-act='run'] .pet-wing-1 { animation: petFlap 0.24s ease-in-out infinite; }
+.pet-rig[data-pet='owl'][data-act='run'] .pet-wing-2 { animation: petFlap2 0.24s ease-in-out infinite; }
+.pet-rig[data-pet='turtle']:is([data-act='walk'], [data-act='trick3']) .pet-all { animation: petTrudge 0.9s ease-in-out infinite; }
+.pet-rig[data-pet='turtle']:is([data-act='walk'], [data-act='trick3']) .pet-leg { animation: petSwing 0.9s ease-in-out infinite; }
+.pet-rig[data-pet='turtle']:is([data-act='walk'], [data-act='trick3']) :is(.pet-back.pet-near, .pet-front.pet-far) { animation-delay: -0.45s; }
+@keyframes petWaddle { 0%, 100% { transform: rotate(-7deg); } 25%, 75% { transform: translateY(-4px); } 50% { transform: rotate(7deg); } }
+@keyframes petTrudge { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(-1px); } }
+
+.pet-rig[data-act='climb'] { transform: rotate(-78deg); }
+.pet-rig[data-act='crouch'] .pet-all { animation: petCrouch 0.7s ease-in-out both; }
+.pet-rig[data-act='crouch'] .pet-tail { animation: petSway 0.25s ease-in-out infinite; }
+.pet-rig[data-act='leap'] .pet-all { animation: petLeap 0.6s ease-in-out both; }
+.pet-rig[data-act='leap'] .pet-back { transform: rotate(48deg); }
+.pet-rig[data-act='leap'] .pet-front { transform: rotate(-52deg); }
+@keyframes petCrouch {
+  0% { transform: none; } 30% { transform: scale(1.08, 0.78) rotate(3deg); }
+  50%, 80% { transform: translateX(-3px) scale(1.08, 0.78) rotate(3deg); } 65%, 100% { transform: translateX(3px) scale(1.1, 0.74) rotate(3deg); }
+}
+@keyframes petLeap {
+  0% { transform: scale(1.1, 0.74); } 25% { transform: translateY(-28px) rotate(-20deg) scale(0.95, 1.06); }
+  55% { transform: translateY(-40px); } 85% { transform: translateY(-6px) rotate(20deg); } 100% { transform: scale(1.1, 0.85); }
+}
+
+/* ── Feelings ── */
+.pet-rig[data-act='happy'] .pet-all { animation: petHop 0.45s ease-in-out infinite; }
+.pet-rig:is([data-act='happy'], [data-act='beg']) .pet-tail { animation: petWag 0.22s ease-in-out infinite; }
+.pet-rig[data-act='happy'] .pet-front { animation: petSwing 0.45s ease-in-out infinite; }
+.pet-rig[data-pet='owl']:is([data-act='happy'], [data-act='beg']) .pet-wing-1 { animation: petFlap 0.3s ease-in-out infinite; }
+.pet-rig[data-pet='owl']:is([data-act='happy'], [data-act='beg']) .pet-wing-2 { animation: petFlap2 0.3s ease-in-out infinite; }
+.pet-rig[data-act='love'] .pet-all { animation: petRock 0.9s ease-in-out infinite; }
+.pet-rig[data-act='love'] .pet-head { animation: petNuzzle 0.9s ease-in-out infinite; }
+.pet-rig[data-act='beg'] .pet-all { animation: petRear 0.7s ease-in-out infinite; }
+.pet-rig[data-act='beg'] .pet-front { animation: petPaddle 0.35s ease-in-out infinite; }
+.pet-rig[data-act='no'] .pet-head { animation: petNo 0.8s ease-in-out; }
+.pet-rig[data-act='look'] .pet-head { animation: petLook 2.2s ease-in-out both; }
+.pet-rig[data-act='eat'] .pet-head { animation: petMunch 0.42s ease-in-out infinite; }
+.pet-rig[data-act='eat'] :is(.pet-mouth-open) { animation: petChomp 0.42s steps(1) infinite; }
+.pet-rig[data-act='sleep'] .pet-all { animation: petSnooze 3.4s ease-in-out infinite; }
+.pet-rig[data-act='sleep'] .pet-head { transform: translate(0, 13px) rotate(9deg); }
+.pet-rig[data-act='sleep'] .pet-leg { transform: scaleY(0.35); }
+.pet-rig[data-act='sleep']:not([data-pet='owl']) .pet-body { transform: translateY(10px); }
+.pet-rig[data-act='sleep']:not([data-pet='owl']) .pet-tail { animation: none; transform: translateY(12px) rotate(-14deg); }
+@keyframes petHop { 0%, 100% { transform: scale(1.07, 0.9); } 45% { transform: translateY(-17px) scale(0.96, 1.06); } }
+@keyframes petWag { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(18deg); } }
+@keyframes petRock { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes petNuzzle { 0%, 100% { transform: rotate(-9deg); } 50% { transform: translateY(2px) rotate(12deg); } }
+@keyframes petRear { 0%, 100% { transform: rotate(-9deg); } 50% { transform: translateY(-5px) rotate(-15deg); } }
+@keyframes petPaddle { 0%, 100% { transform: rotate(-25deg); } 50% { transform: rotate(-60deg); } }
+@keyframes petNo { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px) rotate(-5deg); } 40%, 80% { transform: translateX(5px) rotate(5deg); } }
+@keyframes petLook { 0%, 100% { transform: none; } 20%, 42% { transform: translate(-3px, -2px) rotate(-11deg); } 60%, 85% { transform: translate(3px, 1px) rotate(10deg); } }
+@keyframes petMunch { 0%, 100% { transform: translate(3px, 22px) rotate(16deg); } 50% { transform: translate(3px, 13px) rotate(8deg); } }
+.pet-rig[data-pet='turtle'][data-act='eat'] .pet-head { animation-name: petNibble; }
+@keyframes petNibble { 0%, 100% { transform: translate(5px, 9px) rotate(14deg); } 50% { transform: translate(3px, 3px) rotate(5deg); } }
+@keyframes petChomp { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes petSnooze { 50% { transform: scale(1.03, 0.94); } }
+
+/* ── Little habits, two each ── */
+/* Fox: nose to the ground, and chasing its own tail. */
+.pet-rig[data-pet='fox'][data-act='quirk1'] .pet-head { animation: petSniff 1.8s ease-in-out both; }
+.pet-rig[data-pet='fox'][data-act='quirk2'] .pet-all { animation: petChase 0.5s linear infinite; }
+.pet-rig[data-pet='fox'][data-act='quirk2'] .pet-leg { animation: petSwing 0.25s ease-in-out infinite; }
+/* Owl: the head that turns right round, and a stretch of the wings. */
+.pet-rig[data-pet='owl'][data-act='quirk1'] .pet-face { animation: petSwivel 2.2s ease-in-out both; }
+.pet-rig[data-pet='owl'][data-act='quirk2'] .pet-wing-1 { animation: petFlap 0.45s ease-in-out infinite; }
+.pet-rig[data-pet='owl'][data-act='quirk2'] .pet-wing-2 { animation: petFlap2 0.45s ease-in-out infinite; }
+.pet-rig[data-pet='owl'][data-act='quirk2'] .pet-all { animation: petStep 0.45s ease-in-out infinite; }
+/* Cat: washing a paw, and a long stretch. */
+.pet-rig[data-pet='cat'][data-act='quirk1'] .pet-front.pet-near { animation: petWash 0.6s ease-in-out infinite; }
+.pet-rig[data-pet='cat'][data-act='quirk1'] .pet-head { animation: petNuzzle 0.6s ease-in-out infinite; }
+.pet-rig[data-pet='cat'][data-act='quirk2'] .pet-all { animation: petStretch 2.2s ease-in-out both; }
+.pet-rig[data-pet='cat'][data-act='quirk2'] .pet-front { animation: petReach 2.2s ease-in-out both; }
+/* Turtle: craning its neck, and peekaboo. */
+.pet-rig[data-pet='turtle'][data-act='quirk1'] .pet-head { animation: petCrane 2.2s ease-in-out both; }
+.pet-rig[data-pet='turtle'][data-act='quirk2'] .pet-head { animation: petPeek 2.2s ease-in-out both; }
+@keyframes petSniff { 0%, 100% { transform: none; } 20%, 80% { transform: translate(4px, 24px) rotate(20deg); } 35%, 65% { transform: translate(9px, 26px) rotate(24deg); } 50% { transform: translate(1px, 22px) rotate(17deg); } }
+@keyframes petChase { 0%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(0.15) translateY(-3px); } 50% { transform: scaleX(-1); } }
+@keyframes petSwivel { 0%, 100% { transform: none; opacity: 1; } 22% { transform: translateX(20px) scaleX(0.1); opacity: 1; } 24%, 60% { transform: translateX(20px) scaleX(0.1); opacity: 0; } 62% { transform: translateX(-20px) scaleX(0.1); opacity: 0; } 64% { transform: translateX(-20px) scaleX(0.1); opacity: 1; } }
+@keyframes petFlap { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(105deg); } }
+@keyframes petFlap2 { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-105deg); } }
+@keyframes petWash { 0%, 100% { transform: rotate(-105deg); } 50% { transform: rotate(-128deg); } }
+@keyframes petStretch { 0%, 100% { transform: none; } 30%, 75% { transform: rotate(13deg) scale(1.1, 0.92); } }
+@keyframes petReach { 0%, 100% { transform: none; } 30%, 75% { transform: rotate(-58deg); } }
+@keyframes petCrane { 0%, 100% { transform: none; } 25%, 45% { transform: translate(5px, -16px) rotate(-10deg); } 60%, 80% { transform: translate(8px, -12px) rotate(12deg); } }
+@keyframes petPeek { 0%, 100% { transform: none; } 18%, 45% { transform: translate(-36px, 0) scale(0.6); } 55%, 68% { transform: translate(-12px, 0) scale(0.85); } 78% { transform: translate(-36px, 0) scale(0.6); } }
+
+/* ── Tricks: fox ── (pounce and dash are steps in PetStage) */
+.pet-rig[data-pet='fox'][data-act='trick2'] .pet-all { animation: petDigBody 0.24s ease-in-out infinite; }
+.pet-rig[data-pet='fox'][data-act='trick2'] .pet-head { transform: translate(4px, 16px) rotate(18deg); }
+.pet-rig[data-pet='fox'][data-act='trick2'] .pet-front { animation: petPaddle 0.16s linear infinite; }
+.pet-rig[data-pet='fox'][data-act='trick4'] .pet-all { animation: petRock 0.6s ease-in-out infinite; }
+.pet-rig[data-pet='fox'][data-act='trick5'] .pet-tail { opacity: 0; }
+.pet-rig[data-pet='fox'][data-act='trick5'] .pet-head { transform: translateY(-3px) rotate(-7deg); }
+@keyframes petDigBody { 0%, 100% { transform: rotate(6deg); } 50% { transform: rotate(9deg) translateY(2px); } }
+.pet-dirt { opacity: 0; animation: petDirt0 0.7s ease-out infinite; }
+.pet-dirt-1 { animation-name: petDirt1; } .pet-dirt-2 { animation-name: petDirt2; } .pet-dirt-3 { animation-name: petDirt3; }
+@keyframes petDirt0 { 0% { opacity: 1; } 50% { transform: translate(-30px, -34px); } 100% { opacity: 0; transform: translate(-54px, 4px); } }
+@keyframes petDirt1 { 0% { opacity: 1; } 50% { transform: translate(-44px, -20px); } 100% { opacity: 0; transform: translate(-74px, 4px); } }
+@keyframes petDirt2 { 0% { opacity: 1; } 50% { transform: translate(-18px, -46px); } 100% { opacity: 0; transform: translate(-34px, 4px); } }
+@keyframes petDirt3 { 0% { opacity: 1; } 50% { transform: translate(14px, -30px); } 100% { opacity: 0; transform: translate(26px, 4px); } }
+.pet-mound { animation: petGrow 1.8s ease-out both; }
+@keyframes petGrow { from { transform: scale(0.2); } }
+.pet-fan { animation: petFan 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes petFan { 0% { transform: scale(0) rotate(-40deg); } 25%, 85% { transform: none; } 55% { transform: rotate(7deg); } 100% { transform: scale(0); } }
+.pet-glow { animation: petGlow 2.6s ease-in-out both; }
+@keyframes petGlow { 0%, 100% { opacity: 0; transform: scale(0.4); } 30%, 80% { opacity: 0.35; transform: none; } 55% { opacity: 0.22; transform: scale(1.1); } }
+
+/* ── Tricks: owl ── */
+.pet-rig[data-pet='owl'][data-act='trick1'] .pet-all { animation: petPuff 0.7s ease-in-out infinite; }
+.pet-rig[data-pet='owl'][data-act='trick1'] .pet-mouth { opacity: 0; }
+.pet-rig[data-pet='owl'][data-act='trick1'] .pet-mouth-open { opacity: 1; }
+.pet-rig[data-pet='owl'][data-act='trick2'] .pet-eyes-open { animation: petStare 2.4s ease-in-out both; }
+.pet-rig[data-pet='owl'][data-act='trick2'] .pet-head { animation: petLook 2.4s ease-in-out both; }
+.pet-rig[data-pet='owl'][data-act='trick2'] .pet-face { filter: drop-shadow(0 0 7px #fde047); }
+.pet-rig[data-act='fly'] .pet-all { animation: petGlide 0.5s ease-in-out infinite; }
+.pet-rig[data-act='fly'] .pet-wing-1 { animation: petFlap 0.5s ease-in-out infinite; }
+.pet-rig[data-act='fly'] .pet-wing-2 { animation: petFlap2 0.5s ease-in-out infinite; }
+.pet-rig[data-act='fly'] .pet-leg { transform: rotate(50deg); }
+.pet-rig[data-pet='owl'][data-act='trick4'] .pet-head { animation: petRead 1.3s ease-in-out infinite; }
+.pet-rig[data-pet='owl'][data-act='trick5'] .pet-all { animation: petLevitate 2.8s ease-in-out both; }
+.pet-rig[data-pet='owl'][data-act='trick5'] .pet-wing-1 { transform: rotate(60deg); }
+.pet-rig[data-pet='owl'][data-act='trick5'] .pet-wing-2 { transform: rotate(-60deg); }
+@keyframes petPuff { 0%, 100% { transform: none; } 40% { transform: scale(1.12, 1.04); } }
+@keyframes petStare { 0%, 100% { transform: none; } 20%, 85% { transform: scale(1.22); } }
+@keyframes petGlide { 0%, 100% { transform: rotate(8deg); } 50% { transform: translateY(-9px) rotate(8deg); } }
+@keyframes petRead { 0%, 100% { transform: translate(-3px, 5px) rotate(-3deg); } 60% { transform: translate(4px, 5px) rotate(4deg); } }
+@keyframes petLevitate { 0%, 100% { transform: none; } 25%, 80% { transform: translateY(-20px); } 52% { transform: translateY(-27px); } }
+.pet-ring { opacity: 0; animation: petRing 1.05s ease-out infinite; }
+@keyframes petRing { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(3.6); } }
+.pet-page { animation: petPage 0.85s ease-in-out infinite; }
+@keyframes petPage { 0% { transform: scaleX(1); } 100% { transform: scaleX(-1); } }
+.pet-orbit { animation: petOrbit 3s linear infinite; }
+@keyframes petOrbit { to { transform: rotate(360deg); } }
+
+/* ── Tricks: cat ── (pounce and climb are steps in PetStage) */
+.pet-rig[data-pet='cat'][data-act='trick2'] .pet-whiskers { animation: petBuzz 0.14s linear infinite; }
+.pet-rig[data-pet='cat'][data-act='trick2'] .pet-ear { animation: petTwitch 0.6s linear infinite; }
+.pet-rig[data-pet='cat'][data-act='trick4'] .pet-all { animation: petSlink 0.8s ease-in-out infinite; }
+.pet-rig[data-pet='cat'][data-act='trick4'] .pet-head { transform: translate(5px, 12px); }
+.pet-rig[data-pet='cat'][data-act='trick4'] .pet-leg { animation: petSwing 0.8s ease-in-out infinite; }
+.pet-rig[data-pet='cat'][data-act='trick4'] :is(.pet-back.pet-near, .pet-front.pet-far) { animation-delay: -0.4s; }
+.pet-rig[data-pet='cat'][data-act='trick4'] .pet-eyes-open { filter: drop-shadow(0 0 3px #a3e635) drop-shadow(0 0 3px #a3e635); }
+.pet-rig[data-pet='cat'][data-act='trick5'] .pet-all { animation: petRevive 2.8s ease-in-out both; }
+.pet-rig[data-pet='cat'][data-act='trick5'] .pet-halo { animation: petHalo 2.8s linear both; }
+@keyframes petBuzz { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) scaleX(1.12); } }
+@keyframes petSlink { 0%, 100% { transform: scale(1.06, 0.8); } 50% { transform: scale(1.1, 0.76); } }
+@keyframes petRevive { 0% { transform: none; } 14%, 60% { transform: translate(6px, -24px) rotate(172deg) translateY(62px); } 74% { transform: translateY(-34px) rotate(360deg); } 86% { transform: rotate(360deg) scale(1.12, 0.85); } 100% { transform: rotate(360deg); } }
+@keyframes petHalo { 0%, 68% { opacity: 0; } 76%, 100% { opacity: 1; } }
+.pet-ghost { animation: petGhost 2.8s ease-in-out both; }
+@keyframes petGhost { 0%, 16% { opacity: 0; transform: translateY(26px); } 30% { opacity: 0.9; transform: translate(-7px, 4px); } 45% { opacity: 0.9; transform: translate(7px, -14px); } 58% { opacity: 0.7; transform: translateY(-4px); } 66%, 100% { opacity: 0; transform: translateY(34px) scale(0.5); } }
+
+/* ── Tricks: turtle ── */
+.pet-rig[data-pet='turtle']:is([data-act='trick1'], [data-act='trick2']) .pet-head { animation: petHide 2.2s ease-in-out both; }
+.pet-rig[data-pet='turtle']:is([data-act='trick1'], [data-act='trick2']) .pet-leg { animation: petTuckLeg 2.2s ease-in-out both; }
+.pet-rig[data-pet='turtle']:is([data-act='trick1'], [data-act='trick2']) .pet-tail { animation: petTuckTail 2.2s ease-in-out both; }
+.pet-rig[data-pet='turtle'][data-act='trick1'] .pet-all { animation: petShellRock 2.2s ease-in-out both; }
+.pet-rig[data-pet='turtle'][data-act='trick3'] .pet-band { animation: petStep 0.9s ease-in-out infinite; }
+.pet-rig[data-pet='turtle'][data-act='trick4'] .pet-all { animation: petRumble 2.6s linear both; }
+.pet-rig[data-pet='turtle'][data-act='trick5'] .pet-all { animation: petCarry 3s ease-in-out both; }
+@keyframes petHide { 0%, 100% { transform: none; } 14%, 80% { transform: translate(-36px, 0) scale(0.6); } }
+@keyframes petTuckLeg { 0%, 100% { transform: none; } 14%, 80% { transform: scaleY(0.12); } }
+@keyframes petTuckTail { 0%, 100% { transform: none; } 14%, 80% { transform: scaleX(0); } }
+@keyframes petShellRock { 0%, 100% { transform: none; } 14%, 80% { transform: translateY(8px); } 30% { transform: translateY(8px) rotate(-13deg); } 45% { transform: translateY(8px) rotate(11deg); } 60% { transform: translateY(8px) rotate(-7deg); } }
+@keyframes petRumble { 0%, 100% { transform: none; filter: none; } 10% { transform: translateX(-2px); } 14% { transform: translateX(2px); } 18% { transform: translateX(-2px); } 25%, 85% { transform: scale(1.05); filter: grayscale(0.85) contrast(0.95); } }
+@keyframes petCarry { 0%, 100% { transform: none; } 20%, 85% { transform: scale(1.05, 0.93); } 50% { transform: scale(1.02, 0.97); } }
+.pet-shield { animation: petShield 2.2s ease-in-out both; }
+@keyframes petShield { 0%, 10%, 100% { opacity: 0; transform: scale(0.2); } 28% { opacity: 1; transform: scale(1.08); } 36%, 82% { opacity: 1; transform: none; } 58% { transform: scale(1.03); } }
+.pet-globe { animation: petGlobe 3s ease-in-out both; }
+@keyframes petGlobe { 0% { transform: translateY(-60px) scale(0); } 22% { transform: translateY(6px) scale(1.05); } 30%, 85% { transform: none; } 55% { transform: rotate(16deg); } 100% { transform: translateY(-30px) scale(0); } }
+
+/* ── The stage around the pet (PetStage.tsx) ── */
+.pet-stage { container-type: inline-size; touch-action: manipulation; }
+/* --x is a percentage across the stage, --y a height in px. */
+.pet-actor {
+  position: absolute; left: 0; bottom: 14px; margin-left: calc(var(--size) / -2);
+  transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * -1px));
+  transition: transform var(--dur) var(--ease);
+}
+.pet-shadow { transition: transform 0.4s, opacity 0.4s; }
+.pet-float { animation: petFloat 1.2s ease-out both; }
+@keyframes petFloat { 0% { opacity: 0; transform: translateY(0) scale(0.5); } 20% { opacity: 1; transform: translateY(-16px) scale(1.15); } 100% { opacity: 0; transform: translateY(-84px); } }
+.pet-snack { animation: petDrop 0.55s cubic-bezier(0.3, 0, 0.7, 1) both; }
+@keyframes petDrop { 0% { transform: translateY(-190px) rotate(-90deg); } 68% { transform: none; } 82% { transform: translateY(-14px); } 100% { transform: none; } }
+.pet-ball { animation: petToss 0.8s linear both; }
+@keyframes petToss {
+  0% { transform: translate(-90px, 30px) scale(1.5); animation-timing-function: ease-out; } 35% { transform: translate(-52px, -130px) rotate(180deg); animation-timing-function: ease-in; }
+  65% { transform: translate(-20px, 0) rotate(360deg); animation-timing-function: ease-out; } 80% { transform: translate(-8px, -30px) rotate(440deg); animation-timing-function: ease-in; } 100% { transform: rotate(520deg); }
+}
+.pet-ball-back { animation: petReturn 0.6s ease-in both; }
+@keyframes petReturn { 40% { transform: translate(10px, -110px) rotate(-200deg); } 100% { opacity: 0; transform: translate(40px, 90px) rotate(-420deg) scale(1.6); } }
+.pet-zzz { animation: petZ 2.6s ease-in infinite; opacity: 0; }
+@keyframes petZ { 0% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(18px, -44px) scale(1.5); } }
+.pet-clone { opacity: 0; animation: petClone 2.4s ease-in-out both; }
+@keyframes petClone { 0%, 100% { opacity: 0; transform: none; } 25%, 78% { opacity: 0.75; transform: translateX(var(--shift)); } 50% { opacity: 0.75; transform: translateX(calc(var(--shift) * -1)); } }
+.pet-ambient { animation: petAmbient var(--t, 9s) linear infinite; animation-delay: var(--d, 0s); }
+.pet-stage[data-pet='fox'] .pet-ambient { --dx: 60px; --dy: 210px; }
+.pet-stage[data-pet='cat'] .pet-ambient { --dx: 24px; --dy: -70px; }
+.pet-stage[data-pet='turtle'] .pet-ambient { --dx: 14px; --dy: -150px; }
+@keyframes petAmbient { 0% { opacity: 0; transform: none; } 15%, 80% { opacity: 0.8; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(260deg); } }
+.pet-stage[data-pet='owl'] .pet-ambient { animation-name: petTwinkle; }
+@keyframes petTwinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-rig *, .pet-ambient, .pet-ball, .pet-snack, .pet-clone { animation: none !important; }
+  .pet-actor { transition: none; }
+}

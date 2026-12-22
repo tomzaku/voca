@@ -11,6 +11,7 @@ import {
 import { gradeReview } from '../lib/spacedRepetition';
 import { useStreak } from './useStreak';
 import { useActivity } from './useActivity';
+import { usePetCare } from './usePetCare';
 
 interface VocabularyState {
   progress: Record<string, WordProgress>;
@@ -116,6 +117,7 @@ export const useVocabularyStore = create<VocabularyState>()(
         // rather than refetched: the answer is still on its way to the server,
         // and nothing is on screen to update until that page is opened.
         if (event) useActivity.getState().invalidate();
+        if (event?.ok) usePetCare.getState().earnTreat(); // a right answer feeds the buddy
       },
 
       recordView: (word, userId) => {

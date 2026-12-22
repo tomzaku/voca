@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { computeGain } from '../lib/companion';
 import { useCompanion } from './useCompanion';
+import { usePetCare } from './usePetCare';
 
 const POINTS_KEY = 'voca-game-points';
 const BEST_KEY = 'voca-game-best-streak';
@@ -49,6 +50,7 @@ export const useGameScore = create<GameScoreState>((set) => ({
     const best = Math.max(s.best, newStreak);
     save(POINTS_KEY, points);
     save(BEST_KEY, best);
+    usePetCare.getState().markPlayed(); // a won round is the buddy's playtime
     return { points, streak: newStreak, best, lastGain: gain, winId: s.winId + 1 };
   }),
 
