@@ -58,6 +58,8 @@ export default {
   'plan.bar.noPlan': 'No plan yet — see what to do each day',
   'plan.bar.pickPlan': 'Pick a plan',
   'plan.menu.title': 'Today’s plan',
+  'plan.menu.nudge': '{n, plural, one {You still have # thing to do today — you’ve got this!} other {You still have # things to do today — you’ve got this!}}',
+  'plan.menu.nudgeClose': 'Hide',
   'plan.menu.today': 'Today',
   'plan.menu.sessions': '{done} of {total} sessions done',
   'plan.menu.streak': '{n, plural, one {# day} other {# days}}',

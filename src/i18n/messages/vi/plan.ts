@@ -58,6 +58,8 @@ export default {
   'plan.bar.noPlan': 'Chưa có lộ trình học mỗi ngày',
   'plan.bar.pickPlan': 'Chọn lộ trình',
   'plan.menu.title': 'Kế hoạch hôm nay',
+  'plan.menu.nudge': 'Hôm nay bạn còn {n} việc cần làm — cố lên nhé!',
+  'plan.menu.nudgeClose': 'Ẩn',
   'plan.menu.today': 'Hôm nay',
   'plan.menu.sessions': 'Xong {done}/{total} phần',
   'plan.menu.streak': '{n} ngày',

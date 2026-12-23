@@ -35,6 +35,13 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
   // the one thing to do even without a plan.
   const nextIsWords = !wordsDone;
   const allDone = !!course && !next && wordsDone;
+  const left = (wordsDone ? 0 : 1) + (tasks.length - done);
+
+  // On arrival, a bubble under the pill says what's still to do today. It goes
+  // once the plan is opened or waved off — until the next page load — and on
+  // its own the moment the day's plan is finished.
+  const [waved, setWaved] = useState(false);
+  const nudge = !!course && !allDone && left > 0 && !open && !waved;
 
   // As in QuickPrefs: the header's backdrop-blur rules out a fixed backdrop.
   useEffect(() => {
@@ -56,7 +63,7 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
     <div ref={rootRef} className="relative shrink-0">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { setWaved(true); setOpen((o) => !o); }}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
@@ -74,6 +81,25 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
           </span>
         )}
       </button>
+
+      {nudge && (
+        <div role="status" className="absolute right-0 top-full mt-3 z-40 w-max max-w-[min(16rem,calc(100vw-1.5rem))] animate-pop-in origin-top-right">
+          <span aria-hidden className="absolute -top-1.5 right-5 w-3 h-3 rotate-45 rounded-[2px] bg-accent-purple" />
+          <div className="relative flex items-start gap-1 rounded-2xl bg-accent-purple text-bg-primary pl-3.5 pr-2 py-2.5 shadow-xl">
+            <button type="button" onClick={() => { setWaved(true); setOpen(true); }} className="text-left text-sm font-bold leading-snug cursor-pointer">
+              <FormattedMessage id="plan.menu.nudge" values={{ n: left }} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setWaved(true)}
+              aria-label={intl.formatMessage({ id: 'plan.menu.nudgeClose' })}
+              className="shrink-0 -mt-0.5 p-0.5 rounded-full opacity-70 hover:opacity-100 cursor-pointer"
+            >
+              <Icon icon="lucide:x" className="text-sm" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {open && (
         <div
