@@ -62,6 +62,7 @@ export function RevealedView({
   const wordData = useMemo(() => withSense(word, word.senses?.[senseIdx]), [word, senseIdx]);
   const definition = !fullDef && wordData.shortDefinition ? wordData.shortDefinition : wordData.definition;
   const headword = wordData.headword || wordData.word;
+  const dismissed = progress?.status === 'dismissed';
   // The learner's-dictionary notes arrive a moment after the card (see
   // useWordUsage); every piece below that uses them renders nothing until then.
   const usage = useWordUsage(word.word);
@@ -301,9 +302,13 @@ export function RevealedView({
             </button>
             <button
               onClick={onSkip}
-              className="btn-3d flex items-center justify-center w-12 py-3 bg-bg-card text-text-muted hover:text-accent-red"
-              title={intl.formatMessage({ id: 'flashcard.neverShowTitle' })}
+              className={`btn-3d flex items-center justify-center w-12 py-3 ${dismissed
+                  ? 'bg-accent-red/15 text-accent-red ring-1 ring-accent-red/40'
+                  : 'bg-bg-card text-text-muted hover:text-accent-red'
+                }`}
+              title={intl.formatMessage({ id: dismissed ? 'history.showAgain' : 'flashcard.neverShowTitle' })}
               aria-label={intl.formatMessage({ id: 'flashcard.neverShow' })}
+              aria-pressed={dismissed}
             >
               <Icon icon="solar:eye-closed-bold" className="text-lg shrink-0" />
             </button>

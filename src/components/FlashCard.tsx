@@ -33,7 +33,7 @@ import { LoadErrorDialog } from './flashcard/LoadErrorDialog';
 import { StartPicker } from './flashcard/StartPicker';
 import { useCardSpeech } from './flashcard/useCardSpeech';
 import { FULL_DEF_KEY } from './flashcard/constants';
-import type { AnswerVia, VocabularyWord } from '../types';
+import type { AnswerVia, VocabularyWord, WordStatus } from '../types';
 import type { WordPreview } from '../lib/wordApi';
 import toast from 'react-hot-toast';
 
@@ -436,14 +436,28 @@ export function FlashCard() {
     setPhase('revealed');
   };
 
+  // What a word's status was before "Never show" — so pressing it again on the
+  // same card puts back exactly what was there, not a blank slate.
+  const beforeDismissRef = useRef<{ word: string; status: WordStatus | undefined } | null>(null);
+
+  // "Never show" is a toggle on the card: it takes the word out of rotation
+  // (restorable from History, or by pressing it again) and stays on the word —
+  // moving on is Next's job.
   const handleSkip = () => {
     if (!wordData) return;
+    const word = wordData.word;
+    const label = wordData.headword || word;
+    if (store.progress[word]?.status === 'dismissed') {
+      const before = beforeDismissRef.current?.word === word ? beforeDismissRef.current.status : undefined;
+      store.undismissWord(word, before, user?.id);
+      beforeDismissRef.current = null;
+      toast(t('history.willShowAgain', { word: label }), { icon: '👀' });
+      return;
+    }
     if (phase === 'introduce') breakStreak(); // skipped without guessing
-    // Skip = "don't show me this word again" — it leaves the rotation for good
-    // (restorable from History), unlike giving up, which repeats the word.
-    store.markWord(wordData.word, 'dismissed', user?.id, roundMistakesRef.current);
-    toast(t('flashcard.wontShowAgain', { word: wordData.headword || wordData.word }), { icon: '🙈' });
-    loadNextWord(wordData.word);
+    beforeDismissRef.current = { word, status: store.progress[word]?.status };
+    store.markWord(word, 'dismissed', user?.id, roundMistakesRef.current);
+    toast(t('flashcard.wontShowAgain', { word: label }), { icon: '🙈' });
   };
 
   const handleBookmark = () => {

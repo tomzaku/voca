@@ -31,6 +31,10 @@ interface VocabularyState {
   setBookmarked: (word: string, bookmarked: boolean, userId?: string) => void;
   /** Clear the learning outcome (remove from known / don't-know lists). */
   clearStatus: (word: string, userId?: string) => void;
+  /** Undo "Never show": put the word back in rotation with the status it had
+   *  before (none, if that isn't known). Unlike clearStatus, never drops what
+   *  the word has earned — the flash card's toggle can be pressed by mistake. */
+  undismissWord: (word: string, status: WordStatus | undefined, userId?: string) => void;
   /** Delete the word from every list. */
   removeWord: (word: string, userId?: string) => void;
   getStatus: (word: string) => WordStatus | null;
@@ -202,6 +206,14 @@ export const useVocabularyStore = create<VocabularyState>()(
         // state) stays: this is "not in that list", not "never happened".
         const entry: WordProgress = { ...prev, word, status: undefined, mastered: false, bookmarked: true, seenAt: prev.seenAt };
         set((s) => ({ progress: { ...s.progress, [word]: entry } }));
+        if (userId) syncWordToRemote(entry);
+      },
+
+      undismissWord: (word, status, userId) => {
+        const prev = get().progress[word];
+        if (prev?.status !== 'dismissed') return;
+        const entry: WordProgress = { ...prev, status: status === 'dismissed' ? undefined : status };
+        set((st) => ({ progress: { ...st.progress, [word]: entry } }));
         if (userId) syncWordToRemote(entry);
       },
 
