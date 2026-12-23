@@ -1,111 +1,132 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage } from 'react-intl';
+import { useAuth } from '../hooks/useAuth';
 import { useIsPro } from '../hooks/useProStatus';
 import { daysLeft } from '../lib/proDays';
+import { VOUCHER_PARAM } from '../lib/vouchersApi';
+import { ConversationSample, FeatureSample } from './pro/ProSamples';
 import { VoucherForm } from './VoucherForm';
 
-// Every row Pro unlocks today — kept in sync with the actual gates:
-// EnglishPractice/PracticeButton (AI conversation), HistoryPage (Story Gaps,
-// Speaking dialogues, Mind Map), FlashCard (word doodles), ImproveWritingPage,
-// and Leaderboard (creating a team). Free rows are what's ungated everywhere
-// else in the app. Each row's label/detail are `pro.<key>` / `pro.<key>Detail`.
-const ROWS: { key: string; free: boolean; pro: boolean }[] = [
-  { key: 'rowFlashcards', free: true, pro: true },
-  { key: 'rowHistory', free: true, pro: true },
-  { key: 'rowJoinTeam', free: true, pro: true },
-  { key: 'rowConversation', free: false, pro: true },
-  { key: 'rowStoryGaps', free: false, pro: true },
-  { key: 'rowDialogues', free: false, pro: true },
-  { key: 'rowMindMap', free: false, pro: true },
-  { key: 'rowDoodles', free: false, pro: true },
-  { key: 'rowImproveWriting', free: false, pro: true },
-  { key: 'rowCreateTeam', free: false, pro: true },
+// What Pro unlocks is kept in sync with the actual gates: EnglishPractice/
+// PracticeButton (AI conversation), HistoryPage (Story Gaps, Speaking dialogues,
+// Mind Map), FlashCard (word doodles), ImproveWritingPage and IeltsWritingPage,
+// and Leaderboard (creating a team). These are what stays open to everyone.
+const FREE = ['freeCards', 'freeHistory', 'freePlanDaily', 'freeTeam'];
+/** In the order they're shown. `key` is the `pro.<key>` label; `to` is where someone with Pro finds it. */
+const PRO_FEATURES = [
+  { key: 'rowImproveWriting', to: '/writing/improve' },
+  { key: 'rowStoryGaps', to: '/review' },
+  { key: 'rowDialogues', to: '/review' },
+  { key: 'rowMindMap', to: '/review' },
+  { key: 'rowDoodles', to: '/' },
+  { key: 'rowCreateTeam', to: '/dashboard' },
 ];
+const QUESTIONS = ['qEnds', 'qCodes'];
 
-function StatusBanner() {
-  const { isPro, isTrial, proExpiresAt, loading } = useIsPro();
-  if (loading) return null;
-
-  if (isTrial && proExpiresAt) {
-    const left = daysLeft(proExpiresAt);
-    return (
-      <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-accent-cyan/10 border border-accent-cyan/20 text-sm text-accent-cyan">
-        <Icon icon="lucide:sparkles" className="text-base shrink-0" />
-        <span>
-          <FormattedMessage
-            id="pro.trialBanner"
-            values={{ count: left, b: (chunks) => <span className="font-bold">{chunks}</span> }}
-          />
-        </span>
-      </div>
-    );
-  }
-
-  if (isPro) {
-    return (
-      <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-accent-green/10 border border-accent-green/20 text-sm text-accent-green">
-        <Icon icon="lucide:crown" className="text-base shrink-0" />
-        <span className="font-bold">
-          {proExpiresAt
-            ? <FormattedMessage id="pro.youHaveProUntil" values={{ date: new Date(proExpiresAt) }} />
-            : <FormattedMessage id="pro.youHavePro" />}
-        </span>
-      </div>
-    );
-  }
-
+/** Which plan you're on, in a few words. Empty until it's known, but keeps its place. */
+function PlanPill() {
+  const { user, loading: authLoading } = useAuth();
+  const { isPro, isTrial, proExpiresAt, known } = useIsPro();
+  if (authLoading || (user && !known)) return <span className="h-8" />;
+  const pro = isPro && !isTrial;
   return (
-    <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-bg-tertiary border border-border text-sm text-text-secondary">
-      <Icon icon="lucide:circle" className="text-base shrink-0" />
-      <span><FormattedMessage id="pro.freePlan" /></span>
-    </div>
+    <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-extrabold ${
+      isPro ? 'bg-accent-green/15 text-accent-green' : 'bg-bg-tertiary border border-border text-text-secondary'
+    }`}>
+      {isPro && <Icon icon="lucide:crown" />}
+      {!user ? <FormattedMessage id="pro.pillGuest" />
+        : pro && proExpiresAt ? <FormattedMessage id="pro.youHaveProUntil" values={{ date: new Date(proExpiresAt) }} />
+        : pro ? <FormattedMessage id="pro.pillLife" />
+        : isTrial && proExpiresAt ? <FormattedMessage id="pro.inviteTrialTitle" values={{ count: daysLeft(proExpiresAt) }} />
+        : <FormattedMessage id="pro.freePlan" />}
+    </span>
   );
 }
 
-function Mark({ on }: { on: boolean }) {
-  return on ? (
-    <Icon icon="lucide:check" className="text-accent-green text-base" />
-  ) : (
-    <Icon icon="lucide:minus" className="text-text-muted/40 text-base" />
-  );
-}
-
+/**
+ * /pro — what Pro does, shown rather than listed, and the box a voucher code
+ * goes in. For someone who already has it, the same tiles open the features.
+ */
 export function ProComparisonPage() {
+  const { user, loading: authLoading, signInWithGoogle } = useAuth();
+  const { isPro, isTrial } = useIsPro();
+  const [params] = useSearchParams();
+  const hasPro = isPro && !isTrial;
+  // With a code in hand its own button signs them in; two would compete.
+  const offerSignIn = !authLoading && !user && !params.has(VOUCHER_PARAM);
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10 flex flex-col gap-6">
-      <div className="text-center flex flex-col items-center gap-3">
-        <span className="w-12 h-12 rounded-full bg-accent-green/15 text-accent-green flex items-center justify-center">
-          <Icon icon="lucide:crown" className="text-2xl" />
-        </span>
-        <h1 className="text-xl font-display font-bold text-text-primary"><FormattedMessage id="pro.title" /></h1>
-        <p className="text-sm text-text-muted max-w-sm">
-          <FormattedMessage id="pro.subtitle" />
-        </p>
-      </div>
-
-      <StatusBanner />
-
-      <VoucherForm />
-
-      <div className="rounded-xl border border-border bg-bg-card overflow-hidden">
-        <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-4 py-2.5 border-b border-border bg-bg-tertiary text-[11px] font-bold uppercase tracking-wider text-text-muted">
-          <span><FormattedMessage id="pro.feature" /></span>
-          <span className="w-10 text-center"><FormattedMessage id="pro.free" /></span>
-          <span className="w-10 text-center">Pro</span>
+    <div className="max-w-5xl mx-auto px-4 pt-8 pb-14 flex flex-col gap-14">
+      <section className="grid gap-8 lg:grid-cols-2 lg:gap-12 lg:items-center">
+        <div className="flex flex-col gap-5 min-w-0">
+          <div className="flex flex-col items-start gap-4">
+            <PlanPill />
+            <h1 className="font-title font-black text-3xl sm:text-4xl leading-tight text-balance text-text-primary">
+              <FormattedMessage id={hasPro ? 'pro.heroHave' : 'pro.hero'} />
+            </h1>
+            <p className="text-base text-text-secondary max-w-prose">
+              <FormattedMessage id={hasPro ? 'pro.heroHaveBody' : 'pro.heroBody'} />
+            </p>
+            {offerSignIn && (
+              <button onClick={() => void signInWithGoogle()} className="btn-3d px-5 py-3 text-base bg-accent-green text-bg-card">
+                <FormattedMessage id="pro.startTrial" />
+              </button>
+            )}
+            {isPro && (
+              <Link to="/speaking/conversation" className="btn-3d px-5 py-3 text-base bg-accent-green text-bg-card">
+                <FormattedMessage id="pro.startTalking" />
+              </Link>
+            )}
+          </div>
+          <VoucherForm />
         </div>
-        <div className="divide-y divide-border">
-          {ROWS.map((row) => (
-            <div key={row.key} className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-4 py-3 items-start">
-              <div>
-                <p className="text-sm text-text-primary font-medium"><FormattedMessage id={`pro.${row.key}`} /></p>
-                <p className="text-xs text-text-muted mt-0.5"><FormattedMessage id={`pro.${row.key}Detail`} /></p>
+        <ConversationSample />
+      </section>
+
+      <section className="flex flex-col gap-5">
+        <h2 className="font-title font-black text-2xl text-text-primary">
+          <FormattedMessage id={hasPro ? 'pro.moreHave' : 'pro.more'} />
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {PRO_FEATURES.map((f) => (
+            <article key={f.key} className="rounded-2xl border border-border bg-bg-card overflow-hidden flex flex-col">
+              <FeatureSample feature={f.key} />
+              <div className="p-4 flex-1 flex flex-col gap-1">
+                <h3 className="text-base font-extrabold text-text-primary"><FormattedMessage id={`pro.${f.key}`} /></h3>
+                <p className="text-sm text-text-secondary"><FormattedMessage id={`pro.${f.key}Detail`} /></p>
+                {isPro && (
+                  <Link to={f.to} className="mt-auto pt-2 self-start text-sm font-extrabold text-accent-cyan hover:underline">
+                    <FormattedMessage id="pro.open" />
+                  </Link>
+                )}
               </div>
-              <span className="w-10 flex justify-center pt-0.5"><Mark on={row.free} /></span>
-              <span className="w-10 flex justify-center pt-0.5"><Mark on={row.pro} /></span>
-            </div>
+            </article>
           ))}
         </div>
-      </div>
+      </section>
+
+      <section className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+        <div>
+          <h2 className="font-title font-black text-2xl text-text-primary mb-4"><FormattedMessage id="pro.freeTitle" /></h2>
+          <ul className="flex flex-col gap-3">
+            {FREE.map((key) => (
+              <li key={key} className="flex items-start gap-3 text-base text-text-secondary">
+                <Icon icon="lucide:check" className="mt-1 shrink-0 text-accent-green" />
+                <FormattedMessage id={`pro.${key}`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <dl className="flex flex-col gap-5">
+          {QUESTIONS.map((key) => (
+            <div key={key}>
+              <dt className="text-base font-extrabold text-text-primary"><FormattedMessage id={`pro.${key}`} /></dt>
+              <dd className="mt-1 text-base text-text-secondary"><FormattedMessage id={`pro.${key}Answer`} /></dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }
