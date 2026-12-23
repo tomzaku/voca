@@ -5,21 +5,30 @@ import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { CARO_SECONDS, CARO_SMALL, caroQuestion, initialCaro, playCaro, type CaroBoard, type CaroState, type Mark } from '../../lib/wordCaro';
 import { parseQuestions, type DuelQuestion } from '../../lib/wordDuel';
 import type { MatchLink } from '../../lib/worldLive';
-import { duelQuestions } from './duelQuestions';
+import { WithWordSetup, type DuelPlan } from './DuelSetup';
+import { duelQuestionsFrom } from './duelQuestions';
 import { MatchWindow, TurnBar } from './MatchWindow';
 import { PixelButton } from './pixel';
-import { useWorld } from './world';
 
 // Word Caro with another player: tic-tac-toe where each square is won by
 // answering a word question (lib/wordCaro). The host is ✕ and goes first.
 // While one player answers, the other sees the same question — so both
 // learn the word either way. `board` is 3×3 (three in a row) or the big 7×7
-// (five in a row).
+// (five in a row). It opens on the same setup as Word Duel: how many words,
+// half from each player's struggling words or a collection.
 
 const MARK: Record<Mark, string> = { x: '✕', o: '◯' };
 
 export function WordCaro({ link, onClose, board = CARO_SMALL }: { link: MatchLink; onClose: () => void; board?: CaroBoard }) {
-  const { wordPool } = useWorld();
+  return (
+    <WithWordSetup link={link} icon="grid" title={<FormattedMessage id={board.size > 3 ? 'world.caroBigTitle' : 'world.caroTitle'} />}
+      counts={board.counts} defaultCount={board.defaultCount} onClose={onClose}>
+      {(plan) => <CaroGame link={link} plan={plan} board={board} onClose={onClose} />}
+    </WithWordSetup>
+  );
+}
+
+function CaroGame({ link, plan, onClose, board }: { link: MatchLink; plan: DuelPlan; onClose: () => void; board: CaroBoard }) {
   const me: Mark = link.host ? 'x' : 'o';
   const [game, setGame] = useState<CaroState>(() => initialCaro(board.size));
   /** The square being answered for, by whoever's turn it is. */
@@ -31,8 +40,8 @@ export function WordCaro({ link, onClose, board = CARO_SMALL }: { link: MatchLin
 
   const { left } = useMatch<DuelQuestion[]>(
     link,
-    () => duelQuestions(wordPool, board.questions),
-    (raw) => parseQuestions(raw, board.questions),
+    () => duelQuestionsFrom(plan.halves),
+    (raw) => parseQuestions(raw, Math.max(...board.counts)),
     (d) => {
       if (!questions) return;
       if (d.kind === 'pick' && Number.isInteger(d.cell) && d.move === game.moves && game.turn !== me) setAsking({ cell: Number(d.cell), since: Date.now() });

@@ -14,14 +14,15 @@ import type { DuelQuestion } from './wordDuel';
 export const CARO_SIZE = 3;
 export const CARO_LINE = 3;
 export const CARO_SECONDS = 15;
-/** Questions the host sends: enough for a board answered badly. */
-export const CARO_QUESTIONS = 12;
+/** The most moves on the small board before it's decided on squares held. */
+const CARO_MAX_MOVES = 12;
 
-/** A board: its size, the line that wins, the questions sent, and the most
- *  moves before it's decided on squares held. */
-export interface CaroBoard { size: number; line: number; questions: number; maxMoves: number }
-export const CARO_SMALL: CaroBoard = { size: 3, line: 3, questions: CARO_QUESTIONS, maxMoves: CARO_QUESTIONS };
-export const CARO_BIG: CaroBoard = { size: 7, line: 5, questions: 30, maxMoves: 70 };
+/** A board: its size, the line that wins, how many words the host can set it
+ *  to (and starts on) — the questions come round again when the game outlasts
+ *  them — and the most moves before it's decided on squares held. */
+export interface CaroBoard { size: number; line: number; counts: readonly number[]; defaultCount: number; maxMoves: number }
+export const CARO_SMALL: CaroBoard = { size: 3, line: 3, counts: [5, 10, 15, 20], defaultCount: 10, maxMoves: CARO_MAX_MOVES };
+export const CARO_BIG: CaroBoard = { size: 7, line: 5, counts: [10, 20, 30], defaultCount: 20, maxMoves: 70 };
 
 export type Mark = 'x' | 'o';
 export interface CaroMove { cell: number; option: string | null }

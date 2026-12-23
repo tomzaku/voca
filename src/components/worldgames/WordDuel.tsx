@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
 import { useMatch } from '../../hooks/useMatch';
@@ -8,7 +8,7 @@ import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { LookSprite } from './LookSprite';
 import { MatchShell } from './MatchWindow';
 import { PixelButton, PixelLoader } from './pixel';
-import { DuelSetup, type DuelPlan } from './DuelSetup';
+import { WithWordSetup, type DuelPlan } from './DuelSetup';
 import { duelQuestionsFrom } from './duelQuestions';
 
 // A word duel with another player in Huế: the same definitions for both, four
@@ -20,27 +20,11 @@ import { duelQuestionsFrom } from './duelQuestions';
 type Turn = { at: number; since: number; picked?: string | null };
 
 export function WordDuel({ link, onClose }: { link: MatchLink; onClose: () => void }) {
-  const [plan, setPlan] = useState<DuelPlan | null>(null);
-  // Leaving during the setup; once playing, the game's own match hears it.
-  const [left, setLeft] = useState(false);
-  useEffect(() => link.listen((d) => { if (d.kind === 'left') setLeft(true); }), [link]);
-  const go = useCallback((p: DuelPlan) => setPlan(p), []);
-  const name = link.peer.name;
-
-  if (!plan) {
-    return (
-      <MatchShell link={link} icon="sword" title={<FormattedMessage id="world.duelTitle" />} onClose={onClose} chat={!left}>
-        <DuelSetup link={link} left={left} onGo={go} />
-        {left && (
-          <div className="text-center">
-            <p className="text-[14px] text-[var(--px-muted)] mb-2"><FormattedMessage id="world.duelLeft" values={{ name }} /></p>
-            <PixelButton tone="jade" block onClick={onClose}><FormattedMessage id="world.duelDone" /></PixelButton>
-          </div>
-        )}
-      </MatchShell>
-    );
-  }
-  return <DuelGame link={link} plan={plan} onClose={onClose} />;
+  return (
+    <WithWordSetup link={link} icon="sword" title={<FormattedMessage id="world.duelTitle" />} onClose={onClose}>
+      {(plan) => <DuelGame link={link} plan={plan} onClose={onClose} />}
+    </WithWordSetup>
+  );
 }
 
 function DuelGame({ link, plan, onClose }: { link: MatchLink; plan: DuelPlan; onClose: () => void }) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useCollections } from '../../hooks/useCollections';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
@@ -7,11 +7,12 @@ import { wordBucket } from '../../lib/progress';
 import { shuffle } from '../../lib/quizEngine';
 import { DUEL_COUNTS, DUEL_DEFAULT, duelHalves, fillHalf, parseCount, parsePick, parseWords, type DuelPick } from '../../lib/wordDuel';
 import type { MatchLink } from '../../lib/worldLive';
-import { PixelButton, PixelLoader } from './pixel';
+import { MatchShell } from './MatchWindow';
+import { PixelButton, PixelLoader, type PixelIconName } from './pixel';
 import { useWorld } from './world';
 
-// Setting a word duel up, before the first question. The host picks how many
-// words; each player picks where their half comes from — their struggling
+// Setting up a word game with another player (Word Duel, Word Caro), before
+// the first question. The host picks how many words; each player picks where their half comes from — their struggling
 // words or one of their collections — and a half that comes up short is made
 // up from that player's other words. The invited player sends their words
 // with Ready; the host starts once they're ready, and asks both halves.
@@ -50,21 +51,56 @@ function useOwnWords() {
   return { struggling, collections };
 }
 
-export function DuelSetup({ link, left, onGo }: { link: MatchLink; left: boolean; onGo: (plan: DuelPlan) => void }) {
+/** A word game's setup in the game's own frame, then the game once the host starts it. */
+export function WithWordSetup({ link, icon, title, counts, defaultCount, onClose, children }: {
+  link: MatchLink;
+  icon: PixelIconName;
+  title: ReactNode;
+  counts?: readonly number[];
+  defaultCount?: number;
+  onClose: () => void;
+  children: (plan: DuelPlan) => ReactNode;
+}) {
+  const [plan, setPlan] = useState<DuelPlan | null>(null);
+  // Leaving during the setup; once playing, the game's own match hears it.
+  const [left, setLeft] = useState(false);
+  useEffect(() => link.listen((d) => { if (d.kind === 'left') setLeft(true); }), [link]);
+  const go = useCallback((p: DuelPlan) => setPlan(p), []);
+  if (plan) return <>{children(plan)}</>;
+  return (
+    <MatchShell link={link} icon={icon} title={title} onClose={onClose} chat={!left}>
+      <DuelSetup link={link} left={left} counts={counts} defaultCount={defaultCount} onGo={go} />
+      {left && (
+        <div className="text-center">
+          <p className="text-[14px] text-[var(--px-muted)] mb-2"><FormattedMessage id="world.duelLeft" values={{ name: link.peer.name }} /></p>
+          <PixelButton tone="jade" block onClick={onClose}><FormattedMessage id="world.duelDone" /></PixelButton>
+        </div>
+      )}
+    </MatchShell>
+  );
+}
+
+function DuelSetup({ link, left, counts = DUEL_COUNTS, defaultCount = DUEL_DEFAULT, onGo }: {
+  link: MatchLink;
+  left: boolean;
+  counts?: readonly number[];
+  defaultCount?: number;
+  onGo: (plan: DuelPlan) => void;
+}) {
   const intl = useIntl();
   const { wordPool } = useWorld();
   const { struggling, collections } = useOwnWords();
   const name = link.peer.name;
 
   // The host's count; the guest's copy arrives in `duelSetup` (null until it does).
-  const [count, setCount] = useState<number | null>(link.host ? DUEL_DEFAULT : null);
+  const [count, setCount] = useState<number | null>(link.host ? defaultCount : null);
   const [source, setSource] = useState<Source>(() => struggling.length > 0 || collections.length === 0
     ? { kind: 'struggling' } : { kind: 'collection', id: collections[0].id });
   const [picking, setPicking] = useState(false);
   const [ready, setReady] = useState(false);
   const [them, setThem] = useState<{ pick: DuelPick | null; ready: boolean; words: string[] }>({ pick: null, ready: false, words: [] });
 
-  const halves = duelHalves(count ?? DUEL_DEFAULT);
+  const halves = duelHalves(count ?? defaultCount);
   const n = link.host ? halves.host : halves.guest;
   const theirN = link.host ? halves.guest : halves.host;
   const chosen = source.kind === 'collection' ? collections.find((c) => c.id === source.id) : undefined;
@@ -87,10 +123,10 @@ export function DuelSetup({ link, left, onGo }: { link: MatchLink; left: boolean
     const off = link.listen((d) => {
       if (link.host) {
         if (d.kind === 'duelHi') link.send({ kind: 'duelSetup', count: now.current.count, pick: now.current.pick });
-        else if (d.kind === 'duelPick') setThem({ pick: parsePick(d.pick), ready: d.ready === true, words: parseWords(d.words) });
+        else if (d.kind === 'duelPick') setThem({ pick: parsePick(d.pick), ready: d.ready === true, words: parseWords(d.words, Math.max(...counts)) });
       } else if (d.kind === 'duelSetup') {
         window.clearInterval(hello);
-        const c = parseCount(d.count);
+        const c = parseCount(d.count, counts);
         // A new count means a new share of words: Ready again.
         if (c !== null && c !== now.current.count) { setCount(c); setReady(false); }
         setThem((t) => ({ ...t, pick: parsePick(d.pick) }));
@@ -102,6 +138,7 @@ export function DuelSetup({ link, left, onGo }: { link: MatchLink; left: boolean
       hello = window.setInterval(hi, 1500);
     }
     return () => { window.clearInterval(hello); off(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `counts` is the game's constant
   }, [link, onGo]);
 
   // Each side tells the other what it picked, whenever that changes.
@@ -130,8 +167,8 @@ export function DuelSetup({ link, left, onGo }: { link: MatchLink; left: boolean
       {link.host ? (
         <div>
           <p className={label}><FormattedMessage id="world.duelSetup.count" /></p>
-          <div className="grid grid-cols-4 gap-2">
-            {DUEL_COUNTS.map((c) => (
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${counts.length}, minmax(0, 1fr))` }}>
+            {counts.map((c) => (
               <PixelButton key={c} size="sm" tone={c === count ? 'gold' : 'paper'} aria-pressed={c === count} onClick={() => changeCount(c)}>
                 <span className="px-num !text-[16px]">{c}</span>
               </PixelButton>

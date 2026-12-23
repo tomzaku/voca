@@ -27,8 +27,8 @@ export function fillHalf(chosen: string[], others: string[], n: number): string[
   return [...new Set([...chosen, ...others])].slice(0, n * 2);
 }
 
-export function parseCount(raw: unknown): number | null {
-  return DUEL_COUNTS.find((c) => c === raw) ?? null;
+export function parseCount(raw: unknown, counts: readonly number[] = DUEL_COUNTS): number | null {
+  return counts.find((c) => c === raw) ?? null;
 }
 
 export function parsePick(raw: unknown): DuelPick | null {
@@ -37,11 +37,12 @@ export function parsePick(raw: unknown): DuelPick | null {
   return { kind, name: name.slice(0, 60), size: Math.max(0, Math.min(100000, Number(size))) };
 }
 
-/** The other player's words: strings only, each short, no repeats, and no more than a half's spares. */
-export function parseWords(raw: unknown): string[] {
+/** The other player's words: strings only, each short, no repeats, and no more than a half's spares
+ *  (`max`: the most words the game can be set to). */
+export function parseWords(raw: unknown, max: number = DUEL_MAX): string[] {
   if (!Array.isArray(raw)) return [];
   const words = raw.filter((w): w is string => typeof w === 'string').map((w) => w.trim().slice(0, 40)).filter(Boolean);
-  return [...new Set(words)].slice(0, DUEL_MAX);
+  return [...new Set(words)].slice(0, max);
 }
 
 export interface DuelQuestion { word: string; prompt: string; options: string[] }
