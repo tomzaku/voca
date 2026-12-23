@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Make and manage Pro voucher codes.
 //
-//   npm run voucher                         a menu: add, list, edit, turn off/on, remove
+//   npm run voucher                         a menu: add, list, get a link, edit, turn off/on, remove
 //
 // Or in one line:
 //   npm run voucher -- create --days 30 --uses 50 --valid 14
@@ -10,7 +10,7 @@
 //       ten separate codes, one person each
 //   npm run voucher -- create --days 7 --uses 200 --code VOCATET2027
 //       a code you choose (see the warning it prints)
-//   npm run voucher -- list                 every code, and how much of it is left
+//   npm run voucher -- list                 every code with its note, link and how much is left
 //   npm run voucher -- show <code>          who redeemed it, and when
 //   npm run voucher -- edit <code> --uses 100 --valid 30
 //       change any of --days --uses --valid --note; the rest stays as it was
@@ -28,6 +28,7 @@
 // SUPABASE_SERVICE_ROLE_KEY — the key bypasses every access rule, which is why
 // this is a script on your machine and not a page in the app.
 
+import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { emitKeypressEvents } from 'node:readline';
 import { createInterface } from 'node:readline/promises';
@@ -116,6 +117,10 @@ function stateOf(v) {
 const summary = (v) =>
   `${v.code}: ${stateOf(v)}, ${v.redeemed_count}/${v.max_redemptions} used, ${daysText(v.pro_days)} of Pro, redeem by ${date(v.expires_at)}${v.note ? ` (${v.note})` : ''}`;
 
+/** For lists: the note goes first, since that's what you remember a code by. */
+const label = (v) =>
+  `${v.note ? `${v.note} · ` : ''}${v.code} · ${stateOf(v)} · ${v.redeemed_count}/${v.max_redemptions} used · ${daysText(v.pro_days)} of Pro · until ${date(v.expires_at)}`;
+
 // ─── What can be done ───────────────────────────────────────────────
 
 /** `raw` holds what was typed: { days, uses, valid, count, code, note }. */
@@ -146,14 +151,16 @@ async function create(raw) {
 async function list() {
   const rows = await allVouchers();
   if (!rows.length) return console.log('No codes yet.');
-  console.table(rows.map((v) => ({
-    code: v.code,
-    state: stateOf(v),
-    used: `${v.redeemed_count}/${v.max_redemptions}`,
-    'Pro days': v.pro_days,
-    'redeem by': date(v.expires_at),
-    note: v.note ?? '',
-  })));
+  // The link gets a line of its own: in a table it wraps, and then can't be clicked.
+  for (const v of rows) console.log(`${label(v)}\n  ${linkFor(v.code)}\n`);
+}
+
+/** Prints a code's link, and on a Mac copies it too. */
+function giveLink(v) {
+  console.log(linkFor(v.code));
+  const copied = process.platform === 'darwin' && spawnSync('pbcopy', { input: linkFor(v.code) }).status === 0;
+  if (copied) console.log('✓ Copied. Paste it wherever you like.');
+  if (stateOf(v) !== 'active') console.log(`! This code is ${stateOf(v)}, so the link won’t work for anyone.`);
 }
 
 async function show(v) {
@@ -247,7 +254,7 @@ async function askNumber(name, question, fallback) {
 async function pick(title) {
   const rows = await allVouchers();
   if (!rows.length) { console.log('No codes yet.'); return null; }
-  return await select(`${title}  (↑↓, Enter, Esc to go back)`, rows.map((v) => ({ label: summary(v), value: v })));
+  return await select(`${title}  (↑↓, Enter, Esc to go back)`, rows.map((v) => ({ label: label(v), value: v })));
 }
 
 const MENU = [
@@ -261,6 +268,7 @@ const MENU = [
     await create({ days, uses, valid, count, note, ...(code ? { code } : {}) });
   } },
   { label: 'List codes', value: list },
+  { label: 'Get a code’s link', value: async () => { const v = await pick('Link for which code?'); if (v) giveLink(v); } },
   { label: 'See who used a code', value: async () => { const v = await pick('Which code?'); if (v) await show(v); } },
   { label: 'Edit a code', value: async () => {
     const v = await pick('Edit which code?');
