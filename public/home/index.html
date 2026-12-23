@@ -1147,17 +1147,17 @@
     </div>
     <div id="features" class="ap-demo">
       <div class="scenes" role="tablist" aria-label="What Voca does">
-        <button class="ap-tab on" data-ap="plan">📅 Daily plan</button>
-        <button class="ap-tab" data-ap="vocab">📚 Vocabulary</button>
+        <button class="ap-tab on" data-ap="vocab">📚 Vocabulary</button>
         <button class="ap-tab" data-ap="writing">✏️ Fix your writing</button>
         <button class="ap-tab" data-ap="grammar">📐 Grammar</button>
         <button class="ap-tab" data-ap="pron">🗣️ Pronunciation</button>
         <button class="ap-tab" data-ap="karaoke">🎤 Karaoke</button>
         <button class="ap-tab" data-ap="mindmap">🧠 Mind map</button>
+        <button class="ap-tab" data-ap="plan">📅 Daily plan</button>
       </div>
       <div class="ap-wrap" id="apWrap" aria-label="The Voca app, acting out one feature at a time">
         <div class="ap" id="ap">
-          <div class="ap-bar"><i></i><i></i><i></i><span class="ap-url">🔒 <b>v.trile.site</b><span id="apPath">/plan</span></span></div>
+          <div class="ap-bar"><i></i><i></i><i></i><span class="ap-url">🔒 <b>v.trile.site</b><span id="apPath">/</span></span></div>
           <div class="ap-body">
             <nav class="ap-side" aria-hidden="true">
               <div class="brand"><img src="/icon.svg" alt="">Voca</div>
@@ -2493,19 +2493,6 @@
     };
 
     const SCENES = {
-      async plan(w) {
-        const TASKS = [['📚', 'Learn 5 new words', '5 min'], ['🔁', 'Review 8 words', '3 min'], ['⚡', 'Quick quiz', '2 min'], ['🎙️', 'Say 3 words aloud', '2 min'], ['📖', 'Read a short story', '4 min']];
-        page('plan', '/plan', `<h3 class="ap-h">Your plan <small>Thursday · level B1</small><span class="chip">🔥 12-day streak</span></h3><div class="ap-prog"><i></i></div>`
-          + TASKS.map(([e, n, t]) => `<div class="ap-task"><span class="ic">${e}</span><span><b>${n}</b><small>${t}</small></span><span class="btn2 go">Start</span></div>`).join('')
-          + '<div class="ap-toast"></div>', 'A plan for today from your level test, and a nudge at <b>8:00</b> and <b>14:00</b> if it isn’t done.');
-        const tasks = qa('.ap-task'), bar = q('.ap-prog i'), toast = q('.ap-toast');
-        const tick = async (i) => { await click(w, tasks[i].querySelector('.go')); tasks[i].classList.add('done'); tasks[i].querySelector('.go').textContent = '✓ Done'; bar.style.width = `${(i + 1) * 20}%`; await w(500); };
-        await w(700);
-        for (let i = 0; i < 3; i++) await tick(i);
-        toast.textContent = '⏰ 14:00 · two tasks left today'; toast.classList.add('on'); await w(1800); toast.classList.remove('on');
-        for (let i = 3; i < 5; i++) await tick(i);
-        toast.textContent = '🎉 Done for today! 13-day streak'; toast.classList.add('on'); await w(2600);
-      },
       async vocab(w) {
         // One word, start to finish, drawn the way the app draws it: guess it from its clue
         // (here, the multiple-choice game), see it revealed, then open Learn with AI beside it —
@@ -2702,6 +2689,19 @@
         for (let i = 0; i < leaves.length; i++) { paths[i].classList.add('on'); await w(260); leaves[i].classList.add('on'); await w(220); }
         await w(3000);
       },
+      async plan(w) {
+        const TASKS = [['📚', 'Learn 5 new words', '5 min'], ['🔁', 'Review 8 words', '3 min'], ['⚡', 'Quick quiz', '2 min'], ['🎙️', 'Say 3 words aloud', '2 min'], ['📖', 'Read a short story', '4 min']];
+        page('plan', '/plan', `<h3 class="ap-h">Your plan <small>Thursday · level B1</small><span class="chip">🔥 12-day streak</span></h3><div class="ap-prog"><i></i></div>`
+          + TASKS.map(([e, n, t]) => `<div class="ap-task"><span class="ic">${e}</span><span><b>${n}</b><small>${t}</small></span><span class="btn2 go">Start</span></div>`).join('')
+          + '<div class="ap-toast"></div>', 'A plan for today from your level test, and a nudge at <b>8:00</b> and <b>14:00</b> if it isn’t done.');
+        const tasks = qa('.ap-task'), bar = q('.ap-prog i'), toast = q('.ap-toast');
+        const tick = async (i) => { await click(w, tasks[i].querySelector('.go')); tasks[i].classList.add('done'); tasks[i].querySelector('.go').textContent = '✓ Done'; bar.style.width = `${(i + 1) * 20}%`; await w(500); };
+        await w(700);
+        for (let i = 0; i < 3; i++) await tick(i);
+        toast.textContent = '⏰ 14:00 · two tasks left today'; toast.classList.add('on'); await w(1800); toast.classList.remove('on');
+        for (let i = 3; i < 5; i++) await tick(i);
+        toast.textContent = '🎉 Done for today! 13-day streak'; toast.classList.add('on'); await w(2600);
+      },
     };
 
     const order = Object.keys(SCENES), tabs = document.querySelectorAll('.ap-tab');
@@ -2711,12 +2711,12 @@
       try { await SCENES[name](waiter(id)); play(order[(order.indexOf(name) + 1) % order.length]); } catch { /* another scene took over */ }
     };
     tabs.forEach((t) => t.addEventListener('click', () => play(t.dataset.ap)));
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { seen = true; const noWait = async () => {}; SCENES.plan(noWait).catch(() => {}); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { seen = true; const noWait = async () => {}; SCENES[order[0]](noWait).catch(() => {}); return; }
     let started = false;
     new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       if (seen && wake) { wake(); wake = null; }
-      if (seen && !started) { started = true; play('plan'); }
+      if (seen && !started) { started = true; play(order[0]); }
     }, { threshold: 0.3 }).observe(wrap);
   })();
 
