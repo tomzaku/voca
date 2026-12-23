@@ -499,6 +499,7 @@ export default {
   'world.talkPractisePrev': 'Back',
   'world.talkPractiseNext': 'Next line',
   'world.talkPractiseDone': 'Done',
+  'world.talkPractiseExit': 'Stop practising',
   'world.talkHangUp': 'Hang up',
   'world.talkMute': 'Mute',
   'world.talkUnmute': 'Unmute',

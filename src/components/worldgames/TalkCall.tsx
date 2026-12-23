@@ -160,6 +160,12 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
 
         {left ? (
           <PixelButton block className="mt-5" onClick={onClose}><FormattedMessage id="world.duelDone" /></PixelButton>
+        ) : practising && !script ? (
+          // Practising alone: the call is paused for you, so the way out is back to the
+          // dialogue — not Mute or Hang up, which read as the only exits and end the call.
+          <PixelButton block tone="paper" className="mt-5" onClick={() => setPractising(false)}>
+            ← <FormattedMessage id="world.talkPractiseExit" />
+          </PixelButton>
         ) : (
           <div className="grid grid-cols-2 gap-3 mt-5">
             <PixelButton tone={muted ? 'bad' : 'paper'} aria-pressed={muted} onClick={toggleMute} disabled={state !== 'connected' && state !== 'connecting'}>

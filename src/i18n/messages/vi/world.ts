@@ -497,6 +497,7 @@ export default {
   'world.talkPractisePrev': 'Lùi',
   'world.talkPractiseNext': 'Câu tiếp',
   'world.talkPractiseDone': 'Xong',
+  'world.talkPractiseExit': 'Thôi luyện',
   'world.talkHangUp': 'Gác máy',
   'world.talkMute': 'Tắt mic',
   'world.talkUnmute': 'Bật mic',
