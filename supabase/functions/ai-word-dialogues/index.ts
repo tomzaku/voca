@@ -1,10 +1,17 @@
-// Three short example dialogues that use a given word — the "see it in
-// context" panel on a flash card.
+// Three short example dialogues that use a given word — the "Conversation"
+// half of Learn with AI on a flash card.
 //
-//   POST /ai-word-dialogues { word } → { text }
+//   POST /ai-word-dialogues { word, fresh? } → { text }
+//
+// Shared by everyone: the first learner to open a word generates its
+// conversation and it's stored in word_dialogues; everyone after reads that
+// copy, with no AI call and no rate limit spent. `fresh: true` (the "new
+// conversation" button) generates another and replaces the stored one.
 //
 // SECURITY: params are validated below; the system prompt is fixed here and
-// never reaches the client. A signed-in user is required and rate-limited.
+// never reaches the client. A signed-in user is required, and generating is
+// rate-limited. Only the service role writes the table, so what's stored is
+// always what the model said.
 //
 // Deploy: `supabase functions deploy ai-word-dialogues`
 
@@ -16,8 +23,14 @@ import {
   jsonResponse,
   reqStr,
   requireUser,
+  serviceClient,
   underRateLimit,
 } from '../_shared/ai.ts';
+
+/** A reply worth keeping: at least one A/B exchange in the expected format. */
+function looksLikeDialogue(text: string): boolean {
+  return text.split('\n').filter((l) => /^[AB]:\s*\S/.test(l.trim())).length >= 2;
+}
 
 function build(p: Record<string, unknown>): BuiltRequest {
   const word = reqStr(p, 'word', 100);
@@ -49,10 +62,6 @@ export default async function handler(req: Request): Promise<Response> {
   const auth = await requireUser(req);
   if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
 
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
-
   let params: Record<string, unknown>;
   try {
     params = (await req.json() ?? {}) as Record<string, unknown>;
@@ -67,13 +76,32 @@ export default async function handler(req: Request): Promise<Response> {
     if (err instanceof BadRequest) return jsonResponse(400, { error: err.message });
     return jsonResponse(400, { error: 'Invalid request parameters.' });
   }
+  const key = reqStr(params, 'word', 100).trim().toLowerCase();
+  const fresh = params.fresh === true;
 
+  // The stored copy, unless a new one was asked for. A failed read just means
+  // generating — the cache is an optimisation, never a reason to fail.
+  const svc = serviceClient();
+  if (svc && !fresh) {
+    const { data } = await svc.from('word_dialogues').select('text').eq('word', key).maybeSingle();
+    if (data?.text) return jsonResponse(200, { text: data.text });
+  }
+
+  if (!await underRateLimit(auth.supabase)) {
+    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
+  }
+
+  let text: string;
   try {
-    const text = await callProvider(built.system, built.messages, built.maxTokens);
-    return jsonResponse(200, { text });
+    text = await callProvider(built.system, built.messages, built.maxTokens);
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });
   }
+  if (svc && looksLikeDialogue(text)) {
+    const { error } = await svc.from('word_dialogues').upsert({ word: key, text, created_at: new Date().toISOString() });
+    if (error) console.error('[ai-word-dialogues] store failed', error.message);
+  }
+  return jsonResponse(200, { text });
 }
 
 if (import.meta.main) Deno.serve(handler);

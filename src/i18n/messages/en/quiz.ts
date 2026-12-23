@@ -158,6 +158,8 @@ export default {
   'quiz.wordTest.speak': 'Practise speaking',
   'quiz.wordTest.nowWrite': 'Now write one',
   'quiz.wordTest.hearFirst': 'Hear each line first',
+  'quiz.wordTest.newConversation': 'New',
+  'quiz.wordTest.newConversationTitle': 'Write a new conversation for this word',
   'quiz.wordTest.swap': 'Swap roles',
   'quiz.wordTest.sayLine': 'Say your line out loud.',
   'quiz.wordTest.lineScore': 'Line score: {score}',

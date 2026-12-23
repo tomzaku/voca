@@ -158,6 +158,8 @@ export default {
   'quiz.wordTest.speak': 'Luyện nói',
   'quiz.wordTest.nowWrite': 'Giờ viết một câu',
   'quiz.wordTest.hearFirst': 'Nghe từng câu trước',
+  'quiz.wordTest.newConversation': 'Hội thoại mới',
+  'quiz.wordTest.newConversationTitle': 'Viết một hội thoại mới cho từ này',
   'quiz.wordTest.swap': 'Đổi vai',
   'quiz.wordTest.sayLine': 'Nói to câu của bạn.',
   'quiz.wordTest.lineScore': 'Điểm của câu: {score}',

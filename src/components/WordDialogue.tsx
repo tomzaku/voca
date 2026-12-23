@@ -39,28 +39,33 @@ export function WordDialogue({ wordData, active, onTry }: {
   const intl = useIntl();
   const [lines, setLines] = useState<ScriptLine[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [requested, setRequested] = useState(false);
+  // Each ask bumps `n`; `fresh` asks the server for a new conversation in
+  // place of the one everyone shares (see ai-word-dialogues).
+  const [ask, setAsk] = useState<{ n: number; fresh: boolean } | null>({ n: 0, fresh: false });
   const word = wordData.word;
 
   useEffect(() => {
-    if (requested) return;
-    setRequested(true); // eslint-disable-line react-hooks/set-state-in-effect
-    callAiAction('word_dialogues', { word })
+    if (!ask) return;
+    const { fresh } = ask;
+    setAsk(null); // eslint-disable-line react-hooks/set-state-in-effect
+    callAiAction('word_dialogues', fresh ? { word, fresh } : { word })
       .then((raw) => {
         const parsed = parse(raw);
         if (parsed.length) setLines(parsed); else setFailed(true);
       })
       .catch(() => setFailed(true));
-  }, [requested, word]);
+  }, [ask, word]);
 
-  if (lines) return <Practice lines={lines} word={word} active={active} onTry={onTry} />;
+  const renew = () => { setLines(null); setFailed(false); setAsk((a) => ({ n: (a?.n ?? 0) + 1, fresh: true })); };
+
+  if (lines) return <Practice lines={lines} word={word} active={active} onTry={onTry} onNew={renew} />;
   return (
     <div className="flex-1 px-4 py-4">
       {failed ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-text-secondary">{intl.formatMessage({ id: 'quiz.wordTest.examplesFailed' })}</p>
           <button
-            onClick={() => { setFailed(false); setRequested(false); }}
+            onClick={() => { setFailed(false); setAsk({ n: 0, fresh: false }); }}
             className="btn-3d px-4 py-2.5 bg-bg-tertiary text-text-primary text-sm"
           >
             <FormattedMessage id="flashcard.tryAgain" />
@@ -71,7 +76,11 @@ export function WordDialogue({ wordData, active, onTry }: {
   );
 }
 
-function Practice({ lines, word, active, onTry }: { lines: ScriptLine[]; word: string; active: boolean; onTry: () => void }) {
+function Practice({ lines, word, active, onTry, onNew }: {
+  lines: ScriptLine[]; word: string; active: boolean; onTry: () => void;
+  /** Swap the shared conversation for a newly written one. */
+  onNew: () => void;
+}) {
   const intl = useIntl();
   // The prompt gives A every line that uses the word, so that's the part to take.
   const [me, setMe] = useState<Speaker>('a');
@@ -220,10 +229,20 @@ function Practice({ lines, word, active, onTry }: { lines: ScriptLine[]; word: s
                 <Icon icon={shadow ? 'lucide:square-check' : 'lucide:square'} className="text-base" />
                 <FormattedMessage id="quiz.wordTest.hearFirst" />
               </button>
-              <button onClick={swap} className="h-10 flex items-center gap-1.5 text-xs font-bold text-text-secondary hover:text-text-primary">
-                <Icon icon="lucide:arrow-left-right" className="text-base" />
-                <FormattedMessage id="quiz.wordTest.swap" />
-              </button>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => { stop(); onNew(); }}
+                  title={intl.formatMessage({ id: 'quiz.wordTest.newConversationTitle' })}
+                  className="h-10 flex items-center gap-1.5 text-xs font-bold text-text-secondary hover:text-text-primary"
+                >
+                  <Icon icon="lucide:refresh-cw" className="text-base" />
+                  <FormattedMessage id="quiz.wordTest.newConversation" />
+                </button>
+                <button onClick={swap} className="h-10 flex items-center gap-1.5 text-xs font-bold text-text-secondary hover:text-text-primary">
+                  <Icon icon="lucide:arrow-left-right" className="text-base" />
+                  <FormattedMessage id="quiz.wordTest.swap" />
+                </button>
+              </div>
             </div>
           </>
         )}
