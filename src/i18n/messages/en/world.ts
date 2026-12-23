@@ -26,6 +26,8 @@ export default {
   'world.menu': 'Menu',
   'world.menuApp': 'Back to Voca',
   'world.menuSettings': 'Settings',
+  'world.menuVoucher': 'Use a voucher code',
+  'world.voucherPlay': 'Back to Huế',
   'world.statusYou': 'You — your name, clothes and buddy',
   'world.loadingTagline': 'Learning English in the old capital',
   'world.ride.walk': 'Walk',

@@ -106,6 +106,10 @@ interface Props {
   /** An activity picked straight from the travel drawer. */
   /** `fromPlan`: picked from today's plan rather than a menu. */
   onOpenActivity: (activityId: string, fromPlan?: boolean) => void;
+  /** The menu's "Use a voucher code" (WorldVoucher). */
+  onVoucher: () => void;
+  /** Its window is up: a new guest's name and the welcome wait their turn. */
+  voucherOpen?: boolean;
   /** The buddy reached a named place on the map, or left it (its `places` id,
    *  or null) — a treasure hunt's station opens when its landmark is reached. */
   onLandmark?: (place: string | null) => void;
@@ -338,7 +342,7 @@ function DrawerSection({ title, open, onToggle, onTitle, children }: {
  * collection or an app-page building.
  */
 export function GameWorld({
-  skills, onOpenFeature, onOpenProfile, onOpenActivity, onLandmark, paused = false, panel = null,
+  skills, onOpenFeature, onOpenProfile, onOpenActivity, onVoucher, voucherOpen = false, onLandmark, paused = false, panel = null,
 }: Props) {
   const intl = useIntl();
   // The scene's listeners are bound once; a ref keeps them on the latest callback.
@@ -1196,8 +1200,8 @@ export function GameWorld({
 
       {/* The title card, until the map has drawn and your buddy stands in it. */}
       {!sceneUp && <WorldLoading />}
-      {askName && sceneUp && <WorldGuestName onSave={renameBuddy} onSignIn={() => void signInWithGoogle()} />}
-      {!panel && intro && sceneUp && !askName && (
+      {askName && sceneUp && !voucherOpen && <WorldGuestName onSave={renameBuddy} onSignIn={() => void signInWithGoogle()} />}
+      {!panel && intro && sceneUp && !askName && !voucherOpen && (
         <WorldIntro onSignIn={() => { closeIntro(); void signInWithGoogle(); }} onClose={closeIntro} />
       )}
 
@@ -1341,6 +1345,12 @@ export function GameWorld({
                       <FormattedMessage id={label} />
                     </Link>
                   ))}
+                  <button
+                    onClick={() => { setMenuOpen(false); onVoucher(); }}
+                    className="px-pick px-notch block w-full text-left px-3 py-2 px-title !text-[14px]"
+                  >
+                    <FormattedMessage id="world.menuVoucher" />
+                  </button>
                   {/* The app's own bar is hidden here. Sign out is on your own menu (OnlineStatus). */}
                   {!user && (
                     <button

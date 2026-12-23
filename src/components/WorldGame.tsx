@@ -31,6 +31,8 @@ import { CollectionsHall } from './worldgames/CollectionsHall';
 import { WorldLoading } from './worldgames/WorldLoading';
 import { HuntHud, HuntWindow } from './worldgames/HuntHud';
 import { useHunt } from '../hooks/useHunt';
+import { WorldVoucher } from './worldgames/WorldVoucher';
+import { VOUCHER_PARAM } from '../lib/vouchersApi';
 
 // The world pulls in Phaser (~1 MB) — only load it when the page mounts.
 const GameWorld = lazy(() => import('./GameWorld').then((m) => ({ default: m.GameWorld })));
@@ -63,6 +65,8 @@ export function WorldGame() {
     if (!huntTarget || landmark !== huntTarget) return;
     void huntFound(huntTarget).then((r) => { if (r === 'found') setHuntOpen(true); });
   }, [landmark, huntTarget, huntFound]);
+  // Someone who chose the game on a voucher link finds their code waiting.
+  const [voucherOpen, setVoucherOpen] = useState(() => search.has(VOUCHER_PARAM));
   const setActive = useCollections((s) => s.setActive);
   const { stations, mine } = useWorldStations();
 
@@ -278,8 +282,10 @@ export function WorldGame() {
             onOpenFeature={openSkill}
             onOpenProfile={openProfile}
             onOpenActivity={openActivity}
+            onVoucher={() => setVoucherOpen(true)}
+            voucherOpen={voucherOpen}
             onLandmark={huntCode ? setLandmark : undefined}
-            paused={open !== null || huntOpen}
+            paused={open !== null || huntOpen || voucherOpen}
             panel={huntOpen && huntCode ? {
               title: hunt.play?.hunt.title ?? intl.formatMessage({ id: 'hunt.title' }),
               emoji: '🗺️',
@@ -321,6 +327,8 @@ export function WorldGame() {
       </WorldContext.Provider>
 
       {huntCode && !huntOpen && !open && <HuntHud code={huntCode} hunt={hunt} onOpen={() => setHuntOpen(true)} />}
+
+      {voucherOpen && <WorldVoucher onClose={() => setVoucherOpen(false)} />}
 
       {/* Create / edit collection — a modal over the map. */}
       {form && (

@@ -107,15 +107,14 @@
   .pick-text > span { margin: 4px 0 18px; color: var(--text2); }
   .pick-text .go { margin: auto 0 0; padding: 10px 20px; border-radius: 99px; background: var(--hover); color: var(--text); font-weight: 800; }
   .pick-game .pick-text .go { background: var(--cyan); color: #06222a; }
-  .pick > .pick-gift { margin: 18px 0 0; }
-  .pick-gift a { color: var(--green); font-weight: 800; text-decoration: underline; overflow-wrap: anywhere; }
+  .pick > .pick-gift { margin: -10px 0 22px; }
+  .pick-gift b { color: var(--green); letter-spacing: .06em; overflow-wrap: anywhere; }
   @media (max-width: 640px) {
     .pick { padding: 20px 16px; border-radius: 22px; } .pick .x { top: 10px; right: 8px; }
     .pick > p { margin-bottom: 16px; }
     .pick-two { grid-template-columns: 1fr; gap: 12px; }
     .pick-art { height: 104px; } .pick-art .spr { margin-top: -14px; } .pick-classic .pick-art { display: none; }
     .pick-text { padding: 12px 16px 16px; } .pick-text > span { margin: 2px 0 10px; font-size: 15px; line-height: 1.45; } .pick-text > .go { margin: 0; }
-    .pick > .pick-gift { margin-top: 12px; }
   }
   @media (prefers-reduced-motion: reduce) { .pick[open] { animation: none; } }
   .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
@@ -1803,6 +1802,7 @@
 <dialog class="pick" id="pick" aria-labelledby="pickTitle">
   <h2 id="pickTitle">How do you want to learn?</h2>
   <p>Your words and progress are the same in both, and you can switch at any time.</p>
+  <p class="pick-gift" hidden>🎁 Your code <b></b> will be ready to use in either one.</p>
   <button class="x" type="button" aria-label="Close">✕</button>
   <div class="pick-two">
     <a class="pick-game" href="/world">
@@ -1826,7 +1826,6 @@
       </span>
     </a>
   </div>
-  <p class="pick-gift" hidden>🎁 You have a Pro voucher. <a href="/pro">Use <span class="gift-code"></span> first</a></p>
 </dialog>
 
 <footer>
@@ -1855,8 +1854,7 @@
       a.href = url;
     });
     const gift = document.getElementById('gift'), bar = document.getElementById('giftBar');
-    // The game has nowhere to enter a code, so the game-or-classic question offers it too.
-    gift.hidden = bar.hidden = document.querySelector('.pick-gift').hidden = false;
+    gift.hidden = bar.hidden = false;
     const watch = new IntersectionObserver(([e]) => bar.classList.toggle('on', !e.isIntersecting));
     watch.observe(gift);
     bar.querySelector('.x').addEventListener('click', () => { watch.disconnect(); bar.classList.remove('on'); });
@@ -1864,14 +1862,30 @@
 
   // Every link that opens the app asks first: the game, or the classic pages.
   // Opening one in a new tab skips the question, and so does a browser without <dialog>.
+  // Using a voucher code asks too, and takes the code along: the game has its own box
+  // for one (src/components/worldgames/WorldVoucher.tsx), classic's is on /pro.
   const modes = document.getElementById('pick');
+  const askMode = (classic, code) => {
+    const query = code ? `?${new URLSearchParams({ voucher: code })}` : '';
+    modes.querySelector('.pick-game').href = `/world${query}`;
+    modes.querySelector('.pick-classic').href = classic + query;
+    modes.querySelector('.pick-gift').hidden = !code;
+    modes.querySelector('.pick-gift b').textContent = code;
+    modes.showModal();
+  };
+  if (modes.showModal) document.querySelectorAll('form[action="/pro"]').forEach((f) => f.addEventListener('submit', (e) => {
+    const code = f.elements.voucher.value.trim().toUpperCase();
+    if (!code) return;
+    e.preventDefault();
+    askMode('/pro', code);
+  }));
   if (modes.showModal) document.querySelectorAll('a[href]').forEach((a) => {
     if (modes.contains(a) || a.origin !== location.origin || a.pathname !== '/') return;
     a.setAttribute('aria-haspopup', 'dialog');
     a.addEventListener('click', (e) => {
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      modes.showModal();
+      askMode('/', new URL(a.href).searchParams.get('voucher') || '');
     });
   });
   // The backdrop belongs to the dialog itself, so a click on it lands outside the box.

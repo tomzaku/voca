@@ -1,77 +1,29 @@
-import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useAuth } from '../hooks/useAuth';
-import { setProStatus, useIsPro } from '../hooks/useProStatus';
-import { ApiError } from '../lib/api';
-import { redeemVoucher, VOUCHER_PARAM } from '../lib/vouchersApi';
-
-/** The refusals worth saying in the reader's language; anything else shows the server's own words. */
-const ERROR_IDS: Record<number, string> = {
-  400: 'pro.voucherInvalid',
-  409: 'pro.voucherUsed',
-  410: 'pro.voucherGone',
-  429: 'pro.voucherTooMany',
-};
+import { useIsPro } from '../hooks/useProStatus';
+import { useVoucher } from '../hooks/useVoucher';
 
 /**
- * Where a voucher code becomes Pro. A shared link (/pro?voucher=…, or /)
- * fills the box in but never redeems on sight: codes are one per person, so
- * spending one is the reader's call. Signed out, the code stays in the URL
- * through the Google round trip and is still in the box on the way back.
+ * Where a voucher code becomes Pro, in the app (the world has its own,
+ * worldgames/WorldVoucher). How a code behaves is in hooks/useVoucher.
  *
  * `embedded` drops the frame and heading, for sitting inside another card.
  */
 export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
   const intl = useIntl();
-  const { user, loading: authLoading, signInWithGoogle } = useAuth();
+  const { loading: authLoading } = useAuth();
   const { isPro, proExpiresAt, loading } = useIsPro();
-  const [params, setParams] = useSearchParams();
-  const [code, setCode] = useState(() => params.get(VOUCHER_PARAM)?.slice(0, 64) ?? '');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { code, setCode, error, saving, signedIn, submit } = useVoucher((days) => {
+    toast.success(intl.formatMessage({ id: 'pro.voucherDone' }, { count: days }));
+  });
 
   // Pro for life: a code has nothing to add.
   if (authLoading || loading || (isPro && !proExpiresAt)) return null;
 
-  // From the live address: the word card may have rewritten it since this render.
-  const setInUrl = (value: string | null) => {
-    const next = new URLSearchParams(window.location.search);
-    if (value) next.set(VOUCHER_PARAM, value);
-    else if (next.has(VOUCHER_PARAM)) next.delete(VOUCHER_PARAM);
-    else return;
-    setParams(next, { replace: true });
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const entered = code.trim();
-    if (!entered || saving) return;
-    if (!user) {
-      setInUrl(entered);
-      await signInWithGoogle();
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      const got = await redeemVoucher(entered);
-      setProStatus(user.id, { isPro: true, proExpiresAt: got.proExpiresAt, isTrial: false });
-      setCode('');
-      setInUrl(null);
-      toast.success(intl.formatMessage({ id: 'pro.voucherDone' }, { count: got.days }));
-    } catch (err) {
-      const id = err instanceof ApiError ? ERROR_IDS[err.status] : undefined;
-      setError(id ? intl.formatMessage({ id }) : (err as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
-    <form onSubmit={(e) => void submit(e)} className={`flex flex-col gap-3 ${embedded ? '' : 'rounded-xl border border-border bg-bg-card p-4'}`}>
+    <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className={`flex flex-col gap-3 ${embedded ? '' : 'rounded-xl border border-border bg-bg-card p-4'}`}>
       {!embedded && <div>
         <h2 className="text-sm font-bold text-text-primary">
           <label htmlFor="voucher-code"><FormattedMessage id={isPro ? 'pro.voucherExtend' : 'pro.voucherTitle'} /></label>
@@ -82,7 +34,7 @@ export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
         <input
           id="voucher-code"
           value={code}
-          onChange={(e) => { setCode(e.target.value); setError(null); }}
+          onChange={(e) => setCode(e.target.value)}
           maxLength={64}
           autoComplete="off"
           autoCapitalize="characters"
@@ -99,7 +51,7 @@ export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
           className="btn-3d px-5 py-2.5 text-sm bg-accent-green text-bg-primary font-bold disabled:opacity-60 flex items-center justify-center gap-2"
         >
           {saving && <Icon icon="lucide:loader-2" className="animate-spin" />}
-          <FormattedMessage id={user ? 'pro.voucherRedeem' : 'pro.voucherSignIn'} />
+          <FormattedMessage id={signedIn ? 'pro.voucherRedeem' : 'pro.voucherSignIn'} />
         </button>
       </div>
       {error && <p id="voucher-error" role="alert" className="text-xs text-accent-red">{error}</p>}

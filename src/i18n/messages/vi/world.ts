@@ -24,6 +24,8 @@ export default {
   'world.menu': 'Menu',
   'world.menuApp': 'Về Voca',
   'world.menuSettings': 'Cài đặt',
+  'world.menuVoucher': 'Dùng mã ưu đãi',
+  'world.voucherPlay': 'Quay lại Huế',
   'world.statusYou': 'Bạn — tên, trang phục và bạn đồng hành',
   'world.loadingTagline': 'Học tiếng Anh ở cố đô',
   'world.ride.walk': 'Đi bộ',
