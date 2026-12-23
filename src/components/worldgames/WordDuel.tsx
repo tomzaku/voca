@@ -1,32 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { STARTER_LOOK, useCompanion } from '../../hooks/useCompanion';
 import { useMatch } from '../../hooks/useMatch';
-import { DUEL_QUESTIONS, DUEL_SECONDS, duelPoints, duelResult, parseQuestions, type DuelQuestion } from '../../lib/wordDuel';
+import { DUEL_SECONDS, duelPoints, duelResult, parseQuestions, type DuelQuestion } from '../../lib/wordDuel';
 import type { MatchLink } from '../../lib/worldLive';
 import { playCorrect, playWin, playWrong } from '../../lib/sfx';
 import { LookSprite } from './LookSprite';
 import { MatchShell } from './MatchWindow';
 import { PixelButton, PixelLoader } from './pixel';
-import { useWorld } from './world';
-import { duelQuestions } from './duelQuestions';
+import { DuelSetup, type DuelPlan } from './DuelSetup';
+import { duelQuestionsFrom } from './duelQuestions';
 
 // A word duel with another player in Huế: the same definitions for both, four
 // words to pick from, answered at your own pace with the scores side by side
-// as they come in. The host's own words are asked. Nothing is written to
+// as they come in. It opens on a setup (DuelSetup): how many words, and half
+// from each player's struggling words or a collection. Nothing is written to
 // either player's progress. The rules are lib/wordDuel.
 
 type Turn = { at: number; since: number; picked?: string | null };
 
 export function WordDuel({ link, onClose }: { link: MatchLink; onClose: () => void }) {
-  const { wordPool } = useWorld();
+  const [plan, setPlan] = useState<DuelPlan | null>(null);
+  // Leaving during the setup; once playing, the game's own match hears it.
+  const [left, setLeft] = useState(false);
+  useEffect(() => link.listen((d) => { if (d.kind === 'left') setLeft(true); }), [link]);
+  const go = useCallback((p: DuelPlan) => setPlan(p), []);
+  const name = link.peer.name;
+
+  if (!plan) {
+    return (
+      <MatchShell link={link} icon="sword" title={<FormattedMessage id="world.duelTitle" />} onClose={onClose} chat={!left}>
+        <DuelSetup link={link} left={left} onGo={go} />
+        {left && (
+          <div className="text-center">
+            <p className="text-[14px] text-[var(--px-muted)] mb-2"><FormattedMessage id="world.duelLeft" values={{ name }} /></p>
+            <PixelButton tone="jade" block onClick={onClose}><FormattedMessage id="world.duelDone" /></PixelButton>
+          </div>
+        )}
+      </MatchShell>
+    );
+  }
+  return <DuelGame link={link} plan={plan} onClose={onClose} />;
+}
+
+function DuelGame({ link, plan, onClose }: { link: MatchLink; plan: DuelPlan; onClose: () => void }) {
   const look = useCompanion((s) => s.dress) ?? STARTER_LOOK;
   const [them, setThem] = useState({ score: 0, answered: 0 });
   const [turn, setTurn] = useState<Turn | null>(null);
   const { start: questions, left } = useMatch<DuelQuestion[]>(
     link,
-    () => duelQuestions(wordPool, DUEL_QUESTIONS),
-    parseQuestions,
+    () => duelQuestionsFrom(plan.halves),
+    (raw) => parseQuestions(raw),
     (d) => {
       if (d.kind === 'score' && Number.isFinite(d.score) && Number.isFinite(d.answered)) {
         setThem({ score: Math.max(0, Math.min(10000, Number(d.score))), answered: Number(d.answered) });
