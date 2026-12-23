@@ -80,6 +80,44 @@
   .voucher { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
   .voucher input { flex: 0 1 320px; min-width: 0; padding: 12px 20px; border-radius: 999px; border: 2px solid var(--border); background: var(--bg2); color: var(--text); font-family: inherit; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
   .voucher input::placeholder { color: var(--muted); text-transform: none; letter-spacing: 0; }
+
+  /* Game or classic: asked by every link that opens the app. The game is the one we'd pick, so it gets the room and the colour. */
+  .pick { width: min(880px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 32px; overflow: auto; border: 2px solid var(--border); border-radius: 28px; background: var(--bg2); color: var(--text); }
+  .pick::backdrop { background: rgba(6,8,15,.78); backdrop-filter: blur(6px); }
+  .pick[open] { animation: pickIn .28s cubic-bezier(.16,1,.3,1); }
+  @keyframes pickIn { from { opacity: 0; transform: translateY(16px); } }
+  .pick h2 { margin: 0 48px 4px 0; font-size: clamp(24px, 4vw, 34px); }
+  .pick > p { margin: 0 0 22px; color: var(--text2); }
+  .pick .x { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text2); font: 700 18px Nunito, sans-serif; cursor: pointer; }
+  .pick .x:hover { background: var(--hover); color: var(--text); }
+  .pick-two { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
+  .pick-two > a { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--border); border-radius: var(--radius); background: var(--card); transition: border-color .15s, transform .15s; }
+  .pick-two > a:hover { transform: translateY(-3px); border-color: var(--text2); }
+  .pick-two > a.pick-game, .pick-two > a.pick-game:hover { border-color: var(--cyan); }
+  .pick a:focus-visible, .pick .x:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  .pick-art { position: relative; height: 210px; overflow: hidden; background: var(--bg); }
+  .pick-game .pick-art { background: url(/game/maps/hue-detail-1-1-over.webp) 40% 62% / 190%, url(/game/maps/hue-detail-1-1-ground.webp) 40% 62% / 190%; image-rendering: pixelated; }
+  .pick-art .spr { position: absolute; }
+  .pick-art .best { position: absolute; left: 14px; top: 14px; padding: 4px 12px; border-radius: 99px; background: var(--yellow); color: #2b2100; font-size: 14px; font-weight: 900; }
+  .pick-art .word { position: absolute; inset: 50% auto auto 50%; width: min(190px, 82%); padding: 16px; transform: translate(-50%, -50%); border-radius: 14px; background: var(--card); text-align: center; line-height: 1.4; }
+  .pick-art .word b { display: block; font-size: 22px; }
+  .pick-art .word small { display: block; font-size: 13px; color: var(--text2); }
+  .pick-text { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 20px; }
+  .pick-text b { font-size: 22px; font-weight: 900; }
+  .pick-text > span { margin: 4px 0 18px; color: var(--text2); }
+  .pick-text .go { margin: auto 0 0; padding: 10px 20px; border-radius: 99px; background: var(--hover); color: var(--text); font-weight: 800; }
+  .pick-game .pick-text .go { background: var(--cyan); color: #06222a; }
+  .pick > .pick-gift { margin: 18px 0 0; }
+  .pick-gift a { color: var(--green); font-weight: 800; text-decoration: underline; overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    .pick { padding: 20px 16px; border-radius: 22px; } .pick .x { top: 10px; right: 8px; }
+    .pick > p { margin-bottom: 16px; }
+    .pick-two { grid-template-columns: 1fr; gap: 12px; }
+    .pick-art { height: 104px; } .pick-art .spr { margin-top: -14px; } .pick-classic .pick-art { display: none; }
+    .pick-text { padding: 12px 16px 16px; } .pick-text > span { margin: 2px 0 10px; font-size: 15px; line-height: 1.45; } .pick-text > .go { margin: 0; }
+    .pick > .pick-gift { margin-top: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pick[open] { animation: none; } }
   .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
   .card { background: var(--card); border: 2px solid transparent; border-radius: var(--radius); padding: 28px; transition: border-color .2s, transform .2s; }
   .card:hover { border-color: var(--border); transform: translateY(-3px); }
@@ -1719,7 +1757,7 @@
       <div class="card"><h3>📖 Story Gaps</h3><p>A new short story written from the words you’re learning.</p></div>
       <div class="card"><h3>💬 Speaking dialogues</h3><p>A conversation script that uses your words, to say out loud.</p></div>
       <div class="card"><h3>🧠 Mind map</h3><p>See how your words connect, and explore from there.</p></div>
-      <div class="card"><h3>🎨 Word doodles</h3><p>A drawing on your word cards to help you remember.</p></div>
+      <div class="card"><h3>✨ AI word lists</h3><p>Name a topic and get a list of words for it, ready to learn.</p></div>
       <div class="card"><h3>✏️ Improve Writing</h3><p>Feedback and rewrites on your own text, and IELTS band scores.</p></div>
     </div>
     <!-- A plain link to /pro with the code in it: signing in and redeeming both happen there. -->
@@ -1762,6 +1800,35 @@
   <button class="x" type="button" aria-label="Close">✕</button>
 </form>
 
+<dialog class="pick" id="pick" aria-labelledby="pickTitle">
+  <h2 id="pickTitle">How do you want to learn?</h2>
+  <p>Your words and progress are the same in both, and you can switch at any time.</p>
+  <button class="x" type="button" aria-label="Close">✕</button>
+  <div class="pick-two">
+    <a class="pick-game" href="/world">
+      <span class="pick-art" aria-hidden="true">
+        <i class="spr" style="left:30%;top:46%;background-position-y:-315px"></i>
+        <i class="spr" style="left:52%;top:54%;background-position-y:-126px"></i>
+        <span class="best">We recommend this</span>
+      </span>
+      <span class="pick-text">
+        <b>Game mode</b>
+        <span>Walk around Huế with your own character, learn from its keepers and play with other people.</span>
+        <span class="go">Play in Huế</span>
+      </span>
+    </a>
+    <a class="pick-classic" href="/">
+      <span class="pick-art" aria-hidden="true"><span class="word"><b>meticulous</b><small>/məˈtɪk.jə.ləs/</small><small>Very careful about every detail</small></span></span>
+      <span class="pick-text">
+        <b>Classic</b>
+        <span>Word cards, quizzes and lessons on simple pages.</span>
+        <span class="go">Open classic</span>
+      </span>
+    </a>
+  </div>
+  <p class="pick-gift" hidden>🎁 You have a Pro voucher. <a href="/pro">Use <span class="gift-code"></span> first</a></p>
+</dialog>
+
 <footer>
   <div class="wrap">
     <span>© <span id="year"></span> Voca</span>
@@ -1788,11 +1855,32 @@
       a.href = url;
     });
     const gift = document.getElementById('gift'), bar = document.getElementById('giftBar');
-    gift.hidden = bar.hidden = false;
+    // The game has nowhere to enter a code, so the game-or-classic question offers it too.
+    gift.hidden = bar.hidden = document.querySelector('.pick-gift').hidden = false;
     const watch = new IntersectionObserver(([e]) => bar.classList.toggle('on', !e.isIntersecting));
     watch.observe(gift);
     bar.querySelector('.x').addEventListener('click', () => { watch.disconnect(); bar.classList.remove('on'); });
   }
+
+  // Every link that opens the app asks first: the game, or the classic pages.
+  // Opening one in a new tab skips the question, and so does a browser without <dialog>.
+  const modes = document.getElementById('pick');
+  if (modes.showModal) document.querySelectorAll('a[href]').forEach((a) => {
+    if (modes.contains(a) || a.origin !== location.origin || a.pathname !== '/') return;
+    a.setAttribute('aria-haspopup', 'dialog');
+    a.addEventListener('click', (e) => {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      modes.showModal();
+    });
+  });
+  // The backdrop belongs to the dialog itself, so a click on it lands outside the box.
+  modes.addEventListener('click', (e) => {
+    const r = modes.getBoundingClientRect();
+    if (e.target.closest('.x') || (e.target === modes && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom))) modes.close();
+  });
+  // Someone who once turned the game off in Settings would be sent away from /world (src/hooks/useGameMode.ts).
+  modes.querySelector('.pick-game').addEventListener('click', () => { try { localStorage.removeItem('voca-game-mode'); } catch { /* storage is blocked */ } });
 
   // Mark the visitor's platform and show shortcuts with their keys.
   const ua = navigator.userAgent;
