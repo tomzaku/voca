@@ -32,7 +32,7 @@ export default {
   'pro.youHaveProUntil': 'Bạn có Pro đến {date, date, long}.',
   'pro.inviteTitle': 'Luyện tập cùng AI với Pro',
   'pro.inviteTrialTitle': 'Còn {count} ngày dùng thử Pro',
-  'pro.inviteBody': 'Hội thoại trực tiếp, truyện và bài nói từ chính các từ của bạn. Có mã ưu đãi? Nhập tại đây.',
+  'pro.inviteBody': 'Luyện tập với chính các từ của bạn, có AI hỗ trợ. Có mã ưu đãi? Nhập tại đây.',
   'pro.voucherTitle': 'Nhận Pro bằng mã ưu đãi',
   'pro.voucherExtend': 'Thêm thời gian Pro bằng mã ưu đãi',
   'pro.voucherHint': 'Nhập mã và Pro bắt đầu ngay. Thời gian Pro còn lại của bạn được giữ nguyên.',
@@ -44,4 +44,7 @@ export default {
   'pro.voucherUsed': 'Bạn đã dùng mã này rồi, nên không có gì thay đổi.',
   'pro.voucherGone': 'Mã đã hết hạn hoặc hết lượt dùng.',
   'pro.voucherTooMany': 'Bạn đã thử quá nhiều lần. Hãy đợi một giờ rồi thử lại.',
+  'pro.inviteGuestTitle': 'Đăng nhập để nhận 5 ngày Pro miễn phí',
+  'pro.voucherAsk': 'Bạn có mã ưu đãi?',
+  'pro.compare': 'So sánh Free và Pro',
 } satisfies Record<keyof typeof en, string>;

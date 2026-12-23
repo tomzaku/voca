@@ -32,7 +32,7 @@ export default {
   'pro.youHaveProUntil': 'You have Pro until {date, date, long}.',
   'pro.inviteTitle': 'Practise with AI on Pro',
   'pro.inviteTrialTitle': '{count, plural, one {# day} other {# days}} left on your Pro trial',
-  'pro.inviteBody': 'Live conversations, stories and dialogues from your own words. Have a voucher code? Use it here.',
+  'pro.inviteBody': 'Practise with your own words, with AI to help. Got a voucher code? Enter it here.',
   'pro.voucherTitle': 'Get Pro with a voucher code',
   'pro.voucherExtend': 'Add more Pro time with a voucher code',
   'pro.voucherHint': 'Enter your code and Pro starts right away. Any Pro time you have left is kept.',
@@ -44,4 +44,7 @@ export default {
   'pro.voucherUsed': 'You’ve already used this code, so nothing changed.',
   'pro.voucherGone': 'This code has expired or been fully claimed.',
   'pro.voucherTooMany': 'Too many tries. Please wait an hour and try again.',
+  'pro.inviteGuestTitle': 'Sign in and get 5 days of Pro free',
+  'pro.voucherAsk': 'Have a voucher code?',
+  'pro.compare': 'Compare Free and Pro',
 } satisfies Catalog;

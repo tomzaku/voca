@@ -631,7 +631,7 @@ export function FlashCard() {
         />
       )}
 
-      {!needsStart && wordData && phase !== 'loading' && <ProInvite />}
+      {(needsStart || (wordData && phase !== 'loading')) && <ProInvite />}
 
       {loadError && (
         <LoadErrorDialog
