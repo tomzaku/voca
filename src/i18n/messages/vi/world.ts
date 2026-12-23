@@ -12,6 +12,8 @@ export default {
   'world.travel': 'Di chuyển',
   'world.planTitle': 'Lộ trình hôm nay',
   'world.planWords': 'Học từ hôm nay · {n}/{goal}',
+  'world.planNudge': 'Hôm nay bạn còn {n} việc cần làm — cố lên nhé!',
+  'world.planNudgeClose': 'Ẩn',
   'world.learnPictureAlt': 'Hình minh hoạ nghĩa của từ',
   'world.language': 'Ngôn ngữ',
   'world.zoomIn': 'Phóng to (+)',

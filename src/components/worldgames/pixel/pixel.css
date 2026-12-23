@@ -214,6 +214,23 @@
   box-shadow: 0 0 0 2px #0d111e;
 }
 
+/* A speech bubble hanging from a HUD button (today's plan nudge): parchment,
+   with its tail pointing up at the button it speaks for. */
+.px-nudge {
+  width: max-content; max-width: min(240px, calc(100vw - 2rem));
+  padding: 9px 12px; border-radius: 12px;
+  background: #fbf3df; color: #2a1d06; text-shadow: none;
+  box-shadow: 0 2px 0 #b8862b, 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: px-nudge-in 260ms cubic-bezier(.2, 1.4, .4, 1) both, px-bob 2.4s ease-in-out 600ms infinite;
+}
+.px-nudge::before {
+  content: ''; position: absolute; top: -6px; right: 16px;
+  width: 12px; height: 12px; background: #fbf3df;
+  transform: rotate(45deg); border-radius: 2px;
+}
+@keyframes px-nudge-in { from { opacity: 0; transform: translateY(-6px) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .px-nudge { animation: none; } }
+
 .px-round[data-gold] {
   background: linear-gradient(180deg, #ffe3a1, #f0c25e);
   color: #2a1d06;

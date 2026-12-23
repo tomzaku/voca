@@ -14,6 +14,8 @@ export default {
   'world.travel': 'Travel',
   'world.planTitle': 'Today’s plan',
   'world.planWords': 'Learn today’s words · {n}/{goal}',
+  'world.planNudge': '{n, plural, one {You still have # thing to do today — you’ve got this!} other {You still have # things to do today — you’ve got this!}}',
+  'world.planNudgeClose': 'Hide',
   'world.learnPictureAlt': 'A picture of the word’s meaning',
   'world.language': 'Language',
   'world.zoomIn': 'Zoom in (+)',

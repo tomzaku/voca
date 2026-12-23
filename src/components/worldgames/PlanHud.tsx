@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { taskValues } from '../../lib/course';
@@ -11,15 +12,34 @@ import type { PlanToday } from './usePlanToday';
 // done; picking one walks there and opens it. The plan is the app's own —
 // same course, same ticks — so a task done here is done there.
 
-/** On the status bar: the plan, with how many of today's lines are left. */
+/** On the status bar: the plan, with how many of today's lines are left.
+ *  On arrival a speech bubble under it says what's still to do today — a
+ *  nudge, not a gate: it goes once the plan is opened or waved off, and on
+ *  its own the moment the last line is ticked. */
 export function PlanButton({ plan, open, onToggle }: { plan: PlanToday; open: boolean; onToggle: () => void }) {
   const intl = useIntl();
   const title = intl.formatMessage({ id: 'world.planTitle' });
+  // Per page load: a refresh greets you again while there's still work left.
+  const [waved, setWaved] = useState(false);
+  const nudge = plan.hasCourse && plan.left > 0 && !open && !waved;
+  const toggle = () => { setWaved(true); onToggle(); };
   return (
-    <button onClick={onToggle} data-on={open} title={title} aria-label={title} aria-expanded={open} className="px-round">
-      <PixelIcon name="scroll" size={2} />
-      {plan.left > 0 && <span className="px-dot">{plan.left}</span>}
-    </button>
+    <span className="relative inline-flex">
+      <button onClick={toggle} data-on={open} title={title} aria-label={title} aria-expanded={open} className="px-round">
+        <PixelIcon name="scroll" size={2} />
+        {plan.left > 0 && <span className="px-dot">{plan.left}</span>}
+      </button>
+      {nudge && (
+        <span role="status" className="px-nudge absolute top-[calc(100%+10px)] right-0 z-20 flex items-start gap-1">
+          <button onClick={toggle} className="text-left text-[13px] font-bold leading-snug">
+            {intl.formatMessage({ id: 'world.planNudge' }, { n: plan.left })}
+          </button>
+          <button onClick={() => setWaved(true)} aria-label={intl.formatMessage({ id: 'world.planNudgeClose' })} className="shrink-0 -mr-1 -mt-0.5 px-1 text-[15px] leading-none opacity-60 hover:opacity-100">
+            ×
+          </button>
+        </span>
+      )}
+    </span>
   );
 }
 
