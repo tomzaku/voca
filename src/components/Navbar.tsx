@@ -22,7 +22,7 @@ import { PlanMenu } from './course/PlanMenu';
 export function Navbar() {
   const intl = useIntl();
   const { user } = useAuth();
-  const { isPro } = useIsPro();
+  const { isPro, isTrial, loading: proLoading } = useIsPro();
   const setRailExpanded = useRailState((s) => s.setExpanded);
   // <main> in App.tsx shifts right by the Rail's actual width (pl-16 or
   // pl-60) as it toggles; this header sits outside <main> so it has to
@@ -83,12 +83,33 @@ export function Navbar() {
 
             <button
               onClick={openSearch}
-              className="btn-3d flex items-center gap-1.5 pl-3 pr-3.5 h-9 rounded-full bg-bg-card text-text-secondary hover:text-text-primary shrink-0"
+              aria-label={intl.formatMessage({ id: 'navbar.search' })}
+              className="btn-3d flex items-center justify-center gap-1.5 w-9 min-[430px]:w-auto min-[430px]:pl-3 min-[430px]:pr-3.5 h-9 rounded-full bg-bg-card text-text-secondary hover:text-text-primary shrink-0"
               title={intl.formatMessage({ id: 'navbar.searchTitle' }, { shortcut: isApple() ? '⌘K' : 'Ctrl+K' })}
             >
               <Icon icon="lucide:search" className="text-base" />
-              <span className="text-sm font-bold"><FormattedMessage id="navbar.search" /></span>
+              <span className="hidden min-[430px]:inline text-sm font-bold"><FormattedMessage id="navbar.search" /></span>
             </button>
+
+            {/* Which plan you're on, and the way to Pro: /pro is where a voucher
+                code goes. A phone fits only the crown and "Free", the narrowest
+                just the crown. */}
+            {user && !proLoading && (!isPro || isTrial) && (
+              <Link
+                to="/pro"
+                aria-label={intl.formatMessage({ id: isTrial ? 'navbar.planTrial' : 'navbar.planFree' })}
+                title={intl.formatMessage({ id: isTrial ? 'navbar.planTrial' : 'navbar.planFree' })}
+                className="btn-3d flex max-[339px]:hidden items-center justify-center gap-1 sm:gap-1.5 min-w-9 px-2 sm:px-3 h-9 rounded-full bg-accent-green/15 text-accent-green shrink-0"
+              >
+                <Icon icon="lucide:crown" className="text-base" />
+                {!isTrial && (
+                  <span className="hidden min-[380px]:inline sm:hidden text-xs font-extrabold"><FormattedMessage id="pro.free" /></span>
+                )}
+                <span className="hidden sm:inline text-sm font-extrabold whitespace-nowrap">
+                  <FormattedMessage id={isTrial ? 'navbar.planTrial' : 'navbar.planFree'} />
+                </span>
+              </Link>
+            )}
 
             {/* Signed in, the account pill is also today's plan (sessions
                 ring + streak) and opens it; the panel's foot links to the

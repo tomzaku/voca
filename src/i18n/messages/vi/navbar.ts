@@ -8,4 +8,6 @@ export default {
   'navbar.account': 'tài khoản',
   'navbar.signIn': 'Đăng nhập',
   'navbar.goalProgress': 'Hôm nay {done}/{goal} từ',
+  'navbar.planFree': 'Free · Nâng cấp Pro',
+  'navbar.planTrial': 'Dùng thử · Nâng cấp Pro',
 } satisfies Record<keyof typeof en, string>;
