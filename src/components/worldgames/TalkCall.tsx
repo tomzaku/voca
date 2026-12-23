@@ -6,6 +6,7 @@ import type { MatchLink } from '../../lib/worldLive';
 import { CallCaptions } from './CallCaptions';
 import { CallScoreboard } from './CallScoreboard';
 import { DialogueLines } from './DialogueLines';
+import { DialoguePicker } from './DialoguePicker';
 import { PixelButton } from './pixel';
 import { TalkCallHeader } from './TalkCallHeader';
 import { TalkLobby } from './TalkLobby';
@@ -25,6 +26,7 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
   const [setup, setSetup] = useState<TalkSetup | null>(null);
   const [ready, setReady] = useState({ me: false, them: false });
   const [practising, setPractising] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [script, setScriptOnly] = useState<Script | null>(null);
   // Each time a dialogue starts (or starts over), its scores start again.
   const [round, setRound] = useState(0);
@@ -107,7 +109,7 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
 
   return (
     <div className="absolute inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/25" onKeyDown={(e) => e.stopPropagation()}>
-      <div className="px-in-up w-full max-w-[460px] max-h-[92%] flex flex-col p-5 rounded-3xl border border-border bg-bg-secondary/90 backdrop-blur-xl shadow-2xl text-text-primary">
+      <div className="px-in-up w-full max-w-[460px] max-h-[92%] relative flex flex-col p-5 rounded-3xl border border-border bg-bg-secondary/90 backdrop-blur-xl shadow-2xl text-text-primary">
         <TalkCallHeader name={name} look={link.peer.look} since={left ? null : since} live={state === 'connected' && !muted && !left} />
 
         {status && (
@@ -116,7 +118,11 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
 
         {setup && !script && !left && (
           <TalkLobby setup={setup} host={link.host} name={name} ready={ready}
-            practising={practising} onPractise={setPractising} onSetup={changeSetup} onReady={toggleReady} />
+            practising={practising} onPractise={setPractising} onSetup={changeSetup} onReady={toggleReady} onPick={() => setPicking(true)} />
+        )}
+
+        {picking && link.host && setup && !script && !left && (
+          <DialoguePicker current={setup.id} onPick={(id) => changeSetup({ ...setup, id })} onClose={() => setPicking(false)} />
         )}
 
         {/* The dialogue: the line being read in a box, the rest around it. */}
