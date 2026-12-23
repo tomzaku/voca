@@ -397,6 +397,22 @@
   .ap-why div.on { opacity: 1; transform: none; }
   .ap-why b { color: var(--yellow); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-right: 8px; }
   .ap-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  /* Learn with AI */
+  .ap-wh { display: flex; align-items: baseline; gap: 12px; margin: -4px 0 12px; } .ap-wh b { font-size: 30px; font-weight: 900; } .ap-wh small { color: var(--muted); font-weight: 700; } .ap-wh span { color: var(--text2); font-size: 14px; }
+  .ap-chat { display: flex; flex-direction: column; gap: 9px; background: var(--card); border-radius: 18px; padding: 14px 16px; height: 262px; overflow: hidden; }
+  .ap-ln { display: flex; align-items: center; gap: 8px; max-width: 84%; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; } .ap-ln.on { opacity: 1; transform: none; }
+  .ap-ln.me { align-self: flex-end; flex-direction: row-reverse; }
+  .ap-ln p { margin: 0; padding: 8px 14px; border-radius: 16px; border-top-left-radius: 4px; background: var(--bg); font-size: 15px; transition: box-shadow .25s; }
+  .ap-ln.me p { background: rgba(185,162,255,.18); border-radius: 16px; border-top-right-radius: 4px; }
+  .ap-ln p strong { color: var(--purple); } .ap-ln.cur p { box-shadow: 0 0 0 2px var(--purple); }
+  .ap-ln .sc { min-width: 36px; height: 34px; border-radius: 10px; background: var(--bg); display: grid; place-items: center; font-weight: 900; font-size: 14px; opacity: 0; transition: opacity .3s; } .ap-ln .sc.on { opacity: 1; }
+  .ap-ln .sc.good { color: var(--green); } .ap-ln .sc.mid { color: var(--orange); }
+  .ap-ln.tutor p { background: rgba(61,217,240,.1); } .ap-ln p em { font-style: normal; color: var(--green); font-weight: 800; }
+  .ap-acts { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .ap .btn2.pur { background: var(--purple); color: #1a1240; }
+  .ap-acts .ap-st { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--text2); font-weight: 800; font-size: 14px; }
+  .ap-acts .ap-lvl { height: 26px; flex: 0 0 120px; } .ap-acts .ap-lvl i { background: var(--purple); }
+  .ap-input { flex: 1; background: var(--card); border-radius: 12px; padding: 9px 14px; min-height: 40px; color: var(--text); font-size: 15px; }
+  .ap-input:empty::before { content: 'Write a sentence…'; color: var(--muted); }
   /* Grammar */
   .ap-steps { display: flex; gap: 8px; margin: -6px 0 14px; } .ap-steps span { font-size: 13px; font-weight: 800; color: var(--muted); padding: 4px 12px; border-radius: 99px; background: var(--card); transition: all .3s; }
   .ap-steps span.on { background: rgba(61,217,240,.16); color: var(--cyan); }
@@ -1098,6 +1114,7 @@
       <div class="scenes" role="tablist" aria-label="What Voca does">
         <button class="ap-tab on" data-ap="plan">📅 Daily plan</button>
         <button class="ap-tab" data-ap="games">🃏 Word games</button>
+        <button class="ap-tab" data-ap="ai">🤖 Learn with AI</button>
         <button class="ap-tab" data-ap="writing">✏️ Fix your writing</button>
         <button class="ap-tab" data-ap="grammar">📐 Grammar</button>
         <button class="ap-tab" data-ap="pron">🗣️ Pronunciation</button>
@@ -1637,6 +1654,7 @@
   <div class="wrap" style="max-width:820px">
     <div class="center"><div class="eyebrow">FAQ</div><h2>Questions</h2></div>
     <details><summary>Is Voca free?</summary><p>Yes. The games, look-up and daily plan are free. Some AI tools, such as Improve Writing and IELTS band scores, are part of Pro; compare plans on the <a href="/pro" style="color:var(--cyan)">Pro page</a>.</p></details>
+    <details><summary>How does the AI help with vocabulary?</summary><p>Every word card has <b>Learn with AI</b>: a short conversation that uses the word, which you can hear and then say yourself, line by line, with each line scored. Then you write your own sentences with the word and an AI tutor corrects them and explains why. Sign in to use it.</p></details>
     <details><summary>Do I need an account?</summary><p>You can start right away. Sign in with Google to use the AI tools and to sync your words and progress across devices.</p></details>
     <details><summary>Does it work offline?</summary><p>On the desktop apps, download the speech models once from the menu and pronunciation practice works without internet. AI feedback needs a connection.</p></details>
     <details><summary>Why does macOS ask for Accessibility permission?</summary><p>That lets Voca read the text you select so it can show the look-up popup. Voca never copies anything to your clipboard on Mac. macOS asks again after each update because the app isn't signed by Apple.</p></details>
@@ -2469,6 +2487,55 @@
           const p = document.createElement('span'); p.className = 'ap-pop'; p.textContent = '+10'; main.appendChild(p); setTimeout(() => p.remove(), 1200);
           await w(2200);
         }
+      },
+      async ai(w) {
+        // The word's conversation (written once by AI and shared by everyone), said aloud and
+        // scored line by line, then the tutor checking sentences you write yourself.
+        const LINES = [['a', 'I was <strong>reluctant</strong> to call him after the argument.', 94], ['b', 'Same here. I needed a day to calm down.', 0],
+          ['a', 'Why are you so <strong>reluctant</strong> to try sushi?', 81], ['b', 'I’ve just never liked raw fish!', 0]];
+        page('games', '/?word=reluctant', '<h3 class="ap-h">Learn with AI <small>on every word</small></h3>'
+          + '<div class="ap-wh"><b>reluctant</b><small>/rɪˈlʌk.tənt/</small><span>not willing to do something</span></div>'
+          + '<div class="ap-tpl"><span class="on" id="apTc">💬 Conversation</span><span id="apTw">✍️ Write your own</span></div>'
+          + '<div class="ap-chat" id="apChat"></div><div class="ap-acts" id="apActs"></div>',
+          'Every word comes with <b>AI</b>: a short conversation that uses it, to hear and <b>say line by line</b> with each line scored, then write your own sentences for a tutor to check.');
+        const chat = q('#apChat'), acts = q('#apActs');
+        chat.innerHTML = LINES.map(([who, t]) => `<div class="ap-ln${who === 'a' ? ' me' : ''}"><p>${t}</p><span class="sc"></span></div>`).join('');
+        acts.innerHTML = '<span class="btn2 ghost">🔊 Listen</span><span class="btn2 pur" id="apSpeak">🎙️ Practise speaking</span>';
+        const lns = qa('.ap-ln');
+        for (const l of lns) { l.classList.add('on'); await w(380); }
+        await w(900); await click(w, q('#apSpeak'));
+        acts.innerHTML = '<span class="ap-st" id="apSay">Listen…</span><div class="ap-lvl">' + '<i></i>'.repeat(14) + '</div><span class="ap-mic" style="margin-left:0;width:44px;height:44px;font-size:20px">🎙️</span>';
+        const say = q('#apSay'), mic = q('.ap-mic'), bars = qa('.ap-acts .ap-lvl i');
+        for (const [i, [who, , score]] of LINES.entries()) {
+          lns.forEach((l, j) => l.classList.toggle('cur', j === i));
+          if (who === 'a') {
+            say.textContent = 'Your turn: say your line'; mic.classList.add('on');
+            for (let t = 0; t < 1500; t += 110) { bars.forEach((b) => { b.style.height = `${15 + Math.random() * 85}%`; }); await w(110); }
+            bars.forEach((b) => { b.style.height = '8%'; }); mic.classList.remove('on');
+            const sc = lns[i].querySelector('.sc'); sc.textContent = score; sc.classList.add('on', score >= 90 ? 'good' : 'mid');
+            await w(600);
+          } else { say.textContent = '🔊 Listen…'; await w(1300); }
+        }
+        lns.forEach((l) => l.classList.remove('cur'));
+        say.textContent = 'Finished! Your speaking score: 88';
+        await w(1800);
+
+        await click(w, q('#apTw'));
+        q('#apTc').classList.remove('on'); q('#apTw').classList.add('on');
+        chat.innerHTML = ''; chat.style.justifyContent = 'flex-end'; acts.innerHTML = '<div class="ap-input" id="apIn"></div><span class="btn2" id="apSend">Send</span>';
+        const bubble = (cls, html) => { chat.insertAdjacentHTML('beforeend', `<div class="ap-ln ${cls}"><p>${html}</p></div>`); const el = chat.lastElementChild; requestAnimationFrame(() => el.classList.add('on')); return el; };
+        const ask = async (sent) => {
+          const inp = q('#apIn'); point(inp); await w(300);
+          for (const ch of sent) { inp.textContent += ch; await w(ch === ' ' ? 40 : 24); }
+          await w(300); await click(w, q('#apSend'));
+          bubble('me', sent); inp.textContent = ''; await w(900);
+        };
+        bubble('tutor', 'Write a sentence about <strong>work</strong> using “reluctant”. <small style="color:var(--muted)">Sentence 1 of 3</small>'); await w(1200);
+        await ask('My boss was reluctant for give me a day off.');
+        bubble('tutor', 'Nearly! It’s reluctant <del>for give</del> <ins>to give</ins>: <em>reluctant + to + verb</em>. Now one about <strong>food</strong>.'); await w(2200);
+        await ask('My kids are reluctant to eat vegetables.');
+        bubble('tutor', '✓ <em>Perfect</em>, natural and correct. One more to go!');
+        await w(2800);
       },
       async writing(w) {
         const SEGS = [['I '], ['has finish', 'have finished'], [' the report and '], ['attach', 'attached'], [' it here. Let me know if '], ['their', 'there'], [' is any issue.']];
