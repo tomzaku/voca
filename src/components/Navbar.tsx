@@ -22,7 +22,7 @@ import { PlanMenu } from './course/PlanMenu';
 export function Navbar() {
   const intl = useIntl();
   const { user } = useAuth();
-  const { isPro, isTrial, loading: proLoading } = useIsPro();
+  const { isPro, isTrial, known: planKnown } = useIsPro();
   const setRailExpanded = useRailState((s) => s.setExpanded);
   // <main> in App.tsx shifts right by the Rail's actual width (pl-16 or
   // pl-60) as it toggles; this header sits outside <main> so it has to
@@ -94,7 +94,7 @@ export function Navbar() {
             {/* Which plan you're on, and the way to Pro: /pro is where a voucher
                 code goes. A phone fits only the crown and "Free", the narrowest
                 just the crown. */}
-            {user && !proLoading && (!isPro || isTrial) && (
+            {user && planKnown && (!isPro || isTrial) && (
               <Link
                 to="/pro"
                 aria-label={intl.formatMessage({ id: isTrial ? 'navbar.planTrial' : 'navbar.planFree' })}

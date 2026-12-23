@@ -37,11 +37,12 @@ const FEATURES: { key: string; icon: string }[] = [
 export function ProInvite({ fromLink = false }: { fromLink?: boolean }) {
   const intl = useIntl();
   const { user, loading: authLoading } = useAuth();
-  const { isPro, isTrial, proExpiresAt, loading } = useIsPro();
+  const { isPro, isTrial, proExpiresAt, loading, known } = useIsPro();
   const [hidden, setHidden] = useState(recentlyDismissed);
   const [, setParams] = useSearchParams();
 
-  if (authLoading || loading) return null;
+  // Signed in but no answer about their plan: they may well have Pro.
+  if (authLoading || loading || (user && !known)) return null;
   if (fromLink ? isPro && !proExpiresAt : hidden || (isPro && !isTrial)) return null;
 
   const dismiss = () => {
