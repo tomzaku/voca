@@ -84,7 +84,7 @@ function Shell({ children }: { children: ReactNode }) {
       </main>
       <DailyLoop />
       <PlanTracker />
-      <TaskDoneCard />
+      {!fullscreen && <TaskDoneCard />}
     </div>
   );
 }

@@ -11,8 +11,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { localDateString } from '../../hooks/useStreak';
 import { formatTime, MAX_REMINDER_TIMES } from '../../lib/push';
+import { nextReminderLabel, reminderSlots, shortTime } from '../../lib/reminderLabel';
 import {
-  bandToCefr, CEFR, cefrOfCollection, currentStage, everydayTarget, examOutlook, tasksPerDay, IELTS_BANDS, MAX_SESSIONS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
+  CEFR, cefrOfCollection, currentStage, examOutlook, IELTS_BANDS, MAX_SESSIONS, MAX_WORDS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
+  toggleDay, WEEK, WEEKDAYS, weekdayName, withCourse, withDays, withExamDate, withLevel, withSessions,
   type Cefr, type CourseChoice, type CourseId,
 } from '../../lib/course';
 import { LevelPicker } from '../LevelPicker';
@@ -20,19 +22,7 @@ import { MenuItem, Pill } from './Pill';
 
 type Open = 'course' | 'level' | 'date' | 'amount' | 'days' | 'remind' | null;
 
-/** Monday first — how a week reads in both languages here. */
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const WEEKDAYS = [1, 2, 3, 4, 5];
 const TOP_BAND = IELTS_BANDS[IELTS_BANDS.length - 1];
-/** The hours offered as reminder times, 6 AM to 11 PM; a half hour set elsewhere shows too. */
-const HOURS = Array.from({ length: 18 }, (_, i) => (6 + i) * 60);
-
-/** "7 AM", or "7:30 AM" off the hour — short enough for a grid of four. */
-function shortTime(intl: ReturnType<typeof useIntl>, minutes: number) {
-  const d = new Date(2017, 0, 1, Math.floor(minutes / 60), minutes % 60);
-  return intl.formatTime(d, minutes % 60 ? { hour: 'numeric', minute: '2-digit' } : { hour: 'numeric' });
-}
-const MAX_WORDS = 60;
 
 /**
  * The plan as one sentence — "I'm preparing for IELTS 7.5 by 15 March,
@@ -63,22 +53,11 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
   const minutes = minutesFor({ words: goal, sessions });
   const setAmount = (words: number, s: number) => {
     setGoal(words);
-    // Nothing stored when it's what the goal implies anyway, so an older
-    // client — and the reminder before its next deploy — reads the same plan.
-    const { sessions: _, ...base } = course;
-    setCourse(s === tasksPerDay(words) ? base : { ...base, sessions: s });
+    setCourse(withSessions(course, words, s));
   };
 
   const days = course.days;
-  const setDays = (next: number[]) => {
-    const { days: _, ...base } = course;
-    setCourse(next.length === 7 ? base : { ...base, days: [...next].sort((a, b) => a - b) });
-  };
-  const toggleDay = (d: number) => {
-    const now = days ?? WEEK;
-    const next = now.includes(d) ? now.filter((x) => x !== d) : [...now, d];
-    if (next.length) setDays(next);
-  };
+  const setDays = (next: number[]) => setCourse(withDays(course, next));
   const daysLabel = !days
     ? intl.formatMessage({ id: 'plan.days.every' })
     : days.join() === WEEKDAYS.join()
@@ -86,22 +65,15 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
       : WEEK.filter((d) => days.includes(d)).map((d) => weekdayName(intl.locale, d, 'short')).join(', ');
 
   // A new course or level moves the flash cards to the band the plan now
-  // starts on. The day count, activities and days carry over: they're the
-  // learner's, not the course's. A test date belongs to IELTS alone.
+  // starts on.
   const change = (next: CourseChoice) => {
     setCourse(next);
     setActive(currentStage(planStages(next, progress)).collectionId);
     close();
   };
-  const pickCourse = (id: CourseId, band?: string) => {
-    const { band: _b, examDate, ...base } = course;
-    change(id === 'ielts'
-      ? { ...base, id, band, target: bandToCefr(band ?? '6.5'), ...(examDate ? { examDate } : {}) }
-      : { ...base, id, target: everydayTarget(course.level) });
-  };
+  const pickCourse = (id: CourseId, band?: string) => change(withCourse(course, id, band));
   const ahead = course.id === 'ielts' && CEFR.indexOf(course.level) > CEFR.indexOf(course.target);
-  const pickLevel = (level: Cefr) =>
-    change({ ...course, level, target: course.id === 'ielts' ? course.target : everydayTarget(level) });
+  const pickLevel = (level: Cefr) => change(withLevel(course, level));
 
   const courseLabel = course.id === 'ielts'
     ? `IELTS ${course.band}`
@@ -180,15 +152,12 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
             type="date"
             min={today}
             value={course.examDate ?? ''}
-            onChange={(e) => {
-              const { examDate: _, ...base } = course;
-              setCourse(e.target.value ? { ...base, examDate: e.target.value } : base);
-            }}
+            onChange={(e) => setCourse(withExamDate(course, e.target.value))}
             className="h-11 px-3 rounded-xl border-2 border-border bg-bg-primary font-bold text-text-primary"
           />
         </label>
         {course.examDate && (
-          <MenuItem muted onClick={() => { const { examDate: _, ...base } = course; setCourse(base); close(); }}>
+          <MenuItem muted onClick={() => { setCourse(withExamDate(course, '')); close(); }}>
             <FormattedMessage id="plan.date.clear" />
           </MenuItem>
         )}
@@ -245,7 +214,7 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
               type="button"
               aria-pressed={on}
               aria-label={weekdayName(intl.locale, d, 'long')}
-              onClick={() => toggleDay(d)}
+              onClick={() => setCourse(toggleDay(course, d))}
               className={`w-9 h-9 rounded-full text-xs font-black ${on ? 'bg-accent-purple text-white' : 'bg-bg-tertiary text-text-muted hover:bg-bg-hover'}`}
             >
               {weekdayName(intl.locale, d, 'narrow')}
@@ -422,7 +391,7 @@ function Reminder({ open, onOpen, onClose }: { open: boolean; onOpen: () => void
                 </span>
               </p>
               <div className="grid grid-cols-4 gap-1">
-                {[...new Set([...HOURS, ...push.times])].sort((x, y) => x - y).map((m) => {
+                {reminderSlots(push.times).map((m) => {
                   const on = push.times.includes(m);
                   const full = !on && push.times.length >= MAX_REMINDER_TIMES;
                   return (
@@ -456,23 +425,6 @@ function Reminder({ open, onOpen, onClose }: { open: boolean; onOpen: () => void
   );
 }
 
-/** The first reminder still to come: today's next time, else the first time on the next reminder day. */
-function nextReminderLabel(intl: ReturnType<typeof useIntl>, now: Date, times: number[], days: number[]) {
-  const sorted = [...times].sort((a, b) => a - b);
-  const minute = now.getHours() * 60 + now.getMinutes();
-  for (let offset = 0; offset < 8; offset++) {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    if (!days.includes(date.getDay())) continue;
-    const t = offset === 0 ? sorted.find((x) => x > minute) : sorted[0];
-    if (t === undefined) continue;
-    const time = formatTime(t);
-    if (offset === 0) return intl.formatMessage({ id: 'plan.s.reminderToday' }, { time });
-    if (offset === 1) return intl.formatMessage({ id: 'plan.s.reminderTomorrow' }, { time });
-    return intl.formatMessage({ id: 'plan.s.reminderOn' }, { time, day: intl.formatDate(date, { weekday: 'long' }) });
-  }
-  return intl.formatMessage({ id: 'plan.s.reminderOff' });
-}
-
 function Stepper({ label, value, onChange, min, max, step }: {
   label: string; value: number; onChange: (n: number) => void; min: number; max: number; step: number;
 }) {
@@ -498,9 +450,4 @@ function Stepper({ label, value, onChange, min, max, step }: {
       >+</button>
     </div>
   );
-}
-
-/** A weekday's name; 2017-01-01 was a Sunday, so day N is the Nth of that month. */
-function weekdayName(locale: string, d: number, style: 'narrow' | 'short' | 'long') {
-  return new Date(2017, 0, 1 + d).toLocaleDateString(locale, { weekday: style });
 }

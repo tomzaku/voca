@@ -1,11 +1,14 @@
 // The moment a plan task is finished, for whatever cheers it: the app's
-// TaskDoneCard and the new-tab widget's WidgetCheer. Two sources:
+// TaskDoneCard, the world's WorldCheer and the new-tab widget's WidgetCheer. Two sources:
 //   - today's words, watched here: once a day, as the count crosses the goal
 //   - every other task, which its page reports through useCourse.finishTask
-// Each mounted surface consumes the cheer; the app and the widget are separate
-// pages, so they never compete for one.
+// Each mounted surface consumes the cheer; the app, the world and the widget
+// are never on screen together, so they never compete for one.
 
 import { useCallback, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { t } from '../i18n';
+import { playWin } from '../lib/sfx';
 import { useCourse } from './useCourse';
 import { countReviewedOn, useDailyGoal } from './useDailyGoal';
 import { useVocabularyStore } from './useVocabulary';
@@ -50,4 +53,21 @@ export function usePlanCheer(): [Finished | null, () => void] {
 
   const close = useCallback(() => setFinished(null), []);
   return [finished, close];
+}
+
+/** The cheer for a card that places it in today's plan (the app's, the
+ *  world's): plays the win. Without a course there's no plan to place it in,
+ *  so the words goal gets a plain toast and the card gets nothing. */
+export function usePlanCheerCard(): [Finished | null, () => void] {
+  const [finished, close] = usePlanCheer();
+  const hasCourse = useCourse((s) => !!s.course);
+  useEffect(() => {
+    if (!finished) return;
+    playWin();
+    if (hasCourse) return;
+    if (finished.kind === 'words') toast.success(t('flashcard.goalMet', { goal: finished.goal }), { icon: '🎯', duration: 4000 });
+    close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
+  return [hasCourse ? finished : null, close];
 }

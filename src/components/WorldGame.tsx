@@ -26,11 +26,14 @@ import { KEEPERS } from './worldgames/keepers';
 import { KeeperMenu, KeeperTalk } from './worldgames/KeeperTalk';
 import { recordPlay } from './worldgames/menuMemory';
 import { usePlanToday } from './worldgames/usePlanToday';
+import { usePlanCheerCard } from '../hooks/usePlanCheer';
 import { useCourse } from '../hooks/useCourse';
 import { CollectionsHall } from './worldgames/CollectionsHall';
 import { WorldLoading } from './worldgames/WorldLoading';
 import { HuntHud, HuntWindow } from './worldgames/HuntHud';
 import { useHunt } from '../hooks/useHunt';
+import { WorldCheer } from './worldgames/WorldCheer';
+import { WorldPlan } from './worldgames/WorldPlan';
 import { WorldVoucher } from './worldgames/WorldVoucher';
 import { VOUCHER_PARAM } from '../lib/vouchersApi';
 
@@ -67,6 +70,11 @@ export function WorldGame() {
   }, [landmark, huntTarget, huntFound]);
   // Someone who chose the game on a voucher link finds their code waiting.
   const [voucherOpen, setVoucherOpen] = useState(() => search.has(VOUCHER_PARAM));
+  const [planEdit, setPlanEdit] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
+  // Listened for here, not in the card: a goal met during a quiz (its own
+  // screen, below) is cheered on coming back.
+  const [cheer, closeCheer] = usePlanCheerCard();
   const setActive = useCollections((s) => s.setActive);
   const { stations, mine } = useWorldStations();
 
@@ -284,8 +292,11 @@ export function WorldGame() {
             onOpenActivity={openActivity}
             onVoucher={() => setVoucherOpen(true)}
             voucherOpen={voucherOpen}
+            onPlan={() => setPlanEdit(true)}
+            planOpen={planOpen}
+            setPlanOpen={setPlanOpen}
             onLandmark={huntCode ? setLandmark : undefined}
-            paused={open !== null || huntOpen || voucherOpen}
+            paused={open !== null || huntOpen || voucherOpen || planEdit || cheer !== null}
             panel={huntOpen && huntCode ? {
               title: hunt.play?.hunt.title ?? intl.formatMessage({ id: 'hunt.title' }),
               emoji: '🗺️',
@@ -329,6 +340,18 @@ export function WorldGame() {
       {huntCode && !huntOpen && !open && <HuntHud code={huntCode} hunt={hunt} onOpen={() => setHuntOpen(true)} />}
 
       {voucherOpen && <WorldVoucher onClose={() => setVoucherOpen(false)} />}
+
+      {cheer && (
+        <WorldCheer
+          finished={cheer}
+          plan={plan}
+          onClose={closeCheer}
+          onGo={(id) => { closeCheer(); setPlanOpen(false); openActivity(id, true); }}
+          onSeePlan={() => { closeCheer(); setOpen(null); setPlanOpen(true); }}
+        />
+      )}
+
+      {planEdit && <WorldPlan onClose={() => setPlanEdit(false)} />}
 
       {/* Create / edit collection — a modal over the map. */}
       {form && (

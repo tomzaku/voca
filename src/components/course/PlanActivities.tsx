@@ -4,8 +4,8 @@ import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
 import {
-  actsNow, addDays, CATALOG, nextAct, sayCount, sayShare, SAY_PASS, SAY_SHARES, SKILL_ICON, SKILLS, tasksFor, withAct,
-  type Act, type CourseChoice, type Skill,
+  actsNow, CATALOG, nextAct, sayCount, sayShare, SAY_PASS, SAY_SHARES, SKILL_ICON, SKILLS, weekSessions, withAct,
+  type Act, type CourseChoice,
 } from '../../lib/course';
 
 /**
@@ -59,17 +59,10 @@ export function ActivityChips({ course, goal, onChange }: {
 }) {
   const intl = useIntl();
   const acts = actsNow(course);
-  const today = localDateString();
 
   // What the coming week holds at this mix — the effect of a tap, made visible.
-  const perSkill = new Map<Skill, number>();
-  for (let d = 0; d < 7; d++) {
-    for (const t of tasksFor(course, goal, addDays(today, d))) {
-      if (!t.byResult) perSkill.set(t.skill, (perSkill.get(t.skill) ?? 0) + 1);
-    }
-  }
-  const week = SKILLS.filter((s) => perSkill.has(s))
-    .map((s) => `${perSkill.get(s)} ${intl.formatMessage({ id: `plan.focus.${s}` }).toLowerCase()}`)
+  const week = weekSessions(course, goal, localDateString())
+    .map(({ skill, count }) => `${count} ${intl.formatMessage({ id: `plan.focus.${skill}` }).toLowerCase()}`)
     .join(' · ');
 
   return (

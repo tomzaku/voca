@@ -3,6 +3,7 @@ import {
   addDays, bandToCefr, currentStage, daysBetween, daysLeft, everydayTarget, makeChoice, paceWeeks, parseChoice,
   planStages, planWeeks, SAY_KEY, sayCount, tasksFor, tasksPerDay, taskHref, visitMatches, withFocus,
   actsNow, examOutlook, moveTask, skipTask, studyDaysBetween, swapOptions, swapTask, withAct, CATALOG, type CourseChoice,
+  toggleDay, WEEK, withCourse, withDays, withLevel, withSessions,
 } from './course';
 import { POOLS, SAY_SINCE, TASK_KEYS, poolFor, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
 import { CEFR_WORDS } from '../data/cefrWords';
@@ -313,5 +314,31 @@ describe('a stored IELTS course without a band', () => {
     const c = parseChoice({ id: 'ielts', level: 'C2', target: 'C2', startedOn: day0 })!;
     expect(c.band).toBe('8.5');
     expect(parseChoice({ id: 'ielts', level: 'B1', target: 'B2', startedOn: day0, band: '9.9' })!.band).toBe('5.5');
+  });
+});
+
+describe('changing the plan’s settings', () => {
+  const ielts = { ...makeChoice('ielts', 'B1', '7.0', '2026-12-01'), examDate: '2027-06-01', days: [1, 2], sessions: 3 };
+
+  it('keeps the learner’s days and amount on a new goal, but not the test date or band', () => {
+    const c = withCourse(ielts, 'everyday');
+    expect(c).toEqual({ id: 'everyday', level: 'B1', target: 'B2', startedOn: '2026-12-01', days: [1, 2], sessions: 3 });
+  });
+
+  it('moves the target with the level only on Everyday English', () => {
+    expect(withLevel(ielts, 'A1').target).toBe(ielts.target);
+    expect(withLevel(withCourse(ielts, 'everyday'), 'A1').target).toBe('A2');
+  });
+
+  it('stores nothing for every day, and never drops the last study day', () => {
+    expect(withDays(ielts, WEEK)).not.toHaveProperty('days');
+    const one = toggleDay(ielts, 2);
+    expect(one.days).toEqual([1]);
+    expect(toggleDay(one, 1).days).toEqual([1]);
+  });
+
+  it('stores sessions only when they differ from what the words imply', () => {
+    expect(withSessions(ielts, 20, tasksPerDay(20))).not.toHaveProperty('sessions');
+    expect(withSessions(ielts, 20, 0).sessions).toBe(0);
   });
 });

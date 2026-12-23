@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import Phaser from 'phaser';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
@@ -110,7 +110,12 @@ interface Props {
   onOpenActivity: (activityId: string, fromPlan?: boolean) => void;
   /** The menu's "Use a voucher code" (WorldVoucher). */
   onVoucher: () => void;
-  /** Its window is up: a new guest's name and the welcome wait their turn. */
+  /** "Change plan", or picking a first one, from today's plan (WorldPlan). */
+  onPlan: () => void;
+  /** Today's plan, open on the status bar — held above, so a finished task's card can open it. */
+  planOpen: boolean;
+  setPlanOpen: Dispatch<SetStateAction<boolean>>;
+  /** The voucher's window is up: a new guest's name and the welcome wait their turn. */
   voucherOpen?: boolean;
   /** The buddy reached a named place on the map, or left it (its `places` id,
    *  or null) — a treasure hunt's station opens when its landmark is reached. */
@@ -344,7 +349,7 @@ function DrawerSection({ title, open, onToggle, onTitle, children }: {
  * collection or an app-page building.
  */
 export function GameWorld({
-  skills, onOpenFeature, onOpenProfile, onOpenActivity, onVoucher, voucherOpen = false, onLandmark, paused = false, panel = null,
+  skills, onOpenFeature, onOpenProfile, onOpenActivity, onVoucher, voucherOpen = false, onPlan, planOpen, setPlanOpen, onLandmark, paused = false, panel = null,
 }: Props) {
   const intl = useIntl();
   // The scene's listeners are bound once; a ref keeps them on the latest callback.
@@ -570,7 +575,6 @@ export function GameWorld({
   // ── Today's plan (the scroll on the status bar) ── picking a line goes to
   // its keeper and opens the task; a keeper with one waiting wears a "!".
   const plan = usePlanToday();
-  const [planOpen, setPlanOpen] = useState(false);
   const skillOf = (activityId: string) => skills.find((s) => s.activities.some((a) => a.id === activityId));
   const goActivity = (activityId: string) => {
     const skill = skillOf(activityId);
@@ -1036,14 +1040,15 @@ export function GameWorld({
     };
   });
   useEffect(() => {
-    if (panel) return;
+    // A window over the world (the plan's, a voucher's) has its own keys.
+    if (panel || paused) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return;
       if (cardKeys.current(e.key.length === 1 ? e.key.toLowerCase() : e.key)) { e.preventDefault(); e.stopPropagation(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [panel]);
+  }, [panel, paused]);
 
   // First time here and signed out: the welcome, once the world has drawn
   // (and auth has had its say, so a signed-in visitor never sees it flash) —
@@ -1408,7 +1413,7 @@ export function GameWorld({
       {planOpen && !panel && (
         <>
           <div className="absolute inset-0 z-10" onClick={() => setPlanOpen(false)} />
-          <PlanPanel plan={plan} onGo={goActivity} />
+          <PlanPanel plan={plan} onGo={goActivity} onEdit={onPlan} />
         </>
       )}
 

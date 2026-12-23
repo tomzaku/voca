@@ -319,6 +319,65 @@ export function withAct(choice: CourseChoice, key: string, act: Act): CourseChoi
   return Object.keys(acts).length ? { ...base, acts } : base;
 }
 
+/* The settings behind the plan's sentence (/plan) and the world's plan window,
+   so both change a course by the same rules. */
+
+/** Another goal. Days, activities and amount carry over — they're the learner's, not the course's; a test date is IELTS's alone. */
+export function withCourse(choice: CourseChoice, id: CourseId, band?: string): CourseChoice {
+  const { band: _b, examDate, ...base } = choice;
+  if (id !== 'ielts') return { ...base, id, target: everydayTarget(choice.level) };
+  const b = band ?? '6.5';
+  return { ...base, id, band: b, target: bandToCefr(b), ...(examDate ? { examDate } : {}) };
+}
+
+export const withLevel = (choice: CourseChoice, level: Cefr): CourseChoice =>
+  ({ ...choice, level, target: choice.id === 'ielts' ? choice.target : everydayTarget(level) });
+
+/** Nothing stored when it's what `words` a day implies anyway, so an older
+ *  client — and the reminder before its next deploy — reads the same plan. */
+export function withSessions(choice: CourseChoice, words: number, sessions: number): CourseChoice {
+  const { sessions: _, ...base } = choice;
+  return sessions === tasksPerDay(words) ? base : { ...base, sessions };
+}
+
+export function withDays(choice: CourseChoice, days: number[]): CourseChoice {
+  const { days: _, ...base } = choice;
+  return days.length === 7 ? base : { ...base, days: [...days].sort((a, b) => a - b) };
+}
+
+/** Study day `d` turned on or off; the last one left stays on. */
+export function toggleDay(choice: CourseChoice, d: number): CourseChoice {
+  const now = choice.days ?? WEEK;
+  const next = now.includes(d) ? now.filter((x) => x !== d) : [...now, d];
+  return next.length ? withDays(choice, next) : choice;
+}
+
+export function withExamDate(choice: CourseChoice, examDate: string): CourseChoice {
+  const { examDate: _, ...base } = choice;
+  return examDate ? { ...base, examDate } : base;
+}
+
+/** Monday first — how a week reads in both languages here. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];
+export const WEEKDAYS = [1, 2, 3, 4, 5];
+/** The most new words a day the steppers go to. */
+export const MAX_WORDS = 60;
+
+/** A weekday's name; 2017-01-01 was a Sunday, so day N is the Nth of that month. */
+export const weekdayName = (locale: string, d: number, style: 'narrow' | 'short' | 'long') =>
+  new Date(2017, 0, 1 + d).toLocaleDateString(locale, { weekday: style });
+
+/** Practice sessions of each skill in the seven days from `today` — what the activity mix adds up to. */
+export function weekSessions(choice: CourseChoice, goal: number, today: string): { skill: Skill; count: number }[] {
+  const per = new Map<Skill, number>();
+  for (let d = 0; d < 7; d++) {
+    for (const t of tasksFor(choice, goal, addDays(today, d))) {
+      if (!t.byResult) per.set(t.skill, (per.get(t.skill) ?? 0) + 1);
+    }
+  }
+  return SKILLS.flatMap((skill) => (per.has(skill) ? [{ skill, count: per.get(skill)! }] : []));
+}
+
 /** Tap order on an activity chip: in, more often, out. */
 export const nextAct = (a: Act): Act => (a === 'off' ? 'on' : a === 'on' ? 'more' : 'off');
 

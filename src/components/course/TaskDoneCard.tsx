@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
-import { FormattedMessage, useIntl } from 'react-intl';
-import toast from 'react-hot-toast';
+import { FormattedMessage } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { usePlanCheer } from '../../hooks/usePlanCheer';
+import { usePlanCheerCard } from '../../hooks/usePlanCheer';
 import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
-import { playWin } from '../../lib/sfx';
 
 /**
  * "Well done — 1 of 3 done today": the moment a plan task is finished, a card
@@ -18,27 +16,17 @@ import { playWin } from '../../lib/sfx';
  * the page, which is when PlanTracker ticks it.
  *
  * Without a course there's no plan to place it in, so the words goal gets the
- * plain toast it always had. Mounted once in the app shell.
+ * plain toast it always had. Mounted once in the app shell — except in the
+ * world, whose own card (worldgames/WorldCheer) keeps you in the game.
  */
 export function TaskDoneCard() {
-  const intl = useIntl();
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
-  const [finished, close] = usePlanCheer();
+  const [finished, close] = usePlanCheerCard();
 
   const today = localDateString();
-
-  // Without a plan there's nothing to place the words goal in: the plain toast.
-  useEffect(() => {
-    if (!finished) return;
-    playWin();
-    if (course) return;
-    if (finished.kind === 'words') toast.success(intl.formatMessage({ id: 'flashcard.goalMet' }, { goal: finished.goal }), { icon: '🎯', duration: 4000 });
-    close();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [finished]);
 
   useEffect(() => {
     if (!finished) return;
