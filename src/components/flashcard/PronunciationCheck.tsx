@@ -34,6 +34,7 @@ export function PronunciationCheck({ ipas, word, onHear }: {
   const { phase, progress, result, empty, level, recordingUrl, start, stop } = usePronunciationCheck(ipas, word);
   const recording = phase === 'recording';
   const working = phase === 'working';
+  const idle = !recording && !working;
   // Which sound the coaching is about — tagged with its result, so a new try
   // goes back to the weakest sound rather than keeping an old pick.
   const [picked, setPicked] = useState<{ result: unknown; index: number } | null>(null);
@@ -47,32 +48,44 @@ export function PronunciationCheck({ ipas, word, onHear }: {
   const micLabel = intl.formatMessage({ id: recording ? 'pron.stop' : 'pron.check' });
 
   return (
-    <div className="mt-4 rounded-2xl border-2 border-border bg-bg-tertiary/40 overflow-hidden">
+    <div className="mt-4 rounded-2xl border-2 border-accent-cyan/25 bg-gradient-to-br from-accent-cyan/[0.08] via-bg-card to-bg-card overflow-hidden">
       {/* ── The mic ── */}
       <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
-        <button
-          onClick={recording ? stop : start}
-          disabled={working}
-          aria-label={micLabel}
-          title={micLabel}
-          className={`shrink-0 w-14 h-14 rounded-full flex items-center justify-center transition-[background-color,box-shadow] disabled:opacity-70 ${recording
-            ? 'bg-accent-red text-bg-primary'
-            : 'btn-3d !rounded-full bg-accent-cyan text-bg-primary'}`}
-          // The halo grows with your voice: proof the mic is hearing you.
-          style={recording ? { boxShadow: `0 0 0 ${4 + level * 14}px rgba(239, 68, 68, 0.2)` } : undefined}
-        >
-          {working
-            ? <span className="w-6 h-6 rounded-full border-[3px] border-bg-primary/30 border-t-bg-primary animate-spin" />
-            : <Icon icon={recording ? 'lucide:square' : 'lucide:mic'} className="text-2xl" />}
-        </button>
+        <div className="relative shrink-0">
+          {/* Before the first try, a slow ripple says "this is the thing to tap". */}
+          {idle && !result && (
+            <span aria-hidden className="absolute inset-0 rounded-full bg-accent-cyan/30 animate-ping [animation-duration:2.2s]" />
+          )}
+          <button
+            onClick={recording ? stop : start}
+            disabled={working}
+            aria-label={micLabel}
+            title={micLabel}
+            className={`relative w-14 h-14 rounded-full flex items-center justify-center transition-[background-color,box-shadow] disabled:opacity-70 ${recording
+              ? 'bg-accent-red text-bg-primary'
+              : 'btn-3d !rounded-full bg-accent-cyan text-bg-primary'}`}
+            // The halo grows with your voice: proof the mic is hearing you.
+            style={recording ? { boxShadow: `0 0 0 ${4 + level * 14}px rgba(239, 68, 68, 0.2)` } : undefined}
+          >
+            {working
+              ? <span className="w-6 h-6 rounded-full border-[3px] border-bg-primary/30 border-t-bg-primary animate-spin" />
+              : <Icon icon={recording ? 'lucide:square' : 'lucide:mic'} className="text-2xl" />}
+          </button>
+        </div>
 
         <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-accent-cyan leading-none mb-1">
+            <FormattedMessage id="pron.sentenceTitle" />
+          </p>
           <p className="font-display font-bold text-text-primary leading-tight">
             {recording
               ? <FormattedMessage id="pron.listening" />
               : working
                 ? <FormattedMessage id="pron.checking" />
-                : <FormattedMessage id="pron.sayWord" values={{ word }} />}
+                : <FormattedMessage
+                    id="pron.sayWord"
+                    values={{ word: <span className="text-accent-cyan">{word}</span> }}
+                  />}
           </p>
           {recording ? (
             <LevelMeter level={level} />
@@ -97,12 +110,14 @@ export function PronunciationCheck({ ipas, word, onHear }: {
           )}
         </div>
 
+        {/* A quiet secondary action — the mic is the one to press. */}
         <button
           onClick={onHear}
-          className="btn-3d shrink-0 flex items-center gap-1.5 px-3 py-2 bg-bg-card text-text-secondary hover:text-accent-cyan text-sm"
+          className="shrink-0 flex items-center gap-1.5 h-10 px-3 rounded-full border-2 border-border bg-bg-card text-text-secondary text-sm font-display font-bold hover:border-accent-cyan/50 hover:text-accent-cyan active:scale-95 transition-[color,border-color,transform]"
           title={intl.formatMessage({ id: 'pron.hearIt' })}
+          aria-label={intl.formatMessage({ id: 'pron.hearIt' })}
         >
-          <Icon icon="lucide:volume-2" />
+          <Icon icon="lucide:volume-2" className="text-base" />
           <span className="max-sm:hidden"><FormattedMessage id="pron.hearIt" /></span>
         </button>
       </div>
