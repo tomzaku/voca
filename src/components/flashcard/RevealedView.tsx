@@ -100,6 +100,18 @@ export function RevealedView({
                 <div className="flex items-center flex-wrap gap-x-4 gap-y-1">
                   <PhoneticList wordData={wordData} />
                   <Syllables usage={usage} />
+                  {/* Real people saying it — a link, not a card: few open it. */}
+                  <a
+                    href={`https://youglish.com/pronounce/${encodeURIComponent(wordData.word)}/english`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-text-muted hover:text-accent-red transition-colors"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <path d="M23 12s0-3.9-.5-5.8a3 3 0 0 0-2.1-2.1C18.5 3.6 12 3.6 12 3.6s-6.5 0-8.4.5A3 3 0 0 0 1.5 6.2C1 8.1 1 12 1 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 8.4.5 8.4.5s6.5 0 8.4-.5a3 3 0 0 0 2.1-2.1C23 15.9 23 12 23 12zM9.8 15.3V8.7l5.7 3.3-5.7 3.3z" />
+                    </svg>
+                    <FormattedMessage id="word.seeItUsed" />
+                  </a>
                 </div>
               </div>
             </div>
@@ -337,48 +349,6 @@ export function RevealedView({
         {(wordData.idioms?.length ?? 0) > 0 && (
           <IdiomsCard key={`${wordData.word}-${wordData.idioms?.[0].idiom}`} idioms={wordData.idioms!} />
         )}
-
-        {/* Real-world usage — clips of the word in videos and movies */}
-        <div className="card-game p-5">
-          <h3 className="text-xs font-display font-bold text-text-muted uppercase tracking-wider mb-3">
-            <FormattedMessage id="word.seeItUsed" />
-          </h3>
-          <div className="flex flex-col gap-2">
-            <a
-              href={`https://youglish.com/pronounce/${encodeURIComponent(wordData.word)}/english`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border bg-bg-tertiary hover:border-accent-red/40 hover:bg-accent-red/5 transition-all group"
-            >
-              <span className="w-8 h-8 rounded-lg bg-accent-red/10 text-accent-red flex items-center justify-center shrink-0">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M23 12s0-3.9-.5-5.8a3 3 0 0 0-2.1-2.1C18.5 3.6 12 3.6 12 3.6s-6.5 0-8.4.5A3 3 0 0 0 1.5 6.2C1 8.1 1 12 1 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 8.4.5 8.4.5s6.5 0 8.4-.5a3 3 0 0 0 2.1-2.1C23 15.9 23 12 23 12zM9.8 15.3V8.7l5.7 3.3-5.7 3.3z" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-text-primary"><FormattedMessage id="word.youglishTitle" /></p>
-                <p className="text-xs text-text-muted"><FormattedMessage id="word.youglishDesc" values={{ word: wordData.word }} /></p>
-              </div>
-            </a>
-            <a
-              href={`https://www.playphrase.me/#/search?q=${encodeURIComponent(wordData.word)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border bg-bg-tertiary hover:border-accent-purple/40 hover:bg-accent-purple/5 transition-all"
-            >
-              <span className="w-8 h-8 rounded-lg bg-accent-purple/10 text-accent-purple flex items-center justify-center shrink-0">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="23 7 16 12 23 17 23 7" />
-                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-text-primary"><FormattedMessage id="word.playphraseTitle" /></p>
-                <p className="text-xs text-text-muted"><FormattedMessage id="word.playphraseDesc" values={{ word: wordData.word }} /></p>
-              </div>
-            </a>
-          </div>
-        </div>
 
         {/* Reset to the AI intro card on each new word so no AI call
             fires until the learner opts in */}
