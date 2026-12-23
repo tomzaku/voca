@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useFabStore } from '../hooks/useFabStore';
 import { useAuth } from '../hooks/useAuth';
 import { useIsPro } from '../hooks/useProStatus';
 import type { PracticeMode } from '../hooks/useEnglishChat';
+import { proToast } from '../lib/proToast';
 
 // The menu is portalled out of the card (cards clip with overflow-hidden), so
 // it's positioned by hand from the button's rect.
@@ -76,10 +76,7 @@ export function PracticeButton({ topic, focus, label, size = 'md', onStart }: Pr
 
   const toggle = useCallback(() => {
     if (locked) {
-      toast(
-        intl.formatMessage({ id: user ? 'practice.proFeatureToast' : 'practice.signInProToast' }),
-        { icon: '👑' },
-      );
+      proToast(intl.formatMessage({ id: user ? 'practice.proFeatureToast' : 'practice.signInProToast' }));
       return;
     }
     setMenu((current) => {

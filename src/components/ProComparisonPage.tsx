@@ -1,6 +1,8 @@
 import { Icon } from '@iconify/react';
 import { FormattedMessage } from 'react-intl';
 import { useIsPro } from '../hooks/useProStatus';
+import { daysLeft } from '../lib/proDays';
+import { VoucherForm } from './VoucherForm';
 
 // Every row Pro unlocks today — kept in sync with the actual gates:
 // EnglishPractice/PracticeButton (AI conversation), HistoryPage (Story Gaps,
@@ -19,11 +21,6 @@ const ROWS: { key: string; free: boolean; pro: boolean }[] = [
   { key: 'rowImproveWriting', free: false, pro: true },
   { key: 'rowCreateTeam', free: false, pro: true },
 ];
-
-function daysLeft(expiresAt: string): number {
-  const ms = new Date(expiresAt).getTime() - Date.now();
-  return Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));
-}
 
 function StatusBanner() {
   const { isPro, isTrial, proExpiresAt, loading } = useIsPro();
@@ -48,7 +45,11 @@ function StatusBanner() {
     return (
       <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-accent-green/10 border border-accent-green/20 text-sm text-accent-green">
         <Icon icon="lucide:crown" className="text-base shrink-0" />
-        <span className="font-bold"><FormattedMessage id="pro.youHavePro" /></span>
+        <span className="font-bold">
+          {proExpiresAt
+            ? <FormattedMessage id="pro.youHaveProUntil" values={{ date: new Date(proExpiresAt) }} />
+            : <FormattedMessage id="pro.youHavePro" />}
+        </span>
       </div>
     );
   }
@@ -83,6 +84,8 @@ export function ProComparisonPage() {
       </div>
 
       <StatusBanner />
+
+      <VoucherForm />
 
       <div className="rounded-xl border border-border bg-bg-card overflow-hidden">
         <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-4 py-2.5 border-b border-border bg-bg-tertiary text-[11px] font-bold uppercase tracking-wider text-text-muted">

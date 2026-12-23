@@ -28,6 +28,7 @@ import { SimilarWords } from './SimilarWords';
 import { GuessView } from './flashcard/GuessView';
 import { RevealedView } from './flashcard/RevealedView';
 import { PreviewView } from './flashcard/PreviewView';
+import { ProInvite } from './ProInvite';
 import { HistoryStrip } from './flashcard/HistoryStrip';
 import { LoadErrorDialog } from './flashcard/LoadErrorDialog';
 import { StartPicker } from './flashcard/StartPicker';
@@ -629,6 +630,8 @@ export function FlashCard() {
           onSkip={handleSkip}
         />
       )}
+
+      {!needsStart && wordData && phase !== 'loading' && <ProInvite />}
 
       {loadError && (
         <LoadErrorDialog

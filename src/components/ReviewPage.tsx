@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import toast from 'react-hot-toast';
 import { useIsPro } from '../hooks/useProStatus';
 import { useProgressCounts } from '../hooks/useProgressQuery';
+import { proToast } from '../lib/proToast';
 import { QuizSetup } from './QuizSetup';
 import { ParagraphGame } from './ParagraphGame';
 import { WordMindMap } from './WordMindMap';
@@ -56,7 +56,7 @@ export function ReviewPage() {
 
   const openTile = (tile: Tile) => {
     if (tile.pro && !isPro) {
-      toast(intl.formatMessage({ id: 'review.proFeature' }, { feature: intl.formatMessage({ id: tile.labelId }) }), { icon: '👑' });
+      proToast(intl.formatMessage({ id: 'review.proFeature' }, { feature: intl.formatMessage({ id: tile.labelId }) }));
       return;
     }
     setMode(tile.mode);

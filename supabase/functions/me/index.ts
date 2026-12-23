@@ -16,9 +16,10 @@
 // feature that costs money re-checks server-side at the point of use
 // (proGateError in _shared/ai.ts), so a client that lies to itself about being
 // Pro still can't spend anything. Nothing here can grant Pro either: rows in
-// `pro_users` are written out of band, never by a client — except the 5-day
-// trial, which a DB trigger inserts (note = 'trial') the moment a new
-// `auth.users` row appears (see the pro_trial migration).
+// `pro_users` are written out of band or by redeeming a code (the `vouchers`
+// function), never by a client — except the 5-day trial, which a DB trigger
+// inserts (note = 'trial') the moment a new `auth.users` row appears (see the
+// pro_trial migration).
 //
 // Deploy: `supabase functions deploy me`
 

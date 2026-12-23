@@ -22,6 +22,7 @@ import { MindMapButton } from './MindMapButton';
 import { SpeakingPractice } from './SpeakingPractice';
 import { WordDetails, WordDetailsLoading } from './WordDetails';
 import { wordUrl } from '../lib/wordSearch';
+import { proToast } from '../lib/proToast';
 
 const LEVEL_COLOR: Record<string, string> = {
   beginner: 'text-accent-green',
@@ -388,7 +389,7 @@ export function HistoryPage() {
                 <button
                   onClick={() => {
                     if (!isPro) {
-                      toast(intl.formatMessage({ id: 'history.proFeature' }, { feature: intl.formatMessage({ id: 'history.toolStoryGaps' }) }), { icon: '👑' });
+                      proToast(intl.formatMessage({ id: 'history.proFeature' }, { feature: intl.formatMessage({ id: 'history.toolStoryGaps' }) }));
                       return;
                     }
                     setMode('paragraph');
@@ -408,7 +409,7 @@ export function HistoryPage() {
                 <button
                   onClick={() => {
                     if (!isPro) {
-                      toast(intl.formatMessage({ id: 'history.proFeature' }, { feature: intl.formatMessage({ id: 'history.toolSpeaking' }) }), { icon: '👑' });
+                      proToast(intl.formatMessage({ id: 'history.proFeature' }, { feature: intl.formatMessage({ id: 'history.toolSpeaking' }) }));
                       return;
                     }
                     setMode('speaking');

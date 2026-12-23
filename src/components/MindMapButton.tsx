@@ -8,8 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@iconify/react';
-import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { proToast } from '../lib/proToast';
 
 // Portalled out of the card (cards clip with overflow-hidden), so the menu is
 // positioned by hand from the button's rect.
@@ -92,7 +92,7 @@ export function MindMapButton({
     // The button stays usable without Pro so the option is discoverable; the
     // server re-checks Pro on the generative call either way.
     if (!isPro) {
-      toast(intl.formatMessage({ id: 'mindmap.proFeature' }), { icon: '👑' });
+      proToast(intl.formatMessage({ id: 'mindmap.proFeature' }));
       return;
     }
     onOpenInteractive();

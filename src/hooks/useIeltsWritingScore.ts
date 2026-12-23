@@ -9,6 +9,7 @@ import { saveIeltsSubmission } from '../lib/ieltsSubmissionsApi';
 import { parseIeltsScoreResult, type IeltsScoreResult } from '../lib/ieltsScoreResult';
 import type { IeltsWritingQuestion } from '../data/ieltsWriting';
 import { finishPlanTask } from './useCourse';
+import { proToast } from '../lib/proToast';
 
 // Scoring an IELTS essay, headless — the Writing page's IELTS tab and the
 // world's exam hall both mark through this. It's a paid Pro action: a locked
@@ -37,7 +38,7 @@ export function useIeltsWritingScore() {
 
   const score = async (question: IeltsWritingQuestion, essay: string) => {
     if (locked) {
-      toast(intl.formatMessage({ id: user ? 'writing.ieltsProFeature' : 'writing.ieltsSignInPro' }), { icon: '👑' });
+      proToast(intl.formatMessage({ id: user ? 'writing.ieltsProFeature' : 'writing.ieltsSignInPro' }));
       return;
     }
     if (wordCount(essay) < IELTS_MIN_TO_SCORE) { toast.error(intl.formatMessage({ id: 'writing.ieltsWriteMore' })); return; }

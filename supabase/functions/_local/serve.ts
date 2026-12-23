@@ -49,6 +49,7 @@ import streak from '../streak/index.ts';
 import turn from '../turn/index.ts';
 import teams from '../teams/index.ts';
 import tests from '../tests/index.ts';
+import vouchers from '../vouchers/index.ts';
 import word from '../word/index.ts';
 import wordNotes from '../word-notes/index.ts';
 import writingTemplates from '../writing-templates/index.ts';
@@ -93,6 +94,7 @@ const RESOURCES: Record<string, Handler> = {
   turn,
   teams,
   tests,
+  vouchers,
   word,
   'word-notes': wordNotes,
   'writing-templates': writingTemplates,

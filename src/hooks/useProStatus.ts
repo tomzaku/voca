@@ -22,6 +22,16 @@ function isActive(expiresAt: string | null): boolean {
 // lapses mid-session flips to non-pro without a refetch.
 const meCache = new Map<string, Me>();
 
+// Every mounted useIsPro() — so redeeming a voucher unlocks the whole page at
+// once, not just the component that did it.
+const listeners = new Set<(userId: string, me: Me) => void>();
+
+/** Record a status the server has just told us about, everywhere it's shown. */
+export function setProStatus(userId: string, me: Me): void {
+  meCache.set(userId, me);
+  listeners.forEach((tell) => tell(userId, me));
+}
+
 function fromCache(userId: string | undefined): Me | undefined {
   if (!userId) return undefined;
   const hit = meCache.get(userId);
@@ -61,6 +71,18 @@ export function useIsPro(): Me & { loading: boolean } {
       cancelled = true;
     };
   }, [user]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const onChange = (id: string, me: Me) => {
+      if (id !== userId) return;
+      setStatus(me);
+      setLoading(false);
+    };
+    listeners.add(onChange);
+    return () => { listeners.delete(onChange); };
+  }, [userId]);
 
   return { ...status, loading };
 }

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useEnglishChat, ENGLISH_TOPICS, topicLabel, type TopicId, type PracticeMode } from '../hooks/useEnglishChat';
 import { useEnglishConversations, type EnglishConversation } from '../hooks/useEnglishConversations';
@@ -471,7 +472,8 @@ export function EnglishPractice() {
             </div>
           ) : !isPro && !proLoading ? (
             <div className="mb-4 p-3 rounded-lg bg-accent-yellow/10 border border-accent-yellow/20 text-sm text-accent-yellow">
-              👑 <FormattedMessage id="practice.proRequired" />
+              👑 <FormattedMessage id="practice.proRequired" />{' '}
+              <Link to="/pro" onClick={() => { stopSpeaking(); closePanel(); }} className="font-bold underline"><FormattedMessage id="pro.get" /></Link>
             </div>
           ) : null}
           <div className="grid gap-3">

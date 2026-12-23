@@ -8,6 +8,7 @@ import type { AnyWritingTemplate } from './useWritingTemplates';
 import { ApiError } from '../lib/api';
 import { improveWriting, type ImproveWritingResult } from '../lib/improveWritingApi';
 import { finishPlanTask } from './useCourse';
+import { proToast } from '../lib/proToast';
 
 // Revising a text with a template, headless — Improve Writing on the Writing
 // page and the world's scribe at Văn Miếu both go through this. A paid Pro
@@ -32,7 +33,7 @@ export function useImproveWriting() {
 
   const submit = async (template: AnyWritingTemplate | undefined, text: string) => {
     if (locked) {
-      toast(intl.formatMessage({ id: user ? 'writing.improveProFeature' : 'writing.improveSignInPro' }), { icon: '👑' });
+      proToast(intl.formatMessage({ id: user ? 'writing.improveProFeature' : 'writing.improveSignInPro' }));
       return;
     }
     if (!text.trim()) { toast.error(intl.formatMessage({ id: 'writing.pasteFirst' })); return; }

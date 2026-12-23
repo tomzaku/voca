@@ -148,7 +148,7 @@ export function ProfilePage() {
         >
           <div className="flex items-center gap-3">
             <span className="w-7 h-7 rounded-lg bg-bg-tertiary flex items-center justify-center text-text-muted text-base">👑</span>
-            <span><FormattedMessage id={isTrial ? 'profile.proTrial' : isPro ? 'profile.pro' : 'pro.title'} /></span>
+            <span><FormattedMessage id={isTrial ? 'profile.proTrial' : isPro ? 'profile.pro' : 'pro.get'} /></span>
           </div>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-muted">
             <polyline points="9 18 15 12 9 6" />

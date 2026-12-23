@@ -322,6 +322,27 @@ lock. Counting in UTC would break a Saigon user's streak seven hours before
 their day actually ended, and two devices answering at once would otherwise both
 read the old count and both add one.
 
+## Pro voucher codes
+
+People become Pro by entering a code on `/pro`, or by opening a link that fills it in
+(`/pro?voucher=CODE`). You make codes from a terminal:
+
+```bash
+npm run voucher -- create --days 30 --uses 50 --valid 14   # one code, 50 people, 14 days to redeem
+npm run voucher -- create --days 365 --count 10            # ten codes, one person each
+npm run voucher -- list                                    # what's out there and how much is left
+npm run voucher -- show <code>                             # who redeemed it
+npm run voucher -- disable <code>                          # stop it; Pro already given stays
+```
+
+`--days` is how long Pro lasts, `--uses` how many people can redeem the code, `--valid` how
+many days it can be redeemed for. The script needs `SUPABASE_SERVICE_ROLE_KEY` in `.env` and
+writes to the live project. First time: `npm run db:push`, then `npm run deploy:vouchers`.
+
+The limits are enforced in `redeem_voucher()` (the `vouchers` migration), in one transaction
+that only the edge function may call. An account can redeem a code once and gets ten tries an
+hour; clients can't read the tables.
+
 ## Deploying the backend
 
 ```bash
@@ -486,6 +507,7 @@ The rest of the set, all on the same pattern:
 ```
 POST   /ai/<operation>   → { text }        cloze, tutor_reply, mindmap, …
 GET    /me               → { isPro, proExpiresAt }
+POST   /vouchers/redemptions { code } → { days, proExpiresAt }
 POST   /push             → { ok }          register this browser
 DELETE /push ?endpoint=… → { ok }          forget this browser
 ```
