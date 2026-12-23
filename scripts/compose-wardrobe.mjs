@@ -12,6 +12,8 @@
 //   hair.<style>.<color> the hairstyle alone (the look minus the bald body),
 //                        in dark, brown or grey; `….hat` is the same hair
 //                        trimmed to the crown, to wear under a hat
+//   face.<id>            glasses, a mask, a moustache
+//   mood.<id>            acting out a reaction: an expression and hands
 //   hat.<id>             drawn onto the head — nón lá, khăn đóng
 //   prop.<id>            what a keeper carries, drawn per frame at the hand
 //                        (a book, a cup of tea, a brush, a scroll) or on the
@@ -31,14 +33,18 @@
 // hat face all four ways. Walking towards or away, the legs take turns
 // lifting and the body bobs.
 //
-// Frames are named `<layer>-<clip>-<i>`, 1px apart like the villager sheet;
-// clips `idle` and `walk` are the side view, then `idleFront`, `walkFront`,
-// `idleBack`, `walkBack` after them on each row, so a row's first 17 frames
-// are where they always were. src/game/wardrobe-layers.json lists the layers'
-// rows for the DOM.
+// What a mirror can't make — pigtails either side, glasses over both eyes, a
+// braid down the back — is drawn for each view instead (`perView` layers).
+//
+// Frames sit 1px apart like the villager sheet, a layer's 51 across: `idle`
+// and `walk` (the side view), then `idleFront`, `walkFront`, `idleBack`,
+// `walkBack`. The layers run down the sheet in BLOCKS columns, so it stays
+// under the 4096px a phone's GPU can hold. src/game/wardrobe-layers.json says
+// where each layer is; src/game/wardrobeAtlas.ts reads it.
 // Keep the option lists in step with src/game/wardrobe.ts.
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
@@ -59,6 +65,11 @@ const HAIR_COLORS = {
   dark: [[62, 39, 49], [93, 59, 74]],      // the pack's own
   brown: [[102, 62, 38], [146, 94, 56]],
   grey: [[136, 132, 140], [188, 184, 192]],
+  ginger: [[158, 66, 30], [226, 116, 44]],
+  blonde: [[190, 136, 52], [244, 206, 104]],
+  pink: [[196, 84, 132], [244, 148, 184]],
+  blue: [[44, 82, 156], [92, 148, 220]],
+  purple: [[92, 54, 136], [148, 98, 196]],
 };
 /** Each colour as [dark, light]. */
 const COLOURS = {
@@ -92,15 +103,29 @@ const GARMENTS = {
   dress: ['red', 'pink', 'yellow', 'sky', 'lavender', 'teal', 'white', 'cream', 'maroon', 'green'],
   overalls: ['blue', 'red', 'green', 'brown', 'pink', 'orange', 'black'],
   tracksuit: ['red', 'blue', 'black', 'green', 'navy', 'teal', 'orange', 'maroon'],
+  nhatBinh: ['orange', 'red', 'purple', 'sky', 'green', 'pink', 'yellow'],
+  doBo: ['pink', 'lavender', 'sky', 'green', 'red', 'brown'],
+  football: ['red', 'white', 'blue', 'yellow', 'green'],
+  hoodie: ['green', 'black', 'red', 'navy', 'cream', 'lavender', 'orange', 'pink'],
+  suit: ['black', 'navy', 'brown', 'white', 'maroon'],
+  skirt: ['navy', 'red', 'pink', 'teal', 'black', 'lavender'],
+  raincoat: ['yellow', 'green', 'sky', 'red', 'pink'],
+  ninja: ['black', 'navy', 'red', 'white', 'purple'],
+  santaSuit: ['red', 'green'],
+  pirate: ['red', 'navy', 'black', 'green'],
+  spacesuit: ['white', 'orange', 'sky'],
+  hero: ['blue', 'red', 'green', 'black', 'purple'],
+  wizard: ['purple', 'navy', 'green', 'maroon'],
 };
 const TROUSERS = [[196, 190, 180], [238, 234, 226]];
 /** The pack's own trousers, as drawn. */
 const TROUSERS_PACK = [[36, 43, 66], [55, 68, 100]];
 const DENIM = [[44, 70, 120], [70, 104, 160]];
 const GOLD = [[196, 146, 30], [246, 206, 90]];
-const HATS = ['nonLa', 'khanDong', 'cap', 'mandarin', 'crown', 'santa'];
+const HATS = ['nonLa', 'khanDong', 'cap', 'mandarin', 'crown', 'santa', 'beanie', 'beret', 'sunhat', 'helmet', 'catEars', 'lotus', 'ninjaHood', 'pirateHat', 'spaceHelmet', 'wizardHat'];
 const PROPS = ['book', 'teacup', 'brush', 'scroll', 'headphones', 'beads'];
-const BACKS = ['backpack', 'gui', 'cape'];
+const BACKS = ['backpack', 'gui', 'cape', 'wings', 'guitar', 'starLantern', 'katana', 'giftSack', 'jetpack'];
+const FACES = ['glasses', 'sunglasses', 'mask', 'moustache', 'beard', 'eyepatch', 'heroMask'];
 
 // The body's clothes, by colour: [ref, kind, shade].
 const CLOTH = [
@@ -132,7 +157,7 @@ const put = (buf, x, y, c) => {
 };
 const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 
-function body(garment, colour, base) {
+function body(garment, colour, base, view = 'side') {
   const out = new Uint8ClampedArray(base);
   const tunic = COLOURS[colour];
   // Shirt and trousers recoloured on their own: everyday clothes (the pack's
@@ -185,6 +210,64 @@ function body(garment, colour, base) {
   }
   // A tracksuit: one colour, a white stripe down the side.
   if (garment === 'tracksuit') return each((x, y) => (x === edges[y].r - 1 ? COLOURS.white : tunic));
+  // The rest are drawn by where a pixel sits: `row` from the collar down,
+  // `dx` from the buttons. What's on the chest isn't on the back.
+  const SKIN = [[200, 127, 91], [232, 173, 125]];
+  const chest = view !== 'back';
+  const mid = Math.round(axes(base).body);
+  const at = (paint) => each((x, y) => paint(y - top, x - mid, { x, y, end: y === bottom, side: x === edges[y].l || x === edges[y].r }));
+  // Áo Nhật Bình, the Nguyễn court ladies': a broad pale collar meeting down
+  // the front, five-coloured cuffs, white trousers under.
+  if (garment === 'nhatBinh') {
+    return at((row, dx, p) => (p.end ? TROUSERS
+      : row === 0 ? COLOURS.cream
+      : chest && dx === 0 ? GOLD
+      : row === 1 && p.side ? COLOURS.teal
+      : row === 2 && p.side ? COLOURS.yellow : tunic));
+  }
+  // Đồ bộ: the matching set everyone's aunt wears, small flowers all over.
+  if (garment === 'doBo') return at((row, dx) => ((dx + 8 + row * 2) % 4 === 0 ? (colour === 'pink' ? COLOURS.white : COLOURS.cream) : tunic));
+  // A football shirt, a star on the chest; shorts, and bare legs under them.
+  if (garment === 'football') {
+    const star = colour === 'yellow' ? COLOURS.red : COLOURS.yellow;
+    return at((row, dx, p) => (p.end ? SKIN : chest && row === 1 && dx === 0 ? star : row <= 1 ? tunic : colour === 'white' ? COLOURS.navy : COLOURS.white));
+  }
+  // A hoodie: its strings, the pocket across the front, dark trousers.
+  if (garment === 'hoodie') {
+    const pocket = [tunic[0], tunic[0]], strings = colour === 'cream' ? COLOURS.brown : COLOURS.white;
+    return at((row, dx, p) => (p.end ? TROUSERS_PACK : chest && row === 0 && Math.abs(dx) === 1 ? strings : chest && row === 2 && Math.abs(dx) <= 1 ? pocket : tunic));
+  }
+  // A suit: shirt front and tie between the lapels.
+  if (garment === 'suit') {
+    const shirt = colour === 'white' ? COLOURS.black : COLOURS.white, tie = colour === 'maroon' ? GOLD : COLOURS.red;
+    return at((row, dx) => (chest && row === 0 && Math.abs(dx) <= 1 ? (dx ? shirt : tie) : chest && row === 1 && dx === 0 ? tie : tunic));
+  }
+  // A white blouse and a pleated skirt over bare legs.
+  if (garment === 'skirt') return at((row, dx, p) => (row <= 1 ? (chest && row === 0 && dx === 0 ? tunic : COLOURS.white) : p.end ? SKIN : dx % 2 ? [tunic[0], tunic[0]] : [tunic[1], tunic[1]]));
+  // A raincoat: buttoned down the front, to the tops of the boots.
+  if (garment === 'raincoat') return at((row, dx, p) => (p.end ? COLOURS.black : chest && dx === 0 && row % 2 === 1 ? COLOURS.black : row === 0 ? [tunic[1], tunic[1]] : tunic));
+  // ── The costumes (SETS in wardrobe.ts) ──
+  // A ninja's wraps, a sash at the waist.
+  if (garment === 'ninja') return at((row, dx) => (row === 2 ? (colour === 'red' ? COLOURS.black : COLOURS.red) : chest && row === 0 && dx === 0 ? COLOURS.white : tunic));
+  // Santa's coat: fur at the collar and down the front, a buckled belt, boots.
+  if (garment === 'santaSuit') {
+    return at((row, dx, p) => (p.end ? COLOURS.black : row === 2 ? (chest && dx === 0 ? GOLD : COLOURS.black) : row === 0 || (chest && dx === 0) ? COLOURS.white : tunic));
+  }
+  // A pirate's coat, open over a striped shirt.
+  if (garment === 'pirate') {
+    return at((row, dx, p) => (p.end ? COLOURS.brown : row === 2 ? (chest && dx === 0 ? GOLD : COLOURS.black) : chest && Math.abs(dx) <= 1 ? (row % 2 ? COLOURS.navy : COLOURS.white) : tunic));
+  }
+  // A spacesuit, lights on its chest panel.
+  if (garment === 'spacesuit') {
+    const lights = { '-1': COLOURS.red, 0: COLOURS.teal, 1: COLOURS.yellow };
+    return at((row, dx, p) => (p.end || row === 0 ? HAIR_COLORS.grey : chest && row === 1 && lights[dx] ? lights[dx] : tunic));
+  }
+  // A superhero: the emblem, the belt, the boots.
+  if (garment === 'hero') {
+    return at((row, dx, p) => (p.end ? (colour === 'red' ? COLOURS.blue : COLOURS.red) : row === 2 || (chest && row === 1 && dx === 0) ? GOLD : tunic));
+  }
+  // A wizard's robe, scattered with stars.
+  if (garment === 'wizard') return at((row, dx) => (row === 0 || (dx + 9 + row * 2) % 5 === 0 ? GOLD : tunic));
   if (garment === 'longBao') {
     // The emperor's robe: one colour from the collar to the feet, its collar
     // and hem trimmed in gold.
@@ -320,6 +403,272 @@ function hat(id, base) {
   return out;
 }
 
+// ── Drawn for each view ──
+//
+// Hair, hats and faces as pictures: 17 columns with the head's 11 in the
+// middle (3–13), rows from four above its crown, so the eyes are on rows 11
+// and 12 (columns 8 and 11 in profile, 5 and 11 from the front) and the collar
+// on row 15. The front and back are drawn as their left half and the middle
+// column, then mirrored.
+
+/** A picture's letters painted onto the frame, over its head. */
+function stamp(out, base, rows, palette, from = 0) {
+  const h = head(base);
+  rows.forEach((row, r) => {
+    const line = row.length === 9 ? row + [...row.slice(0, 8)].reverse().join('') : row;
+    if (line.length !== 17) throw new Error(`picture row ${r} is ${line.length} wide: ${row}`);
+    [...line].forEach((ch, c) => { if (ch !== '.') put(out, h.l - 3 + c, h.top - 4 + from + r, palette[ch]); });
+  });
+  return out;
+}
+
+// The crown most of the new styles share, rows 3–8.
+const CAP = {
+  side: ['.....#######.....', '...##mllmmmm##...', '..#dmlllmmmmmm#..', '..#dmmllmmmmmm#..', '..#dmmmmmmmmmm#..', '..#dmmmmmmmmmm#..'],
+  half: ['.....####', '...##mmll', '..#dmmlll', '..#dmmmll', '..#dmmmmm', '..#dmmmmm'],
+};
+const FRINGE_SIDE = ['..#dmmmdmmmdmm#..', '..#dmmd.dmd.dd#..'];
+const FRINGE_FRONT = ['..#dmdmmd', '..#dmd.dm'];
+/** Hair pulled back off the face: a hairline, no fringe. */
+const SWEPT = {
+  side: [...CAP.side, '..#dmmmmd.....#..', '...#dmd..........', '...#dd...........', '...#d............', '....#............'],
+  front: ['.....####', '...##mmll', '...#dmmll', '...#dmmmm', '...#dmddd', '...#dd...', '...#d....', '...#d....'],
+  back: [...CAP.half, '..#dmmmmm', '...#dmmmm', '...#dmmdm', '...#ddmmd', '....#dddd', '.....####'],
+};
+/** The styles drawn here, from row 3 down (`top`: rows 0–2, above the crown). */
+const DRAWN_HAIR = {
+  bob: {
+    side: [...CAP.side, ...FRINGE_SIDE, '..#dmmd..........', '..#dmmd..........', '..#ddmd..........', '...####..........'],
+    front: [...CAP.half, ...FRINGE_FRONT, '..#d.....', '..#d.....', '..#dd....', '...##....'],
+    back: [...CAP.half, '..#dmmmmm', '..#dmmmdm', '..#dmmmdm', '..#dmdmmm', '..#ddmmdm', '...######'],
+  },
+  straight: {
+    side: [...CAP.side, ...FRINGE_SIDE, '..#dmmd..........', '..#dmmd..........', '..#dmmd..........', '..#dmmd#.........', '..#dmmd#.........', '..#dmmd#.........', '..#ddmd#.........', '...####..........'],
+    front: [...CAP.half, ...FRINGE_FRONT, '..#d.....', '..#d.....', '..#dm....', '..#dm#...', '..#dm#...', '..#dm#...', '..#dd#...', '...##....'],
+    back: [...CAP.half, '..#dmmmmm', '..#dmmmdm', '..#dmmmdm', '..#dmdmdm', '..#dmdmmm', '..#dmdmmm', '..#dmmmdm', '..#dmmmdm', '..#ddmddm', '...######'],
+  },
+  curtains: {
+    side: [...CAP.side, '..#dmmmmmdmmmd#..', '..#dmmmd...dmd#..', '...#dmd.......#..', '...#dd...........', '....#............'],
+    front: ['.....####', '...##mllm', '..#dmllmd', '..#dmmmmd', '..#dmmmd.', '..#dmmd..', '..#dmd...', '..#dd....', '...#.....'],
+    back: [...CAP.half, '..#dmmmmm', '..#dmmmdm', '...#dmmmd', '...#ddmdd', '....#####'],
+  },
+  bun: {
+    top: { side: ['...####..........', '..#mlld#.........', '..#dmmd#.........'], front: ['......###', '.....#mll', '.....#dmm'], back: ['......###', '.....#mll', '.....#dmm'] },
+    ...SWEPT,
+  },
+  buns: {
+    top: { side: ['..####...........', '.#mlld#..........', '.#dmmd#..........'], front: ['.####....', '#mlld#...', '#dmmd#...'], back: ['.####....', '#mlld#...', '#dmmd#...'] },
+    side: ['.#dmd#######.....', ...CAP.side.slice(1), ...FRINGE_SIDE, '...#dd...........', '...#d............'],
+    front: ['#dmmd####', '.###dmmll', ...CAP.half.slice(2), ...FRINGE_FRONT, '...#.....'],
+    back: ['#dmmd####', '.###dmmll', ...CAP.half.slice(2), '..#dmmmmm', '...#dmmmd', '...#dmmmd', '...#ddmmd', '....#dddd', '.....####'],
+  },
+  pigtails: {
+    side: [...CAP.side, '.##dmmmdmmmdmm#..', '#mlrmmd.dmd.dd#..', '#mlr#d...........', '#mmd#............', '#dmd#............', '#dmd#............', '.#d#.............', '..#..............'],
+    front: [...CAP.half, '.##dmdmmd', '#mlrmd.dm', '#mlr#....', '#mmd#....', '#dmd#....', '#dmd#....', '.#d#.....', '..#......'],
+    back: [...CAP.half, '.##dmmmmd', '#mlrmmmmd', '#mlr#mmmd', '#mmd#dmmd', '#dmd##ddd', '#dmd#####', '.#d#.....', '..#......'],
+  },
+  braid: {
+    side: [...CAP.side, ...FRINGE_SIDE, '..#dmmd..........', '..#dmd...........', '.#mld#...........', '.#dmd#...........', '.#mld#...........', '.#dmd#...........', '.#rrr#...........', '..#d#............'],
+    front: [...CAP.half, ...FRINGE_FRONT, '..#d.....', '...#.....'],
+    back: [...CAP.half, '..#dmmmmm', '..#dmmmdm', '...#dmmmd', '...#ddmml', '....##dmd', '......#ml', '......#dm', '......#ml', '......#rr', '.......#d'],
+  },
+  mohawk: {
+    top: { side: ['....#.##.##.#....', '...#l#ll#ll#l#...', '...#mmlmmlmmm#...'], front: ['........#', '.......#l', '.......#l'], back: ['........#', '.......#l', '.......#m'] },
+    side: ['...#dmmmmmmmm#...', '....#ddmmmmmd#...', '....sssddddds....', '....sssssss......', '....ssssss.......', '....sssss........', '....sss..........'],
+    front: ['.......#l', '....sss#m', '....sss#m', '....sssdm', '....s...d'],
+    back: ['.......#m', '....sss#l', '....sssdm', '....sssdm', '....sssdm', '....sssdl', '....sssdm', '....sssdm', '....ssssd', '....sssss'],
+  },
+};
+function drawnHair(style, color, base, view, underHat) {
+  const [dark, light] = HAIR_COLORS[color];
+  const mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
+  // `s` is shaved: the hair's colour showing through skin; `r` a hair tie.
+  const palette = { '#': [24, 20, 36], d: dark, m: mix(dark, light, 0.6), l: mix(light, [255, 255, 255], 0.12), s: mix([232, 173, 125], dark, 0.5), r: [226, 62, 74] };
+  const art = DRAWN_HAIR[style];
+  const out = new Uint8ClampedArray(F * F * 4);
+  if (art.top) stamp(out, base, art.top[view], palette, 0);
+  stamp(out, base, art[view], palette, 3);
+  if (underHat) out.fill(0, 0, Math.max(0, head(base).top) * F * 4);
+  return out;
+}
+
+const LINE = [24, 20, 36];
+/** What sits on the face, from row 10. Nothing shows from behind. */
+const FACE_ART = {
+  glasses: {
+    palette: { '#': [206, 146, 48] },
+    side: ['.......######....', '....####.##.#....', '.......#.##.#....', '.......######....'],
+    front: ['....###..', '....#.###', '....#.#..', '....###..'],
+  },
+  sunglasses: {
+    palette: { '#': LINE, g: [58, 62, 92], w: [150, 170, 210] },
+    side: ['.................', '...##########....', '.......#wg#wg....', '........##.##....'],
+    front: ['.........', '...######', '....#wg#.', '.....##..'],
+  },
+  mask: {
+    palette: { '#': [120, 160, 190], w: [176, 214, 234], l: [218, 238, 248] },
+    side: ['.................', '.................', '....##...........', '......#lllllw....', '.......wwwww#....'],
+    front: ['.........', '.........', '....#....', '....wllll', '.....#www'],
+  },
+  // Santa's, and the wizard's: white, down over the collar.
+  beard: {
+    palette: { w: [250, 250, 252], s: [206, 212, 226], r: [206, 84, 84] },
+    side: ['.................', '.................', '.....ww..........', '.....wwwwwwwww...', '......wwwwwrrw...', '......swwwwwww...', '.......swwwww....', '........sww......'],
+    front: ['.........', '.........', '.........', '...wwwwww', '...swwwrr', '....swwww', '.....swww', '......sww'],
+  },
+  eyepatch: {
+    palette: { '#': LINE },
+    side: ['....########.....', '..........###....', '..........###....', '...........#.....'],
+    front: ['...#######.......', '..........###....', '..........###....', '...........#.....'],
+  },
+  heroMask: {
+    palette: { m: [44, 54, 124], l: [82, 98, 184] },
+    side: ['....mmmlllmmm....', '....mmmm.mm.m....', '.....mmm.mm.m....'],
+    front: ['...mmllmm', '...mm.mmm', '....m.mm.'],
+  },
+  moustache: {
+    palette: { '#': [48, 32, 38] },
+    side: ['.................', '.................', '.................', '........#####....', '........#...#....'],
+    front: ['.........', '.........', '.........', '......###', '......#..'],
+  },
+};
+function face(id, base, view) {
+  const out = new Uint8ClampedArray(F * F * 4);
+  return view === 'back' ? out : stamp(out, base, FACE_ART[id][view], FACE_ART[id].palette, 10);
+}
+
+/** Hats that look different from each side; the rest mirror (hat()). */
+const HAT_ART = {
+  // A knitted beanie, bobble on top and a turned-up brim.
+  beanie: {
+    palette: { '#': LINE, d: [30, 104, 108], m: [48, 150, 148], l: [92, 190, 180], w: [246, 240, 226], s: [206, 196, 180] },
+    side: ['.......###.......', '......#wws#......', '.....##www##.....', '...##mlmmlmd##...', '..#mlmmlmmlmmd#..', '..#lmmlmmlmmld#..', '..#wswwswwswws#..', '..#############..'],
+    front: ['.......##', '......#ww', '.....##ww', '...##mlmm', '..#mlmmlm', '..#lmmlmm', '..#wswwsw', '..#######'],
+  },
+  // A painter's beret, slouched to the back.
+  beret: {
+    palette: { '#': LINE, d: [120, 26, 44], m: [178, 40, 58], l: [218, 78, 88] },
+    side: ['.................', '........#........', '...######d###....', '.##mllmmmmmmd##..', '#mllmmmmmmmmmmd#.', '#dmmmmmmmmmmmdd#.', '.##dddddddddd##..', '...##########....'],
+    front: ['.........', '........#', '....####d', '..##mllmm', '.#mllmmmm', '.#dmmmmmm', '..##ddddd', '....#####'],
+  },
+  // A wide straw sunhat with a ribbon.
+  sunhat: {
+    palette: { '#': STRAW.line, d: STRAW.dark, m: STRAW.mid, l: STRAW.light, r: [206, 62, 92], p: [240, 120, 142] },
+    side: ['.................', '.....#######.....', '....#llmlmmd#....', '....#lmlmmmd#....', '....#rprrrrr#....', '.###rrrrrrrr####.', '#lmlmlmlmlmlmmmd#', '.###############.'],
+    front: ['.........', '.....####', '....#llml', '....#lmlm', '....#rprr', '.###rrrrr', '#lmlmlmlm', '.########'],
+  },
+  // The half helmet of every motorbike in the city, a pale stripe over it.
+  helmet: {
+    palette: { '#': LINE, d: [34, 84, 156], m: [58, 124, 206], l: [128, 182, 240], w: [246, 246, 250], s: [70, 66, 84] },
+    side: ['.................', '.................', '.....#######.....', '...##llmmmmm##...', '..#mlmmmmmmmmd#..', '..#wwwwwwwwwww#..', '..#mmmmmmmmmmd#..', '..#dddddddddd####', '...##########sss#'],
+    front: ['.........', '.........', '.....####', '...##llmw', '..#mlmmmw', '..#mlmmmw', '..#mmmmmw', '..#dddd##', '...###sss'],
+    back: ['.........', '.........', '.....####', '...##llmw', '..#mlmmmw', '..#mlmmmw', '..#mmmmmw', '..#dddddd', '...######'],
+  },
+  // Cat ears on a band — worn over the hair, not instead of it.
+  catEars: {
+    palette: { '#': LINE, m: [70, 62, 88], p: [244, 150, 176] },
+    side: ['....#.....#......', '...#m#...#m#.....', '...#pm#.#mpm#....', '...#pmm##mppm#...', '....#########....'],
+    front: ['...#.....', '..#m#....', '..#pm#...', '..#ppm###', '...######'],
+    back: ['...#.....', '..#m#....', '..#mm#...', '..#mmm###', '...######'],
+  },
+  // A ninja's hood, open at the eyes, the headband's knot trailing behind.
+  ninjaHood: {
+    palette: { '#': LINE, m: [48, 50, 70], l: [84, 88, 116], r: [206, 44, 56], w: [206, 214, 226] },
+    side: ['.................', '.................', '.................', '.....#######.....', '....#llmmmmm#....', '...#lmmmmmmmm#...', '...#mmmmmmmmm#...', '...#mmmmmmmmm#...', '.rr#rrrrrwwwr#...', 'r..#rrrrrwwwr#...', '.rr#mmm......#...', 'r..#mm.......#...', '...#mm.......#...', '...#mmmmmmmmm#...', '....#mmmmmmm#....'],
+    front: ['.........', '.........', '.........', '.....####', '....#llmm', '...#lmmmm', '...#mmmmm', '...#mmmmm', '...#rrwww', '...#rrwww', '...#m....', '...#.....', '...#.....', '...#mmmmm', '....#mmmm'],
+    back: ['.........', '.........', '.........', '.....####', '....#llmm', '...#lmmmm', '...#mmmmm', '...#mmmmm', '...#rrrrr', '...#rrrrr', '...#mmmrm', '...#mmmrm', '...#mmrmm', '...#mmmmm', '....#mmmm'],
+  },
+  // A tricorn, skull and all.
+  pirateHat: {
+    palette: { '#': LINE, m: [46, 42, 58], l: [78, 72, 96], w: [246, 244, 236], g: [232, 186, 70] },
+    front: ['.....####', '...##lmmm', '..#lmmwww', '.#lmmmw#w', '#lmmmmmww', '#gggggggg', '.########'],
+    back: ['.....####', '...##lmmm', '..#lmmmmm', '.#lmmmmmm', '#lmmmmmmm', '#gggggggg', '.########'],
+  },
+  // An astronaut's helmet, the visor pushed up off the eyes.
+  spaceHelmet: {
+    palette: { '#': LINE, w: [232, 236, 244], l: [255, 255, 255], s: [168, 178, 200], b: [170, 224, 250], c: [70, 132, 200] },
+    side: ['.................', '.....#######.....', '...##llwwwww##...', '..#llwwwwwwwww#..', '.#llwwwwwwwwwws#.', '.#lwww##########.', '.#lwww#bbbccccc#.', '.#wwww#bbcccccc#.', '.#wwww#bccccccc#.', '.#wwww##########.', '.#wwww#........#.', '.#wwww#........#.', '.#wwww#........#.', '.#swww#........#.', '.#sswww########..', '..#ssssssssss#...'],
+    front: ['.........', '.....####', '...##llww', '..#llwwww', '.#llwwwww', '.#lw#####', '.#lw#bbcc', '.#ww#bccc', '.#ww#cccc', '.#ww#####', '.#w#.....', '.#w#.....', '.#w#.....', '.#s#.....', '.#ssw####', '..#ssssss'],
+    back: ['.........', '.....####', '...##llww', '..#llwwww', '.#llwwwww', '.#lwwwwww', '.#lwwwwww', '.#wwwssss', '.#wwswwww', '.#wwswwww', '.#wwwssss', '.#wwwwwww', '.#wwwwwww', '.#swwwwww', '.#ssswwww', '..#ssssss'],
+  },
+  // A wizard's: tall, its tip flopped to the back.
+  wizardHat: {
+    palette: { '#': LINE, d: [64, 38, 104], m: [96, 62, 158], l: [142, 104, 208], y: [246, 206, 90] },
+    side: ['....####.........', '...#dmmm##.......', '....##lmmm#......', '.....#lmymm#.....', '....#lmmmmmy#....', '...#yyyyyyyyy#...', '.##lmmmmmmmmmd##.', '#################'],
+    front: ['.......##', '......#lm', '......#lm', '.....#lmy', '....#lymm', '...#yyyyy', '.##lmmmmm', '#########'],
+  },
+  // A lotus tucked over the ear.
+  lotus: {
+    palette: { '#': [142, 44, 92], p: [240, 134, 176], l: [252, 204, 222], y: [246, 206, 90], g: [70, 142, 84] },
+    side: ['.................', '.................', '.................', '...#.#.#.........', '..#p#l#p#........', '..#lplpl#........', '...#pyp#.........', '...gg#gg.........'],
+    front: ['.................', '.................', '.................', '..........#.#.#..', '.........#p#l#p#.', '.........#lplpl#.', '..........#pyp#..', '..........gg#gg..'],
+    back: ['.................', '.................', '.................', '..#.#.#..........', '.#p#l#p#.........', '.#lplpl#.........', '..#pyp#..........', '..gg#gg..........'],
+  },
+};
+const drawnHat = (id, base, view) => {
+  const art = HAT_ART[id];
+  return stamp(new Uint8ClampedArray(F * F * 4), base, art[view] ?? art.front, art.palette);
+};
+
+// ── Acting out a reaction (src/game/reactions.ts) ──
+//
+// An expression and a pair of hands over the front view, in two poses the game
+// swaps between, kept on idle frames 0 and 1 — both drawn over the body's first
+// standing frame, which holds still under them. The rest are left empty. Pictures as above, full rows or half,
+// each part starting at its own row.
+const SMILE = [13, ['.......##', '.......#r']];
+const HAPPY_EYES = [10, ['.....#...', '....#S#..', '.....S...']];
+const EYES_SHUT = [11, ['....###..', '.....S...']];
+const ARMS_DOWN = [16, ['....#....', '....#....']];
+const RIGHT_ARM_GONE = [16, ['............#....', '............#....']];
+const DANCE_ARM = ['.............##..', '............#SS#.', '............#SS#.', '............#S#..', '............#S#..', '............#S#..', '............##...'];
+const HAND = ['............#SSS#', '............#SSS#', '............#SSS#'];
+const THUMB_UP = ['.............##..', '............#S#..', '............#S##.', ...HAND, '.............###.'];
+const HELD_HEART = ['...##lrr#', '..#S#rrrr', '..#SS#rrr', '...##.#rr', '.......##'];
+const WINK = [11, ['..........###....', '...........S.....']];
+const FROWN = [9, ['....#....', '.....##..', '.........', '.........', '.......##', '......#SS']];
+const HEART_EYES = [10, ['....rSr..', '....rrr..', '.....r...']];
+const FLOWER = ['............#####', '............#pwp#', '............#wyw#', '............#pwp#', '............##g##', '..............g..', '............#Sg#.', '............#SS#.', '.............##..'];
+const MOODS = {
+  wave: [
+    [RIGHT_ARM_GONE, SMILE, [5, ['.............#.#.', '............#S#S#', ...HAND, '.............#S#.', '.............#S#.', '.............#S#.', '............#SS#.', '............#S#..', '............##...']]],
+    [RIGHT_ARM_GONE, SMILE, [5, ['...........#.#...', '..........#S#S#..', '..........#SSS#..', '..........#SSS#..', '...........#SS#..', '............#SS#.', '............#SS#.', '.............#S#.', '............#SS#.', '............#S#..', '............##...']]],
+  ],
+  dance: [
+    [RIGHT_ARM_GONE, EYES_SHUT, SMILE, [8, DANCE_ARM]],
+    [[16, RIGHT_ARM_GONE[1].map((r) => [...r].reverse().join(''))], EYES_SHUT, SMILE, [8, DANCE_ARM.map((r) => [...r].reverse().join(''))]],
+  ],
+  clap: [
+    [ARMS_DOWN, HAPPY_EYES, SMILE, [15, ['..##.....', '.#SS#....', '.#SS#....', '..##.....']]],
+    [ARMS_DOWN, HAPPY_EYES, SMILE, [15, ['......###', '.....#SSh', '.....#SSh', '......###']]],
+  ],
+  agree: [
+    [RIGHT_ARM_GONE, WINK, SMILE, [10, THUMB_UP]],
+    [RIGHT_ARM_GONE, WINK, SMILE, [9, THUMB_UP]],
+  ],
+  disagree: [
+    [RIGHT_ARM_GONE, FROWN, [10, ['.............###.', ...HAND, '............#S##.', '............#S#..', '.............#...']]],
+    [RIGHT_ARM_GONE, FROWN, [11, ['.............###.', ...HAND, '............#S##.', '............#S#..', '.............#...']]],
+  ],
+  heart: [
+    [ARMS_DOWN, HEART_EYES, SMILE, [15, HELD_HEART]],
+    [ARMS_DOWN, HEART_EYES, SMILE, [14, HELD_HEART]],
+  ],
+  flower: [
+    [RIGHT_ARM_GONE, HAPPY_EYES, SMILE, [8, FLOWER]],
+    [RIGHT_ARM_GONE, HAPPY_EYES, SMILE, [7, FLOWER]],
+  ],
+};
+const MOOD_PALETTE = {
+  '#': LINE, S: [232, 173, 125], h: [200, 127, 91], r: [230, 58, 84], l: [255, 150, 164],
+  p: [240, 134, 176], w: [252, 214, 228], y: [246, 206, 90], g: [70, 142, 84],
+};
+function mood(id, base, view, clip, i) {
+  const out = new Uint8ClampedArray(F * F * 4);
+  if (view === 'front' && clip === 'idle' && i < 2) for (const [from, rows] of MOODS[id][i]) stamp(out, turn(frame('base', 'idle', 0), frame('base', 'idle', 0), 'front'), rows, MOOD_PALETTE, from);
+  return out;
+}
+
 /** The visible hand: the skin pixel at the body's side. Some walk frames hide
  *  it behind the body; those reuse the last hand seen. */
 let lastHand = { x: 14, y: 17 };
@@ -419,6 +768,77 @@ function backItem(id, base, view) {
   const CANE = [196, 160, 98], WEAVE = [150, 112, 62];
   const CAPE = [[150, 26, 36], [196, 40, 52]];
   const back = t.edges[t.top]?.l ?? 6, mid = Math.round(t.mid);
+  /** A picture with its bottom-left corner at (x, y). */
+  const paint = (rows, x, y, colours) => rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch !== '.') dot(x + c, y - rows.length + 1 + r, colours[ch]);
+  }));
+  if (id === 'wings') {
+    // Feathered wings: one behind you in profile, both from behind, their
+    // tips either side of you from the front.
+    const c = { '#': [96, 108, 148], w: [250, 250, 254], s: [204, 214, 236] };
+    const wing = ['##....', '#w##..', '#www#.', '#swww#', '.#sww#', '..#sw#', '...##.'];
+    const mirrored = wing.map((r) => [...r].reverse().join(''));
+    if (view === 'side') paint(wing, back - 6, t.bottom, c);
+    else {
+      const reach = view === 'back' ? 0 : 2;
+      paint(wing, mid - 6 - reach, t.bottom, c);
+      paint(mirrored, mid + 1 + reach, t.bottom, c);
+      if (view === 'front') for (const [y, e] of Object.entries(t.edges)) for (let x = e.l - 1; x <= e.r + 1; x++) out[(y * F + x) * 4 + 3] = 0;
+    }
+    return out;
+  }
+  if (id === 'katana') {
+    // Slung across the back, the hilt over a shoulder.
+    const c = { r: [206, 44, 56], n: [62, 58, 84], g: [240, 192, 80], '#': LINE };
+    const hilt = ['r.', 'n.', 'r.', 'n.', 'gg'];
+    if (view === 'side') { paint([...hilt, '.#', '.#', '.#', '.##', '..#', '..#'], 2, t.bottom, c); }
+    else if (view === 'back') {
+      paint(hilt.map((r) => [...r].reverse().join('')), 16, t.top - 2, c);
+      for (let k = 0; k < 8; k++) dot(16 - k, t.top - 1 + (k >> 1), LINE);
+    } else paint(hilt, 2, t.top - 2, c);
+    return out;
+  }
+  if (id === 'giftSack') {
+    // Santa's sack, a parcel poking out of it.
+    const c = { '#': INK, b: [156, 106, 62], l: [192, 140, 88], d: [118, 76, 44], g: [70, 170, 96], y: [250, 214, 90] };
+    const sack = ['.#gyg#.', '.#yyy#.', '..#d#..', '.#lbb#.', '#lbbbb#', '#lbbbb#', '#bbbbd#', '.#####.'];
+    if (view === 'side') paint(sack, back - 6, t.bottom, c);
+    else {
+      paint(sack, view === 'back' ? mid - 3 : 0, t.bottom, c);
+      if (view === 'front') for (const [y, e] of Object.entries(t.edges)) for (let x = e.l - 1; x <= e.r + 1; x++) out[(y * F + x) * 4 + 3] = 0;
+    }
+    return out;
+  }
+  if (id === 'jetpack') {
+    const c = { '#': INK, w: [226, 230, 240], s: [160, 168, 190], r: [226, 62, 58], o: [246, 146, 50], y: [255, 226, 110] };
+    const tank = ['.##.', '#rr#', '#ws#', '#ws#', '#ws#', '.##.', '.oy.', '..o.'];
+    if (view === 'side') paint(tank, back - 4, F - 1, c);
+    else if (view === 'back') { paint(tank, mid - 4, F - 1, c); paint(tank, mid + 1, F - 1, c); }
+    else for (const x of [mid - 2, mid + 2]) for (let y = t.top; y <= t.top + 1; y++) dot(x, y, c.s);
+    return out;
+  }
+  if (id === 'guitar') {
+    // Slung over the shoulder, its neck up past your ear.
+    const c = { '#': INK, w: [206, 134, 66], l: [236, 176, 100], o: [70, 40, 26], n: [120, 74, 44], g: [240, 192, 80] };
+    const guitar = ['gg.....', 'gg.....', 'nn.....', 'nn.....', 'nn.....', 'nn.....', '#n###..', '#lwww#.', '.#wo#..', '#lwoow#', '#wwwww#', '.#####.'];
+    const mirrored = guitar.map((r) => [...r].reverse().join(''));
+    if (view === 'side') paint(guitar, 2, t.bottom, c);
+    else if (view === 'back') paint(mirrored, mid + 2, t.bottom, c);
+    else {
+      paint(guitar.slice(0, 7).map((r) => r.slice(0, 2)), 2, t.top, c);
+      for (let k = 0; k < 4; k++) if (t.edges[t.top + k]) dot(mid - 2 + k, t.top + k, [90, 56, 36]);
+    }
+    return out;
+  }
+  if (id === 'starLantern') {
+    // Đèn ông sao, the Mid-Autumn star: carried on a stick over the shoulder,
+    // so it shows from every side.
+    const c = { r: [228, 52, 56], y: [252, 214, 84], n: [150, 108, 62] };
+    const star = ['..r..', '..r..', 'rryrr', '.yyy.', '.ryr.', 'rr.rr', '..n..', '..n..', '..nnn'];
+    if (view === 'back') paint(star.map((r) => [...r].reverse().join('')), F - 5, t.bottom - 1, c);
+    else paint(star, 0, t.bottom - 1, c);
+    return out;
+  }
   if (view === 'side') {
     if (id === 'backpack') box(back - 4, t.top, back - 1, Math.min(t.top + 4, t.bottom + 1), (x, y) => (y === t.top + 1 ? FLAP : BAG));
     else if (id === 'gui') box(back - 5, t.top - 3, back - 1, t.bottom, (x, y) => ((x + y) % 2 ? CANE : WEAVE));
@@ -466,6 +886,18 @@ function turn(img, base, view) {
     }
   }
   return out;
+}
+
+/** In profile one eye sits right on the mirror's axis: left alone, it's a third
+ *  eye from the front and one in the back of the head. Skin over it — and, from
+ *  behind, over the cheek beside it. */
+function noAxisEye(img, base, view) {
+  const h = head(base), { collar } = axes(base), reach = view === 'back' ? 1 : 0;
+  for (let y = h.top + 3; y < collar - 1; y++) for (let x = Math.floor(h.cx) - reach; x <= Math.ceil(h.cx) + reach; x++) {
+    const p = px(img, x, y);
+    if (lum(p) <= 40 || near(p, [250, 113, 122])) put(img, x, y, [232, 173, 125]);
+  }
+  return img;
 }
 
 /** Walking towards or away: the standing frame, a leg lifted in turn (the
@@ -521,51 +953,70 @@ function viewFrame(layer, view, clip, i) {
     const img = backItem(id, turnedBase, view);
     return clip === 'walk' ? stride(img, turnedBase, i, false) : img;
   }
+  // Nor is a layer that draws itself from each side.
+  if (layer.perView) {
+    if (view === 'side') return layer.perView(frame('base', clip, i), 'side', clip, i);
+    const [pClip, pI] = clip === 'walk' ? ['idle', 0] : [clip, i];
+    const turnedBase = turn(frame('base', pClip, pI), frame('base', pClip, pI), view);
+    const img = layer.perView(turnedBase, view, clip, i);
+    return clip === 'walk' ? stride(img, turnedBase, i, false) : img;
+  }
   if (view === 'side') return layer.draw(frame('base', clip, i), clip, i);
   // Walking front or back starts from the side view's first standing frame.
   const [sClip, sI] = clip === 'walk' ? ['idle', 0] : [clip, i];
   const base = frame('base', sClip, sI);
-  const img = layer.draw(base, sClip, sI);
+  const img = layer.draw(base, sClip, sI, view);
   const held = layer.name.startsWith('prop.') && layer.name !== 'prop.headphones';
   const turned = held ? (view === 'back' ? new Uint8ClampedArray(F * F * 4) : img) : turn(img, base, view);
-  if (view === 'back' && layer.name.startsWith('hair.')) backOfHead(turned, turn(base, base, 'back'), layer.name.split('.')[2]);
+  if (layer.name.startsWith('body.')) noAxisEye(turned, base, view);
+  if (view === 'back' && layer.name.startsWith('hair.')) backOfHead(turned, noAxisEye(turn(base, base, 'back'), base, 'back'), layer.name.split('.')[2]);
   return clip === 'walk' ? stride(turned, turn(base, base, view), i, layer.name.startsWith('body.')) : turned;
 }
 
 // ── Lay out the atlas: one row per layer, its frames across ──
 const layers = [
   ...Object.entries(GARMENTS).flatMap(([g, colours]) => colours.map((c) => ({
-    name: `body.${g}.${c}`, draw: (b) => body(g, c, b),
+    name: `body.${g}.${c}`, draw: (b, _clip, _i, view) => body(g, c, b, view),
   }))),
   ...STYLES.flatMap((s) => Object.keys(HAIR_COLORS).flatMap((c) => [false, true].map((underHat) => ({
     name: `hair.${s}.${c}${underHat ? '.hat' : ''}`, draw: (b, clip, i) => hair(s, c, b, frame(s, clip, i), underHat),
   })))),
-  ...HATS.map((id) => ({ name: `hat.${id}`, draw: (b) => hat(id, b) })),
+  ...Object.keys(DRAWN_HAIR).flatMap((s) => Object.keys(HAIR_COLORS).flatMap((c) => [false, true].map((underHat) => ({
+    name: `hair.${s}.${c}${underHat ? '.hat' : ''}`, perView: (b, view) => drawnHair(s, c, b, view, underHat),
+  })))),
+  ...Object.keys(MOODS).map((id) => ({ name: `mood.${id}`, perView: (b, view, clip, i) => mood(id, b, view, clip, i) })),
+  ...FACES.map((id) => ({ name: `face.${id}`, perView: (b, view) => face(id, b, view) })),
+  ...HATS.map((id) => (HAT_ART[id]
+    ? { name: `hat.${id}`, perView: (b, view) => drawnHat(id, b, view) }
+    : { name: `hat.${id}`, draw: (b) => hat(id, b) })),
   ...PROPS.map((id) => ({ name: `prop.${id}`, draw: (b) => prop(id, b) })),
   ...BACKS.map((id) => ({ name: `back.${id}`, draw: (b) => backItem(id, b, 'side') })),
 ];
-const W = FRAMES.length * STRIDE - PAD, H = layers.length * STRIDE - PAD;
+const BLOCKS = 3;
+const perBlock = Math.ceil(layers.length / BLOCKS), blockWidth = FRAMES.length * STRIDE;
+const W = BLOCKS * blockWidth - PAD, H = perBlock * STRIDE - PAD;
+if (W > 4096 || H > 4096) throw new Error(`The sheet is ${W}×${H} — past what a phone's GPU holds.`);
 const sheet = Buffer.alloc(W * H * 4);
-const frames = {};
-layers.forEach((layer, row) => {
-  FRAMES.forEach(({ clip, i, view, name }, col) => {
+layers.forEach((layer, n) => {
+  FRAMES.forEach(({ clip, i, view }, col) => {
     const img = viewFrame(layer, view, clip, i);
-    const ox = col * STRIDE, oy = row * STRIDE;
+    const ox = Math.floor(n / perBlock) * blockWidth + col * STRIDE, oy = (n % perBlock) * STRIDE;
     for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
       const s = (y * F + x) * 4, d = ((oy + y) * W + ox + x) * 4;
       for (let k = 0; k < 4; k++) sheet[d + k] = img[s + k];
     }
-    frames[`${layer.name}-${name}-${i}`] = {
-      frame: { x: ox, y: oy, w: F, h: F }, rotated: false, trimmed: false,
-      spriteSourceSize: { x: 0, y: 0, w: F, h: F }, sourceSize: { w: F, h: F },
-    };
   });
 });
-await sharp(sheet, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path('wardrobe.png'));
-// The layers' rows, for drawing a look outside Phaser (the tailor's tiles).
+const png = await sharp(sheet, { raw: { width: W, height: H, channels: 4 } }).png({ compressionLevel: 9 }).toBuffer();
+writeFileSync(path('wardrobe.png'), png);
+// Where each layer is, and the sheet's version: public/ isn't content-hashed,
+// and a cached sheet read at the new places would dress everyone in scraps.
 writeFileSync(
   fileURLToPath(new URL('../src/game/wardrobe-layers.json', import.meta.url)),
-  `${JSON.stringify({ stride: STRIDE, frame: F, width: W, height: H, layers: layers.map((l) => l.name) })}\n`,
+  `${JSON.stringify({
+    stride: STRIDE, frame: F, width: W, height: H, perBlock, blockWidth,
+    version: createHash('sha256').update(png).digest('hex').slice(0, 8),
+    layers: layers.map((l) => l.name),
+  })}\n`,
 );
-writeFileSync(path('wardrobe.json'), JSON.stringify({ frames, meta: { image: 'wardrobe.png', size: { w: W, h: H }, scale: '1' } }));
-console.log(`wardrobe.png ${W}×${H} — ${layers.length} layers`);
+console.log(`wardrobe.png ${W}×${H} — ${layers.length} layers, ${Math.round(png.length / 1024)} KB`);

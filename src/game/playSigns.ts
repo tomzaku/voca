@@ -51,6 +51,7 @@ export function buildPlaySigns(ctx: SignContext): PlaySign[] {
     // Tapped, you walk over, as with a keeper.
     root.setSize(k * 2.4, k * 2).setInteractive({ useHandCursor: true });
     root.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      if (p.downElement !== scene.game.canvas) return;   // a press on the HUD over the sign
       e.stopPropagation();
       ctx.onTap(p, game, x * k, y * k);
     });

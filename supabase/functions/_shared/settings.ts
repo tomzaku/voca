@@ -73,7 +73,7 @@ export function fromSettings(body: Record<string, unknown>): Record<string, unkn
 }
 
 /** The parts of a look the tailor's knows. */
-const DRESS_PARTS = ['hair', 'hairColor', 'outfit', 'outfitColor', 'hat', 'back'];
+const DRESS_PARTS = ['hair', 'hairColor', 'outfit', 'outfitColor', 'hat', 'back', 'face'];
 
 /**
  * A look, kept to what one is: the known parts, each a short string. It's a

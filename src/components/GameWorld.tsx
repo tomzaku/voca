@@ -53,8 +53,10 @@ const RIDE_SWITCH = false;
 // Huế's most famous places tell their story by themselves the first time you
 // reach one in a visit; every other place waits for its ⓘ.
 const FAMOUS_PLACES = new Set(['ngoMon', 'thaiHoa', 'thienMu', 'truongTien', 'khaiDinh', 'tuDuc', 'minhMang']);
-import { REACTIONS, REACTION_ICONS, REACTION_MS, type Reaction } from '../game/reactions';
+import { REACTIONS, REACTION_MS, type Reaction } from '../game/reactions';
 import { LookSprite } from './worldgames/LookSprite';
+import { ReactionIcon } from './worldgames/ReactionIcon';
+import { ReactionPicker } from './worldgames/ReactionPicker';
 import { PeerCard } from './worldgames/PeerCard';
 import { AskingCard, InviteCard } from './worldgames/MatchInviteCards';
 import { WorldLoading } from './worldgames/WorldLoading';
@@ -1530,7 +1532,7 @@ export function GameWorld({
       {/* A gift for you: who it's from, for a moment. */}
       {giftNote && (
         <div key={giftNote.key} className="px absolute top-16 left-1/2 -translate-x-1/2 z-30 px-notch px-frame px-in-up px-3 py-2 flex items-center gap-2 pointer-events-none">
-          <span style={{ color: REACTION_ICONS.flower.color }}><PixelIcon rows={REACTION_ICONS.flower.rows} size={2} /></span>
+          <ReactionIcon name="flower" size={2} />
           <span className="text-[14px]"><FormattedMessage id="world.gotFlower" values={{ name: giftNote.name }} /></span>
         </div>
       )}
@@ -1649,25 +1651,7 @@ export function GameWorld({
                 guest has these too — the one thing they can send. */}
             {(
               <div className="relative pointer-events-auto">
-                {reactOpen && (
-                  <div className="absolute bottom-full left-0 mb-1.5 px-notch px-frame p-1 grid grid-cols-6 gap-1 w-max">
-                    {REACTIONS.map((r, i) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => react(r)}
-                        title={`${intl.formatMessage({ id: `world.react.${r}` })} · ${i + 1}`}
-                        aria-label={intl.formatMessage({ id: `world.react.${r}` })}
-                        className="px-btn px-notch relative w-10 h-10 inline-flex items-center justify-center"
-                        data-tone="paper"
-                        style={{ color: REACTION_ICONS[r].color }}
-                      >
-                        <PixelIcon rows={REACTION_ICONS[r].rows} size={3} />
-                        <span className="absolute bottom-0 right-1 text-[9px] text-[var(--px-ink,#1c120c)] opacity-50 px-num">{i + 1}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {reactOpen && <ReactionPicker look={dress} onReact={react} />}
                 <PixelButton
                   tone={reactOpen ? 'gold' : 'paper'}
                   onClick={() => setReactOpen((o) => !o)}
@@ -1676,7 +1660,7 @@ export function GameWorld({
                   aria-expanded={reactOpen}
                   className="!px-2.5 !py-0 !h-[2.6rem]"
                 >
-                  <span style={{ color: REACTION_ICONS.dance.color }}><PixelIcon rows={REACTION_ICONS.dance.rows} size={2} /></span>
+                  <ReactionIcon name="wave" size={1.5} />
                 </PixelButton>
               </div>
             )}

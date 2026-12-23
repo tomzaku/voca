@@ -1101,7 +1101,8 @@
   /* Letters bursting off the main buttons. */
   .mo-burst { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; font: 900 20px 'Barlow Condensed', sans-serif; }
 
-  /* Cursor: a dot that sticks and a ring that follows, swelling over anything live. */
+  /* Cursor: a dot that sticks and a ring that follows, swelling over anything live. The state is
+     `on-demo`, not `live`: that class is the players-online badge, whose styles would land on the ring. */
   .mo-dot, .mo-ring { position: fixed; left: 0; top: 0; z-index: 150; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .3s; }
   .mo-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--cyan); }
   .mo-ring { width: 38px; height: 38px; margin: -19px 0 0 -19px; display: grid; place-items: center; }
@@ -1109,8 +1110,8 @@
   .mo-ring b { position: relative; font: 800 10px 'Barlow Condensed', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #06222a; opacity: 0; transform: scale(.5); transition: opacity .25s, transform .35s var(--mo-ease); }
   .mo-cursor-on .mo-dot, .mo-cursor-on .mo-ring { opacity: 1; }
   .mo-ring.link::before { transform: scale(1.6); background: rgba(61,217,240,.12); border-color: var(--cyan); }
-  .mo-ring.live::before { transform: scale(2.1); background: var(--cyan); border-color: var(--cyan); }
-  .mo-ring.live b { opacity: 1; transform: none; }
+  .mo-ring.on-demo::before { transform: scale(2.1); background: var(--cyan); border-color: var(--cyan); }
+  .mo-ring.on-demo b { opacity: 1; transform: none; }
   .mo-ring.down::before { transform: scale(.7); }
 
   /* Nav: a progress line, a marker on the current chapter, out of the way while you read. */
@@ -3332,7 +3333,7 @@
       addEventListener('pointerover', (e) => {
         const link = e.target.closest('a, button, summary, [role="tab"], input, label');
         const live = !link && e.target.closest('.ap-wrap, .stage-wrap, .hue, .gs, .browser');
-        ring.classList.toggle('link', !!link); ring.classList.toggle('live', !!live);
+        ring.classList.toggle('link', !!link); ring.classList.toggle('on-demo', !!live);
       });
       addEventListener('pointerdown', () => ring.classList.add('down'));
       addEventListener('pointerup', () => ring.classList.remove('down'));

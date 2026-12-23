@@ -9,7 +9,8 @@ import { KEEPER_DRESS, keeperSpriteRow, propLayers } from '../keeperLooks';
 import { VENDOR_DRESS } from '../vendors';
 import { RIDE_SCALE, RIDE_SPEED, RIDE_VIEWS, SEAT, SEAT_FACING, drawBus, drawRide, drawRideFront, type Ride, type RideView } from '../vehicles';
 import type { Look } from '../wardrobe';
-import { REACTION_ICONS, REACTION_MS, type Gesture } from '../reactions';
+import { REACTION_MS, type Gesture } from '../reactions';
+import { reactionSticker } from '../reactionFx';
 import { t } from '../../i18n';
 import { defaultMap, type DetailPatch } from '../maps';
 import { worldPalette, FONT, type WorldPalette } from '../palette';
@@ -1275,6 +1276,9 @@ export class WorldScene extends Phaser.Scene {
       'pointerdown',
       (p: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
         event.stopPropagation();
+        // Phaser hears presses on the whole window, so one on the HUD would
+        // reach the sign lying under it.
+        if (p.downElement !== this.game.canvas) return;
         if (!this.tapPeer(p)) this.routeTo(x, y + 50);
       },
     );
@@ -1552,8 +1556,9 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets: b, alpha: 0, y: b.y - 4, delay: ms, duration: 600, onComplete: () => b.destroy() });
   }
 
-  /** A reaction (../reactions): its pixel icon popping up in a bubble, and
-   *  the buddy's move to go with it — a sway, a hop, a nod, a shake. */
+  /** A reaction (../reactions): its sticker popping up overhead, and the buddy
+   *  acting it out — turned to face you, its expression and hands to match, and
+   *  a sway, a hop, a nod or a shake. */
   react(id: string | null, reaction: Gesture) {
     const o = id ? this.others.get(id) : null;
     const target = id ? o?.rig : this.buddy;
@@ -1561,18 +1566,11 @@ export class WorldScene extends Phaser.Scene {
     if (!target || !sprite) return;
     (id ? o?.bubble : this.myBubble)?.destroy();
 
-    // The icon, a few screen pixels to each of its own, in a round bubble.
-    const { rows, color } = REACTION_ICONS[reaction];
-    const px = 3, pad = 6, iw = Math.max(...rows.map((r) => r.length)) * px, ih = rows.length * px;
-    const w = iw + pad * 2, h = ih + pad * 2;
-    const g = this.add.graphics();
-    g.fillStyle(0xfff8e8, 0.96).fillRoundedRect(-w / 2, -h, w, h, 6).lineStyle(2, 0x1c120c, 1).strokeRoundedRect(-w / 2, -h, w, h, 6);
-    g.fillStyle(0xfff8e8, 1).fillTriangle(-5, -1, 5, -1, 0, 7);
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(color).color, 1);
-    rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') g.fillRect(-iw / 2 + x * px, -h + pad + y * px, px, px); }));
-    const b = this.add.container(0, -64, [g]).setScale(0.4);
-    this.tweens.add({ targets: b, scale: 1, duration: 220, ease: 'back.out' });
-    this.hang(id, target, b, REACTION_MS + 900);
+    const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const sticker = reactionSticker(this, reaction, still).setY(-60);
+    this.hang(id, target, sticker, REACTION_MS + 900);
+    // Acted out by the buddy itself — unless it's seated on a ride, side-on.
+    if (id || this.ride === 'walk') sprite.act(reaction, REACTION_MS + 900);
 
     // The move. Relative to where the sprite stands now (a ride seats it
     // higher), and put back exactly at the end, whatever cut it short.
@@ -1581,7 +1579,7 @@ export class WorldScene extends Phaser.Scene {
     this.reactBase.set(sprite, base);
     sprite.setPosition(base.x, base.y).setAngle(0).setScale(sprite.scaleX, base.scaleY);
     const done = () => { sprite.setAngle(0).setScale(sprite.scaleX, base.scaleY).setPosition(base.x, base.y); this.reactBase.delete(sprite); };
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+    if (still) { done(); return; }
     const beat = (n: number) => Math.round(REACTION_MS / n / 2);
     switch (reaction) {
       case 'wave': this.tweens.add({ targets: sprite, angle: { from: -7, to: 7 }, duration: beat(3), yoyo: true, repeat: 2, ease: 'sine.inOut', onComplete: done }); break;
@@ -2368,6 +2366,7 @@ export class WorldScene extends Phaser.Scene {
     const tweens = this.tweens.getTweens();
     for (const tw of tweens) {
       if (!tw.isInfinite) continue;   // one-offs finish (and often destroy) on their own
+      if (!tw.targets) continue;      // destroyed, but listed until the next frame
       const shown = tw.targets.some((t) =>
         !(t instanceof Phaser.GameObjects.GameObject)
         || ((t as Phaser.GameObjects.Image).displayWidth ?? 0) > v.width   // the night lights: the whole map
@@ -2381,7 +2380,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     for (const go of this.sys.updateList.getActive()) {
-      if (!(go instanceof Phaser.GameObjects.Sprite)) continue;
+      if (!(go instanceof Phaser.GameObjects.Sprite) || !go.anims) continue;   // no anims: destroyed, likewise
       if (seen(go)) { if (this.culledSprites.delete(go)) go.anims.resume(); }
       else if (go.anims.isPlaying && !go.anims.isPaused) { this.culledSprites.add(go); go.anims.pause(); }
     }

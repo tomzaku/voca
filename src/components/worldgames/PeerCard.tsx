@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { REACTION_ICONS } from '../../game/reactions';
 import type { Look } from '../../game/wardrobe';
 import type { FriendStatus } from '../../lib/friendsApi';
 import type { MatchGame } from '../../lib/worldLive';
 import { GlassCard } from './GlassCard';
 import { LookSprite } from './LookSprite';
+import { ReactionIcon } from './ReactionIcon';
 import { OFFERED_FUN, OFFERED_LEARN } from './peerGames';
 import { Kbd, PixelButton, PixelIcon } from './pixel';
 
@@ -78,7 +78,7 @@ export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoT
             <PixelIcon name={FRIEND_ICON[befriend]} size={2} /> <FormattedMessage id={`world.friendShort.${befriend}`} />
           </PixelButton>
           <PixelButton size="sm" tone="paper" className={ACTION} onClick={onWave}>
-            <span style={{ color: REACTION_ICONS.wave.color }}><PixelIcon rows={REACTION_ICONS.wave.rows} size={2} /></span> <FormattedMessage id="world.liveWave" />
+            <ReactionIcon name="wave" size={1} /> <FormattedMessage id="world.liveWave" />
           </PixelButton>
         </div>
 

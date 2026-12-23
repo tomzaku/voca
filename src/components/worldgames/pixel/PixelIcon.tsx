@@ -658,7 +658,7 @@ const GRIDS = {
 
 export type PixelIconName = keyof typeof GRIDS;
 
-/** `rows` draws a grid kept elsewhere (the world's reactions) instead of a named one. */
+/** `rows` draws a grid kept elsewhere (a mini-game's) instead of a named one. */
 export function PixelIcon({ name, rows: own, size = 2, className = '' }: { size?: number; className?: string } & ({ name: PixelIconName; rows?: never } | { name?: never; rows: readonly string[] })) {
   const rows: readonly string[] = own ?? GRIDS[name!];
   const w = Math.max(...rows.map((r) => r.length));
