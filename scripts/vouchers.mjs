@@ -101,7 +101,7 @@ function normalise(input) {
 }
 
 const randomCode = () => Array.from({ length: CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
-const linkFor = (code) => `${APP_URL}/pro?voucher=${code}`;
+const linkFor = (code) => `${APP_URL}/home?voucher=${code}`;
 const date = (iso) => new Date(iso).toLocaleString('sv-SE').slice(0, 16);
 const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
 const daysText = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;

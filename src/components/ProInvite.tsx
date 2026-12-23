@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useAuth } from '../hooks/useAuth';
 import { useIsPro } from '../hooks/useProStatus';
 import { daysLeft } from '../lib/proDays';
+import { VOUCHER_PARAM } from '../lib/vouchersApi';
 import { VoucherForm } from './VoucherForm';
 
 const DISMISSED_KEY = 'voca-pro-invite-dismissed';
@@ -29,35 +30,47 @@ const FEATURES: { key: string; icon: string }[] = [
  * Pro on the home page: what it does, and the box a voucher code goes in, so
  * a newcomer learns about both without finding /pro first. For visitors, the
  * free plan and the signup trial; never for someone who already has Pro.
+ *
+ * `fromLink`: they opened a voucher link (/?voucher=…), so it shows even if
+ * it was waved off before, and to people with Pro, who can add more time.
  */
-export function ProInvite() {
+export function ProInvite({ fromLink = false }: { fromLink?: boolean }) {
   const intl = useIntl();
   const { user, loading: authLoading } = useAuth();
   const { isPro, isTrial, proExpiresAt, loading } = useIsPro();
   const [hidden, setHidden] = useState(recentlyDismissed);
+  const [, setParams] = useSearchParams();
 
-  if (authLoading || loading || hidden || (isPro && !isTrial)) return null;
+  if (authLoading || loading) return null;
+  if (fromLink ? isPro && !proExpiresAt : hidden || (isPro && !isTrial)) return null;
 
   const dismiss = () => {
     setHidden(true);
+    if (fromLink) {
+      const next = new URLSearchParams(window.location.search);
+      next.delete(VOUCHER_PARAM);
+      setParams(next, { replace: true });
+    }
     try { localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch { /* private mode */ }
   };
 
   return (
-    <section className="mt-6 rounded-xl border border-border bg-bg-card p-4 flex flex-col gap-4">
+    <section className={`${fromLink ? 'mb-4' : 'mt-6'} rounded-xl border border-border bg-bg-card p-4 flex flex-col gap-4`}>
       <div className="flex items-start gap-3">
         <span className="w-9 h-9 shrink-0 rounded-full bg-accent-green/15 text-accent-green flex items-center justify-center">
           <Icon icon="lucide:crown" className="text-lg" />
         </span>
         <div className="flex-1 min-w-0">
           <h2 className="text-sm font-bold text-text-primary">
-            {!user
+            {fromLink
+              ? <FormattedMessage id="pro.inviteLinkTitle" />
+              : !user
               ? <FormattedMessage id="pro.inviteGuestTitle" />
               : isTrial && proExpiresAt
                 ? <FormattedMessage id="pro.inviteTrialTitle" values={{ count: daysLeft(proExpiresAt) }} />
                 : <FormattedMessage id="pro.inviteTitle" />}
           </h2>
-          <p className="text-xs text-text-muted mt-0.5"><FormattedMessage id="pro.inviteBody" /></p>
+          <p className="text-xs text-text-muted mt-0.5"><FormattedMessage id={fromLink ? 'pro.inviteLinkBody' : 'pro.inviteBody'} /></p>
         </div>
         <button
           onClick={dismiss}

@@ -324,8 +324,8 @@ read the old count and both add one.
 
 ## Pro voucher codes
 
-People become Pro by entering a code on `/pro`, or by opening a link that fills it in
-(`/pro?voucher=CODE`). The home page has the same box. You make codes from a terminal:
+People become Pro by entering a code on the landing page (`/home`), under the word card (`/`)
+or on `/pro`, or by opening a link that fills it in (`/home?voucher=CODE`). You make codes from a terminal:
 
 ```bash
 npm run voucher            # a menu: add, list, edit, turn off/on, remove

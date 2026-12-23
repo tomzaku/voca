@@ -47,4 +47,6 @@ export default {
   'pro.inviteGuestTitle': 'Sign in and get 5 days of Pro free',
   'pro.voucherAsk': 'Have a voucher code?',
   'pro.compare': 'Compare Free and Pro',
+  'pro.inviteLinkTitle': 'You’ve got a Pro voucher',
+  'pro.inviteLinkBody': 'Use the code below and Pro starts right away. Any Pro time you have left is kept.',
 } satisfies Catalog;

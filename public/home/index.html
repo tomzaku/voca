@@ -65,6 +65,13 @@
   .sub { color: var(--text2); font-size: 18px; max-width: 640px; margin: 0 0 44px; }
   .center { text-align: center; } .center .sub { margin-left: auto; margin-right: auto; }
 
+  /* Voucher codes: the banner a /home?voucher=… link opens with, and the box in the Pro section. */
+  .gift { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 18px; width: fit-content; max-width: 100%; margin: 0 auto 28px; padding: 14px 20px; background: var(--card); border: 2px solid var(--green); border-radius: var(--radius); font-weight: 700; }
+  .gift[hidden] { display: none; }
+  .gift b { color: var(--green); letter-spacing: .06em; overflow-wrap: anywhere; }
+  .voucher { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .voucher input { flex: 0 1 320px; min-width: 0; padding: 12px 20px; border-radius: 999px; border: 2px solid var(--border); background: var(--bg2); color: var(--text); font-family: inherit; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .voucher input::placeholder { color: var(--muted); text-transform: none; letter-spacing: 0; }
   .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
   .card { background: var(--card); border: 2px solid transparent; border-radius: var(--radius); padding: 28px; transition: border-color .2s, transform .2s; }
   .card:hover { border-color: var(--border); transform: translateY(-3px); }
@@ -1129,6 +1136,7 @@
       <a href="#world">Play together</a>
       <a href="#desktop">Desktop</a>
       <a href="#download">Download</a>
+      <a href="#pro">Pro</a>
       <a href="#faq">FAQ</a>
       <a class="btn btn-primary btn-sm" href="/">Open Voca</a>
     </div>
@@ -1141,6 +1149,11 @@
   <div class="wrap">
     <h1>Learn English<br><span class="hl">by playing.</span></h1>
     <p class="lead">Words, writing and speaking, a few minutes a day.</p>
+    <form class="gift" id="gift" action="/pro" hidden>
+      <span>🎁 You’ve got a Pro voucher: <b id="giftCode"></b></span>
+      <input type="hidden" name="voucher">
+      <button class="btn btn-primary btn-sm">Use it</button>
+    </form>
     <div class="cta">
       <a class="btn btn-primary" href="/">▶ Start free in your browser</a>
       <a class="btn btn-ghost" href="#download">⬇ Download the app</a>
@@ -1684,6 +1697,30 @@
   </div>
 </section>
 
+<section id="pro">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Voca Pro</div>
+      <h2>Practise with AI, using your own words</h2>
+      <p class="sub">Every new account gets 5 days of Pro free. After that, a voucher code adds more.</p>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>🎙️ AI conversation</h3><p>Speak or type, and get corrected turn by turn.</p></div>
+      <div class="card"><h3>📖 Story Gaps</h3><p>A new short story written from the words you’re learning.</p></div>
+      <div class="card"><h3>💬 Speaking dialogues</h3><p>A conversation script that uses your words, to say out loud.</p></div>
+      <div class="card"><h3>🧠 Mind map</h3><p>See how your words connect, and explore from there.</p></div>
+      <div class="card"><h3>🎨 Word doodles</h3><p>A drawing on your word cards to help you remember.</p></div>
+      <div class="card"><h3>✏️ Improve Writing</h3><p>Feedback and rewrites on your own text, and IELTS band scores.</p></div>
+    </div>
+    <!-- A plain link to /pro with the code in it: signing in and redeeming both happen there. -->
+    <form class="voucher" action="/pro">
+      <input name="voucher" aria-label="Voucher code" placeholder="Have a voucher code?" maxlength="64" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn btn-primary">Use code</button>
+    </form>
+    <p class="center" style="margin:18px 0 0"><a href="/pro" style="color:var(--cyan);font-weight:800">Compare Free and Pro</a></p>
+  </div>
+</section>
+
 <section id="faq" style="padding-top:20px">
   <div class="wrap" style="max-width:820px">
     <div class="center"><div class="eyebrow">FAQ</div><h2>Questions</h2></div>
@@ -1721,6 +1758,14 @@
 
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
+
+  // A voucher link (/home?voucher=CODE): offer the code at the top, and fill in the box below.
+  const voucher = (new URLSearchParams(location.search).get('voucher') || '').toUpperCase().replace(/[\s-]+/g, '');
+  if (/^[A-Z0-9]{8,32}$/.test(voucher)) {
+    document.querySelectorAll('input[name=voucher]').forEach((i) => { i.value = voucher; });
+    document.getElementById('giftCode').textContent = voucher;
+    document.getElementById('gift').hidden = false;
+  }
 
   // Mark the visitor's platform and show shortcuts with their keys.
   const ua = navigator.userAgent;
@@ -3007,7 +3052,7 @@
     }), { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
 
     $$('section h2').forEach((h) => { splitWords(h); reveal.observe(h); });
-    ['world', 'desktop', 'download', 'extension', 'faq'].forEach((id, k) => {
+    ['world', 'desktop', 'download', 'extension', 'pro', 'faq'].forEach((id, k) => {
       const eb = $(`#${id} .eyebrow`);
       if (!eb) return;
       const text = eb.textContent;

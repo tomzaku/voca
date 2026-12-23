@@ -47,4 +47,6 @@ export default {
   'pro.inviteGuestTitle': 'Đăng nhập để nhận 5 ngày Pro miễn phí',
   'pro.voucherAsk': 'Bạn có mã ưu đãi?',
   'pro.compare': 'So sánh Free và Pro',
+  'pro.inviteLinkTitle': 'Bạn có một mã ưu đãi Pro',
+  'pro.inviteLinkBody': 'Dùng mã bên dưới và Pro bắt đầu ngay. Thời gian Pro còn lại của bạn được giữ nguyên.',
 } satisfies Record<keyof typeof en, string>;

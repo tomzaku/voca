@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -17,10 +17,10 @@ const ERROR_IDS: Record<number, string> = {
 };
 
 /**
- * Where a voucher code becomes Pro. A shared link (/pro?voucher=…) fills the
- * box in but never redeems on sight: codes are one per person, so spending one
- * is the reader's call. Signed out, the code goes along in the URL through the
- * Google round trip, which ends on /pro with it still in the box.
+ * Where a voucher code becomes Pro. A shared link (/pro?voucher=…, or /)
+ * fills the box in but never redeems on sight: codes are one per person, so
+ * spending one is the reader's call. Signed out, the code stays in the URL
+ * through the Google round trip and is still in the box on the way back.
  *
  * `embedded` drops the frame and heading, for sitting inside another card.
  */
@@ -29,7 +29,6 @@ export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const { isPro, proExpiresAt, loading } = useIsPro();
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const [code, setCode] = useState(() => params.get(VOUCHER_PARAM)?.slice(0, 64) ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -37,13 +36,13 @@ export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
   // Pro for life: a code has nothing to add.
   if (authLoading || loading || (isPro && !proExpiresAt)) return null;
 
-  const dropFromUrl = () => {
-    if (!params.has(VOUCHER_PARAM)) return;
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete(VOUCHER_PARAM);
-      return next;
-    }, { replace: true });
+  // From the live address: the word card may have rewritten it since this render.
+  const setInUrl = (value: string | null) => {
+    const next = new URLSearchParams(window.location.search);
+    if (value) next.set(VOUCHER_PARAM, value);
+    else if (next.has(VOUCHER_PARAM)) next.delete(VOUCHER_PARAM);
+    else return;
+    setParams(next, { replace: true });
   };
 
   const submit = async (e: FormEvent) => {
@@ -51,8 +50,7 @@ export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
     const entered = code.trim();
     if (!entered || saving) return;
     if (!user) {
-      // Sign-in returns to the current address, and only /pro reads a code from it.
-      navigate(`/pro?${new URLSearchParams({ [VOUCHER_PARAM]: entered })}`, { replace: !embedded });
+      setInUrl(entered);
       await signInWithGoogle();
       return;
     }
@@ -62,7 +60,7 @@ export function VoucherForm({ embedded = false }: { embedded?: boolean }) {
       const got = await redeemVoucher(entered);
       setProStatus(user.id, { isPro: true, proExpiresAt: got.proExpiresAt, isTrial: false });
       setCode('');
-      dropFromUrl();
+      setInUrl(null);
       toast.success(intl.formatMessage({ id: 'pro.voucherDone' }, { count: got.days }));
     } catch (err) {
       const id = err instanceof ApiError ? ERROR_IDS[err.status] : undefined;

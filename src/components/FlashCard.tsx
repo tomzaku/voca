@@ -28,6 +28,7 @@ import { SimilarWords } from './SimilarWords';
 import { GuessView } from './flashcard/GuessView';
 import { RevealedView } from './flashcard/RevealedView';
 import { PreviewView } from './flashcard/PreviewView';
+import { VOUCHER_PARAM } from '../lib/vouchersApi';
 import { ProInvite } from './ProInvite';
 import { HistoryStrip } from './flashcard/HistoryStrip';
 import { LoadErrorDialog } from './flashcard/LoadErrorDialog';
@@ -97,6 +98,12 @@ async function generateWithRetry(
     }
   }
   throw lastErr;
+}
+
+/** The address's voucher code, if any — read live, since it goes once it's used. */
+function voucherInUrl(): Record<string, string> {
+  const code = new URLSearchParams(window.location.search).get(VOUCHER_PARAM);
+  return code ? { [VOUCHER_PARAM]: code } : {};
 }
 
 export function FlashCard() {
@@ -396,12 +403,14 @@ export function FlashCard() {
   // that instead of the one searched.
   const setSearchParamsRef = useRef(setSearchParams);
   setSearchParamsRef.current = setSearchParams;
+  // A voucher link opens here: its code has to outlive the rewrites below.
+  const voucherLink = searchParams.has(VOUCHER_PARAM);
   useEffect(() => {
     if (!wordData) return;
     if (phase === 'introduce') {
-      setSearchParamsRef.current({ w: encodeWord(wordData.word) }, { replace: true });
+      setSearchParamsRef.current({ w: encodeWord(wordData.word), ...voucherInUrl() }, { replace: true });
     } else if (phase === 'revealed') {
-      setSearchParamsRef.current({ word: wordData.word }, { replace: true });
+      setSearchParamsRef.current({ word: wordData.word, ...voucherInUrl() }, { replace: true });
     }
   }, [wordData, phase]);
 
@@ -550,6 +559,8 @@ export function FlashCard() {
 
   return (
     <div className="max-w-page mx-auto px-3 sm:px-4 pt-2 sm:pt-4 pb-4 sm:pb-8">
+      {voucherLink && <ProInvite fromLink />}
+
       <HistoryStrip
         words={onRecent ? wordHistory.map((w) => w.headword || w.word) : bucketRows.map((r) => r.word)}
         index={onRecent ? historyIndex : filterIndex}
@@ -631,7 +642,7 @@ export function FlashCard() {
         />
       )}
 
-      {(needsStart || (wordData && phase !== 'loading')) && <ProInvite />}
+      {!voucherLink && (needsStart || (wordData && phase !== 'loading')) && <ProInvite />}
 
       {loadError && (
         <LoadErrorDialog
