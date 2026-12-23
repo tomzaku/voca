@@ -77,7 +77,7 @@ export function PronunciationCheck({ ipas, word, onHear }: {
           <p className="text-[11px] font-bold uppercase tracking-wider text-accent-cyan leading-none mb-1">
             <FormattedMessage id="pron.sentenceTitle" />
           </p>
-          <p className="font-display font-bold text-text-primary leading-tight">
+          <p className="font-display font-bold text-text-primary leading-tight truncate">
             {recording
               ? <FormattedMessage id="pron.listening" />
               : working
@@ -87,27 +87,32 @@ export function PronunciationCheck({ ipas, word, onHear }: {
                     values={{ word: <span className="text-accent-cyan">{word}</span> }}
                   />}
           </p>
-          {recording ? (
-            <LevelMeter level={level} />
-          ) : working && progress !== null && progress < 100 ? (
-            <div className="mt-1.5">
-              <div className="h-1.5 rounded-full bg-border overflow-hidden">
-                <div className="h-full bg-accent-cyan transition-[width] duration-300" style={{ width: `${progress}%` }} />
+          {/* One fixed-height slot for whatever sits under the title — the
+              hint, the live meter, the download bar — so pressing the mic
+              doesn't make the card grow or shrink. */}
+          <div className="h-8 flex flex-col justify-center">
+            {recording ? (
+              <LevelMeter level={level} />
+            ) : working && progress !== null && progress < 100 ? (
+              <div>
+                <div className="h-1.5 rounded-full bg-border overflow-hidden">
+                  <div className="h-full bg-accent-cyan transition-[width] duration-300" style={{ width: `${progress}%` }} />
+                </div>
+                <p className="text-xs leading-4 text-text-muted mt-1 truncate">
+                  <FormattedMessage id="pron.downloading" values={{ pct: Math.round(progress) }} />
+                </p>
               </div>
-              <p className="text-xs text-text-muted mt-1">
-                <FormattedMessage id="pron.downloading" values={{ pct: Math.round(progress) }} />
+            ) : (
+              <p className="text-xs leading-4 text-text-muted line-clamp-2">
+                {phase === 'denied' ? <span className="text-accent-red"><FormattedMessage id="pron.denied" /></span>
+                  : phase === 'error' ? <span className="text-accent-red"><FormattedMessage id="pron.error" /></span>
+                  : empty ? <FormattedMessage id="pron.nothingHeard" />
+                  : result ? <FormattedMessage id="pron.tapToRetry" />
+                  : pronunciationModelCached() ? <FormattedMessage id="pron.hint" />
+                  : <FormattedMessage id="pron.firstTime" values={{ mb: PHONEME_MODEL_MB }} />}
               </p>
-            </div>
-          ) : (
-            <p className="text-xs text-text-muted mt-0.5">
-              {phase === 'denied' ? <span className="text-accent-red"><FormattedMessage id="pron.denied" /></span>
-                : phase === 'error' ? <span className="text-accent-red"><FormattedMessage id="pron.error" /></span>
-                : empty ? <FormattedMessage id="pron.nothingHeard" />
-                : result ? <FormattedMessage id="pron.tapToRetry" />
-                : pronunciationModelCached() ? <FormattedMessage id="pron.hint" />
-                : <FormattedMessage id="pron.firstTime" values={{ mb: PHONEME_MODEL_MB }} />}
-            </p>
-          )}
+            )}
+          </div>
         </div>
 
         {/* A quiet secondary action — the mic is the one to press. */}
