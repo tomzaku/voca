@@ -77,7 +77,7 @@ export function RevealedView({
   const hasFamily = (wordData.wordFamily?.length ?? 0) > 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[2.2fr_1fr] gap-4 sm:gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
       {/* ── Left column ── */}
       <div className="flex flex-col gap-3 sm:gap-4">
         <div className="card-game border-accent-purple p-6 animate-bounce-in">

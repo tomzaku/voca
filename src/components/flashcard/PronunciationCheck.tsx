@@ -48,7 +48,7 @@ export function PronunciationCheck({ ipas, word, onHear }: {
   const micLabel = intl.formatMessage({ id: recording ? 'pron.stop' : 'pron.check' });
 
   return (
-    <div className="mt-4 rounded-2xl border-2 border-accent-cyan/25 bg-gradient-to-br from-accent-cyan/[0.08] via-bg-card to-bg-card overflow-hidden">
+    <div className="mt-4 w-full min-w-0 rounded-2xl border-2 border-accent-cyan/25 bg-gradient-to-br from-accent-cyan/[0.08] via-bg-card to-bg-card overflow-hidden">
       {/* ── The mic ── */}
       <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
         <div className="relative shrink-0">
