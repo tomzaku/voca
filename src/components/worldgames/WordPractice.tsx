@@ -7,27 +7,37 @@ import { playSelect } from '../../lib/sfx';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import type { VocabularyWord } from '../../types';
 import { PixelButton, PixelChip, PixelIcon } from './pixel';
+import { PracticeChat } from './PracticeChat';
 import { PracticeSentence } from './PracticeSentence';
+import { PracticeTalk } from './PracticeTalk';
 import { PxSayWord } from './PxPronunciation';
 
 // Practising one word you looked up: how it's said (and saying it, scored),
 // using it in a sentence (read examples aloud, write your own and have it
-// checked), and telling it apart from the words it's mixed up with.
+// checked), saying it in an AI-written conversation, and telling it apart from
+// the words it's mixed up with. Chatting with the AI tutor comes last: it's
+// there for who wants it, not a step everyone is walked through.
 
-type Step = 'say' | 'use' | 'compare';
-const STEPS: { id: Step; labelId: string; icon: 'speaker' | 'sword' | 'search' }[] = [
+type Step = 'say' | 'use' | 'talk' | 'compare' | 'chat';
+const STEPS: { id: Step; labelId: string; icon: 'speaker' | 'sword' | 'people' | 'search' | 'dots' }[] = [
   { id: 'say', labelId: 'world.practiceSay', icon: 'speaker' },
   { id: 'use', labelId: 'world.practiceUse', icon: 'sword' },
+  { id: 'talk', labelId: 'world.practiceTalk', icon: 'people' },
   { id: 'compare', labelId: 'world.practiceCompare', icon: 'search' },
+  { id: 'chat', labelId: 'world.practiceChat', icon: 'dots' },
 ];
 
 export function WordPractice({ word, onBack }: { word: VocabularyWord; onBack: () => void }) {
   const [step, setStep] = useState<Step>('say');
+  // The AI is only asked once its step is opened; from then on the step stays
+  // mounted, so a look at another one costs neither the conversation nor a call.
+  const [visited, setVisited] = useState<Step[]>(['say']);
   const usage = useWordUsage(word.word);
   const headword = word.headword || word.word;
   const canSay = getLearnLanguage().toLowerCase() === 'english' && canScorePronunciation();
-  const go = (s: Step) => { playSelect(); stopSpeaking(); setStep(s); };
-  const next = STEPS[STEPS.findIndex((s) => s.id === step) + 1];
+  const go = (s: Step) => { playSelect(); stopSpeaking(); setStep(s); setVisited((v) => (v.includes(s) ? v : [...v, s])); };
+  const following = STEPS[STEPS.findIndex((s) => s.id === step) + 1];
+  const next = following?.id === 'chat' ? undefined : following;
 
   return (
     <div>
@@ -47,7 +57,9 @@ export function WordPractice({ word, onBack }: { word: VocabularyWord; onBack: (
 
       {step === 'say' && <SayStep word={word} headword={headword} syllables={usage?.syllables ?? null} canSay={canSay} />}
       {step === 'use' && <PracticeSentence word={word} usage={usage} canSay={canSay} />}
+      {visited.includes('talk') && <div hidden={step !== 'talk'}><PracticeTalk word={word} active={step === 'talk'} /></div>}
       {step === 'compare' && <CompareStep usage={usage} />}
+      {visited.includes('chat') && <div hidden={step !== 'chat'}><PracticeChat word={word} active={step === 'chat'} /></div>}
 
       {next && (
         <PixelButton tone="paper" block className="mt-4" onClick={() => go(next.id)}>

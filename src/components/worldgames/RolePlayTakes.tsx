@@ -163,17 +163,20 @@ export function PxTakesPanel({ log, lines, matchScript, onReplay, sheet = false,
  * the turn, so each one starts fresh. Shows the score here too, since the
  * takes panel is desktop-only.
  */
-export function PxTurnTake({ say, scripted, onAnswered, onResult }: {
+export function PxTurnTake({ say, scripted, onAnswered, onResult, onContinue }: {
   say: string;
   scripted: boolean;
   onAnswered: () => void;
   onResult: (r: TurnResult) => void;
+  /** Hands-free: moves on by itself once the take is heard and scored. */
+  onContinue?: () => void;
 }) {
   const intl = useIntl();
   const rec = useAnswerRecorder(onAnswered, say, { stopOnSilence: LINE_SILENCE, scripted });
   const settled = rec.phase === 'idle' && rec.heard !== null && rec.pronunciation.status !== 'working';
   const resultRef = useRef(onResult);
-  useEffect(() => { resultRef.current = onResult; });
+  const continueRef = useRef(onContinue);
+  useEffect(() => { resultRef.current = onResult; continueRef.current = onContinue; });
   useEffect(() => {
     if (!settled) return;
     const p = rec.pronunciation;
@@ -183,6 +186,9 @@ export function PxTurnTake({ say, scripted, onAnswered, onResult }: {
       detail: p.status === 'done' ? p.result : null,
       audio: rec.audio,
     });
+    // Long enough to glance at the score, as on the Speak page; recording again calls it off.
+    const next = setTimeout(() => continueRef.current?.(), 1500);
+    return () => clearTimeout(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled]);
 

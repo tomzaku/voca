@@ -7,7 +7,7 @@ import { WRITING_CORRECTION_CATEGORIES } from '../../hooks/useWritingPrefs';
 import { ApiError } from '../../lib/api';
 import { improveWriting, type ImproveWritingOption } from '../../lib/improveWritingApi';
 import { sentenceUsesWord } from '../../lib/writingPrompt';
-import { playCorrect } from '../../lib/sfx';
+import { playCorrect, playSelect } from '../../lib/sfx';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import type { VocabularyWord, WordUsage } from '../../types';
 import { PixelButton, PixelIcon, PixelLoader } from './pixel';
@@ -65,6 +65,16 @@ export function PracticeSentence({ word, usage, canSay }: { word: VocabularyWord
   };
 
   const patterns = usage?.patterns.slice(0, 3) ?? [];
+
+  // One sentence at a time has the mic under it — whichever you tap, the
+  // first example until then.
+  const [picked, setPicked] = useState<string | null>(null);
+  const speaking = picked ?? word.examples[0] ?? patterns.find((p) => p.example)?.example;
+  const pick = (t: string) => { if (t !== speaking) { playSelect(); stopSpeaking(); setPicked(t); } };
+  const line = (t: string, translation?: string) => (
+    <Line text={t} translation={translation} onSay={say} picked={t === speaking} onPick={canSay ? pick : undefined} />
+  );
+
   return (
     <div className="space-y-3">
       {patterns.length > 0 && (
@@ -73,7 +83,8 @@ export function PracticeSentence({ word, usage, canSay }: { word: VocabularyWord
           {patterns.map((p) => (
             <div key={p.pattern}>
               <p className="text-[15px] font-bold">{p.pattern}</p>
-              {p.example && <Line text={p.example} onSay={say} />}
+              {/* Already in the list below when it's one of the word's own examples. */}
+              {p.example && !word.examples.includes(p.example) && line(p.example)}
             </div>
           ))}
         </div>
@@ -81,13 +92,8 @@ export function PracticeSentence({ word, usage, canSay }: { word: VocabularyWord
 
       {word.examples.length > 0 && (
         <div className="space-y-1.5">
-          <p className="px-title !text-[12px] text-[var(--px-muted)]"><FormattedMessage id="world.practiceReadAloud" /></p>
-          {word.examples.slice(0, 2).map((ex, i) => (
-            <div key={ex}>
-              <Line text={ex} translation={word.exampleTranslations?.[i]} onSay={say} />
-              {canSay && i === 0 && <PxSayExample key={ex} text={ex} />}
-            </div>
-          ))}
+          <p className="px-title !text-[12px] text-[var(--px-muted)]"><FormattedMessage id={canSay ? 'world.practicePickAloud' : 'world.practiceReadAloud'} /></p>
+          {word.examples.map((ex, i) => <div key={ex}>{line(ex, word.exampleTranslations?.[i])}</div>)}
         </div>
       )}
 
@@ -125,16 +131,40 @@ export function PracticeSentence({ word, usage, canSay }: { word: VocabularyWord
   );
 }
 
-function Line({ text, translation, onSay }: { text: string; translation?: string; onSay: (t: string) => void }) {
+/** A sentence to hear — and, where speech can be scored, to pick and read aloud. */
+function Line({ text, translation, onSay, picked, onPick }: {
+  text: string;
+  translation?: string;
+  onSay: (t: string) => void;
+  picked: boolean;
+  /** Absent when speech can't be scored here: the line is then only for listening. */
+  onPick?: (t: string) => void;
+}) {
+  const body = (
+    <>
+      <span className={`italic ${onPick && picked ? 'text-[var(--px-text)]' : 'text-[var(--px-muted)]'}`}>“{text}”</span>
+      {translation && <span className="block text-[13px] text-[var(--px-muted)] opacity-80">{translation}</span>}
+    </>
+  );
   return (
-    <div className="flex items-start gap-2 border-l-2 border-[#5a4630] pl-2">
-      <p className="flex-1 text-[15px] leading-snug">
-        <span className="italic text-[var(--px-muted)]">“{text}”</span>
-        {translation && <span className="block text-[13px] text-[var(--px-muted)] opacity-80">{translation}</span>}
-      </p>
-      <button onClick={() => onSay(text)} className="text-[var(--px-sky)] shrink-0" aria-label={text}>
-        <PixelIcon name="speaker" size={2} />
-      </button>
+    <div>
+      <div className={`flex items-start gap-2 ${onPick ? '' : 'border-l-2 border-[#5a4630] pl-2'}`}>
+        {onPick ? (
+          <button
+            onClick={() => onPick(text)}
+            data-on={picked}
+            aria-pressed={picked}
+            className="px-pick px-notch flex-1 min-w-0 flex items-start gap-2 px-2.5 py-1.5 text-left text-[15px] leading-snug"
+          >
+            <PixelIcon name="mic" size={2} className={`shrink-0 mt-0.5 ${picked ? 'text-[var(--px-gold)]' : 'text-[var(--px-muted)]'}`} />
+            <span className="min-w-0">{body}</span>
+          </button>
+        ) : <p className="flex-1 text-[15px] leading-snug">{body}</p>}
+        <button onClick={() => onSay(text)} className={`text-[var(--px-sky)] shrink-0 ${onPick ? 'mt-2' : ''}`} aria-label={text}>
+          <PixelIcon name="speaker" size={2} />
+        </button>
+      </div>
+      {onPick && picked && <PxSayExample text={text} />}
     </div>
   );
 }

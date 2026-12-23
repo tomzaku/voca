@@ -1,25 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { callAiAction } from '../lib/aiProviders';
-import { CONV_VOICE_A, CONV_VOICE_B, speakText, stopSpeaking } from '../lib/tts';
+import { speakText, stopSpeaking } from '../lib/tts';
+import { useWordDialogue } from '../hooks/useWordDialogue';
 import { useScriptPlayer, type ScriptLine, type Speaker } from '../hooks/useScriptPlayer';
 import { turnRows, useHandsFree, useShadowing, useTurnLog, YourTurnBar } from './scriptPractice';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import { TEXT, tone } from './pronunciation/styles';
 import { Highlight, TypingIndicator } from './WordChatParts';
 import type { VocabularyWord } from '../types';
-
-const VOICE: Record<Speaker, string> = { a: CONV_VOICE_A, b: CONV_VOICE_B };
-
-function parse(raw: string): ScriptLine[] {
-  return raw.split('\n').flatMap((line) => {
-    const m = line.trim().match(/^([AB]):\s*(.+)$/);
-    if (!m) return [];
-    const speaker: Speaker = m[1] === 'A' ? 'a' : 'b';
-    return [{ speaker, text: m[2], voice: VOICE[speaker] }];
-  });
-}
 
 /**
  * The word in a short conversation: read it, hear it, then say it. Speaking is
@@ -37,26 +26,8 @@ export function WordDialogue({ wordData, active, onTry }: {
   onTry: () => void;
 }) {
   const intl = useIntl();
-  const [lines, setLines] = useState<ScriptLine[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  // Each ask bumps `n`; `fresh` asks the server for a new conversation in
-  // place of the one everyone shares (see ai-word-dialogues).
-  const [ask, setAsk] = useState<{ n: number; fresh: boolean } | null>({ n: 0, fresh: false });
   const word = wordData.word;
-
-  useEffect(() => {
-    if (!ask) return;
-    const { fresh } = ask;
-    setAsk(null); // eslint-disable-line react-hooks/set-state-in-effect
-    callAiAction('word_dialogues', fresh ? { word, fresh } : { word })
-      .then((raw) => {
-        const parsed = parse(raw);
-        if (parsed.length) setLines(parsed); else setFailed(true);
-      })
-      .catch(() => setFailed(true));
-  }, [ask, word]);
-
-  const renew = () => { setLines(null); setFailed(false); setAsk((a) => ({ n: (a?.n ?? 0) + 1, fresh: true })); };
+  const { lines, failed, retry, renew } = useWordDialogue(word);
 
   if (lines) return <Practice lines={lines} word={word} active={active} onTry={onTry} onNew={renew} />;
   return (
@@ -65,7 +36,7 @@ export function WordDialogue({ wordData, active, onTry }: {
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-text-secondary">{intl.formatMessage({ id: 'quiz.wordTest.examplesFailed' })}</p>
           <button
-            onClick={() => { setFailed(false); setAsk({ n: 0, fresh: false }); }}
+            onClick={retry}
             className="btn-3d px-4 py-2.5 bg-bg-tertiary text-text-primary text-sm"
           >
             <FormattedMessage id="flashcard.tryAgain" />

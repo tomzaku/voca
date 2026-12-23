@@ -2,17 +2,12 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { callAiAction } from '../lib/aiProviders';
+import { TUTOR_TURNS, useWordTutor, type TutorMessage } from '../hooks/useWordTutor';
 import { WordDialogue } from './WordDialogue';
 import { Highlight, TypingIndicator } from './WordChatParts';
 import type { VocabularyWord } from '../types';
 
 type Mode = 'sample' | 'chat';
-type MsgRole = 'ai' | 'user';
-
-// `error` bubbles are app text in the UI language, not part of the tutoring
-// exchange — they're shown but never sent back to the AI or read aloud.
-interface Message { role: MsgRole; text: string; error?: boolean }
 
 interface ModeProps {
   wordData: VocabularyWord;
@@ -20,11 +15,9 @@ interface ModeProps {
   active: boolean;
 }
 
-const MAX_TURNS = 3;
-
 // ─── Shared chat bubble UI ───────────────────────────────────────────
 
-function Bubble({ msg, word }: { msg: Message; word: string }) {
+function Bubble({ msg, word }: { msg: TutorMessage; word: string }) {
   const isUser = msg.role === 'user';
   return (
     <div className={`flex gap-2 items-start ${isUser ? 'flex-row-reverse' : ''}`}>
@@ -43,56 +36,18 @@ function Bubble({ msg, word }: { msg: Message; word: string }) {
 
 function ChatMode({ wordData, active, sheet }: ModeProps & { sheet: boolean }) {
   const intl = useIntl();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [turn, setTurn] = useState(0);
-  const [done, setDone] = useState(false);
-  const [started, setStarted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const { messages, input, setInput, loading, turn, done, send } = useWordTutor(wordData, (first) => {
+    // Not on a phone: the keyboard would cover the question just asked.
+    if (!first || !sheet) setTimeout(() => inputRef.current?.focus({ preventScroll: first }), 100);
+  });
 
   // Scrolls the list itself: scrollIntoView would drag the page along with it.
   useEffect(() => {
     const list = listRef.current;
     if (active && list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages, loading, active]);
-
-  useEffect(() => {
-    if (started) return;
-    setStarted(true);
-    setLoading(true);
-
-    callAiAction('tutor_start', { word: wordData.word, definition: wordData.definition })
-      .then((r) => { setMessages([{ role: 'ai', text: r.trim() }]); setTurn(1); })
-      .catch(() => { setMessages([{ role: 'ai', text: intl.formatMessage({ id: 'quiz.wordTest.startFailed' }), error: true }]); setDone(true); })
-      .finally(() => {
-        setLoading(false);
-        // Not on a phone: the keyboard would cover the question just asked.
-        if (!sheet) setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, wordData]);
-
-  const send = async () => {
-    const text = input.trim();
-    if (!text || loading) return;
-    const updated: Message[] = [...messages, { role: 'user', text }];
-    setMessages(updated);
-    setInput('');
-    setLoading(true);
-
-    const isLast = turn >= MAX_TURNS;
-    const history = updated.filter((m) => !m.error).map((m) => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
-
-    callAiAction('tutor_reply', { word: wordData.word, definition: wordData.definition, history, isLast })
-      .then((r) => {
-        setMessages([...updated, { role: 'ai', text: r.trim() }]);
-        if (isLast) setDone(true); else setTurn((t) => t + 1);
-      })
-      .catch(() => setMessages([...updated, { role: 'ai', text: intl.formatMessage({ id: 'quiz.wordTest.somethingWrong' }), error: true }]))
-      .finally(() => { setLoading(false); setTimeout(() => inputRef.current?.focus(), 100); });
-  };
 
   return (
     <>
@@ -107,7 +62,7 @@ function ChatMode({ wordData, active, sheet }: ModeProps & { sheet: boolean }) {
         ) : (
           <>
             <p className="mb-2 text-xs font-bold text-text-muted">
-              <FormattedMessage id="quiz.wordTest.turn" values={{ turn: Math.max(turn, 1), total: MAX_TURNS }} />
+              <FormattedMessage id="quiz.wordTest.turn" values={{ turn: Math.max(turn, 1), total: TUTOR_TURNS }} />
             </p>
             <div className="flex gap-2.5">
               {/* 16px text: iOS zooms the page into anything smaller. */}
