@@ -18,11 +18,15 @@ function Section({ title, children }: { title: ReactNode; children: ReactNode })
   );
 }
 
+/** The four quick actions sit in one row: icon over a short label. */
+const ACTION = 'flex-col !gap-1 !px-1 !text-[12px] leading-tight text-center';
+const FRIEND_ICON = { none: 'plus', sent: 'hourglass', received: 'people', friends: 'check' } as const;
+
 /**
- * Another player, tapped in Huế: message them, learn or play together, or say hi. With `guest`
- * (either of you signed out) everything is still shown, but only waving and going to them work.
+ * Another player, tapped in Huế: message them, go to them, add them, wave — then learn or play together. With `guest`
+ * (either of you signed out) everything is still shown, but only going to them and waving work.
  */
-export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoTo, onBefriend, onAsk, onWave, onFlower, onClose }: {
+export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoTo, onBefriend, onAsk, onWave, onClose }: {
   name: string;
   look: Look;
   friend?: FriendStatus;
@@ -35,9 +39,10 @@ export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoT
   onBefriend: () => void;
   onAsk: (game: MatchGame) => void;
   onWave: () => void;
-  onFlower: () => void;
   onClose: () => void;
 }) {
+  // Unknown until the friends list loads; 'you' can't happen on someone else's card.
+  const befriend = friend && friend !== 'you' ? friend : 'none';
   return (
     <GlassCard>
         <div className="flex items-center gap-3">
@@ -61,19 +66,20 @@ export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoT
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2 mt-4">
-          <PixelButton size="sm" onClick={onMessage} disabled={!!guest}>
-            <PixelIcon name="mail" size={2} /> <FormattedMessage id="world.dmShort" /> <Kbd>M</Kbd>
+        <div className="grid grid-cols-4 gap-2 mt-4">
+          <PixelButton size="sm" className={ACTION} onClick={onMessage} disabled={!!guest}>
+            <PixelIcon name="mail" size={2} /> <FormattedMessage id="world.dmShort" />
           </PixelButton>
-          <PixelButton size="sm" tone="paper" onClick={onGoTo}>
-            <PixelIcon name="compass" size={2} /> <FormattedMessage id="world.liveGoTo" /> <Kbd>G</Kbd>
+          <PixelButton size="sm" tone="paper" className={ACTION} onClick={onGoTo}>
+            <PixelIcon name="compass" size={2} /> <FormattedMessage id="world.liveGoTo" />
           </PixelButton>
-          {friend && friend !== 'you' && (
-            <PixelButton size="sm" tone={friend === 'received' ? 'jade' : 'paper'} className="col-span-2"
-              onClick={onBefriend} disabled={!!guest || friend === 'friends' || friend === 'sent'}>
-              <PixelIcon name="people" size={2} /> <FormattedMessage id={`world.friend.${friend}`} />
-            </PixelButton>
-          )}
+          <PixelButton size="sm" tone={befriend === 'received' ? 'jade' : 'paper'} className={ACTION}
+            onClick={onBefriend} disabled={!!guest || befriend !== 'none' && befriend !== 'received'}>
+            <PixelIcon name={FRIEND_ICON[befriend]} size={2} /> <FormattedMessage id={`world.friendShort.${befriend}`} />
+          </PixelButton>
+          <PixelButton size="sm" tone="paper" className={ACTION} onClick={onWave}>
+            <span style={{ color: REACTION_ICONS.wave.color }}><PixelIcon rows={REACTION_ICONS.wave.rows} size={2} /></span> <FormattedMessage id="world.liveWave" />
+          </PixelButton>
         </div>
 
         <Section title={<FormattedMessage id="world.peerLearn" />}>
@@ -104,17 +110,6 @@ export function PeerCard({ name, look, friend, guest, onSignIn, onMessage, onGoT
             ))}
           </div>
         </Section>}
-
-        <Section title={<FormattedMessage id="world.peerHi" />}>
-          <div className="grid grid-cols-2 gap-2">
-            <PixelButton size="sm" tone="paper" onClick={onWave}>
-              <span style={{ color: REACTION_ICONS.wave.color }}><PixelIcon rows={REACTION_ICONS.wave.rows} size={2} /></span> <FormattedMessage id="world.liveWave" />
-            </PixelButton>
-            <PixelButton size="sm" tone="paper" onClick={onFlower} disabled={!!guest}>
-              <span style={{ color: REACTION_ICONS.flower.color }}><PixelIcon rows={REACTION_ICONS.flower.rows} size={2} /></span> <FormattedMessage id="world.giveFlower" /> <Kbd>F</Kbd>
-            </PixelButton>
-          </div>
-        </Section>
 
         <PixelButton tone="paper" block className="mt-5" onClick={onClose}>
           <FormattedMessage id="world.busNotNow" /> <Kbd>Esc</Kbd>

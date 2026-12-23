@@ -53,7 +53,7 @@ const RIDE_SWITCH = false;
 // Huế's most famous places tell their story by themselves the first time you
 // reach one in a visit; every other place waits for its ⓘ.
 const FAMOUS_PLACES = new Set(['ngoMon', 'thaiHoa', 'thienMu', 'truongTien', 'khaiDinh', 'tuDuc', 'minhMang']);
-import { REACTIONS, REACTION_ICONS, REACTION_MS, type Gift, type Reaction } from '../game/reactions';
+import { REACTIONS, REACTION_ICONS, REACTION_MS, type Reaction } from '../game/reactions';
 import { LookSprite } from './worldgames/LookSprite';
 import { PeerCard } from './worldgames/PeerCard';
 import { AskingCard, InviteCard } from './worldgames/MatchInviteCards';
@@ -284,7 +284,7 @@ const KEY_ROWS: [string[], string][] = [
   [['/'], 'world.keys.chat'],
   ...(RIDE_SWITCH ? [[['B'], 'world.keys.ride'] as [string[], string]] : []),
   [['+', '−', '0'], 'world.keys.zoom'],
-  [['M', 'G', 'F'], 'world.keys.peer'],
+  [['M', 'G'], 'world.keys.peer'],
   [['Y', 'N'], 'world.keys.invite'],
   [['Esc'], 'world.keys.close'],
   [['?'], 'world.keys.help'],
@@ -885,15 +885,6 @@ export function GameWorld({
     liveRef.current?.send({ kind: 'react', reaction });
   }, []);
 
-  /** Give someone a gift: over you both, for everyone around to see. */
-  const give = (to: string, gift: Gift) => {
-    const now = Date.now();
-    if (now - lastReact.current < REACTION_MS) return;
-    lastReact.current = now;
-    scene()?.react(null, gift);
-    scene()?.react(to, gift);
-    liveRef.current?.send({ kind: 'gift', to, gift });
-  };
   const [giftNote, setGiftNote] = useState<{ key: number; name: string } | null>(null);
   useEffect(() => {
     if (!giftNote) return;
@@ -1019,7 +1010,6 @@ export function GameWorld({
         if (k === 'g') { goToPeer(peerCard.id); return true; }
         if (user && !isGuest(peerCard.id)) {
           if (k === 'm') { messagePeer(peerCard.id, peerCard.name); return true; }
-          if (k === 'f') { give(peerCard.id, 'flower'); setPeerCard(null); return true; }
         }
         return false;
       }
@@ -1523,7 +1513,6 @@ export function GameWorld({
           onBefriend={() => void befriend(peerCard.id, peerCard.name)}
           onAsk={(game) => askToPlay(peerCard.id, peerCard.name, game)}
           onWave={() => { react('wave'); setPeerCard(null); }}
-          onFlower={() => { give(peerCard.id, 'flower'); setPeerCard(null); }}
           onClose={() => setPeerCard(null)}
         />
       )}
