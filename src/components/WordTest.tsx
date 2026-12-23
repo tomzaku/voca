@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { callAiAction } from '../lib/aiProviders';
-import { speakConversation, stopSpeaking, isTtsPlaying } from '../lib/tts';
+import { WordDialogue } from './WordDialogue';
+import { Highlight, TypingIndicator } from './WordChatParts';
 import type { VocabularyWord } from '../types';
 
 type Mode = 'sample' | 'chat';
@@ -12,131 +14,34 @@ type MsgRole = 'ai' | 'user';
 // exchange — they're shown but never sent back to the AI or read aloud.
 interface Message { role: MsgRole; text: string; error?: boolean }
 
-interface Props { wordData: VocabularyWord }
+interface ModeProps {
+  wordData: VocabularyWord;
+  /** On screen: the panel is open on this tab. */
+  active: boolean;
+}
 
 const MAX_TURNS = 3;
 
 // ─── Shared chat bubble UI ───────────────────────────────────────────
 
-function Bubble({ msg }: { msg: Message }) {
+function Bubble({ msg, word }: { msg: Message; word: string }) {
   const isUser = msg.role === 'user';
   return (
     <div className={`flex gap-2 items-start ${isUser ? 'flex-row-reverse' : ''}`}>
-      {!isUser && (
-        <div className="w-6 h-6 rounded-full bg-accent-purple/15 border border-accent-purple/20 flex items-center justify-center shrink-0 mt-0.5 text-accent-purple text-xs">✦</div>
-      )}
-      <div className={`px-3 py-2 rounded-2xl text-sm leading-relaxed max-w-[85%] whitespace-pre-wrap ${
+      <div className={`px-3.5 py-2 rounded-2xl text-[15px] leading-relaxed max-w-[85%] whitespace-pre-wrap ${
         isUser
           ? 'bg-accent-purple/15 text-text-primary rounded-tr-sm'
-          : 'bg-bg-card text-text-primary rounded-tl-sm'
+          : 'bg-bg-tertiary text-text-primary rounded-tl-sm'
       }`}>
-        {msg.text}
+        {msg.error ? msg.text : <Highlight text={msg.text} word={word} />}
       </div>
     </div>
   );
 }
 
-function TypingIndicator() {
-  return (
-    <div className="flex gap-2 items-center">
-      <div className="w-6 h-6 rounded-full bg-accent-purple/15 border border-accent-purple/20 flex items-center justify-center shrink-0 text-accent-purple text-xs">✦</div>
-      <div className="flex gap-1 px-3 py-2">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="w-1.5 h-1.5 rounded-full bg-accent-purple/40 animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />
-        ))}
-      </div>
-    </div>
-  );
-}
+// ─── Writing: a short chat with the tutor ───────────────────────────
 
-// ─── Mode 1: Sample conversations ───────────────────────────────────
-
-function SampleMode({ wordData }: { wordData: VocabularyWord }) {
-  const intl = useIntl();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    if (loaded) return;
-    setLoading(true);
-    setLoaded(true);
-
-    callAiAction('word_dialogues', { word: wordData.word })
-      .then((raw) => {
-        // Parse into alternating A/B bubbles
-        const pairs = raw.trim().split(/\n\n+/);
-        const msgs: Message[] = [];
-        for (const pair of pairs) {
-          const lines = pair.trim().split('\n');
-          for (const line of lines) {
-            const m = line.match(/^([AB]):\s*(.+)$/);
-            if (m) msgs.push({ role: m[1] === 'A' ? 'ai' : 'user', text: m[2] });
-          }
-        }
-        setMessages(msgs.length ? msgs : [{ role: 'ai', text: raw.trim() }]);
-      })
-      .catch(() => setMessages([{ role: 'ai', text: intl.formatMessage({ id: 'quiz.wordTest.examplesFailed' }), error: true }]))
-      .finally(() => setLoading(false));
-    // intl is read only on the error path; re-fetching on a language switch would be wasteful.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, wordData]);
-
-  // Cleanup on unmount
-  useEffect(() => () => { stopSpeaking(); }, []);
-
-  const readAloud = () => {
-    if (playing || isTtsPlaying()) { stopSpeaking(); return; }
-    if (messages.length === 0) return;
-
-    speakConversation(messages.filter((m) => !m.error), {
-      onStart: () => setPlaying(true),
-      onEnd: () => setPlaying(false),
-    });
-  };
-
-  return (
-    <div className="flex flex-col">
-      <div className="px-4 py-3 space-y-2.5 max-h-64 overflow-y-auto">
-        {messages.map((m, i) => <Bubble key={i} msg={m} />)}
-        {loading && <TypingIndicator />}
-      </div>
-      {messages.length > 0 && !loading && (
-        <div className="px-4 pb-3 flex justify-end">
-          <button
-            onClick={readAloud}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              playing
-                ? 'bg-accent-purple/20 text-accent-purple hover:bg-accent-purple/30'
-                : 'bg-bg-card border border-border text-text-muted hover:text-accent-purple hover:border-accent-purple/30'
-            }`}
-          >
-            {playing ? (
-              <>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                <FormattedMessage id="quiz.wordTest.stop" />
-              </>
-            ) : (
-              <>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-                </svg>
-                <FormattedMessage id="quiz.wordTest.readAloud" />
-              </>
-            )}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Mode 2: Real AI chat ────────────────────────────────────────────
-
-function ChatMode({ wordData }: { wordData: VocabularyWord }) {
+function ChatMode({ wordData, active, sheet }: ModeProps & { sheet: boolean }) {
   const intl = useIntl();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -145,9 +50,13 @@ function ChatMode({ wordData }: { wordData: VocabularyWord }) {
   const [done, setDone] = useState(false);
   const [started, setStarted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, loading]);
+  // Scrolls the list itself: scrollIntoView would drag the page along with it.
+  useEffect(() => {
+    const list = listRef.current;
+    if (active && list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+  }, [messages, loading, active]);
 
   useEffect(() => {
     if (started) return;
@@ -157,7 +66,11 @@ function ChatMode({ wordData }: { wordData: VocabularyWord }) {
     callAiAction('tutor_start', { word: wordData.word, definition: wordData.definition })
       .then((r) => { setMessages([{ role: 'ai', text: r.trim() }]); setTurn(1); })
       .catch(() => { setMessages([{ role: 'ai', text: intl.formatMessage({ id: 'quiz.wordTest.startFailed' }), error: true }]); setDone(true); })
-      .finally(() => { setLoading(false); setTimeout(() => inputRef.current?.focus(), 100); });
+      .finally(() => {
+        setLoading(false);
+        // Not on a phone: the keyboard would cover the question just asked.
+        if (!sheet) setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, wordData]);
 
@@ -183,105 +96,183 @@ function ChatMode({ wordData }: { wordData: VocabularyWord }) {
 
   return (
     <>
-      <div className="px-4 py-3 space-y-3 max-h-64 overflow-y-auto">
-        {messages.map((m, i) => <Bubble key={i} msg={m} />)}
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-2.5">
+        {messages.map((m, i) => <Bubble key={i} msg={m} word={wordData.word} />)}
         {loading && <TypingIndicator />}
-        <div ref={bottomRef} />
       </div>
-      {!done && (
-        <div className="flex gap-2 px-3 pb-3">
-          <input
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send()}
-            placeholder={intl.formatMessage({ id: 'quiz.wordTest.typeAnswer' })}
-            disabled={loading}
-            className="flex-1 bg-bg-card border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-purple/40 disabled:opacity-50"
-          />
-          <button
-            onClick={send}
-            disabled={!input.trim() || loading}
-            className="w-9 h-9 rounded-lg bg-accent-purple text-white flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-30"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-          </button>
-        </div>
-      )}
-      {done && <p className="text-center text-xs text-accent-green pb-3"><FormattedMessage id="quiz.wordTest.complete" /></p>}
+      <div className="px-4 pt-3 pb-5 border-t border-border">
+        {done ? (
+          // `turn` is still 0 when the tutor never started; that isn't a finish.
+          turn > 0 && <p className="text-center text-sm font-bold text-accent-green"><FormattedMessage id="quiz.wordTest.complete" /></p>
+        ) : (
+          <>
+            <p className="mb-2 text-xs font-bold text-text-muted">
+              <FormattedMessage id="quiz.wordTest.turn" values={{ turn: Math.max(turn, 1), total: MAX_TURNS }} />
+            </p>
+            <div className="flex gap-2.5">
+              {/* 16px text: iOS zooms the page into anything smaller. */}
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }}
+                placeholder={intl.formatMessage({ id: 'quiz.wordTest.typeAnswer' })}
+                aria-label={intl.formatMessage({ id: 'quiz.wordTest.typeAnswer' })}
+                className="flex-1 min-w-0 h-12 bg-bg-card border-2 border-border rounded-2xl px-3.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-purple"
+              />
+              <button
+                onClick={send}
+                disabled={!input.trim() || loading}
+                aria-label={intl.formatMessage({ id: 'quiz.wordTest.send' })}
+                className="btn-3d w-12 h-12 shrink-0 bg-accent-purple text-bg-primary flex items-center justify-center"
+              >
+                <Icon icon="lucide:send" className="text-lg" />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </>
   );
 }
 
-// ─── Main component ──────────────────────────────────────────────────
+// ─── The panel ───────────────────────────────────────────────────────
 
 const MODES: { id: Mode; labelId: string; icon: string }[] = [
   { id: 'sample', labelId: 'quiz.wordTest.conversations', icon: 'lucide:messages-square' },
-  { id: 'chat',   labelId: 'quiz.wordTest.practice',      icon: 'lucide:bot' },
+  { id: 'chat',   labelId: 'quiz.wordTest.practice',      icon: 'lucide:pencil-line' },
 ];
 
-export function WordTest({ wordData }: Props) {
-  // Start with an intro card — AI calls only fire once the user picks a mode.
-  const [mode, setMode] = useState<Mode | null>(null);
+// Matches RevealedView's `lg:` — where its second column, the panel's home, appears.
+const SIDE_QUERY = '(min-width: 1024px)';
 
-  if (!mode) {
-    return (
-      <div className="rounded-xl border border-accent-purple/20 bg-accent-purple/5 p-4 sm:p-5 animate-fade-in">
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="w-7 h-7 rounded-lg bg-accent-purple/15 border border-accent-purple/20 flex items-center justify-center text-accent-purple text-sm shrink-0">✦</span>
-          <h3 className="text-xs font-display font-bold text-accent-purple uppercase tracking-wider">
-            <FormattedMessage id="quiz.wordTest.title" />
-          </h3>
+/** How much of the window's foot the on-screen keyboard covers, in px. */
+function useKeyboardInset(on: boolean): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!on || !vv) return;
+    const measure = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    measure();
+    vv.addEventListener('resize', measure);
+    vv.addEventListener('scroll', measure);
+    return () => { vv.removeEventListener('resize', measure); vv.removeEventListener('scroll', measure); setInset(0); };
+  }, [on]);
+  return inset;
+}
+
+/**
+ * "Learn with AI" for the word on screen, opened from the card's action bar:
+ * a sheet over the card on a phone, a panel beside it where there's a second
+ * column. The AI is only called once the learner opens it, and a tab once
+ * visited stays mounted — closing the panel or looking at the other tab costs
+ * neither the conversation nor a second call.
+ */
+export function WordTest({ wordData, open, onClose }: {
+  wordData: VocabularyWord;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const intl = useIntl();
+  const [mode, setMode] = useState<Mode>('sample');
+  const [visited, setVisited] = useState<Mode[]>([]);
+  const [side, setSide] = useState(() => window.matchMedia(SIDE_QUERY).matches);
+  const panelRef = useRef<HTMLElement>(null);
+  const sheetOpen = open && !side;
+  const keyboard = useKeyboardInset(sheetOpen);
+
+  if (open && !visited.includes(mode)) setVisited([...visited, mode]);
+
+  useEffect(() => {
+    const mq = window.matchMedia(SIDE_QUERY);
+    const onChange = () => setSide(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [sheetOpen]);
+
+  if (!visited.length) return null;
+
+  const panel = (
+    <section
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal={!side}
+      aria-label={intl.formatMessage({ id: 'quiz.wordTest.title' })}
+      className={`flex flex-col overflow-hidden bg-bg-card outline-none ${side
+        ? 'h-[min(38rem,calc(100dvh-7rem))] rounded-3xl border-2 border-accent-purple/40 animate-fade-in'
+        : 'absolute inset-x-0 bottom-0 mx-auto w-full max-w-lg h-[min(38rem,85dvh)] rounded-t-3xl pb-[env(safe-area-inset-bottom)] animate-sheet-up'
+      }`}
+      style={keyboard ? { bottom: keyboard, maxHeight: `calc(100dvh - ${keyboard}px - 1rem)`, paddingBottom: 0 } : undefined}
+    >
+      <div className="flex items-center gap-3 pl-5 pr-4 pt-4 pb-3">
+        <span className="w-10 h-10 rounded-xl bg-accent-purple/15 text-accent-purple flex items-center justify-center shrink-0">
+          <Icon icon="lucide:sparkles" className="text-xl" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <h3 className="text-lg font-display font-extrabold leading-tight text-text-primary"><FormattedMessage id="quiz.wordTest.title" /></h3>
+          <p className="text-sm text-text-secondary truncate">
+            <FormattedMessage id="quiz.wordTest.using" values={{ word: wordData.headword || wordData.word }} />
+          </p>
         </div>
-        <p className="text-sm text-text-secondary leading-relaxed mb-3">
-          <FormattedMessage id="quiz.wordTest.intro" values={{ word: wordData.headword || wordData.word }} />
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => setMode('sample')}
-            className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border border-border bg-bg-card text-text-muted hover:border-accent-purple/30 hover:text-accent-purple hover:bg-accent-purple/5 transition-all"
-          >
-            <Icon icon="lucide:messages-square" className="text-xl" />
-            <span className="text-xs font-medium"><FormattedMessage id="quiz.wordTest.seeInAction" /></span>
-          </button>
-          <button
-            onClick={() => setMode('chat')}
-            className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border border-border bg-bg-card text-text-muted hover:border-accent-purple/30 hover:text-accent-purple hover:bg-accent-purple/5 transition-all"
-          >
-            <Icon icon="lucide:bot" className="text-xl" />
-            <span className="text-xs font-medium"><FormattedMessage id="quiz.wordTest.practiceWithAi" /></span>
-          </button>
-        </div>
+        <button
+          onClick={onClose}
+          aria-label={intl.formatMessage({ id: 'quiz.wordTest.close' })}
+          className="w-11 h-11 rounded-xl bg-bg-tertiary text-text-secondary hover:text-text-primary flex items-center justify-center shrink-0 transition-colors"
+        >
+          <Icon icon="lucide:x" className="text-xl" />
+        </button>
       </div>
-    );
-  }
 
-  return (
-    <div className="rounded-xl border border-accent-purple/20 bg-bg-tertiary overflow-hidden animate-fade-in">
-      {/* Tab bar */}
-      <div className="flex border-b border-border">
+      <div role="tablist" className="mx-4 p-1 rounded-2xl bg-bg-tertiary flex gap-1">
         {MODES.map((m) => (
           <button
             key={m.id}
+            role="tab"
+            aria-selected={mode === m.id}
             onClick={() => setMode(m.id)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors ${
-              mode === m.id
-                ? 'text-accent-purple border-b-2 border-accent-purple bg-accent-purple/5'
-                : 'text-text-muted hover:text-text-secondary'
+            className={`flex-1 min-w-0 h-11 px-2 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-colors ${
+              mode === m.id ? 'bg-bg-card text-accent-purple shadow-sm' : 'text-text-secondary hover:text-text-primary'
             }`}
           >
-            <Icon icon={m.icon} className="text-base" />
-            <span><FormattedMessage id={m.labelId} /></span>
+            <Icon icon={m.icon} className="text-base shrink-0" />
+            <span className="truncate"><FormattedMessage id={m.labelId} /></span>
           </button>
         ))}
       </div>
 
-      {/* Mode content — key forces remount on word change */}
-      {mode === 'sample' && <SampleMode key={`sample-${wordData.word}`} wordData={wordData} />}
-      {mode === 'chat'   && <ChatMode   key={`chat-${wordData.word}`}   wordData={wordData} />}
-    </div>
+      {MODES.filter((m) => visited.includes(m.id)).map(({ id }) => (
+        <div key={id} role="tabpanel" className={`flex-1 min-h-0 flex-col ${mode === id ? 'flex' : 'hidden'}`}>
+          {id === 'sample'
+            ? <WordDialogue wordData={wordData} active={open && mode === id} onTry={() => setMode('chat')} />
+            : <ChatMode wordData={wordData} active={open && mode === id} sheet={!side} />}
+        </div>
+      ))}
+    </section>
+  );
+
+  if (side) return <div className={open ? '' : 'hidden'}>{panel}</div>;
+  // Out of the card's tree: a transformed ancestor would trap `fixed`.
+  return createPortal(
+    <div className={`fixed inset-0 z-[60] ${open ? '' : 'hidden'}`}>
+      <div className="absolute inset-0 bg-black/50 animate-fade-in" onClick={onClose} />
+      {panel}
+    </div>,
+    document.body,
   );
 }

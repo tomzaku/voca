@@ -138,12 +138,6 @@ export function FlashCard() {
 
   const { game, setGame } = useGuessGame();
   const breakStreak = useGameScore((s) => s.breakStreak);
-  // Whether the word was revealed by giving up (vs. actually solving it).
-  // When given up, "Know it" makes no sense — just offer Next.
-  const [gaveUp, setGaveUp] = useState(false);
-  // Whether the current word was solved in the guess game (already recorded as a
-  // review, so we don't also show a redundant "Know it" button).
-  const [solved, setSolved] = useState(false);
   // Wrong attempts made during the current round (typed guesses, wrong letters,
   // wrong picks — reported by GuessGame). The games differ in difficulty, so
   // mistakes are tallied here and recorded when the word is revealed.
@@ -210,8 +204,6 @@ export function FlashCard() {
     abortRef.current = ctrl;
     stopSpeech();
     setPhase('loading');
-    setGaveUp(false);
-    setSolved(false);
     roundMistakesRef.current = 0;
     setWordData(null);
     setPreview(null);
@@ -292,8 +284,6 @@ export function FlashCard() {
     abortRef.current = ctrl;
     stopSpeech();
     setPhase('loading');
-    setGaveUp(false);
-    setSolved(false);
     roundMistakesRef.current = 0;
     setWordData(null);
     setPreview(null);
@@ -421,14 +411,11 @@ export function FlashCard() {
     breakStreak(); // gave up without guessing
     // Giving up counts as a lapse; the round's wrong attempts are recorded too.
     recorder.gaveUp(wordData.word, roundMistakesRef.current, via);
-    setGaveUp(true);
     setPhase('revealed');
   };
 
   const handleSolved = (playedGame: AnswerVia) => {
     if (!wordData) return;
-    setGaveUp(false);
-    setSolved(true);
     // Solving the guess counts as a successful review (schedules the word);
     // wrong attempts made along the way are recorded with it. The team score
     // behind the badge on the revealed card is brought up to date now too.
@@ -467,13 +454,6 @@ export function FlashCard() {
     toast.success(t(saved ? 'flashcard.removedFromBookmarks' : 'flashcard.savedToBookmarks'));
   };
 
-  const handleKnow = () => {
-    if (!wordData) return;
-    recorder.solved(wordData.word, 0, 'flashcard');
-    toast.success(t('flashcard.greatMovingOn'));
-    loadNextWord(wordData.word);
-  };
-
   const navigateToHistory = useCallback((index: number) => {
     if (index === historyIndexRef.current) return;
     const data = wordHistoryRef.current[index];
@@ -483,8 +463,6 @@ export function FlashCard() {
     historyIndexRef.current = index;
     setHistoryIndex(index);
     setWordData(data);
-    setGaveUp(false);
-    setSolved(true); // past words are already resolved — no "Know it" prompt
     roundMistakesRef.current = 0;
     setPhase('revealed');
   }, [stopSpeech]);
@@ -519,8 +497,6 @@ export function FlashCard() {
     abortRef.current?.abort();
     stopSpeech();
     setWordData(data);
-    setGaveUp(false);
-    setSolved(true);
     roundMistakesRef.current = 0;
     setPhase('revealed');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -647,11 +623,9 @@ export function FlashCard() {
           speech={speech}
           progress={store.progress[wordData.word]}
           isBookmarked={store.isBookmarked(wordData.word)}
-          showKnowIt={!gaveUp && !solved}
           busy={isGenerating}
           onNext={handleNext}
           onBookmark={handleBookmark}
-          onKnow={handleKnow}
           onSkip={handleSkip}
         />
       )}

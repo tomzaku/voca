@@ -17,7 +17,7 @@ function timeAgo(intl: IntlShape, iso: string, now: number): string {
 
 // How an answer was given, shown on each history row — quiz question formats
 // and guess games (labels/icons match their pickers), plus the game-less
-// flash-card actions (Know it / Reveal).
+// flash-card actions (solving / Reveal).
 const VIA_META: Record<AnswerVia, { labelId: string; icon: string }> = {
   choice:    { labelId: 'flashcard.viaChoice',    icon: 'lucide:list-checks' },
   letters:   { labelId: 'flashcard.viaLetters',   icon: 'lucide:type' },

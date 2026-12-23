@@ -360,7 +360,7 @@ export const useHandsFree = () => useStoredFlag('voca.handsFreeScript', true);
  * against the line itself when you said it, or your own words when you didn't
  * (see useAnswerRecorder). Mount it keyed by the turn, so each one starts fresh.
  */
-export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered, silence = LINE_SILENCE, continueLabel, handsFree = false, onResult, scripted = false, resultInDrawer = false }: {
+export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered, silence = LINE_SILENCE, continueLabel, handsFree = false, onResult, scripted = false, resultInDrawer = false, compact = false }: {
   title: string;
   hint: React.ReactNode;
   onContinue: () => void;
@@ -381,6 +381,9 @@ export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered
   scripted?: boolean;
   /** The takes drawer is up (desktop): a finished take shows there, not here too. */
   resultInDrawer?: boolean;
+  /** Inside a small panel: no card of its own, just what was heard and two
+   *  big buttons. Where the scores go is the caller's (`onResult`). */
+  compact?: boolean;
 }) {
   const intl = useIntl();
   const rec = useAnswerRecorder(onAnswered, say, { stopOnSilence: silence, scripted });
@@ -427,6 +430,44 @@ export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered
 
   const scored = rec.pronunciation.status !== 'off' && rec.pronunciation.status !== 'idle' && rec.phase !== 'recording';
   const showResult = rec.phase === 'denied' || rec.phase === 'recording' || rec.phase === 'thinking' || rec.heard !== null;
+
+  if (compact) {
+    const recording = rec.phase === 'recording';
+    const busy = rec.phase === 'requesting' || rec.phase === 'thinking' || rec.pronunciation.status === 'working';
+    const said = recording ? rec.live : rec.heard;
+    const note = rec.phase === 'denied' ? intl.formatMessage({ id: 'conversation.recordDenied' })
+      : rec.phase === 'thinking' ? intl.formatMessage({ id: 'conversation.recordTranscribing' })
+      : said ? `“${said}”`
+      : rec.heard !== null && !recording ? intl.formatMessage({ id: 'conversation.recordNothingHeard' })
+      : hint;
+    return (
+      <div className="animate-fade-in">
+        <p className="flex items-center gap-2 text-sm font-bold text-text-primary">
+          {recording && <span className="w-2 h-2 rounded-full bg-accent-red animate-pulse" />}
+          {title}
+        </p>
+        <p className="mt-0.5 mb-3 text-sm text-text-secondary leading-snug line-clamp-3" aria-live="polite">{note}</p>
+        <div className="flex gap-3">
+          {recordable && (
+            <button
+              onClick={recording ? rec.stop : rec.start}
+              disabled={busy}
+              className={`btn-3d flex-1 min-w-0 flex items-center justify-center gap-2 px-2 py-3 text-sm ${recording ? 'bg-accent-red text-bg-primary' : 'bg-bg-tertiary text-text-primary'}`}
+            >
+              <Icon icon={busy ? 'lucide:loader-circle' : recording ? 'lucide:square' : 'lucide:mic'} className={`text-lg shrink-0 ${busy ? 'animate-spin' : ''}`} />
+              <FormattedMessage id={recording ? 'conversation.recordStop' : rec.heard !== null ? 'conversation.recordAgain' : 'speaking.videoSay'} />
+            </button>
+          )}
+          <button
+            onClick={() => { if (recording) rec.stop(); onContinue(); }}
+            className="btn-3d flex-1 min-w-0 flex items-center justify-center gap-2 px-2 py-3 bg-accent-purple text-bg-primary text-sm"
+          >
+            {continueLabel ?? <FormattedMessage id="speaking.revealContinue" />} <Icon icon="lucide:arrow-right" className="text-lg shrink-0" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-[5] mt-3 rounded-xl border border-accent-yellow/30 bg-bg-card/95 backdrop-blur shadow-lg animate-fade-in overflow-hidden">

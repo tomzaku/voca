@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { SynAnt } from '../SynAnt';
@@ -35,7 +35,7 @@ import type { VocabularyWord, WordProgress, WordSense } from '../../types';
  */
 export function RevealedView({
   wordData: word, doodle, fullDef, onToggleFullDef, speech, progress,
-  isBookmarked, showKnowIt, busy, onNext, onBookmark, onKnow, onSkip,
+  isBookmarked, busy, onNext, onBookmark, onSkip,
 }: {
   wordData: VocabularyWord;
   /** The word's sketch, once it has been drawn (never waited on). */
@@ -45,12 +45,9 @@ export function RevealedView({
   speech: CardSpeech;
   progress: WordProgress | undefined;
   isBookmarked: boolean;
-  /** Only offered when the word was neither solved nor given up on. */
-  showKnowIt: boolean;
   busy: boolean;
   onNext: () => void;
   onBookmark: () => void;
-  onKnow: () => void;
   /** Drop the word for good — now that the learner has actually seen it. */
   onSkip: () => void;
 }) {
@@ -72,6 +69,10 @@ export function RevealedView({
   const canCheck = ipas.length > 0 && getLearnLanguage().toLowerCase() === 'english' && canScorePronunciation();
   // Phrases and family open at two each; keyed by word upstream, so these
   // close again on the next card.
+  // "Learn with AI", opened from the action bar. Closing hands focus back.
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiButton = useRef<HTMLButtonElement>(null);
+  const closeAi = useCallback(() => { setAiOpen(false); aiButton.current?.focus({ preventScroll: true }); }, []);
   const [allPhrases, setAllPhrases] = useState(false);
   const [allFamily, setAllFamily] = useState(false);
   const hasPhrases = (wordData.collocations?.length ?? 0) > 0;
@@ -183,7 +184,37 @@ export function RevealedView({
               </span>
             )}
             {usage && <UsageBadges usage={usage} />}
-            <span className="ml-auto"><BucketTag word={wordData.word} progress={progress} align="right" /></span>
+            {/* Saving a word and dropping it are occasional, so they live up
+                here with what describes the word, not in the bar below. */}
+            <div className="ml-auto flex items-center gap-1.5">
+              <BucketTag word={wordData.word} progress={progress} align="right" />
+              <button
+                onClick={onBookmark}
+                className={`w-11 h-11 rounded-xl bg-bg-tertiary flex items-center justify-center transition-colors ${isBookmarked
+                    ? 'text-accent-yellow'
+                    : 'text-text-muted hover:text-accent-yellow'
+                  }`}
+                title={intl.formatMessage({ id: isBookmarked ? 'flashcard.removeBookmark' : 'flashcard.bookmarkWord' })}
+                aria-label={intl.formatMessage({ id: isBookmarked ? 'flashcard.saved' : 'flashcard.save' })}
+                aria-pressed={isBookmarked}
+              >
+                <svg className="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill={isBookmarked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                </svg>
+              </button>
+              <button
+                onClick={onSkip}
+                className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${dismissed
+                    ? 'bg-accent-red/15 text-accent-red ring-1 ring-accent-red/40'
+                    : 'bg-bg-tertiary text-text-muted hover:text-accent-red'
+                  }`}
+                title={intl.formatMessage({ id: dismissed ? 'history.showAgain' : 'flashcard.neverShowTitle' })}
+                aria-label={intl.formatMessage({ id: 'flashcard.neverShow' })}
+                aria-pressed={dismissed}
+              >
+                <Icon icon="solar:eye-closed-bold" className="text-lg shrink-0" />
+              </button>
+            </div>
           </div>
 
           {/* Definition + synonyms/antonyms — merged into the word card, rather
@@ -275,62 +306,32 @@ export function RevealedView({
           </div>
         </div>
 
-        {/* Actions, in two groups. Left: things you do *to* the word (save it,
-            drop it) — small icon buttons, since they're occasional. Right: your
-            answer about it (Know it / Next) — the one you press every time.
-            "Never show" used to sit beside "Know it" in the same white style,
-            and both move on, so one was easily taken for the other; dropping
-            a word for good now lives apart from saying you know it.
+        {/* Actions: go further with the word (AI), or on to the next one — the
+            button you press every time. No "I know it" here: guessing the word
+            or giving up has already recorded how well it's known, and a word
+            opened from a link has its answer on screen, so saying so proves
+            nothing.
             They stick to the bottom of the screen at every width: the card is
             taller than a phone and than most laptop screens too, and Next —
-            pressed every card — sat below the fold. */}
+            pressed every card — sat below the fold. "Learn with AI" is here
+            for the same reason: as a card of its own it came after everything
+            else on a phone, where few people ever scrolled. */}
         <div className="flex items-stretch gap-2 sm:gap-3 sticky bottom-0 z-20 -mx-2 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-bg-primary/85 backdrop-blur-md">
-          <div className="flex items-stretch gap-2 mr-1 sm:mr-3">
-            <button
-              onClick={onBookmark}
-              className={`btn-3d flex items-center justify-center w-12 py-3 bg-bg-card ${isBookmarked
-                  ? 'text-accent-yellow'
-                  : 'text-text-muted hover:text-accent-yellow'
-                }`}
-              title={intl.formatMessage({ id: isBookmarked ? 'flashcard.removeBookmark' : 'flashcard.bookmarkWord' })}
-              aria-label={intl.formatMessage({ id: isBookmarked ? 'flashcard.saved' : 'flashcard.save' })}
-              aria-pressed={isBookmarked}
-            >
-              <svg className="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill={isBookmarked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-              </svg>
-            </button>
-            <button
-              onClick={onSkip}
-              className={`btn-3d flex items-center justify-center w-12 py-3 ${dismissed
-                  ? 'bg-accent-red/15 text-accent-red ring-1 ring-accent-red/40'
-                  : 'bg-bg-card text-text-muted hover:text-accent-red'
-                }`}
-              title={intl.formatMessage({ id: dismissed ? 'history.showAgain' : 'flashcard.neverShowTitle' })}
-              aria-label={intl.formatMessage({ id: 'flashcard.neverShow' })}
-              aria-pressed={dismissed}
-            >
-              <Icon icon="solar:eye-closed-bold" className="text-lg shrink-0" />
-            </button>
-          </div>
-          {/* "Know it" only makes sense when you actually solved it.
-              If you gave up, you don't know it — just move on. */}
-          {showKnowIt && (
-            <button
-              onClick={onKnow}
-              className="btn-3d flex-1 flex items-center justify-center gap-2 py-3 bg-accent-green/10 text-accent-green"
-              title={intl.formatMessage({ id: 'flashcard.knowItTitle' })}
-            >
-              <svg className="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span className="text-sm"><FormattedMessage id="flashcard.knowIt" /></span>
-            </button>
-          )}
+          <button
+            ref={aiButton}
+            onClick={() => (aiOpen ? closeAi() : setAiOpen(true))}
+            aria-expanded={aiOpen}
+            aria-label={intl.formatMessage({ id: 'quiz.wordTest.title' })}
+            title={intl.formatMessage({ id: 'quiz.wordTest.title' })}
+            className="btn-3d flex items-center justify-center gap-2 w-14 sm:w-auto sm:px-5 py-3 shrink-0 bg-accent-purple text-bg-primary"
+          >
+            <Icon icon="lucide:sparkles" className="text-xl shrink-0" />
+            <span className="hidden sm:inline text-sm"><FormattedMessage id="quiz.wordTest.title" /></span>
+          </button>
           <button
             onClick={onNext}
             disabled={busy}
-            className="btn-3d flex-[1.4] flex items-center justify-center gap-2 py-3 bg-accent-cyan text-bg-primary"
+            className="btn-3d flex-1 flex items-center justify-center gap-2 py-3 bg-accent-cyan text-bg-primary"
             title={intl.formatMessage({ id: 'flashcard.nextTitle' })}
           >
             <span className="text-base"><FormattedMessage id="flashcard.next" /></span>
@@ -347,7 +348,11 @@ export function RevealedView({
 
       {/* ── Right column ── stays in view while the (now taller) word card
           scrolls past it, so the tools beside the word stay beside it. */}
-      <div className="space-y-4 lg:sticky lg:top-20">
+      <div className="lg:sticky lg:top-20">
+        <WordTest wordData={wordData} open={aiOpen} onClose={closeAi} />
+        {/* The AI panel takes this column over while it's open. Hidden, not
+            unmounted: a half-written note has to survive it. */}
+        <div className={`space-y-4 ${aiOpen ? 'lg:hidden' : ''}`}>
         {usage && <WatchOutCard usage={usage} />}
         {usage && <PhrasalVerbsCard usage={usage} />}
         {/* Idioms — popular fixed expressions containing the word */}
@@ -355,10 +360,8 @@ export function RevealedView({
           <IdiomsCard key={`${wordData.word}-${wordData.idioms?.[0].idiom}`} idioms={wordData.idioms!} />
         )}
 
-        {/* Reset to the AI intro card on each new word so no AI call
-            fires until the learner opts in */}
-        <WordTest key={wordData.word} wordData={wordData} />
         <WordNotes word={wordData.word} />
+        </div>
       </div>
     </div>
   );
