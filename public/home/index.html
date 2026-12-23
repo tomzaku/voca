@@ -374,18 +374,6 @@
   .ap-task b { display: block; } .ap-task small { color: var(--muted); font-weight: 700; }
   .ap-task .go { margin-left: auto; }
   .ap-task.done { border-color: rgba(74,222,155,.45); } .ap-task.done .go { background: rgba(74,222,155,.18); color: var(--green); }
-  /* Flashcards */
-  .ap-card { margin: 18px auto 0; width: 520px; background: var(--card); border-radius: 24px; padding: 30px; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
-  .ap-card .lab { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-  .ap-card .clue { font-size: 24px; font-weight: 800; margin: 10px 0 20px; }
-  .ap-tiles { display: flex; justify-content: center; gap: 7px; }
-  .ap-tiles i { width: 40px; height: 48px; border-radius: 10px; background: var(--bg); border: 2px solid var(--border); display: grid; place-items: center; font: 900 22px Nunito, sans-serif; font-style: normal; text-transform: uppercase; transition: all .2s; }
-  .ap-tiles i.on { border-color: var(--cyan); transform: translateY(-3px); }
-  .ap-tiles.right i { background: rgba(74,222,155,.18); border-color: var(--green); color: var(--green); }
-  .ap-card .ok { min-height: 30px; margin-top: 16px; font-weight: 900; color: var(--green); font-size: 18px; }
-  .ap-card .ex { color: var(--text2); font-size: 15px; min-height: 22px; }
-  .ap-pop { position: absolute; left: 50%; top: 210px; font: 900 34px Nunito, sans-serif; color: var(--yellow); animation: apPop 1.1s ease forwards; pointer-events: none; }
-  @keyframes apPop { from { transform: translate(-50%, 10px); opacity: 0; } 20% { opacity: 1; } to { transform: translate(-50%, -50px); opacity: 0; } }
   /* Writing */
   .ap-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .ap-box { background: var(--card); border-radius: 16px; padding: 16px; min-height: 180px; font-size: 15.5px; }
@@ -397,22 +385,69 @@
   .ap-why div.on { opacity: 1; transform: none; }
   .ap-why b { color: var(--yellow); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-right: 8px; }
   .ap-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
-  /* Learn with AI */
-  .ap-wh { display: flex; align-items: baseline; gap: 12px; margin: -4px 0 12px; } .ap-wh b { font-size: 30px; font-weight: 900; } .ap-wh small { color: var(--muted); font-weight: 700; } .ap-wh span { color: var(--text2); font-size: 14px; }
-  .ap-chat { display: flex; flex-direction: column; gap: 9px; background: var(--card); border-radius: 18px; padding: 14px 16px; height: 262px; overflow: hidden; }
-  .ap-ln { display: flex; align-items: center; gap: 8px; max-width: 84%; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; } .ap-ln.on { opacity: 1; transform: none; }
-  .ap-ln.me { align-self: flex-end; flex-direction: row-reverse; }
-  .ap-ln p { margin: 0; padding: 8px 14px; border-radius: 16px; border-top-left-radius: 4px; background: var(--bg); font-size: 15px; transition: box-shadow .25s; }
-  .ap-ln.me p { background: rgba(185,162,255,.18); border-radius: 16px; border-top-right-radius: 4px; }
-  .ap-ln p strong { color: var(--purple); } .ap-ln.cur p { box-shadow: 0 0 0 2px var(--purple); }
-  .ap-ln .sc { min-width: 36px; height: 34px; border-radius: 10px; background: var(--bg); display: grid; place-items: center; font-weight: 900; font-size: 14px; opacity: 0; transition: opacity .3s; } .ap-ln .sc.on { opacity: 1; }
-  .ap-ln .sc.good { color: var(--green); } .ap-ln .sc.mid { color: var(--orange); }
-  .ap-ln.tutor p { background: rgba(61,217,240,.1); } .ap-ln p em { font-style: normal; color: var(--green); font-weight: 800; }
-  .ap-acts { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .ap .btn2.pur { background: var(--purple); color: #1a1240; }
-  .ap-acts .ap-st { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--text2); font-weight: 800; font-size: 14px; }
-  .ap-acts .ap-lvl { height: 26px; flex: 0 0 120px; } .ap-acts .ap-lvl i { background: var(--purple); }
-  .ap-input { flex: 1; background: var(--card); border-radius: 12px; padding: 9px 14px; min-height: 40px; color: var(--text); font-size: 15px; }
-  .ap-input:empty::before { content: 'Write a sentence…'; color: var(--muted); }
+  /* Vocabulary: the flash card as the app draws it (dark theme) — the clue card, the game
+     with its mode picker and streak, the revealed word, and the Learn with AI panel. */
+  .vx { display: grid; grid-template-columns: 1fr 0fr; grid-template-rows: minmax(0, 1fr); gap: 0; height: 488px; transition: grid-template-columns .5s, gap .5s; }
+  .vx.vx-open { grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  .vx-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .vx-card { position: relative; background: #1c2340; border: 3px solid #46528c; border-radius: 24px; box-shadow: 0 6px 0 rgba(0,0,0,.45); padding: 16px 20px; }
+  .vx-card.pur { border-color: #b9a2ff; }
+  .vx-gh { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .vx-gh h4 { margin: 0; font-size: 13px; font-weight: 900; color: #3dd9f0; text-transform: uppercase; letter-spacing: .04em; }
+  .vx-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; } .vx-chip.pos { background: rgba(122,167,255,.15); color: #7aa7ff; } .vx-chip.lvl { background: rgba(255,169,77,.15); color: #ffa94d; }
+  .vx-clue { font-size: 19px; font-weight: 600; line-height: 1.4; margin: 0; }
+  .vx-ex { margin-top: 8px; color: #cbd2ea; font-size: 14px; } .vx-ex u { text-decoration: none; letter-spacing: 2px; color: #6574b4; }
+  .vx-hud { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .vx-seg { display: flex; gap: 2px; padding: 4px; border-radius: 16px; background: #242c4c; border: 1px solid #46528c; }
+  .vx-seg span { padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: 800; color: #a3acce; } .vx-seg span.on { background: #1c2340; color: #b9a2ff; box-shadow: 0 2px 0 rgba(0,0,0,.45); } .vx-seg small { color: #a3acce; font-weight: 600; }
+  .vx-streak { position: relative; min-width: 52px; padding: 5px 10px; border-radius: 12px; text-align: center; background: rgba(255,169,77,.15); border: 2px solid rgba(255,169,77,.4); box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  .vx-streak b { display: block; color: #ffa94d; font-size: 16px; font-weight: 900; line-height: 1; } .vx-streak small { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: #a3acce; }
+  .vx-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vx-opt { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; border: 3px solid #46528c; background: #242c4c; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 rgba(0,0,0,.4); transition: all .25s; }
+  .vx-opt i { font-style: normal; width: 24px; height: 24px; border-radius: 6px; border: 1px solid #6574b4; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #a3acce; }
+  .vx-opt.press { transform: translateY(2px); box-shadow: none; } .vx-opt.dim { opacity: .6; color: #a3acce; }
+  .vx-opt.right { border-color: #4ade9b; background: rgba(74,222,155,.15); color: #4ade9b; } .vx-opt.right i { border-color: rgba(74,222,155,.4); color: #4ade9b; }
+  .vx-win { position: absolute; inset: 0; border-radius: 20px; display: grid; place-items: center; text-align: center; background: rgba(13,17,32,.55); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .vx-win.on { opacity: 1; } .vx-win b { display: block; font-size: 30px; font-weight: 900; color: #4ade9b; } .vx-win small { color: #3dd9f0; font-weight: 900; font-size: 15px; }
+  .vx-top { display: flex; align-items: flex-start; gap: 12px; }
+  .vx-word { font-size: 40px; font-weight: 900; line-height: 1.1; }
+  .vx-ipa span { white-space: nowrap; } .vx.vx-open .vx-ipa span:nth-child(n+2) { display: none; }
+  .vx-ipa { display: flex; gap: 14px; margin-top: 2px; color: #a3acce; font-size: 13.5px; font-weight: 700; } .vx-ipa b { color: #cbd2ea; font-weight: 800; }
+  .vx-ib { width: 38px; height: 38px; border-radius: 12px; background: #242c4c; display: grid; place-items: center; font-size: 16px; flex: none; }
+  .vx-ib.spk { margin-left: auto; box-shadow: 0 4px 0 rgba(0,0,0,.4); color: #cbd2ea; }
+  .vx-tags { display: flex; align-items: center; gap: 6px; margin-top: 10px; } .vx-tags .vx-ib { width: 34px; height: 34px; border-radius: 10px; font-size: 14px; }
+  .vx-def { margin-top: 12px; padding-top: 12px; border-top: 2px solid #46528c; }
+  .vx-lab { font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #a3acce; margin-bottom: 4px; }
+  .vx-def p { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; }
+  .vx-tr { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(61,217,240,.1); border: 1px solid rgba(61,217,240,.25); color: #3dd9f0; }
+  .vx-tr small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .7; } .vx-tr b { font-size: 15px; }
+  .vx-bar { display: flex; gap: 12px; margin-top: auto; }
+  .vx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 16px; font-weight: 900; font-size: 15px; color: #0d1120; box-shadow: 0 5px 0 rgba(0,0,0,.4); transition: transform .08s, box-shadow .08s; }
+  .vx-btn.press { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .vx-btn.pur { background: #b9a2ff; } .vx-btn.cy { background: #3dd9f0; flex: 1; } .vx-btn.mut { background: #242c4c; color: #f4f6ff; flex: 1; font-size: 13.5px; padding: 10px 12px; } .vx-btn.mut.pur { background: #b9a2ff; color: #0d1120; flex: 1.4; }
+  .vx-ai { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: #1c2340; border: 2px solid rgba(185,162,255,.4); border-radius: 24px; opacity: 0; transition: opacity .4s .15s; }
+  .vx.vx-open .vx-ai { opacity: 1; }
+  .vx-aih { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px 16px; }
+  .vx-aih .ic { width: 38px; height: 38px; border-radius: 12px; background: rgba(185,162,255,.15); color: #b9a2ff; display: grid; place-items: center; font-size: 18px; flex: none; }
+  .vx-aih b { display: block; font-size: 16px; font-weight: 900; line-height: 1.2; } .vx-aih small { color: #cbd2ea; font-size: 12.5px; }
+  .vx-aih .x { margin-left: auto; width: 36px; height: 36px; border-radius: 12px; background: #242c4c; display: grid; place-items: center; color: #cbd2ea; flex: none; }
+  .vx-tabs { display: flex; gap: 4px; margin: 0 12px; padding: 4px; border-radius: 16px; background: #242c4c; }
+  .vx-tabs span { flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; font-size: 12.5px; font-weight: 800; color: #cbd2ea; transition: all .25s; } .vx-tabs span.on { background: #1c2340; color: #b9a2ff; }
+  .vx-lines { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; overflow: hidden; }
+  .vx-ln { display: flex; align-items: center; gap: 7px; max-width: 90%; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; } .vx-ln.on { opacity: 1; transform: none; }
+  .vx-ln.me { align-self: flex-end; flex-direction: row-reverse; }
+  .vx-ln p { margin: 0; padding: 7px 12px; border-radius: 16px; border-top-left-radius: 4px; background: #242c4c; font-size: 13.5px; line-height: 1.45; transition: box-shadow .25s; }
+  .vx-ln.me p { background: rgba(185,162,255,.15); border-radius: 16px; border-top-right-radius: 4px; }
+  .vx-ln p strong { color: #b9a2ff; } .vx-ln.cur p { box-shadow: 0 0 0 2px #b9a2ff; } .vx-ln p em { font-style: normal; color: #4ade9b; font-weight: 800; }
+  .vx-ln .sc { min-width: 34px; height: 34px; border-radius: 12px; background: #242c4c; display: grid; place-items: center; font-weight: 900; font-size: 13px; opacity: 0; transition: opacity .3s; flex: none; } .vx-ln .sc.on { opacity: 1; } .vx-ln .sc.good { color: #4ade9b; } .vx-ln .sc.mid { color: #ffa94d; }
+  .vx-foot { padding: 10px 14px 14px; border-top: 1px solid #46528c; }
+  .vx-foot .row { display: flex; gap: 10px; align-items: center; }
+  .vx-foot .opts { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: #a3acce; }
+  .vx-turn { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: rgba(185,162,255,.1); border: 2px solid rgba(185,162,255,.35); }
+  .vx-turn .t { flex: 1; font-size: 13px; font-weight: 800; } .vx-turn .t small { display: block; color: #a3acce; font-weight: 600; font-size: 11.5px; }
+  .vx-turn .ap-lvl { height: 24px; flex: 0 0 70px; } .vx-turn .ap-lvl i { background: #ff7a9c; }
+  .vx-turn .mic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #ff7a9c; font-size: 17px; animation: pulse 1.2s infinite; }
+  .vx-in { flex: 1; min-height: 40px; padding: 9px 12px; border-radius: 12px; background: #242c4c; font-size: 13.5px; } .vx-in:empty::before { content: 'Write a sentence…'; color: #a3acce; }
   /* Grammar */
   .ap-steps { display: flex; gap: 8px; margin: -6px 0 14px; } .ap-steps span { font-size: 13px; font-weight: 800; color: var(--muted); padding: 4px 12px; border-radius: 99px; background: var(--card); transition: all .3s; }
   .ap-steps span.on { background: rgba(61,217,240,.16); color: var(--cyan); }
@@ -1113,8 +1148,7 @@
     <div id="features" class="ap-demo">
       <div class="scenes" role="tablist" aria-label="What Voca does">
         <button class="ap-tab on" data-ap="plan">📅 Daily plan</button>
-        <button class="ap-tab" data-ap="games">🃏 Word games</button>
-        <button class="ap-tab" data-ap="ai">🤖 Learn with AI</button>
+        <button class="ap-tab" data-ap="vocab">📚 Vocabulary</button>
         <button class="ap-tab" data-ap="writing">✏️ Fix your writing</button>
         <button class="ap-tab" data-ap="grammar">📐 Grammar</button>
         <button class="ap-tab" data-ap="pron">🗣️ Pronunciation</button>
@@ -2472,70 +2506,81 @@
         for (let i = 3; i < 5; i++) await tick(i);
         toast.textContent = '🎉 Done for today! 13-day streak'; toast.classList.add('on'); await w(2600);
       },
-      async games(w) {
-        const CARDS = [['Very careful about every small detail', 'meticulous', 'adjective · C1', 'She kept meticulous notes.'], ['Not willing to do something', 'reluctant', 'adjective · B2', 'He was reluctant to leave.']];
-        let pts = 1240;
-        page('games', '/', `<h3 class="ap-h">Flashcards <small>Guess the word</small><span class="chip" id="apPts">⭐ ${pts.toLocaleString('en')}</span></h3><div class="ap-card"><div class="lab"></div><div class="clue"></div><div class="ap-tiles"></div><div class="ok"></div><div class="ex"></div></div>`,
-          'Guess words from clues, drag them into short stories and test your spelling. Every word comes back for <b>review</b> before you forget it.');
-        for (const [clue, word, lab, ex] of CARDS) {
-          q('.lab').textContent = lab; q('.clue').textContent = clue; q('.ok').textContent = ''; q('.ex').textContent = '';
-          const tiles = q('.ap-tiles'); tiles.className = 'ap-tiles'; tiles.innerHTML = [...word].map(() => '<i></i>').join('');
-          point(tiles); await w(1100);
-          for (const [i, t] of qa('.ap-tiles i').entries()) { t.textContent = word[i]; t.classList.add('on'); await w(130); }
-          tiles.classList.add('right'); q('.ok').textContent = '✓ Right!'; q('.ex').textContent = `“${ex}”`;
-          pts += 10; q('#apPts').textContent = `⭐ ${pts.toLocaleString('en')}`;
-          const p = document.createElement('span'); p.className = 'ap-pop'; p.textContent = '+10'; main.appendChild(p); setTimeout(() => p.remove(), 1200);
-          await w(2200);
-        }
-      },
-      async ai(w) {
-        // The word's conversation (written once by AI and shared by everyone), said aloud and
-        // scored line by line, then the tutor checking sentences you write yourself.
+      async vocab(w) {
+        // One word, start to finish, drawn the way the app draws it: guess it from its clue
+        // (here, the multiple-choice game), see it revealed, then open Learn with AI beside it —
+        // its conversation said line by line and scored, then sentences of your own checked.
+        const OPTS = ['eager', 'curious', 'reluctant', 'generous'];
+        page('games', '/', `<div class="vx" id="vx"><div class="vx-col" id="vxL"></div><aside class="vx-ai" id="vxAi"></aside></div>`,
+          'Guess each word from its clue in a game: <b>multiple choice</b>, letters, unscramble, listen and more. Every word comes back for review before you forget it.');
+        const L = q('#vxL'), vx = q('#vx'), AI = q('#vxAi');
+        L.innerHTML = `<div class="vx-card"><div class="vx-gh"><span>💡</span><h4>Guess the word</h4><span class="vx-chip pos">adjective</span><span class="vx-chip lvl">B2</span></div>`
+          + `<p class="vx-clue">Not willing to do something, and slow to agree to it.</p><div class="vx-ex">• He was <u>_________</u> to leave the party early.</div></div>`
+          + `<div class="vx-card pur"><div class="vx-hud"><div class="vx-seg"><span>🧠 Smart</span><span>🎲 Random</span><span>Aa Letters</span><span>🔀 Unscramble</span><span class="on">☑️ Choice</span></div>`
+          + `<div class="vx-streak"><b>🔥 4</b><small>streak</small></div></div>`
+          + `<div class="vx-opts">${OPTS.map((o, i) => `<div class="vx-opt"><i>${'ABCD'[i]}</i>${o}</div>`).join('')}</div>`
+          + `<div class="vx-win"><div><b>Correct!</b><small>+10 pts</small></div></div></div>`;
+        await w(2200);
+        const opts = qa('.vx-opt');
+        point(opts[0]); await w(700); point(opts[2]); await w(500);
+        await click(w, opts[2]);
+        opts.forEach((o, i) => o.classList.add(i === 2 ? 'right' : 'dim'));
+        q('.vx-streak b').textContent = '🔥 5'; await w(500); q('.vx-win').classList.add('on');
+        await w(1900);
+
+        caption.innerHTML = 'Then the whole word: meaning, sounds, translation, examples, and <b>Learn with AI</b> one tap away.';
+        L.innerHTML = `<div class="vx-card pur" style="flex:1"><div class="vx-top"><div><div class="vx-word">reluctant</div><div class="vx-ipa"><span>UK <b>/rɪˈlʌk.tənt/</b></span><span>US <b>/rɪˈlʌk.tənt/</b></span><span>re·luc·tant</span></div></div><span class="vx-ib spk">🔊</span></div>`
+          + `<div class="vx-tags"><span class="vx-chip pos">adjective</span><span class="vx-chip lvl">B2</span><span style="flex:1"></span><span class="vx-ib">🔖</span><span class="vx-ib">🙈</span></div>`
+          + `<div class="vx-def"><div class="vx-lab">Definition</div><p>Not willing to do something, and slow to agree to it.</p>`
+          + `<div class="vx-tr"><span>🌐</span><span><small>Vietnamese</small><b>miễn cưỡng, ngần ngại</b></span></div></div></div>`
+          + `<div class="vx-bar"><span class="vx-btn pur" id="vxOpen">✨ Learn with AI</span><span class="vx-btn cy">Next →</span></div>`;
+        await w(2400);
         const LINES = [['a', 'I was <strong>reluctant</strong> to call him after the argument.', 94], ['b', 'Same here. I needed a day to calm down.', 0],
           ['a', 'Why are you so <strong>reluctant</strong> to try sushi?', 81], ['b', 'I’ve just never liked raw fish!', 0]];
-        page('games', '/?word=reluctant', '<h3 class="ap-h">Learn with AI <small>on every word</small></h3>'
-          + '<div class="ap-wh"><b>reluctant</b><small>/rɪˈlʌk.tənt/</small><span>not willing to do something</span></div>'
-          + '<div class="ap-tpl"><span class="on" id="apTc">💬 Conversation</span><span id="apTw">✍️ Write your own</span></div>'
-          + '<div class="ap-chat" id="apChat"></div><div class="ap-acts" id="apActs"></div>',
-          'Every word comes with <b>AI</b>: a short conversation that uses it, to hear and <b>say line by line</b> with each line scored, then write your own sentences for a tutor to check.');
-        const chat = q('#apChat'), acts = q('#apActs');
-        chat.innerHTML = LINES.map(([who, t]) => `<div class="ap-ln${who === 'a' ? ' me' : ''}"><p>${t}</p><span class="sc"></span></div>`).join('');
-        acts.innerHTML = '<span class="btn2 ghost">🔊 Listen</span><span class="btn2 pur" id="apSpeak">🎙️ Practise speaking</span>';
-        const lns = qa('.ap-ln');
-        for (const l of lns) { l.classList.add('on'); await w(380); }
-        await w(900); await click(w, q('#apSpeak'));
-        acts.innerHTML = '<span class="ap-st" id="apSay">Listen…</span><div class="ap-lvl">' + '<i></i>'.repeat(14) + '</div><span class="ap-mic" style="margin-left:0;width:44px;height:44px;font-size:20px">🎙️</span>';
-        const say = q('#apSay'), mic = q('.ap-mic'), bars = qa('.ap-acts .ap-lvl i');
+        AI.innerHTML = `<div class="vx-aih"><span class="ic">✨</span><span><b>Learn with AI</b><small>Using “reluctant”</small></span><span class="x">✕</span></div>`
+          + `<div class="vx-tabs"><span class="on" id="vxTc">💬 Conversation</span><span id="vxTw">✏️ Write your own</span></div>`
+          + `<div class="vx-lines" id="vxLines">${LINES.map(([who, t]) => `<div class="vx-ln${who === 'a' ? ' me' : ''}"><p>${t}</p><span class="sc"></span></div>`).join('')}</div>`
+          + `<div class="vx-foot" id="vxFoot"><div class="row"><span class="vx-btn mut">🔊 Listen</span><span class="vx-btn mut pur" id="vxSpeak">🎙️ Practise speaking</span></div><div class="opts"><span>☐ Hear each line first</span><span>⟳ New &nbsp; ⇄ Swap roles</span></div></div>`;
+        await click(w, q('#vxOpen'));
+        vx.classList.add('vx-open');
+        caption.innerHTML = '<b>Learn with AI</b>: a short conversation that uses the word. Hear it, then say your lines and see each one scored.';
+        await w(700);
+        const lns = qa('.vx-ln');
+        for (const l of lns) { l.classList.add('on'); await w(350); }
+        await w(700); await click(w, q('#vxSpeak'));
+        const foot = q('#vxFoot');
         for (const [i, [who, , score]] of LINES.entries()) {
           lns.forEach((l, j) => l.classList.toggle('cur', j === i));
           if (who === 'a') {
-            say.textContent = 'Your turn: say your line'; mic.classList.add('on');
-            for (let t = 0; t < 1500; t += 110) { bars.forEach((b) => { b.style.height = `${15 + Math.random() * 85}%`; }); await w(110); }
-            bars.forEach((b) => { b.style.height = '8%'; }); mic.classList.remove('on');
+            foot.innerHTML = '<div class="vx-turn"><span class="t">Your turn<small>Say your line out loud.</small></span><div class="ap-lvl">' + '<i></i>'.repeat(9) + '</div><span class="mic">🎙️</span></div>';
+            const bars = qa('.vx-turn .ap-lvl i');
+            for (let t = 0; t < 1400; t += 110) { bars.forEach((b) => { b.style.height = `${15 + Math.random() * 85}%`; }); await w(110); }
             const sc = lns[i].querySelector('.sc'); sc.textContent = score; sc.classList.add('on', score >= 90 ? 'good' : 'mid');
-            await w(600);
-          } else { say.textContent = '🔊 Listen…'; await w(1300); }
+            await w(500);
+          } else { foot.innerHTML = `<div class="row" style="font-size:13px;font-weight:800;color:#cbd2ea">〰️ Line ${i + 1} of 4</div>`; await w(1200); }
         }
         lns.forEach((l) => l.classList.remove('cur'));
-        say.textContent = 'Finished! Your speaking score: 88';
-        await w(1800);
+        foot.innerHTML = '<div style="font-size:13.5px;font-weight:800;margin-bottom:8px">Finished! Your speaking score: <span style="color:#ffa94d;font-size:17px">88</span></div><div class="row"><span class="vx-btn mut">↺ Again</span><span class="vx-btn mut pur" id="vxWrite">✏️ Now write one</span></div>';
+        await w(1400);
 
-        await click(w, q('#apTw'));
-        q('#apTc').classList.remove('on'); q('#apTw').classList.add('on');
-        chat.innerHTML = ''; chat.style.justifyContent = 'flex-end'; acts.innerHTML = '<div class="ap-input" id="apIn"></div><span class="btn2" id="apSend">Send</span>';
-        const bubble = (cls, html) => { chat.insertAdjacentHTML('beforeend', `<div class="ap-ln ${cls}"><p>${html}</p></div>`); const el = chat.lastElementChild; requestAnimationFrame(() => el.classList.add('on')); return el; };
-        const ask = async (sent) => {
-          const inp = q('#apIn'); point(inp); await w(300);
-          for (const ch of sent) { inp.textContent += ch; await w(ch === ' ' ? 40 : 24); }
-          await w(300); await click(w, q('#apSend'));
-          bubble('me', sent); inp.textContent = ''; await w(900);
+        await click(w, q('#vxWrite'));
+        q('#vxTc').classList.remove('on'); q('#vxTw').classList.add('on');
+        caption.innerHTML = 'Then write your own sentences with the word, and an <b>AI tutor</b> corrects them and says why.';
+        const box = q('#vxLines'); box.innerHTML = ''; box.style.justifyContent = 'flex-end';
+        foot.innerHTML = '<div class="row"><div class="vx-in" id="vxIn"></div><span class="vx-btn cy" style="flex:none;padding:9px 14px;font-size:13px">Send</span></div>';
+        const bubble = (me, html) => { box.insertAdjacentHTML('beforeend', `<div class="vx-ln${me ? ' me' : ''}"><p>${html}</p></div>`); const el = box.lastElementChild; requestAnimationFrame(() => el.classList.add('on')); };
+        const send = async (sent) => {
+          const inp = q('#vxIn'); point(inp); await w(300);
+          for (const ch of sent) { inp.textContent += ch; await w(ch === ' ' ? 36 : 22); }
+          await w(300); await click(w, q('.vx-foot .vx-btn'));
+          bubble(true, sent); inp.textContent = ''; await w(900);
         };
-        bubble('tutor', 'Write a sentence about <strong>work</strong> using “reluctant”. <small style="color:var(--muted)">Sentence 1 of 3</small>'); await w(1200);
-        await ask('My boss was reluctant for give me a day off.');
-        bubble('tutor', 'Nearly! It’s reluctant <del>for give</del> <ins>to give</ins>: <em>reluctant + to + verb</em>. Now one about <strong>food</strong>.'); await w(2200);
-        await ask('My kids are reluctant to eat vegetables.');
-        bubble('tutor', '✓ <em>Perfect</em>, natural and correct. One more to go!');
-        await w(2800);
+        bubble(false, 'Write a sentence about <strong>work</strong> using “reluctant”.'); await w(1100);
+        await send('My boss was reluctant for give me a day off.');
+        bubble(false, 'Nearly! reluctant <del>for give</del> <ins>to give</ins>: <em>reluctant + to + verb</em>.'); await w(2000);
+        await send('My kids are reluctant to eat vegetables.');
+        bubble(false, '✓ <em>Perfect</em>, natural and correct!');
+        await w(2600);
       },
       async writing(w) {
         const SEGS = [['I '], ['has finish', 'have finished'], [' the report and '], ['attach', 'attached'], [' it here. Let me know if '], ['their', 'there'], [' is any issue.']];
