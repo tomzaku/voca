@@ -325,14 +325,19 @@ read the old count and both add one.
 ## Pro voucher codes
 
 People become Pro by entering a code on `/pro`, or by opening a link that fills it in
-(`/pro?voucher=CODE`). You make codes from a terminal:
+(`/pro?voucher=CODE`). The home page has the same box. You make codes from a terminal:
 
 ```bash
+npm run voucher            # a menu: add, list, edit, turn off/on, remove
+
+# or in one line
 npm run voucher -- create --days 30 --uses 50 --valid 14   # one code, 50 people, 14 days to redeem
 npm run voucher -- create --days 365 --count 10            # ten codes, one person each
 npm run voucher -- list                                    # what's out there and how much is left
 npm run voucher -- show <code>                             # who redeemed it
+npm run voucher -- edit <code> --uses 100 --valid 30       # change it; Pro already given stays
 npm run voucher -- disable <code>                          # stop it; Pro already given stays
+npm run voucher -- remove <code>                           # delete it, if nobody has used it
 ```
 
 `--days` is how long Pro lasts, `--uses` how many people can redeem the code, `--valid` how
