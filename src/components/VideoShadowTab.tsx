@@ -517,7 +517,7 @@ const MARK: Record<Mark, string> = {
 function markWords(text: string, grade: DictationGrade, scored: SentenceWord[] | null) {
   // Caption tokens keep their case and punctuation; the grade's words are
   // normalised. Pair them in order, skipping tokens that normalise to nothing
-  // ("—"). If a token splits in two ("3:30"), fall back to the grade's words.
+  // ("..."). If the two don't line up, fall back to the grade's words.
   const raw = text.split(/\s+/).filter((t) => normalizeWords(t).length > 0);
   const display = raw.length === grade.words.length && raw.every((t) => normalizeWords(t).length === 1) ? raw : grade.words.map((w) => w.word);
   let k = 0;
@@ -526,7 +526,7 @@ function markWords(text: string, grade: DictationGrade, scored: SentenceWord[] |
     let sounds: SentenceWord | undefined;
     if (scored) {
       for (let j = k; j < scored.length; j++) {
-        if (normalizeWords(scored[j].text)[0] === g.word) { sounds = scored[j]; k = j + 1; break; }
+        if (normalizeWords(scored[j].text)[0] === normalizeWords(g.word)[0]) { sounds = scored[j]; k = j + 1; break; }
       }
     }
     const mark: Mark = !g.ok || sounds?.missing ? 'missed' : sounds && sounds.status !== 'good' ? 'off' : 'ok';

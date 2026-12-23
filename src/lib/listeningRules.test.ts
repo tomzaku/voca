@@ -33,6 +33,59 @@ describe('gradeDictation', () => {
     expect(g.words).toEqual([{ word: 'wait', ok: true }, { word: '25', ok: false }, { word: 'minutes', ok: true }]);
   });
 
+  // Recognition picks its own way to write a number; each of these is the line said right.
+  it.each([
+    ["That's four fifty.", "that's $4.50"],
+    ["That's four fifty.", "that's 4.50"],
+    ["That's four fifty.", "that's 450"],
+    ['Four dollars and fifty cents', '$4.50'],
+    ['That is fifteen pounds a month', 'that is £15 a month'],
+    ['It costs $15', 'it costs fifteen dollars'],
+    ['It is four hundred and fifty', 'it is 450'],
+    ['About a hundred people', 'about 100 people'],
+    ['Five million dollars', '$5 million'],
+    ['At ten forty-five from platform 9', 'at 10:45 from platform nine'],
+    ['Leaves at ten forty-five', 'leaves at 1045'],
+    ["The seven o'clock ferry", 'the 7:00 ferry'],
+    ['See you at seven', 'see you at 7:00'],
+    ['At 10:05 p.m.', 'at ten oh five pm'],
+    ['Room 902', 'room nine oh two'],
+    ['Room four-one-two', 'room 412'],
+    ["It's 0905 123 456.", "it's 0905123456"],
+    ["It's 0905 123 456.", "it's zero nine zero five one two three four five six"],
+    ["It's 0905 123 456.", "it's oh nine oh five one two three four five six"],
+    ['In March, 1996', 'in march nineteen ninety six'],
+    ['Since twenty-eighteen', 'since 2018'],
+    ['The nineteen-sixties', 'the 1960s'],
+    ['From one to ten', 'from 1-10'],
+    ['It is three point five', "it is 3.5"],
+    ['A seven and a half', 'a 7½'],
+    ['Number twelve', '#12'],
+    ["I'm in 7C", "i'm in seven c"],
+  ])('takes "%s" heard as "%s"', (line, heard) => {
+    const g = gradeDictation(line, heard);
+    expect(g.words.filter((w) => !w.ok)).toEqual([]);
+    expect(g.passed).toBe(true);
+  });
+
+  it.each([
+    ['Wait thirteen minutes', 'wait 30 minutes'],
+    ["That's four fifty", "that's $4.15"],
+    ['Only five left', 'only 15 left'],
+    ['At ten forty-five', 'at 10:54'],
+    ['It is 3.5', 'it is three five'],
+  ])('still marks "%s" wrong when "%s" was heard', (line, heard) => {
+    expect(gradeDictation(line, heard).words.some((w) => !w.ok)).toBe(true);
+  });
+
+  it('never asks for a dash to be said', () => {
+    expect(gradeDictation('Here you are — room 9', 'here you are room nine').accuracy).toBe(100);
+  });
+
+  it('keeps a time or a price as one word, as written', () => {
+    expect(gradeDictation('Until 4:15?', 'until four fifteen').words.map((w) => w.word)).toEqual(['until', '4:15']);
+  });
+
   it('scores nothing typed as zero', () => {
     expect(gradeDictation('I like tea', '').accuracy).toBe(0);
   });

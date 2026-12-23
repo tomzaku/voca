@@ -128,7 +128,7 @@ export function litWords(text: string, heard: string): { text: string; lit: bool
   const said = heard.trim().split(/\s+/).filter(Boolean);
   if (!said.length) return tokens.map((t) => ({ text: t, lit: false }));
   const g = gradeDictation(text, said.slice(-(tokens.length + 2)).join(' '));
-  // A token that splits in the grade ("3:30") throws the pairing off: light nothing.
+  // If the grade's words don't pair up with the tokens, light nothing.
   const paired = g.words.length === tokens.length;
   return tokens.map((t, k) => ({ text: t, lit: paired && g.words[k].ok }));
 }
