@@ -6,6 +6,7 @@ import { useIsPro } from '../hooks/useProStatus';
 import { daysLeft } from '../lib/proDays';
 import { VOUCHER_PARAM } from '../lib/vouchersApi';
 import { ConversationSample, FeatureSample } from './pro/ProSamples';
+import { ProPurchase } from './pro/ProPurchase';
 import { VoucherForm } from './VoucherForm';
 
 // What Pro unlocks is kept in sync with the actual gates: EnglishPractice/
@@ -46,8 +47,8 @@ function PlanPill() {
 }
 
 /**
- * /pro — what Pro does, shown rather than listed, and the box a voucher code
- * goes in. For someone who already has it, the same tiles open the features.
+ * /pro — what Pro does, shown rather than listed, and the two ways
+ * to get it: paying, or a voucher code. For someone who already has it, the same tiles open the features.
  */
 export function ProComparisonPage() {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
@@ -80,6 +81,7 @@ export function ProComparisonPage() {
               </Link>
             )}
           </div>
+          <ProPurchase />
           <VoucherForm />
         </div>
         <ConversationSample />

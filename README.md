@@ -348,6 +348,27 @@ The limits are enforced in `redeem_voucher()` (the `vouchers` migration), in one
 that only the edge function may call. An account can redeem a code once and gets ten tries an
 hour; clients can't read the tables.
 
+## Paying for Pro
+
+`/pro` sells 30 days of Pro for 99.000đ through [payOS](https://payos.vn): a VietQR code that any
+bank app or MoMo can scan. Nothing renews by itself. The price is in
+`supabase/functions/payments/index.ts`.
+
+It's **switched off**, and hidden on the page, until the `PAYMENTS_ON` secret is `true`:
+
+```bash
+supabase secrets set PAYMENTS_ON=true    # on
+supabase secrets set PAYMENTS_ON=false   # off; payments already under way still go through
+```
+
+It also needs three keys (payOS dashboard → payment channel), set the same way:
+`PAYOS_CLIENT_ID`, `PAYOS_API_KEY` and `PAYOS_CHECKSUM_KEY`.
+Then give payOS the webhook address, `https://<project>.supabase.co/functions/v1/payments/webhook`.
+First time: `npm run db:push`, then `npm run deploy:payments`.
+
+Pro is added by `settle_pro_payment()` (the `pro_payments` migration), once per payment, and only
+after payOS says the money arrived: by a signed webhook, or when the function asks it.
+
 ## Deploying the backend
 
 ```bash
@@ -513,6 +534,10 @@ The rest of the set, all on the same pattern:
 POST   /ai/<operation>   → { text }        cloze, tutor_reply, mindmap, …
 GET    /me               → { isPro, proExpiresAt }
 POST   /vouchers/redemptions { code } → { days, proExpiresAt }
+GET    /payments/offer   → { available, amount, days }
+POST   /payments         → Payment         start one, or carry on with the open one
+GET    /payments/status ?order=… → Payment
+POST   /payments/checks { order } → Payment   ask payOS now
 POST   /push             → { ok }          register this browser
 DELETE /push ?endpoint=… → { ok }          forget this browser
 ```

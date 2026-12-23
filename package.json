@@ -1,7 +1,7 @@
 {
   "name": "voca",
   "private": true,
-  "version": "0.1.521",
+  "version": "0.1.522",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
@@ -36,6 +36,7 @@
     "deploy:tests": "supabase functions deploy tests",
     "deploy:friends": "supabase functions deploy friends messages",
     "deploy:questions": "supabase functions deploy questions pick",
+    "deploy:payments": "supabase functions deploy payments",
     "deploy:vouchers": "supabase functions deploy vouchers",
     "deploy:writing-templates": "supabase functions deploy writing-templates",
     "voucher": "node --env-file=.env scripts/vouchers.mjs",

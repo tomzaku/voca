@@ -34,6 +34,7 @@ import me from '../me/index.ts';
 import messages from '../messages/index.ts';
 import mindmap from '../mindmap/index.ts';
 import notify from '../notify/index.ts';
+import payments from '../payments/index.ts';
 import pick from '../pick/index.ts';
 import plan from '../plan/index.ts';
 import progress from '../progress/index.ts';
@@ -79,6 +80,7 @@ const RESOURCES: Record<string, Handler> = {
   messages,
   mindmap,
   notify,
+  payments,
   pick,
   plan,
   progress,

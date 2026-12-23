@@ -73,6 +73,11 @@ deno_version = 2
 [functions.notify]
 verify_jwt = false
 
+# payOS calls `payments/webhook` with its own signature and no Supabase token.
+# The routes the app uses check the session themselves (payments/index.ts).
+[functions.payments]
+verify_jwt = false
+
 # `doodles/sheet.ts` imports the bare specifier "imagescript", resolved via
 # this import map both locally (Deno auto-detects functions/deno.json) and on
 # deploy (the CLI's remote bundler does not auto-detect it, and fails the
