@@ -68,6 +68,14 @@
   /* Voucher codes: the banner a /home?voucher=… link opens with, and the box in the Pro section. */
   .gift { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 18px; width: fit-content; max-width: 100%; margin: 0 auto 28px; padding: 14px 20px; background: var(--card); border: 2px solid var(--green); border-radius: var(--radius); font-weight: 700; }
   .gift[hidden] { display: none; }
+  /* The same offer, pinned to the bottom once the banner has scrolled away. */
+  .gift.pinned { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 10px 12px 10px 20px; flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 24px); border-radius: 999px; box-shadow: 0 12px 40px rgba(0,0,0,.5); transform: translate(-50%, 200%); visibility: hidden; transition: transform .3s, visibility .3s; }
+  .gift.pinned.on { transform: translate(-50%, 0); visibility: visible; }
+  .gift.pinned .btn { flex: none; }
+  .gift .x { flex: none; width: 32px; height: 32px; margin-left: -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+  .gift .x:hover { background: var(--hover); color: var(--text); }
+  @media (max-width: 560px) { .gift.pinned { gap: 10px; padding-left: 16px; font-size: 15px; } .gift.pinned .long { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .gift.pinned { transition: none; } }
   .gift b { color: var(--green); letter-spacing: .06em; overflow-wrap: anywhere; }
   .voucher { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
   .voucher input { flex: 0 1 320px; min-width: 0; padding: 12px 20px; border-radius: 999px; border: 2px solid var(--border); background: var(--bg2); color: var(--text); font-family: inherit; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
@@ -192,6 +200,8 @@
   .dl-panel { display: none; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; background: var(--card); border-radius: var(--radius); padding: 32px; }
   .dl-panel.on { display: grid; }
   .dl-panel:not(:has(.howto)) { grid-template-columns: 1fr; }
+  /* A long command scrolls in its own box instead of widening the page on a phone. */
+  .dl-panel > * { min-width: 0; }
   @media (max-width: 860px) { .dl-panel { grid-template-columns: 1fr; padding: 22px; } }
   .dl-info h3 { margin: 0 0 6px; font-size: 24px; font-weight: 800; }
   .dl-info > p { margin: 0 0 18px; color: var(--text2); font-size: 15.5px; }
@@ -1150,7 +1160,7 @@
     <h1>Learn English<br><span class="hl">by playing.</span></h1>
     <p class="lead">Words, writing and speaking, a few minutes a day.</p>
     <form class="gift" id="gift" action="/pro" hidden>
-      <span>🎁 You’ve got a Pro voucher: <b id="giftCode"></b></span>
+      <span>🎁 You’ve got a Pro voucher: <b class="gift-code"></b></span>
       <input type="hidden" name="voucher">
       <button class="btn btn-primary btn-sm">Use it</button>
     </form>
@@ -1745,6 +1755,13 @@
   </div>
 </section>
 
+<form class="gift pinned" id="giftBar" action="/pro" hidden>
+  <span>🎁 <span class="long">Your Pro voucher: </span><b class="gift-code"></b></span>
+  <input type="hidden" name="voucher">
+  <button class="btn btn-primary btn-sm">Use it</button>
+  <button class="x" type="button" aria-label="Close">✕</button>
+</form>
+
 <footer>
   <div class="wrap">
     <span>© <span id="year"></span> Voca</span>
@@ -1763,8 +1780,18 @@
   const voucher = (new URLSearchParams(location.search).get('voucher') || '').toUpperCase().replace(/[\s-]+/g, '');
   if (/^[A-Z0-9]{8,32}$/.test(voucher)) {
     document.querySelectorAll('input[name=voucher]').forEach((i) => { i.value = voucher; });
-    document.getElementById('giftCode').textContent = voucher;
-    document.getElementById('gift').hidden = false;
+    document.querySelectorAll('.gift-code').forEach((el) => { el.textContent = voucher; });
+    // Every link into Voca carries the code, so whichever one they take it's waiting for them.
+    document.querySelectorAll('a[href^="/"]').forEach((a) => {
+      const url = new URL(a.href);
+      url.searchParams.set('voucher', voucher);
+      a.href = url;
+    });
+    const gift = document.getElementById('gift'), bar = document.getElementById('giftBar');
+    gift.hidden = bar.hidden = false;
+    const watch = new IntersectionObserver(([e]) => bar.classList.toggle('on', !e.isIntersecting));
+    watch.observe(gift);
+    bar.querySelector('.x').addEventListener('click', () => { watch.disconnect(); bar.classList.remove('on'); });
   }
 
   // Mark the visitor's platform and show shortcuts with their keys.
