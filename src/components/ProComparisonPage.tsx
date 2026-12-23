@@ -10,16 +10,17 @@ import { VoucherForm } from './VoucherForm';
 
 // What Pro unlocks is kept in sync with the actual gates: EnglishPractice/
 // PracticeButton (AI conversation), HistoryPage (Story Gaps, Speaking dialogues,
-// Mind Map), FlashCard (word doodles), ImproveWritingPage and IeltsWritingPage,
-// and Leaderboard (creating a team). These are what stays open to everyone.
+// Mind Map), CollectionForm (AI word lists), ImproveWritingPage and
+// IeltsWritingPage, and Leaderboard (creating a team). FlashCard's word doodles are
+// Pro too, but too small a thing to sell it on. These are what stays open to everyone.
 const FREE = ['freeCards', 'freeHistory', 'freePlanDaily', 'freeTeam'];
 /** In the order they're shown. `key` is the `pro.<key>` label; `to` is where someone with Pro finds it. */
 const PRO_FEATURES = [
   { key: 'rowImproveWriting', to: '/writing/improve' },
+  { key: 'rowWordLists', to: '/collections' },
   { key: 'rowStoryGaps', to: '/review' },
   { key: 'rowDialogues', to: '/review' },
   { key: 'rowMindMap', to: '/review' },
-  { key: 'rowDoodles', to: '/' },
   { key: 'rowCreateTeam', to: '/dashboard' },
 ];
 const QUESTIONS = ['qEnds', 'qCodes'];

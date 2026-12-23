@@ -93,20 +93,21 @@ function MindMap() {
   );
 }
 
-/** A cat that won't get in the bath. */
-function Doodle() {
+/** A topic, and the list it turns into. */
+function WordLists() {
   return (
-    <div className="flex items-center justify-center gap-4">
-      <svg viewBox="0 0 130 84" className="h-[84px] text-text-primary" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M66 50h58M70 50c0 16 6 24 14 24h24c8 0 12-8 12-24M82 74l-3 6M110 74l3 6" />
-        <path d="M76 50c4-5 8 0 12-3s7 3 12 0 8 3 14 1" stroke="var(--color-accent-cyan)" />
-        <circle cx="96" cy="36" r="3.5" stroke="var(--color-accent-cyan)" /><circle cx="107" cy="29" r="2.4" stroke="var(--color-accent-cyan)" />
-        <path d="M18 78c-3-16 0-26 8-31M50 78c3-14 1-25-6-31M14 80h42" />
-        <path d="M21 33 19 17l10 7c4-1 8-1 12 0l9-8-1 17c1 9-5 15-14 15S20 42 21 33Z" />
-        <path d="M28 33h3M40 33h3M33 40c2-2 4-2 6 0" /><path d="M14 80C4 76 4 64 10 60" />
-        <path d="m57 20 4-5M60 28l6-2" stroke="var(--color-accent-orange)" />
-      </svg>
-      <span className="font-extrabold text-text-primary">{WORD}</span>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-bg-card text-text-primary">Job interviews</span>
+        <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-accent-cyan text-xs font-bold text-bg-card">
+          <Icon icon="lucide:sparkles" /> Generate
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5 text-xs font-bold text-text-secondary">
+        {['candidate', 'strength', 'salary', 'deadline', WORD].map((word) => (
+          <span key={word} className="px-2.5 py-1 rounded-lg bg-bg-card">{word}</span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -131,7 +132,7 @@ const SAMPLES: Record<string, () => ReactNode> = {
   rowStoryGaps: StoryGaps,
   rowDialogues: Dialogue,
   rowMindMap: MindMap,
-  rowDoodles: Doodle,
+  rowWordLists: WordLists,
   rowCreateTeam: Team,
 };
 

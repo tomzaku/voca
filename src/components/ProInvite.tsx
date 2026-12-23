@@ -22,7 +22,7 @@ const FEATURES: { key: string; icon: string }[] = [
   { key: 'rowStoryGaps', icon: 'lucide:book-open' },
   { key: 'rowDialogues', icon: 'lucide:message-circle' },
   { key: 'rowMindMap', icon: 'lucide:network' },
-  { key: 'rowDoodles', icon: 'lucide:image' },
+  { key: 'rowWordLists', icon: 'lucide:list-plus' },
   { key: 'rowImproveWriting', icon: 'lucide:wand-2' },
 ];
 
