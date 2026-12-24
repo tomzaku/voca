@@ -6,8 +6,11 @@ import type { LineScore } from './useLineScores';
 /** A line's words: heard ones green; once the line is over, missed ones red. */
 function Words({ text, score, done }: { text: string; score: LineScore | null; done: boolean }) {
   if (!score) return <>{text}</>;
+  // As written, capitals and all, when the graded words pair up with it.
+  const raw = text.split(/\s+/);
+  const paired = raw.length === score.words.length;
   return score.words.map((w, i) => (
-    <span key={i} className={w.ok ? 'text-accent-green' : done ? 'text-accent-red' : ''}>{w.word}{' '}</span>
+    <span key={i} className={w.ok ? 'text-accent-green' : done ? 'text-accent-red' : ''}>{paired ? raw[i] : w.word}{' '}</span>
   ));
 }
 

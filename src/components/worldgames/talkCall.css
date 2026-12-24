@@ -6,3 +6,10 @@
 .call-bars-live i:nth-child(4) { animation-delay: 0.45s; }
 @keyframes call-level { 0%, 100% { height: 5px; } 50% { height: 20px; } }
 @media (prefers-reduced-motion: reduce) { .call-bars-live i { animation: none; height: 12px; } }
+
+/* Your line: the mic breathes while it's listening, and the bar fills for the wait before the turn passes. */
+.turn-mic { animation: turn-mic 1.4s ease-in-out infinite; }
+@keyframes turn-mic { 50% { opacity: 0.4; } }
+.turn-wait { transform-origin: left; animation: turn-wait linear both; }
+@keyframes turn-wait { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .turn-mic, .turn-wait { animation: none; } }

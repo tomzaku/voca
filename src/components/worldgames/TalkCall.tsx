@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useMatch } from '../../hooks/useMatch';
 import { VoiceCall, isSignal, type CallState, type Signal } from '../../lib/voiceCall';
+import { lastHeard } from '../../lib/karaoke';
 import type { MatchLink } from '../../lib/worldLive';
 import { CallCaptions } from './CallCaptions';
 import { CallScoreboard } from './CallScoreboard';
@@ -10,6 +11,8 @@ import { DialoguePicker } from './DialoguePicker';
 import { PixelButton } from './pixel';
 import { TalkCallHeader } from './TalkCallHeader';
 import { TalkLobby } from './TalkLobby';
+import { TurnBar } from './TurnBar';
+import { STUCK_MS, waitToFinish } from './lineTurn';
 import { byId, other, parseSetup, pickDialogue, type Script, type TalkSetup } from './talkSetup';
 import { clip, useCallCaptions } from './useCallCaptions';
 import { useLineScores } from './useLineScores';
@@ -17,8 +20,9 @@ import { useLineScores } from './useLineScores';
 // Talking with another player in Huế: a voice call between the two of you
 // (lib/voiceCall), and a dialogue to read together. First a lobby: the host
 // picks the dialogue, either can swap parts, each can practise their part
-// alone, and once both are ready the reading starts — whoever's line it is
-// moves it on, and every line is scored from the live captions.
+// alone, and once both are ready the reading starts. Every line is scored from
+// the live captions, and its reader's device passes the turn once it's been
+// read (lineTurn) — or they press Next line.
 
 export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => void }) {
   const [state, setState] = useState<CallState>('mic');
@@ -94,7 +98,26 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
   const myTurn = line?.speaker === mine;
 
   const listening = captionsOn && !muted && !left && state === 'connected' && !(practising && !script);
-  const { mine: said, supported: canCaption } = useCallCaptions(listening, (text) => { link.send({ kind: 'said', text }); scores.hear('me', text); });
+  const { mine: said, supported: canCaption } = useCallCaptions(listening, (text) => { link.send({ kind: 'said', text: clip(text) }); scores.hear('me', text); });
+
+  // Your line passes the turn by itself: a short quiet after it's been read.
+  const auto = listening && canCaption;
+  const lineScore = line && script ? scores.scoreAt(script.at) : null;
+  const wait = myTurn && auto ? waitToFinish(lineScore) : null;
+  const heardNow = line && script ? scores.heardAt(script.at) : '';
+  const quietKey = `${round}:${script?.at}:${heardNow}`;
+  const nextLine = () => { if (script) share({ ...script, at: script.at + 1 }); };
+  const nextRef = useRef(nextLine);
+  useEffect(() => { nextRef.current = nextLine; });
+  const [stuckAt, setStuckAt] = useState('');
+  const started = myTurn && auto && !!lineScore?.pct;
+  useEffect(() => {
+    if (!started) return;
+    const t = setTimeout(() => { if (wait !== null) nextRef.current(); else setStuckAt(quietKey); }, wait ?? STUCK_MS);
+    return () => clearTimeout(t);
+  }, [started, wait, quietKey]);
+  const after = dialogue && script ? dialogue.lines[script.at + 1] : undefined;
+
   const finished = !!dialogue && !!script && script.at >= dialogue.lines.length;
   const countOf = (s: 'a' | 'b') => dialogue?.lines.filter((l) => l.speaker === s).length ?? 0;
 
@@ -128,7 +151,7 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
         {/* The dialogue: the line being read in a box, the rest around it. */}
         {dialogue && script && !left && (
           <>
-            <p className="mt-4 text-[14px] font-bold text-text-muted truncate">
+            <p className="mt-4 shrink-0 text-[14px] font-bold text-text-muted truncate">
               {dialogue.title} · <FormattedMessage id="world.talkYouAre" values={{ role: dialogue.speakers[mine] }} />
             </p>
             <p className="text-[12px] text-text-muted/80 leading-snug mb-2">{dialogue.situation}</p>
@@ -136,12 +159,12 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
             {finished && (
               <CallScoreboard name={name} me={scores.me} them={scores.them} myCount={countOf(mine)} theirCount={countOf(mine === 'a' ? 'b' : 'a')} />
             )}
+            {line && (
+              <TurnBar name={name} myTurn={myTurn} auto={auto} pct={lineScore?.pct ?? 0} wait={wait} waitKey={quietKey}
+                stuck={stuckAt === quietKey} next={!after ? 'end' : after.speaker === mine ? 'me' : 'them'} onNext={nextLine} />
+            )}
             <div className="flex flex-wrap gap-2 mt-3">
-              {line ? (
-                <PixelButton size="sm" tone={myTurn ? 'gold' : 'paper'} disabled={!myTurn} onClick={() => share({ ...script, at: script.at + 1 })}>
-                  <FormattedMessage id={myTurn ? 'world.talkSaidIt' : 'world.talkTheirTurn'} values={{ name }} />
-                </PixelButton>
-              ) : (
+              {!line && (
                 <PixelButton size="sm" onClick={() => share({ ...script, at: 0 })}>
                   <FormattedMessage id="world.talkAgain" />
                 </PixelButton>
@@ -153,8 +176,9 @@ export function TalkCall({ link, onClose }: { link: MatchLink; onClose: () => vo
           </>
         )}
 
+        {/* While reading, the line itself shows what was heard: just the last few words here. */}
         {start && !left && (state === 'connected' || said || theirs) && (
-          <CallCaptions name={name} theirs={theirs} said={said} listening={listening} canCaption={canCaption}
+          <CallCaptions name={name} theirs={script ? lastHeard(theirs) : theirs} said={script ? lastHeard(said) : said} listening={listening} canCaption={canCaption}
             captionsOn={captionsOn} onToggle={() => setCaptionsOn((c) => !c)} />
         )}
 

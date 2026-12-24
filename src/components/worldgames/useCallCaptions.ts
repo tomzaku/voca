@@ -9,7 +9,7 @@ const CAPTION_MAX = 280;
 export const clip = (t: string) => (t.length > CAPTION_MAX ? '…' + t.slice(-CAPTION_MAX) : t);
 
 /** Live captions of your own voice while `on`, each one also handed to
- *  `share`. Recognition sessions end on their own after a pause, so a new one
+ *  `share` in full (`clip` it to send). Recognition sessions end on their own after a pause, so a new one
  *  starts while still wanted; a fatal error (no permission, no support) stops
  *  trying. Interim words are sent at most every 400ms — the link is a
  *  broadcast channel, not a data channel. */
@@ -40,10 +40,10 @@ export function useCallCaptions(on: boolean, share: (text: string) => void) {
       rec.interimResults = true;
       rec.lang = 'en-US';
       rec.onresult = (e) => {
-        const text = clip(joinResults(e.results));
+        const text = joinResults(e.results);
         debug('[voca] captions heard:', text.slice(-60));
         const last = e.results[e.results.length - 1];
-        setMine(text);
+        setMine(clip(text));
         send(text, !!last?.isFinal);
       };
       rec.onerror = (e) => {

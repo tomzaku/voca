@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Dialogue } from '../../data/englishDialogues';
 import { gradeDictation } from '../../lib/listeningRules';
+import { LINE_PASS, LineEar } from './lineTurn';
 
 export interface LineScore { words: { word: string; ok: boolean }[]; pct: number }
 export interface PlayerTotal { pct: number; lines: number; heard: boolean }
-
-/** A line counts as read once this much of it came through. */
-export const LINE_PASS = 70;
 
 /** How much of `line` is in what was heard: each of its words heard or not. Extra words don't count against it. */
 export function scoreLine(line: string, heard: string): LineScore {
@@ -25,23 +23,32 @@ export function useLineScores(dialogue: Dialogue | undefined, script: { id: stri
   const [kept, setKept] = useState<{ round: number; lines: Record<number, string> }>({ round, lines: {} });
   const heard = kept.round === round ? kept.lines : {};
   const now = useRef({ dialogue, script, round, mine });
-  useEffect(() => { now.current = { dialogue, script, round, mine }; });
-  // Each speaker's last caption, and what it held when the line came up (said for an earlier one).
-  const last = useRef({ me: '', them: '' });
-  const base = useRef<{ key: string; text: string } | null>(null);
+  const ears = useRef({ me: new LineEar(), them: new LineEar() });
+
+  const keep = (r: number, at: number, text: string) => {
+    if (text) setKept((k) => ({ round: r, lines: { ...(k.round === r ? k.lines : {}), [at]: text } }));
+  };
+
+  // A new line: its speaker may have come in before the turn moved on.
+  const at = script?.at, id = script?.id;
+  useEffect(() => {
+    now.current = { dialogue, script, round, mine };
+    const line = dialogue && at !== undefined ? dialogue.lines[at] : undefined;
+    if (!line || at === undefined) return;
+    const early = at > 0 && dialogue!.lines[at - 1].speaker !== line.speaker;
+    keep(round, at, ears.current[line.speaker === mine ? 'me' : 'them'].open(Date.now(), early));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, at, round, mine]);
 
   const hear = (who: 'me' | 'them', text: string) => {
+    const said = ears.current[who].hear(text, Date.now());
     const { dialogue: d, script: s, round: r, mine: m } = now.current;
-    const line = d && s && s.at < d.lines.length ? d.lines[s.at] : null;
-    if (line && s && (line.speaker === m) === (who === 'me')) {
-      const key = `${r}:${s.id}:${s.at}`;
-      if (base.current?.key !== key) base.current = { key, text: last.current[who] };
-      const before = base.current.text;
-      const fresh = before && text.startsWith(before) ? text.slice(before.length) : text;
-      if (fresh.trim()) setKept((k) => ({ round: r, lines: { ...(k.round === r ? k.lines : {}), [s.at]: fresh } }));
-    }
-    last.current[who] = text;
+    const line = d && s ? d.lines[s.at] : undefined;
+    if (line && s && (line.speaker === m) === (who === 'me')) keep(r, s.at, said);
   };
+
+  /** What has been heard of a line so far. */
+  const heardAt = (at: number) => heard[at] ?? '';
 
   const scoreAt = (at: number): LineScore | null => {
     const said = heard[at];
@@ -58,5 +65,5 @@ export function useLineScores(dialogue: Dialogue | undefined, script: { id: stri
     };
   };
 
-  return { hear, scoreAt, me: totalFor(mine), them: totalFor(mine === 'a' ? 'b' : 'a') };
+  return { hear, heardAt, scoreAt, me: totalFor(mine), them: totalFor(mine === 'a' ? 'b' : 'a') };
 }
