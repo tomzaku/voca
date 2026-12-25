@@ -47,6 +47,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { getIntl, t } from '../i18n';
 import './wordMindMap.css';
 import { callAiAction } from '../lib/aiProviders';
+import { warm } from '../lib/api';
 import {
   DOODLE_SHEET_SIZE as SHEET_SIZE,
   callDoodles,
@@ -1347,6 +1348,7 @@ export function WordMindMap({
       if (!force && loadedKeyRef.current === key) return;
       setLoading(true);
       setError(null);
+      if (!localStorage.getItem(key)) warm('/ai-mindmap');
 
       if (!force) {
         try {

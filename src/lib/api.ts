@@ -211,7 +211,14 @@ async function send<T>(method: Method, path: string, body: unknown, opts: Option
     // Parsed before the status check: an error body carries the message worth
     // showing, and a 204 or an HTML error page must not blow up here.
     const lines = response.ok && opts.onLine && response.headers.get('content-type')?.includes('ndjson');
-    const data = lines ? await readLines(response, opts.onLine!) : await response.json().catch(() => null);
+    let data: unknown;
+    try {
+      data = lines ? await readLines(response, opts.onLine!) : await response.json().catch(() => null);
+    } catch {
+      // The connection went, or the time ran out, part way through the lines.
+      record(0, false, { error: 'The answer stopped part way.', authenticated });
+      throw new ApiError(0, t('common.errUnreachable'));
+    }
     if (!response.ok) {
       // A session was on hand but the server still says unauthenticated: the
       // access token most likely expired while the app was backgrounded,
@@ -280,6 +287,23 @@ function del<T>(path: string, opts: Quiet): Promise<T | null>;
 function del<T>(path: string, opts?: Options): Promise<T>;
 function del<T>(path: string, opts: Options = {}) {
   return run<T>('DELETE', path, undefined, opts);
+}
+
+/** Shorter than an idle function stays awake. */
+const WARM_MS = 60_000;
+const warmed = new Map<string, number>();
+
+/**
+ * Wakes the function behind `path`, for a call the learner is about to make: one
+ * that has been idle takes a second or more to start. Safe to call as often as
+ * it's handy — on every key press, say. It asks nothing of the function and
+ * carries nobody's session, and a failure means only that the call isn't faster.
+ */
+export function warm(path: string): void {
+  const now = Date.now();
+  if (!supabase || now - (warmed.get(path) ?? -Infinity) < WARM_MS) return;
+  warmed.set(path, now);
+  void fetch(url(path), { method: 'OPTIONS' }).catch(() => {});
 }
 
 export const request = { get, post, patch, put, delete: del };

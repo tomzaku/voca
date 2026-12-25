@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { callAiAction } from '../lib/aiProviders';
+import { warm } from '../lib/api';
 import type { VocabularyWord } from '../types';
 
 // `error` bubbles are app text in the UI language, not part of the tutoring
@@ -32,6 +33,7 @@ export function useWordTutor(wordData: VocabularyWord, onReady?: (first: boolean
     if (started) return;
     setStarted(true);  
     setLoading(true);
+    warm('/ai-tutor-reply');
 
     callAiAction('tutor_start', { word: wordData.word, definition: wordData.definition })
       .then((r) => { setMessages([{ role: 'ai', text: plain(r) }]); setTurn(1); })

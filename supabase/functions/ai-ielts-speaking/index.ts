@@ -5,6 +5,9 @@
 //   POST /ai-ielts-speaking { part, turns: [{ question, answer, seconds? }] }
 //     → { score: { bandFluency, bandLexical, bandGrammar, summary, strengths,
 //                  fixes: [{ said, better, why }], improved: { question, text } | null } }   Pro
+//     With `stream: true` the answer comes as JSON lines (application/x-ndjson):
+//       { type: 'partial', score }  the bands, then more of it each time a field is finished
+//       { type: 'done', score }  or  { type: 'error', error }  last
 //   POST /ai-ielts-speaking/question { part, turns, planned }
 //     → { question }   what the examiner asks next in a mock test: `planned`, fitted to
 //       what the candidate just said                                                       Pro
@@ -19,6 +22,7 @@
 //
 // Deploy: `supabase functions deploy ai-ielts-speaking`
 
+import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
 import {
   aiGate,
   callProvider,
@@ -30,6 +34,7 @@ import {
   MIN_SPOKEN_WORDS,
   nextQuestionPrompt,
   parseSpeakingReply,
+  partialSpeakingScore,
   readNextQuestion,
   readTurns,
   SPEAKING_PARTS,
@@ -73,6 +78,21 @@ export default async function handler(req: Request): Promise<Response> {
 
   if (spokenWords(turns) < MIN_SPOKEN_WORDS) {
     return jsonResponse(400, { error: `Say at least ${MIN_SPOKEN_WORDS} words before asking for a score.` });
+  }
+
+  if (params.stream === true) {
+    return jsonLines(async (send) => {
+      const { system, content } = speakingPrompt(part, turns);
+      let shown = '';
+      const raw = await streamProvider(system, [{ role: 'user', content }], 2000, (soFar) => {
+        const partial = partialSpeakingScore(soFar, turns);
+        const key = JSON.stringify(partial);
+        if (partial && key !== shown) { shown = key; send({ type: 'partial', score: partial }); }
+      });
+      const score = parseSpeakingReply(raw, turns);
+      if (!score) throw new Error("Couldn't read the examiner's response. Try again.");
+      return { score };
+    });
   }
 
   try {

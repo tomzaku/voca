@@ -76,3 +76,16 @@ export function finishedFields(raw: string): Record<string, unknown> {
   }
   return out;
 }
+
+/** The finished items — strings, or objects with nothing nested in them — of the list `key` in a JSON reply that is still arriving. */
+export function finishedItems(raw: string, key: string): unknown[] {
+  const list = new RegExp(`"${key}"\\s*:\\s*\\[`).exec(raw);
+  if (!list) return [];
+  const out: unknown[] = [];
+  const next = /\s*("(?:[^"\\]|\\.)*"|\{(?:[^{}"]|"(?:[^"\\]|\\.)*")*\})\s*,?/y;
+  next.lastIndex = list.index + list[0].length;
+  for (let m = next.exec(raw); m; m = next.exec(raw)) {
+    try { out.push(JSON.parse(m[1])); } catch { /* not a whole item */ }
+  }
+  return out;
+}

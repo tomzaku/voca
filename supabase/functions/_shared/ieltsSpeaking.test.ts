@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSpeakingReply, readTurns, speakingPrompt } from './ieltsSpeaking';
+import { parseSpeakingReply, partialSpeakingScore, readTurns, speakingPrompt } from './ieltsSpeaking';
 
 const turns = [
   { question: 'Do you like cooking?', answer: 'yes I am like cooking very much because it make me relax', seconds: 6 },
@@ -52,5 +52,17 @@ describe('parseSpeakingReply', () => {
     expect(parseSpeakingReply(reply({ bandGrammar: 12 }), turns)).toBeNull();
     expect(parseSpeakingReply(reply({ improved: { turn: 9, text: 'x' } }), turns)!.improved).toBeNull();
     expect(parseSpeakingReply(reply({ improved: { turn: 2, text: 'My mother teach me when I was child.' } }), turns)!.improved).toBeNull();
+  });
+});
+
+describe('partialSpeakingScore', () => {
+  const turns = [{ question: 'Q?', answer: 'I go there yesterday' }];
+  const bands = '{"bandFluency": 6, "bandLexical": 5.5, "bandGrammar": 6, ';
+  it('waits for every band, then shows them before the rest', () => {
+    expect(partialSpeakingScore('{"bandFluency": 6, "bandLexical": 5', turns)).toBeNull();
+    expect(partialSpeakingScore(`${bands}"summary": "You sp`, turns)).toEqual({
+      bandFluency: 6, bandLexical: 5.5, bandGrammar: 6, summary: '', strengths: [], fixes: [], improved: null,
+    });
+    expect(partialSpeakingScore(`${bands}"summary": "Clear.", "strengths": ["x"], "fixes": [`, turns)).toMatchObject({ summary: 'Clear.', strengths: ['x'] });
   });
 });

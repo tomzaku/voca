@@ -10,7 +10,7 @@
 // needs a visible toast, not a silent local fallback.
 
 import { AI_TIMEOUT_MS } from './aiProviders';
-import { request } from './api';
+import { ApiError, request } from './api';
 
 export interface SpeakingDialogue {
   id: string;
@@ -29,10 +29,26 @@ export async function fetchSpeakingDialogues(): Promise<SpeakingDialogue[]> {
   return res?.dialogues ?? [];
 }
 
-/** Generate and store a new dialogue from these words and topic. Pro-gated server-side. */
-export async function createSpeakingDialogue(words: string[], topic: string): Promise<SpeakingDialogue> {
-  const { dialogue } = await request.post<{ dialogue: SpeakingDialogue }>('/speaking', { words, topic }, { timeout: AI_TIMEOUT_MS });
-  return dialogue;
+/** A dialogue still being written: no id, as it isn't stored yet. */
+export type SpeakingDraft = Pick<SpeakingDialogue, 'topic' | 'title' | 'situation' | 'speakers' | 'lines'>;
+
+type StreamLine =
+  | { type: 'partial'; draft: SpeakingDraft }
+  | { type: 'done'; dialogue: SpeakingDialogue }
+  | { type: 'error'; error: string };
+
+/**
+ * Generate and store a new dialogue from these words and topic. Pro-gated
+ * server-side. `onDraft` gets the lines so far each time one is finished.
+ */
+export async function createSpeakingDialogue(words: string[], topic: string, onDraft?: (draft: SpeakingDraft) => void): Promise<SpeakingDialogue> {
+  const res = await request.post<StreamLine | { dialogue: SpeakingDialogue }>('/speaking', { words, topic, ...(onDraft && { stream: true }) }, {
+    timeout: AI_TIMEOUT_MS,
+    onLine: onDraft && ((line) => { const l = line as StreamLine; if (l.type === 'partial') onDraft(l.draft); }),
+  });
+  // A server from before streaming answers in one piece, with no `type`.
+  if (!('type' in res) || res.type === 'done') return res.dialogue;
+  throw new ApiError(502, res.type === 'error' ? res.error : 'The answer stopped part way.');
 }
 
 /** Delete one of your own saved conversations. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ieltsCategories, ieltsWritingQuestions, onPaper, randomIeltsWritingQuestion, type IeltsTask, type IeltsWritingQuestion } from '../data/ieltsWriting';
+import { warm } from '../lib/api';
 import { listIeltsSubmissions, type IeltsSubmission } from '../lib/ieltsSubmissionsApi';
 import { useAuth } from './useAuth';
 import { useIeltsPaper } from './useIeltsPaper';
@@ -57,7 +58,11 @@ export function useExamClock(minutes: number, stopped: boolean) {
     total,
     left,
     label: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,
-    begin: () => { if (startedAt === null) { const t = Date.now(); setStartedAt(t); setNow(t); } },
+    begin: () => {
+      // Called as they write, so the examiner is awake whenever they stop.
+      warm('/ai-ielts-writing');
+      if (startedAt === null) { const t = Date.now(); setStartedAt(t); setNow(t); }
+    },
   };
 }
 

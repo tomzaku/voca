@@ -6,10 +6,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { useIsPro } from '../../hooks/useProStatus';
 import { useIeltsPaper } from '../../hooks/useIeltsPaper';
 import { IELTS_MIN_TO_SCORE, wordCount } from '../../hooks/useIeltsWritingScore';
-import { callAiAction } from '../../lib/aiProviders';
 import { ApiError } from '../../lib/api';
 import { saveIeltsSubmission } from '../../lib/ieltsSubmissionsApi';
-import { parseIeltsScoreResult, type IeltsScoreResult } from '../../lib/ieltsScoreResult';
+import type { IeltsScoreResult } from '../../lib/ieltsScoreResult';
+import { scoreIeltsWriting } from '../../lib/ieltsWritingApi';
 import { chartTables } from '../../lib/ieltsChartTable';
 import { ieltsScoreParams, showsDescription } from '../../lib/ieltsWritingTask';
 import { openInVoca } from './widgetBridge';
@@ -63,14 +63,13 @@ export function WidgetIeltsWriting() {
     setScoring(true);
     setNote(null);
     try {
-      const raw = await callAiAction(
-        'ielts_writing',
-        ieltsScoreParams(q, essay),
-        { signal: controller.signal },
-      );
-      const parsed = parseIeltsScoreResult(raw);
-      if (!parsed) { setNote(t('writing.ieltsParseFailed')); return; }
+      const parsed = await scoreIeltsWriting(ieltsScoreParams(q, essay), {
+        signal: controller.signal,
+        onPartial: (soFar) => { if (!controller.signal.aborted) setResult(soFar); },
+      });
+      if (controller.signal.aborted) return;
       setResult(parsed);
+      if (!parsed) { setNote(t('writing.ieltsParseFailed')); return; }
       onDone();
       try {
         await saveIeltsSubmission({ questionId: q.id, essay: essay.trim(), ...parsed });
@@ -78,7 +77,8 @@ export function WidgetIeltsWriting() {
         setNote(t('writing.ieltsSaveFailed'));
       }
     } catch (err) {
-      if ((err as Error).name === 'AbortError') return;
+      if (controller.signal.aborted) return;
+      setResult(null);
       setNote(err instanceof ApiError ? err.message : t('writing.aiUnreachable'));
     } finally {
       if (abortRef.current === controller) setScoring(false);

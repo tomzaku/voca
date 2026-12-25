@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { IeltsConversation } from '../../data/englishIelts';
@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useIeltsSpeakingScore } from '../../hooks/useIeltsSpeakingScore';
 import type { ScriptLine } from '../../hooks/useScriptPlayer';
 import { bandRange, MIN_SPOKEN_WORDS, rangeLabel, spokenRun } from '../../lib/ieltsSpeakingScore';
+import { warm } from '../../lib/api';
 import { speakText } from '../../lib/tts';
 import type { TurnLog } from '../scriptPractice';
 import { PixelButton, PixelIcon, PixelLoader } from './pixel';
@@ -23,7 +24,9 @@ export function PxSpeakingScore({ id, part, lines, log }: { id: string; part: Ie
   const { score, scoring, result, locked } = useIeltsSpeakingScore(id, part);
   const run = useMemo(() => spokenRun(lines, log.results), [lines, log.results]);
 
-  if (scoring) return <PixelLoader label={<FormattedMessage id="writing.ieltsScoring" />} />;
+  useEffect(() => warm('/ai-ielts-speaking'), []);
+
+  if (scoring && !result) return <PixelLoader label={<FormattedMessage id="writing.ieltsScoring" />} />;
   if (!result) {
     if (!run.enough) {
       return (

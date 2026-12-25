@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import type { IeltsSpeakingScoring, SavedSpeakingScore } from '../hooks/useIeltsSpeakingScore';
+import { warm } from '../lib/api';
 import { bandRange, MIN_SPOKEN_WORDS, rangeLabel, type SpokenRun } from '../lib/ieltsSpeakingScore';
 import { MISTAKES_PATH } from '../lib/speakingRoutes';
 import { speakText } from '../lib/tts';
@@ -151,12 +153,15 @@ export function ShadowedRun({ onTake }: { onTake: () => void }) {
 
 /** At the end of a run: get it marked, or why it can't be yet — then the bands. */
 export function SpeakingScorePanel({ run, scoring: s, onTake }: { run: SpokenRun; scoring: IeltsSpeakingScoring; onTake: () => void }) {
+  // The run just ended: marking it is likely next.
+  useEffect(() => warm('/ai-ielts-speaking'), []);
   if (s.result) {
     return (
       <div className="mt-4 pt-4 border-t border-border animate-fade-in">
         <SpeakingBands saved={s.result} />
-        <button onClick={onTake} className="btn-3d mt-4 w-full px-4 py-2.5 text-sm bg-accent-cyan text-bg-primary font-bold flex items-center justify-center gap-2">
-          <Icon icon="lucide:rotate-ccw" /> <FormattedMessage id="speaking.scoreTryAgain" />
+        <button onClick={onTake} disabled={s.scoring} className="btn-3d mt-4 w-full disabled:opacity-60 px-4 py-2.5 text-sm bg-accent-cyan text-bg-primary font-bold flex items-center justify-center gap-2">
+          <Icon icon={s.scoring ? 'lucide:loader-2' : 'lucide:rotate-ccw'} className={s.scoring ? 'animate-spin' : ''} />
+          <FormattedMessage id={s.scoring ? 'writing.ieltsScoring' : 'speaking.scoreTryAgain'} />
         </button>
       </div>
     );

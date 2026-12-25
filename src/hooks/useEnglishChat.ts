@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { warm } from '../lib/api';
 import { callChatAction } from '../lib/chatApi';
 import { fixesFor, readReply, type ChatFix } from '../lib/chatFixes';
 import { t } from '../i18n';
@@ -112,6 +113,7 @@ export function useEnglishChat() {
   const start = useCallback((s: ChatSubject) => {
     stop();
     setSubject(s);
+    warm('/chat');
     const question = opener(s);
     if (question) setMessages([{ role: 'assistant', content: question }]);
     else void ask(s, []);

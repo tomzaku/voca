@@ -8,6 +8,10 @@
 //   POST   /speaking          { words, topic? } → { dialogue }   Pro
 //   DELETE /speaking/:id                         → { ok }
 //
+// With `stream: true` a POST answers in JSON lines (application/x-ndjson):
+//   { type: 'partial', draft }   the scene and the lines so far, each time a line is finished
+//   { type: 'done', dialogue }   the stored one, or  { type: 'error', error }  last
+//
 // `topic` is optional — an empty/missing topic asks the model to pick one
 // that suits the words and report it back, instead of failing the request.
 //
@@ -18,6 +22,8 @@
 //
 // Deploy: `supabase functions deploy speaking`
 
+import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
+import { finishedFields, finishedItems } from '../_shared/partialJson.ts';
 import {
   aiGate,
   BadRequest,
@@ -94,15 +100,21 @@ Return ONLY this exact JSON, no markdown, no extra text:
   "title": "short title for this conversation (4-8 words)",
   "situation": "one sentence describing the scene",
   "speakers": { "a": "name/role for speaker A", "b": "name/role for speaker B" },
-  "lines": ["a: what speaker A says", "b: what speaker B says"]
-}
-Write the JSON on one line, with no indentation.`;
+  "lines": [ { "speaker": "a", "text": "..." }, { "speaker": "b", "text": "..." } ]
+}`;
 
   return {
     system: 'You write short, natural spoken dialogues for language learners. Return ONLY valid JSON, no markdown, no explanation.',
     messages: [{ role: 'user', content: prompt }],
     maxTokens: Math.min(900 + words.length * 70, 2600),
   };
+}
+
+/** What can be shown of a dialogue still being written; null until the scene is set and someone has spoken. */
+function draftOf(raw: string): Candidate | null {
+  const { topic, title, situation, speakers } = finishedFields(raw);
+  const draft = asCandidate({ topic, title, situation, speakers, lines: finishedItems(raw, 'lines') });
+  return draft.title && draft.situation && draft.lines.length ? draft : null;
 }
 
 /** Best-effort parse + shape validation. Null on anything unusable, so the caller can retry. */
@@ -113,7 +125,12 @@ function parseDialogue(text: string): Candidate | null {
   } catch {
     return null;
   }
+  const candidate = asCandidate(parsed);
+  return candidate.title && candidate.situation && candidate.lines.length >= 4 ? candidate : null;
+}
 
+/** Untrusted fields → trimmed, capped ones; '' and [] for what isn't there. */
+function asCandidate(parsed: Record<string, unknown>): Candidate {
   const topic = typeof parsed.topic === 'string' ? parsed.topic.trim().slice(0, 60) : '';
   const title = typeof parsed.title === 'string' ? parsed.title.trim().slice(0, 120) : '';
   const situation = typeof parsed.situation === 'string' ? parsed.situation.trim().slice(0, 300) : '';
@@ -124,24 +141,31 @@ function parseDialogue(text: string): Candidate | null {
   const linesRaw = Array.isArray(parsed.lines) ? parsed.lines : [];
   const lines = linesRaw
     .map((l): { speaker: 'a' | 'b'; text: string } | null => {
-      // "a: …" rather than an object each: the answer is a third shorter, so it's ready sooner.
-      const said = typeof l === 'string' ? /^\s*([ab])\s*:\s*([\s\S]+)$/i.exec(l) : null;
-      const text = said?.[2].trim().slice(0, 300);
-      return said && text ? { speaker: said[1].toLowerCase() as 'a' | 'b', text } : null;
+      // An object a line, though "a: …" would be shorter: asked for that, the model
+      // wrote the speaker's name, or broken JSON, three times in ten.
+      const row = l as Record<string, unknown>;
+      const speaker = row?.speaker;
+      const text = typeof row?.text === 'string' ? row.text.trim().slice(0, 300) : '';
+      return (speaker === 'a' || speaker === 'b') && text ? { speaker, text } : null;
     })
     .filter((l): l is { speaker: 'a' | 'b'; text: string } => l !== null)
     .slice(0, 24);
 
-  if (!title || !situation || lines.length < 4) return null;
   return { topic, title, situation, speakers: { a, b }, lines };
 }
 
 /** One retry on a malformed response — the round trip is already paid for. */
-async function generate(words: string[], topic: string | null): Promise<Candidate> {
+async function generate(words: string[], topic: string | null, onDraft?: (draft: Candidate) => void): Promise<Candidate> {
   const built = buildPrompt(words, topic);
   let lastText = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
-    lastText = await callProvider(built.system, built.messages, built.maxTokens);
+    let shown = 0;
+    lastText = onDraft
+      ? await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
+        const draft = draftOf(soFar);
+        if (draft && draft.lines.length > shown) { shown = draft.lines.length; onDraft(draft); }
+      })
+      : await callProvider(built.system, built.messages, built.maxTokens);
     const candidate = parseDialogue(lastText);
     if (candidate) return candidate;
   }
@@ -185,28 +209,43 @@ export default async function handler(req: Request): Promise<Response> {
       const words = normalizeWords(body.words);
       const topic = optLine(body, 'topic', 60); // null = let the model pick one
 
+      const store = async (candidate: Candidate) => {
+        const { data, error } = await db
+          .from('speaking_dialogues')
+          .insert({
+            user_id: auth.user.id,
+            topic: topic || candidate.topic || 'Conversation',
+            title: candidate.title,
+            situation: candidate.situation,
+            speakers: candidate.speakers,
+            lines: candidate.lines,
+            words,
+          })
+          .select()
+          .single();
+        if (error) throw new Error(error.message);
+        return toDialogue(data);
+      };
+
+      if (body.stream === true) {
+        return jsonLines(async (send) => {
+          const candidate = await generate(words, topic, (draft) => send({ type: 'partial', draft }));
+          try {
+            return { dialogue: await store(candidate) };
+          } catch (err) {
+            console.error('[speaking] store failed', err);
+            throw new Error('Something went wrong.');
+          }
+        });
+      }
+
       let candidate: Candidate;
       try {
         candidate = await generate(words, topic);
       } catch (err) {
         return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });
       }
-
-      const { data, error } = await db
-        .from('speaking_dialogues')
-        .insert({
-          user_id: auth.user.id,
-          topic: topic || candidate.topic || 'Conversation',
-          title: candidate.title,
-          situation: candidate.situation,
-          speakers: candidate.speakers,
-          lines: candidate.lines,
-          words,
-        })
-        .select()
-        .single();
-      if (error) throw new Error(error.message);
-      return jsonResponse(200, { dialogue: toDialogue(data) });
+      return jsonResponse(200, { dialogue: await store(candidate) });
     }
 
     if (id !== undefined && req.method === 'DELETE') {

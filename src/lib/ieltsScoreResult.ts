@@ -54,3 +54,12 @@ export function parseIeltsScoreResult(raw: string): IeltsScoreResult | null {
     return null;
   }
 }
+
+/**
+ * The fields finished so far of a score still being written: the bands with an
+ * empty summary and lists until those are in. Null until every band is.
+ */
+export function partialIeltsScore(fields: Record<string, unknown>): IeltsScoreResult | null {
+  const score = parseIeltsScoreResult(JSON.stringify({ ...fields, summary: fields.summary || '…' }));
+  return score && { ...score, summary: typeof fields.summary === 'string' ? fields.summary.trim() : '' };
+}

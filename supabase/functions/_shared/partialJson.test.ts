@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finishedFields, partialText } from './partialJson';
+import { finishedFields, finishedItems, partialText } from './partialJson';
 
 describe('partialText', () => {
   it('is null before the text has started', () => {
@@ -48,5 +48,16 @@ describe('finishedFields', () => {
 
   it('does not mistake a string value for a key', () => {
     expect(finishedFields('{"a": "b", "c": "d:e"')).toEqual({ a: 'b' });
+  });
+});
+
+describe('finishedItems', () => {
+  it('gives the whole objects of a list still being written', () => {
+    expect(finishedItems('{"lines": [ { "speaker": "a", "text": "Hi {you}" }, { "speaker": "b", "te', 'lines')).toEqual([{ speaker: 'a', text: 'Hi {you}' }]);
+  });
+  it('gives the whole strings of a list still being written', () => {
+    expect(finishedItems('{"title":"x"', 'lines')).toEqual([]);
+    expect(finishedItems('{"lines": ["a: Hi, \\"you\\"", "b: He', 'lines')).toEqual(['a: Hi, "you"']);
+    expect(finishedItems('{"lines":["a: Hi","b: [[Hello]]"],"more":["x"]}', 'lines')).toEqual(['a: Hi', 'b: [[Hello]]']);
   });
 });

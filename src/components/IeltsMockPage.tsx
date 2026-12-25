@@ -327,7 +327,7 @@ function PartResult({ section, index, answers, mock, alone, onBand }: {
     });
     return () => { live = false; };
   }, [runFor, index, locked]);
-  useEffect(() => { if (result) onBand(index, result); }, [result, index, onBand]);
+  useEffect(() => { if (result && !marking) onBand(index, result); }, [result, marking, index, onBand]);
 
   const waiting = !run || marking || (run.enough && !locked && !tried);
   return (

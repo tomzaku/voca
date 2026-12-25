@@ -72,21 +72,28 @@ export function useIeltsSpeakingScore(conversationId: string, part: IeltsConvers
     abortRef.current = controller;
     setScoring(true);
     try {
-      const marked = await scoreIeltsSpeaking(part, run.turns, controller.signal);
-      if (controller.signal.aborted) return;
       const prev = compare ? useScores.getState().scores[key]?.score : undefined;
-      const saved: SavedSpeakingScore = {
-        score: marked, pronunciation: run.pronunciation, at: Date.now(),
+      const at = Date.now();
+      const saveable = (marked: SpeakingScore): SavedSpeakingScore => ({
+        score: marked, pronunciation: run.pronunciation, at,
         ...(prev && { before: {
           bandFluency: prev.bandFluency, bandLexical: prev.bandLexical, bandGrammar: prev.bandGrammar,
           fixes: settleFixes(prev.fixes, run.turns.map((t) => t.answer).join(' ')),
         } }),
-      };
+      });
+      // While `scoring`, `result` is what's written so far: the bands first.
+      const marked = await scoreIeltsSpeaking(part, run.turns, controller.signal, (soFar) => {
+        if (!controller.signal.aborted) setResult(saveable(soFar));
+      });
+      if (controller.signal.aborted) return;
+      const saved = saveable(marked);
       setResult(saved);
       useScores.getState().save(key, saved);
       keepFixes(user?.id ?? '', marked.fixes);
     } catch (err) {
       if (controller.signal.aborted) return;
+      // Bands without the rest were never saved, so they don't stay up as a score.
+      setResult(null);
       toast.error(err instanceof ApiError ? err.message : intl.formatMessage({ id: 'writing.aiUnreachable' }));
     } finally {
       if (abortRef.current === controller) setScoring(false);

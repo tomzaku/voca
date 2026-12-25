@@ -1,6 +1,8 @@
 // What `ai-ielts-speaking` asks the examiner, and how it reads the reply. Kept
 // free of Deno imports so vitest can pin both (ieltsSpeaking.test.ts).
 
+import { finishedFields } from './partialJson.ts';
+
 export const SPEAKING_PARTS = ['Part 1', 'Part 2', 'Part 3'] as const;
 export type SpeakingPart = (typeof SPEAKING_PARTS)[number];
 
@@ -137,6 +139,13 @@ export function parseSpeakingReply(raw: string, turns: SpokenTurn[]): SpeakingSc
     // A rewrite that changes nothing has nothing to teach.
     improved: turn && text && plain(text) !== plain(turn.answer) ? { question: turn.question, text } : null,
   };
+}
+
+/** What can be shown of a score still being written: the bands, then whatever is finished. Null until the bands are in. */
+export function partialSpeakingScore(raw: string, turns: SpokenTurn[]): SpeakingScore | null {
+  const fields = finishedFields(raw);
+  const score = parseSpeakingReply(JSON.stringify({ ...fields, summary: fields.summary || '…' }), turns);
+  return score && { ...score, summary: line(fields.summary, 800) };
 }
 
 /* ─── The examiner's next question ───────────────────────────── */

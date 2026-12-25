@@ -10,9 +10,9 @@
 // supabase/functions/ai-*/index.ts for the routes.
 //
 // English Practice conversations go to the separate `chat` function instead —
-// see ./chatApi.ts. `/ai-improve-writing` isn't here either — its response is
-// real structured JSON, not the raw-string `{ text }` every action below
-// shares, so it's called directly — see ./improveWritingApi.ts.
+// see ./chatApi.ts. `/ai-improve-writing` and `/ai-ielts-writing` aren't here
+// either — they stream their answers, unlike the plain `{ text }` every action
+// below shares — see ./improveWritingApi.ts and ./ieltsWritingApi.ts.
 
 import { request } from './api';
 import { t } from '../i18n';
@@ -25,8 +25,7 @@ export type AiAction =
   | 'translate_word'
   | 'tutor_start'
   | 'tutor_reply'
-  | 'mindmap'
-  | 'ielts_writing';
+  | 'mindmap';
 
 /** Action name → its standalone `ai-*` function. */
 const ACTION_PATHS: Record<AiAction, string> = {
@@ -35,7 +34,6 @@ const ACTION_PATHS: Record<AiAction, string> = {
   tutor_start: '/ai-tutor-start',
   tutor_reply: '/ai-tutor-reply',
   mindmap: '/ai-mindmap',
-  ielts_writing: '/ai-ielts-writing',
 };
 
 export async function callAiAction(

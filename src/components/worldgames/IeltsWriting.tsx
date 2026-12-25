@@ -97,7 +97,7 @@ function Paper({ desk, history }: { desk: ReturnType<typeof useIeltsQuestion>; h
 
   const clock = useExamClock(question.timeMinutes, !!result);
 
-  useEffect(() => { if (result && result.bandOverall >= 7) playCorrect(); }, [result]);
+  useEffect(() => { if (result && !scoring && result.bandOverall >= 7) playCorrect(); }, [result, scoring]);
 
   const write = (v: string) => {
     if (v.trim()) clock.begin();
@@ -215,8 +215,8 @@ function Paper({ desk, history }: { desk: ReturnType<typeof useIeltsQuestion>; h
       )}
       reply={(
         <ChatReply>
-          {scoring && <PixelLoader label={<FormattedMessage id="writing.ieltsScoring" />} />}
-          {result && !scoring && (
+          {scoring && !result && <PixelLoader label={<FormattedMessage id="writing.ieltsScoring" />} />}
+          {result && (
             <Bands result={result} task={question.task} />
           )}
 

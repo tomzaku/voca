@@ -22,6 +22,7 @@ import {
   deleteSpeakingDialogue,
   fetchSpeakingDialogues,
   type SpeakingDialogue,
+  type SpeakingDraft,
 } from '../lib/speakingApi';
 import {
   PlayerBar, PracticeDock, Transcript, YourTurnBar, InlineTurnSummary,
@@ -205,6 +206,31 @@ function GeneratedDialogue({ dialogue, onDelete }: { dialogue: SpeakingDialogue;
   );
 }
 
+/** A dialogue while it's being written: read along as the lines come. */
+function DraftDialogue({ draft }: { draft: SpeakingDraft }) {
+  return (
+    <article className="min-w-0" aria-busy>
+      <header className="rounded-xl border border-border bg-bg-card p-4 sm:p-5">
+        <h2 className="text-lg font-extrabold text-text-primary leading-tight">{draft.title}</h2>
+        <p className="mt-1.5 text-sm text-text-secondary leading-relaxed">{draft.situation}</p>
+      </header>
+      <div className="mt-4 space-y-3 rounded-xl border border-border bg-bg-tertiary/30 px-3 py-4 sm:px-5">
+        {draft.lines.map((l, i) => (
+          <div key={i} className={`flex flex-col animate-fade-in ${l.speaker === 'b' ? 'items-end' : 'items-start'}`}>
+            <span className="text-[10px] font-semibold mb-1 px-1 text-text-muted">{draft.speakers[l.speaker]}</span>
+            <p className="max-w-[85%] rounded-2xl border border-border bg-bg-card px-3.5 py-2.5 text-sm leading-relaxed text-text-primary">
+              <DialogueLineText text={l.text} />
+            </p>
+          </div>
+        ))}
+        <p role="status" className="flex items-center justify-center gap-2 pt-1 text-xs text-text-muted">
+          <Icon icon="lucide:loader-circle" className="animate-spin" /> <FormattedMessage id="speaking.writingConversation" />
+        </p>
+      </div>
+    </article>
+  );
+}
+
 function initialCount(poolSize: number): number {
   return Math.max(MIN_WORDS, Math.min(6, poolSize));
 }
@@ -224,6 +250,7 @@ export function SpeakingPractice({ words: explicitWords, startNow = false, onBac
   ));
   const [topic, setTopic] = useState<string>('');
   const [generating, setGenerating] = useState(startNow);
+  const [draft, setDraft] = useState<SpeakingDraft | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -263,13 +290,14 @@ export function SpeakingPractice({ words: explicitWords, startNow = false, onBac
   const generate = async () => {
     setGenerating(true);
     try {
-      const dialogue = await createSpeakingDialogue([...picked], topic);
+      const dialogue = await createSpeakingDialogue([...picked], topic, setDraft);
       setHistory((h) => [dialogue, ...(h ?? [])]);
       setActive(dialogue);
     } catch (err) {
       toast.error((err as Error).message || intl.formatMessage({ id: 'speaking.generateFailed' }));
     } finally {
       setGenerating(false);
+      setDraft(null);
     }
   };
 
@@ -305,7 +333,7 @@ export function SpeakingPractice({ words: explicitWords, startNow = false, onBac
           <FormattedMessage id="speaking.practiceTitle" />
         </h1>
         <p className="text-xs text-text-muted font-medium mt-1">
-          {active ? active.topic : intl.formatMessage({ id: 'speaking.practiceSubtitle' })}
+          {active || draft ? (active ?? draft)!.topic : intl.formatMessage({ id: 'speaking.practiceSubtitle' })}
         </p>
       </div>
     </div>
@@ -317,6 +345,15 @@ export function SpeakingPractice({ words: explicitWords, startNow = false, onBac
       <div className="max-w-2xl mx-auto px-4 py-8">
         {header}
         <GeneratedDialogue key={active.id} dialogue={active} onDelete={() => remove(active.id)} />
+      </div>
+    );
+  }
+
+  if (draft) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        {header}
+        <DraftDialogue draft={draft} />
       </div>
     );
   }

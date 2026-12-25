@@ -4,7 +4,10 @@
 // brief feedback.
 //
 //   POST /ai-ielts-writing { task, category?, prompt, dataDescription?,
-//                            figures?, essay } → { text }   Pro
+//                            figures?, essay, stream? } → { text }   Pro
+//   With `stream: true` the answer comes as JSON lines (application/x-ndjson):
+//     { type: 'partial', fields }  the fields finished so far, from when every band is in
+//     { type: 'done', text }  or  { type: 'error', error }  last
 //
 // `category: 'letter'` is General Training's Task 1: marked as a letter (tone,
 // purpose, the bullet points), where every other Task 1 is a report on data.
@@ -25,6 +28,8 @@
 //
 // Deploy: `supabase functions deploy ai-ielts-writing`
 
+import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
+import { finishedFields } from '../_shared/partialJson.ts';
 import {
   aiGate,
   BadRequest,
@@ -36,6 +41,7 @@ import {
   reqStr,
 } from '../_shared/ai.ts';
 
+const BANDS = ['bandOverall', 'bandTask', 'bandCoherence', 'bandLexical', 'bandGrammar'];
 const MAX_ESSAY = 8000;
 const MIN_ESSAY_WORDS = 20;
 // Map and process descriptions are the task itself, so they must not be cut.
@@ -121,6 +127,19 @@ export default async function handler(req: Request): Promise<Response> {
   } catch (err) {
     if (err instanceof BadRequest) return jsonResponse(400, { error: err.message });
     return jsonResponse(400, { error: 'Invalid request parameters.' });
+  }
+
+  if (params.stream === true) {
+    return jsonLines(async (send) => {
+      let shown = 0;
+      const text = await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
+        const fields = finishedFields(soFar);
+        const count = Object.keys(fields).length;
+        // The bands are the first five fields asked for; fewer isn't a score yet.
+        if (count > shown && BANDS.every((b) => b in fields)) { shown = count; send({ type: 'partial', fields }); }
+      });
+      return { text };
+    });
   }
 
   try {

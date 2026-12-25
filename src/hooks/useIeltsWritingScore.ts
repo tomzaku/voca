@@ -3,11 +3,11 @@ import toast from 'react-hot-toast';
 import { useIntl } from 'react-intl';
 import { useAuth } from './useAuth';
 import { useIsPro } from './useProStatus';
-import { callAiAction } from '../lib/aiProviders';
 import { ApiError } from '../lib/api';
 import { saveIeltsSubmission, type IeltsSubmission } from '../lib/ieltsSubmissionsApi';
 import { ieltsScoreParams } from '../lib/ieltsWritingTask';
-import { parseIeltsScoreResult, type IeltsScoreResult } from '../lib/ieltsScoreResult';
+import type { IeltsScoreResult } from '../lib/ieltsScoreResult';
+import { scoreIeltsWriting } from '../lib/ieltsWritingApi';
 import type { IeltsWritingQuestion } from '../data/ieltsWriting';
 import { finishPlanTask } from './useCourse';
 import { proToast } from '../lib/proToast';
@@ -24,7 +24,10 @@ export function wordCount(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
 
-/** `onSaved` gets each essay once it's in the learner's history. */
+/**
+ * `onSaved` gets each essay once it's in the learner's history. While `scoring`,
+ * `result` is what's written so far: the bands first, then the feedback.
+ */
 export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
   const intl = useIntl();
   const { user } = useAuth();
@@ -49,14 +52,13 @@ export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
     setScoring(true);
     setResult(null);
     try {
-      const text = await callAiAction(
-        'ielts_writing',
-        ieltsScoreParams(question, essay),
-        { signal: controller.signal },
-      );
-      const parsed = parseIeltsScoreResult(text);
-      if (!parsed) { toast.error(intl.formatMessage({ id: 'writing.ieltsParseFailed' })); return; }
+      const parsed = await scoreIeltsWriting(ieltsScoreParams(question, essay), {
+        signal: controller.signal,
+        onPartial: (soFar) => { if (!controller.signal.aborted) setResult(soFar); },
+      });
+      if (controller.signal.aborted) return;
       setResult(parsed);
+      if (!parsed) { toast.error(intl.formatMessage({ id: 'writing.ieltsParseFailed' })); return; }
       finishPlanTask('ielts-writing');
       try {
         const saved = await saveIeltsSubmission({ questionId: question.id, essay: essay.trim(), ...parsed });
@@ -65,10 +67,13 @@ export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
         toast(intl.formatMessage({ id: 'writing.ieltsSaveFailed' }), { icon: '⚠️' });
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
+      // Bands without the rest were never saved, so they don't stay up as a score.
+      setResult(null);
       if (err instanceof ApiError) toast.error(err.message);
-      else if ((err as Error).name !== 'AbortError') toast.error(intl.formatMessage({ id: 'writing.aiUnreachable' }));
+      else toast.error(intl.formatMessage({ id: 'writing.aiUnreachable' }));
     } finally {
-      setScoring(false);
+      if (abortRef.current === controller) setScoring(false);
     }
   };
 
