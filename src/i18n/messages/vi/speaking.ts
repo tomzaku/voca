@@ -37,6 +37,7 @@ export default {
   'speaking.tapSentenceHint': 'Chạm vào một câu để nghe riêng câu đó.',
   'speaking.ipa': 'IPA',
   'speaking.ipaOff': 'Ẩn IPA',
+  'speaking.ipaShow': 'Hiện phiên âm IPA',
   'speaking.recentReads': 'Gần đây',
   'speaking.readAgain': 'Đọc lại',
   'speaking.removeRecent': 'Xoá khỏi danh sách gần đây',

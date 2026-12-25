@@ -8,6 +8,7 @@ import type { SilenceStop } from '../hooks/useVoiceRecorder';
 import { gradeDictation } from '../lib/listeningRules';
 import { TEXT, tone } from './pronunciation/styles';
 import { ToggleSwitch } from './ToggleSwitch';
+import { IpaText } from './IpaText';
 import type { SentenceScore } from '../lib/phonemeScore';
 
 // Shared pieces for practising a two-person script — Daily Dialogue and IELTS
@@ -328,7 +329,7 @@ export function Transcript({ lines, names, tones, mode, player, revealed, onReve
                     right ? 'rounded-br-md' : 'rounded-bl-md'
                   } ${active ? `ring-2 ${tone.ring} shadow-sm` : waiting ? 'ring-2 ring-accent-yellow/50' : ''}`}
                 >
-                  {custom ?? line.text}
+                  {custom ?? <IpaText text={line.text} />}
                   {active && (
                     <Icon icon="lucide:audio-lines" width={13} className={`inline-block ml-1.5 -mb-0.5 animate-pulse ${tone.name}`} />
                   )}
@@ -807,7 +808,7 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
                   {!matchScript && (
                     <div className="mb-3 pb-3 border-b border-border">
                       <p className="text-xs font-bold text-text-secondary mb-1"><FormattedMessage id="speaking.summaryModel" /></p>
-                      <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line">{lines[i].text}</p>
+                      <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line"><IpaText text={lines[i].text} /></p>
                     </div>
                   )}
                   {r.detail ? (
@@ -858,7 +859,7 @@ export function PhraseChips({ phrases, voice }: { phrases: string[]; voice: stri
           title={intl.formatMessage({ id: 'speaking.listen' })}
           className="text-xs px-2.5 py-1 rounded-full bg-accent-yellow/10 text-text-secondary border border-accent-yellow/15 hover:text-text-primary hover:border-accent-yellow/40 transition-colors cursor-pointer"
         >
-          {phrase}
+          <IpaText text={phrase} />
         </button>
       ))}
     </div>

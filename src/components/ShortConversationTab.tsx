@@ -12,6 +12,7 @@ import { useSpeakingProgress, isPracticed, type QuestionProgress } from '../hook
 import { useOpenScript } from '../hooks/useOpenScript';
 import { ReadAloud } from './ReadAloud';
 import { PracticeButton } from './PracticeButton';
+import { IpaText } from './IpaText';
 import { PracticeList } from './PracticeList';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { PracticeDock } from './scriptPractice';
@@ -152,12 +153,12 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
           </button>
         </div>
         <div className="hidden lg:block flex-1" />
-        <h2 className="mt-2 text-xl font-extrabold text-text-primary leading-snug lg:mt-6 lg:mx-auto lg:max-w-2xl lg:text-3xl lg:text-center lg:text-balance">{q.question}</h2>
+        <h2 className="mt-2 text-xl font-extrabold text-text-primary leading-snug lg:mt-6 lg:mx-auto lg:max-w-2xl lg:text-3xl lg:text-center lg:text-balance"><IpaText text={q.question} /></h2>
         {!!q.usefulPhrases?.length && (
           <div className="mt-4 flex flex-wrap items-center gap-1.5 lg:mt-5 lg:mx-auto lg:max-w-2xl lg:justify-center" role="group" aria-label={intl.formatMessage({ id: 'conversation.usefulPhrases' })}>
             <Icon icon="lucide:lightbulb" width={15} className="text-accent-yellow" />
             {q.usefulPhrases.map((phrase) => (
-              <span key={phrase} className="text-xs px-2.5 py-1 rounded-full bg-accent-yellow/10 text-text-secondary border border-accent-yellow/15">{phrase}</span>
+              <span key={phrase} className="text-xs px-2.5 py-1 rounded-full bg-accent-yellow/10 text-text-secondary border border-accent-yellow/15"><IpaText text={phrase} /></span>
             ))}
           </div>
         )}
@@ -214,7 +215,7 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
             showSample ? '' : 'blur-[6px] select-none hover:blur-[5px]'
           }`}
         >
-          {answer.answer}
+          <IpaText text={answer.answer} />
         </p>
       </div>
 

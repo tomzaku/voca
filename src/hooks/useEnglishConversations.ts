@@ -1,18 +1,17 @@
 import { useState, useCallback } from 'react';
-import { getIntl } from '../i18n';
-import type { ChatMessage, TopicId, PracticeMode, TopicContext } from './useEnglishChat';
+import type { ChatMessage, ChatSubject } from './useEnglishChat';
 
 export interface EnglishConversation {
   id: string;
-  topicId: TopicId;
-  mode: PracticeMode;
-  title: string;
+  topicId: string;
   messages: ChatMessage[];
   createdAt: number;
   updatedAt: number;
-  /** Set for sessions started from the /speaking page. Absent on older rows. */
-  context?: TopicContext;
+  /** Absent on older chats, held on one of a fixed list of topics. */
+  context?: Omit<ChatSubject, 'topicId'>;
 }
+
+export const subjectOf = (c: EnglishConversation): ChatSubject => ({ topicId: c.topicId, ...c.context });
 
 const STORAGE_KEY = 'voca-english-conversations';
 
@@ -20,66 +19,28 @@ function load(): EnglishConversation[] {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]'); } catch { return []; }
 }
 function save(data: EnglishConversation[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* full or blocked: the chat still works, unsaved */ }
 }
 
-/** Stored with the row, so it's in whatever language was active when saved. */
-function defaultTitle(now: number): string {
-  const intl = getIntl();
-  return intl.formatMessage(
-    { id: 'conversation.sessionTitle' },
-    { date: intl.formatDate(now), time: intl.formatTime(now, { hour: '2-digit', minute: '2-digit' }) },
-  );
-}
-
+/** Past AI chats, kept on this device. */
 export function useEnglishConversations() {
   const [conversations, setConversations] = useState<EnglishConversation[]>(load);
+  const change = useCallback((to: (prev: EnglishConversation[]) => EnglishConversation[]) => {
+    setConversations((prev) => {
+      const next = to(prev);
+      save(next);
+      return next;
+    });
+  }, []);
 
-  const saveConversation = useCallback(
-    (
-      topicId: TopicId,
-      mode: PracticeMode,
-      messages: ChatMessage[],
-      title?: string,
-      context?: TopicContext | null,
-    ) => {
-      const now = Date.now();
-      const newConv: EnglishConversation = {
-        id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
-        topicId,
-        mode,
-        title: title || defaultTitle(now),
-        messages,
-        createdAt: now,
-        updatedAt: now,
-        ...(context ? { context } : {}),
-      };
-      setConversations((prev) => {
-        const updated = [newConv, ...prev];
-        save(updated);
-        return updated;
-      });
-      return newConv;
-    },
-    [],
-  );
-
-  const updateConversation = useCallback((id: string, messages: ChatMessage[]) => {
+  /** Saves the chat as it stands, as a new one the first time. One only opened again keeps its date. */
+  const keep = useCallback((id: string, { topicId, ...context }: ChatSubject, messages: ChatMessage[]) => {
     const now = Date.now();
-    setConversations((prev) => {
-      const updated = prev.map((c) => c.id === id ? { ...c, messages, updatedAt: now } : c);
-      save(updated);
-      return updated;
-    });
-  }, []);
+    change((prev) => (prev.some((c) => c.id === id)
+      ? prev.map((c) => (c.id === id && c.messages !== messages ? { ...c, messages, updatedAt: now } : c))
+      : [{ id, topicId, context, messages, createdAt: now, updatedAt: now }, ...prev]));
+  }, [change]);
+  const remove = useCallback((id: string) => change((prev) => prev.filter((c) => c.id !== id)), [change]);
 
-  const deleteConversation = useCallback((id: string) => {
-    setConversations((prev) => {
-      const updated = prev.filter((c) => c.id !== id);
-      save(updated);
-      return updated;
-    });
-  }, []);
-
-  return { conversations, saveConversation, updateConversation, deleteConversation };
+  return { conversations, keep, remove };
 }

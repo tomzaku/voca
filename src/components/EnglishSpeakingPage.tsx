@@ -14,7 +14,9 @@ import { useScriptPlayer, type ScriptLine } from '../hooks/useScriptPlayer';
 import { useVoiceSample } from '../hooks/useVoiceSample';
 import { Icon } from '@iconify/react';
 import { splitSentences } from '../lib/listeningRules';
-import { phonemizeWords, type IpaAccent, type WordIpa } from '../lib/sentenceIpa';
+import { useIpaChoice, type IpaChoice } from '../hooks/useIpaChoice';
+import { useSentenceIpa } from '../hooks/useWordIpa';
+import { IpaToggle } from './IpaText';
 import { addRecentRead, loadRecentReads, removeRecentRead, saveRecentReads, type RecentRead } from '../lib/readAloudRecents';
 import { finishPlanTask } from '../hooks/useCourse';
 import { scriptPath, speakingAddress, type SpeakingTab as Tab } from '../lib/speakingRoutes';
@@ -313,42 +315,6 @@ export function PlaySequence({ lines, tone = 'cyan' }: {
 const MAX_READ_TEXT = 4000;
 const READ_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
-// IPA under each sentence, US or UK, or none. Kept on this device so the
-// reader opens the way it was left.
-type IpaChoice = 'off' | IpaAccent;
-const IPA_KEY = 'voca.readAloud.ipa';
-function loadIpaChoice(): IpaChoice {
-  try {
-    const v = localStorage.getItem(IPA_KEY);
-    return v === 'us' || v === 'uk' ? v : 'off';
-  } catch { return 'off'; }
-}
-
-/** Each sentence's words with their IPA, filled in top to bottom as eSpeak
- *  gets to them — the first lines show while a long text is still being
- *  worked through. */
-function useSentenceIpa(sentences: string[], accent: IpaChoice): (WordIpa[] | null)[] {
-  // Tagged with what it was made for, so a new text or accent reads as empty
-  // straight away instead of showing the old transcription.
-  const [got, setGot] = useState<{ for: string[]; accent: IpaChoice; ipa: (WordIpa[] | null)[] }>(
-    { for: [], accent: 'off', ipa: [] },
-  );
-  useEffect(() => {
-    if (accent === 'off' || !sentences.length) return;
-    let alive = true;
-    void (async () => {
-      const out: (WordIpa[] | null)[] = [];
-      for (const s of sentences) {
-        out.push(await phonemizeWords(s, accent).catch(() => null));
-        if (!alive) return;
-        setGot({ for: sentences, accent, ipa: [...out] });
-      }
-    })();
-    return () => { alive = false; };
-  }, [sentences, accent]);
-  return got.for === sentences && got.accent === accent ? got.ipa : [];
-}
-
 // Paste, then Read aloud turns the box into the text itself, played the way
 // a podcast script is: one sentence at a time (a whole paragraph sent as one
 // read waited for all of it to be voiced before a sound came out), the
@@ -383,12 +349,7 @@ export function ReadAloudTab() {
     [paragraphs, voice],
   );
 
-  const [ipaChoice, setIpaChoice] = useState<IpaChoice>(loadIpaChoice);
-  const pickIpa = (v: string) => {
-    const next = v as IpaChoice;
-    setIpaChoice(next);
-    try { localStorage.setItem(IPA_KEY, next); } catch { /* private mode */ }
-  };
+  const { choice: ipaChoice, pick: pickIpa } = useIpaChoice();
   const sentenceTexts = useMemo(() => paragraphs.flat().map((s) => s.text), [paragraphs]);
   const ipa = useSentenceIpa(sentenceTexts, ipaChoice);
   const showIpa = ipaChoice !== 'off';
@@ -400,7 +361,7 @@ export function ReadAloudTab() {
         { value: 'us', label: 'IPA · US' },
         { value: 'uk', label: 'IPA · UK' },
       ]}
-      onChange={pickIpa}
+      onChange={(v) => pickIpa(v as IpaChoice)}
       ariaLabel={intl.formatMessage({ id: 'speaking.ipa' })}
     />
   );
@@ -646,7 +607,7 @@ export function ReadAloudTab() {
                         <span key={k} className="inline-flex flex-col items-center">
                           <span>{w.word}</span>
                           <span className="font-ipa font-normal text-sm sm:text-base text-accent-cyan/90 leading-tight min-h-[1em]">
-                            {w.ipa || (i < ipa.length ? '' : '·')}
+                            {w.ipa || (ipa[i] === undefined ? '·' : '')}
                           </span>
                         </span>
                       ))
@@ -810,6 +771,7 @@ export function EnglishSpeakingPage() {
           <Link to="/speaking/video" className="font-medium text-text-muted hover:text-text-secondary transition-colors">
             <FormattedMessage id={activeMeta.labelId} />
           </Link>
+          <IpaToggle className="ml-auto" />
         </nav>
       ) : (
         <h1 className="flex items-center gap-1.5 mb-6 text-base min-w-0">
@@ -824,6 +786,10 @@ export function EnglishSpeakingPage() {
             </Link>
           ) : (
             <span className="font-bold text-text-primary"><FormattedMessage id={activeMeta.labelId} /></span>
+          )}
+          {/* Read Aloud has its own beside the voice; a phone's list has nothing to show it under. */}
+          {(activeTab === 'conversation' || activeTab === 'dialogue' || activeTab === 'ielts') && (
+            <IpaToggle className={`ml-auto ${scriptId ? '' : 'max-lg:hidden'}`} />
           )}
         </h1>
       )}

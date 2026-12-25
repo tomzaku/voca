@@ -15,6 +15,7 @@ import { IELTS_PARTS as PARTS, PART_META } from '../lib/ieltsParts';
 import { finishPlanTask } from '../hooks/useCourse';
 import { useMistakes } from '../hooks/useMistakes';
 import { PracticeList } from './PracticeList';
+import { IpaText } from './IpaText';
 import { useOpenScript } from '../hooks/useOpenScript';
 import { MISTAKES_PATH, mockPath } from '../lib/speakingRoutes';
 
@@ -178,12 +179,12 @@ function ConversationView({ conv, isOpen, onOpen, onBack, onNext, onPlaying }: {
         <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-orange mb-1.5">
           <Icon icon="lucide:id-card" width={12} /> <FormattedMessage id="speaking.ieltsCueCard" />
         </span>
-        <span className="block font-semibold text-text-primary">{card.task}</span>
+        <span className="block font-semibold text-text-primary"><IpaText text={card.task} /></span>
         <span className="block mt-2 text-xs text-text-muted">You should say:</span>
         {card.points.map((p) => (
           <span key={p} className="flex items-start gap-2 mt-1 text-[13px] text-text-secondary">
             <span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-accent-orange/70 shrink-0" />
-            {p}
+            <span><IpaText text={p} /></span>
           </span>
         ))}
         {card.prep && (

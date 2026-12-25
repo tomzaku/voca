@@ -1,203 +1,124 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { callChatAction } from '../lib/chatApi';
+import { fixesFor, readReply, type ChatFix } from '../lib/chatFixes';
 import { t } from '../i18n';
-import { extractLearnings } from './useLearnings';
-import type { Learning } from './useLearnings';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** The learner's messages only, once answered: what to say better. Absent on older chats. */
+  fixes?: ChatFix[];
 }
 
-export type PracticeMode = 'smooth' | 'feedback';
+/** Topics older chats were held on, before every chat started from a page's own subject. */
+const OLD_TOPICS: Record<string, string> = {
+  'daily-life': 'conversation.topicDailyLife',
+  travel: 'conversation.topicTravel',
+  technology: 'conversation.topicTechnology',
+  work: 'conversation.topicWork',
+  food: 'conversation.topicFood',
+  health: 'conversation.topicHealth',
+  entertainment: 'conversation.topicEntertainment',
+  culture: 'conversation.topicCulture',
+  education: 'conversation.topicEducation',
+  environment: 'conversation.topicEnvironment',
+  random: 'conversation.topicRandom',
+};
 
-// Message ids, formatted at render so the picker follows the app language.
-export const ENGLISH_TOPICS = [
-  { id: 'daily-life', labelId: 'conversation.topicDailyLife', descId: 'conversation.topicDailyLifeDesc' },
-  { id: 'travel', labelId: 'conversation.topicTravel', descId: 'conversation.topicTravelDesc' },
-  { id: 'technology', labelId: 'conversation.topicTechnology', descId: 'conversation.topicTechnologyDesc' },
-  { id: 'work', labelId: 'conversation.topicWork', descId: 'conversation.topicWorkDesc' },
-  { id: 'food', labelId: 'conversation.topicFood', descId: 'conversation.topicFoodDesc' },
-  { id: 'health', labelId: 'conversation.topicHealth', descId: 'conversation.topicHealthDesc' },
-  { id: 'entertainment', labelId: 'conversation.topicEntertainment', descId: 'conversation.topicEntertainmentDesc' },
-  { id: 'culture', labelId: 'conversation.topicCulture', descId: 'conversation.topicCultureDesc' },
-  { id: 'education', labelId: 'conversation.topicEducation', descId: 'conversation.topicEducationDesc' },
-  { id: 'environment', labelId: 'conversation.topicEnvironment', descId: 'conversation.topicEnvironmentDesc' },
-  { id: 'random', labelId: 'conversation.topicRandom', descId: 'conversation.topicRandomDesc' },
-] as const;
-
-/**
- * `speaking` is not in the picker above — it's the id for sessions launched
- * from the /speaking page, whose subject travels in the TopicContext instead.
- */
-export type TopicId = (typeof ENGLISH_TOPICS)[number]['id'] | 'speaking';
-
-/** Pins a session to a subject outside the fixed topic list. */
-export interface TopicContext {
+/** What a chat is about. */
+export interface ChatSubject {
+  /** `speaking`, or on older chats one of the topics above. */
+  topicId: string;
   /** Shown in the header and used as the topic in the prompt. */
   label?: string;
-  /** A specific question the conversation should open with. */
+  /** What it opens with: a question, or a scene to act out. */
   focus?: string;
 }
 
-/** Header/history label for a session — the context label wins when set. */
-export function topicLabel(topicId: TopicId | null, context?: TopicContext | null): string {
-  if (context?.label) return context.label;
-  const topic = ENGLISH_TOPICS.find((x) => x.id === topicId);
-  return t(topic?.labelId ?? 'conversation.speakingPractice');
+/** The question itself where there is one, else the topic. */
+export function chatTitle(s: ChatSubject): string {
+  if (opener(s)) return s.focus!;
+  return s.label ?? t(OLD_TOPICS[s.topicId] ?? 'conversation.speakingPractice');
 }
+
+/** A question can be asked as it stands, at once, without waiting on the AI to repeat it. */
+const opener = (s: ChatSubject) => (s.focus?.trim().endsWith('?') && !s.focus.startsWith('Role-play') ? s.focus : null);
 
 export function useEnglishChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [subject, setSubject] = useState<ChatSubject | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [currentTopic, setCurrentTopic] = useState<TopicId | null>(null);
-  const [mode, setMode] = useState<PracticeMode | null>(null);
-  const [context, setContextState] = useState<TopicContext | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const topicRef = useRef<TopicId | null>(null);
-  const modeRef = useRef<PracticeMode | null>(null);
-  const contextRef = useRef<TopicContext | null>(null);
-  const onLearningsRef = useRef<((items: Omit<Learning, 'id' | 'createdAt'>[], conversationId?: string) => void) | null>(null);
+  const flight = useRef<AbortController | null>(null);
+  useEffect(() => () => flight.current?.abort(), []);
 
-  const setOnLearnings = useCallback((fn: ((items: Omit<Learning, 'id' | 'createdAt'>[], conversationId?: string) => void) | null) => {
-    onLearningsRef.current = fn;
-  }, []);
-
-  const processResponse = useCallback((rawText: string): string => {
-    const { displayText, learnings } = extractLearnings(rawText);
-    if (learnings.length > 0 && onLearningsRef.current) {
-      onLearningsRef.current(learnings);
-    }
-    return displayText;
-  }, []);
-
-  /** Keep the ref and the state in sync — sendMessage reads the ref. */
-  const setContext = useCallback((ctx: TopicContext | null) => {
-    contextRef.current = ctx;
-    setContextState(ctx);
-  }, []);
-
-  const startConversation = useCallback(async (
-    topicId: TopicId,
-    practiceMode: PracticeMode,
-    ctx: TopicContext | null = null,
-  ) => {
-    setMessages([]);
-    setIsLoading(true);
+  /** Asks for the next line after `history`; null when it failed or was given up on. */
+  const ask = useCallback(async (s: ChatSubject, history: ChatMessage[]) => {
+    flight.current?.abort();
+    const controller = new AbortController();
+    flight.current = controller;
+    setMessages(history);
     setError(null);
-    setCurrentTopic(topicId);
-    setMode(practiceMode);
-    setContext(ctx);
-    topicRef.current = topicId;
-    modeRef.current = practiceMode;
-    abortRef.current = new AbortController();
-
-    try {
-      const rawText = await callChatAction(
-        'start',
-        { topicId, mode: practiceMode, topicLabel: ctx?.label, focus: ctx?.focus },
-        { signal: abortRef.current.signal },
-      );
-      const displayText = processResponse(rawText);
-      setMessages([{ role: 'assistant', content: displayText }]);
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return;
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setIsLoading(false);
-      abortRef.current = null;
-    }
-  }, [processResponse, setContext]);
-
-  const sendMessage = useCallback(async (userMessage: string) => {
-    const topic = topicRef.current;
-    const practiceMode = modeRef.current;
-    if (!topic || !practiceMode) return;
-
-    const newMessages: ChatMessage[] = [...messages, { role: 'user', content: userMessage }];
-    setMessages(newMessages);
     setIsLoading(true);
-    setError(null);
-    abortRef.current = new AbortController();
-
     try {
-      const rawText = await callChatAction(
-        'reply',
+      const raw = await callChatAction(
+        history.length ? 'reply' : 'start',
         {
-          topicId: topic,
-          mode: practiceMode,
-          messages: newMessages,
-          topicLabel: contextRef.current?.label,
-          focus: contextRef.current?.focus,
+          topicId: s.topicId,
+          // Corrections come with every reply whichever mode it is; `feedback` only
+          // repeats them in the text, where they'd be read aloud too.
+          mode: 'smooth',
+          topicLabel: s.label,
+          focus: s.focus,
+          ...(history.length && { messages: history.map(({ role, content }) => ({ role, content })) }),
         },
-        { signal: abortRef.current.signal },
+        { signal: controller.signal },
       );
-      const displayText = processResponse(rawText);
-      setMessages([...newMessages, { role: 'assistant', content: displayText }]);
+      if (controller.signal.aborted) return null;
+      const reply = readReply(raw);
+      const last = history[history.length - 1];
+      const fixes = last ? fixesFor(last.content, reply.fixes) : [];
+      setMessages([
+        ...history.slice(0, -1),
+        ...(last ? [{ ...last, fixes }] : []),
+        { role: 'assistant', content: reply.text || t('conversation.noResponse') },
+      ]);
+      return fixes;
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return;
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setIsLoading(false);
-      abortRef.current = null;
-    }
-  }, [messages, processResponse]);
-
-  const summarizeMistakes = useCallback(async (conversationMessages: ChatMessage[]): Promise<string | null> => {
-    setIsLoading(true);
-    setError(null);
-    abortRef.current = new AbortController();
-
-    try {
-      const conversationText = conversationMessages
-        .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
-        .join('\n\n');
-
-      const rawText = await callChatAction(
-        'summary',
-        { conversationText },
-        { signal: abortRef.current.signal },
-      );
-
-      return processResponse(rawText);
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return null;
-      setError(err instanceof Error ? err.message : String(err));
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : String(err));
       return null;
     } finally {
-      setIsLoading(false);
-      abortRef.current = null;
+      if (flight.current === controller) { flight.current = null; setIsLoading(false); }
     }
-  }, [processResponse]);
+  }, []);
 
-  const reset = useCallback(() => {
-    abortRef.current?.abort();
-    setMessages([]);
+  const stop = useCallback(() => {
+    flight.current?.abort();
+    flight.current = null;
     setIsLoading(false);
     setError(null);
-    setCurrentTopic(null);
-    setMode(null);
-    setContext(null);
-    topicRef.current = null;
-    modeRef.current = null;
-  }, [setContext]);
+  }, []);
 
-  return {
-    messages,
-    isLoading,
-    error,
-    currentTopic,
-    mode,
-    context,
-    sendMessage,
-    startConversation,
-    summarizeMistakes,
-    reset,
-    setMessages,
-    setCurrentTopic,
-    setMode,
-    setContext,
-    setOnLearnings,
-  };
+  const start = useCallback((s: ChatSubject) => {
+    stop();
+    setSubject(s);
+    const question = opener(s);
+    if (question) setMessages([{ role: 'assistant', content: question }]);
+    else void ask(s, []);
+  }, [ask, stop]);
+
+  const load = useCallback((s: ChatSubject, saved: ChatMessage[]) => {
+    stop();
+    setSubject(s);
+    setMessages(saved);
+  }, [stop]);
+
+  const send = useCallback(
+    async (content: string) => (subject ? ask(subject, [...messages, { role: 'user', content }]) : null),
+    [ask, subject, messages],
+  );
+  /** After a failure: the same line again, as nothing was added since. */
+  const retry = useCallback(async () => (subject ? ask(subject, messages) : null), [ask, subject, messages]);
+
+  return { messages, subject, isLoading, error, start, load, send, retry, stop };
 }

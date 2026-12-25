@@ -37,6 +37,7 @@ export default {
   'speaking.tapSentenceHint': 'Tap any sentence to hear just that one.',
   'speaking.ipa': 'IPA',
   'speaking.ipaOff': 'Hide IPA',
+  'speaking.ipaShow': 'Show IPA',
   'speaking.recentReads': 'Recent',
   'speaking.readAgain': 'Read this again',
   'speaking.removeRecent': 'Remove from recent',

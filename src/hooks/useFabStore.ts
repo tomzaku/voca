@@ -1,31 +1,20 @@
 import { create } from 'zustand';
-import type { PracticeMode, TopicContext, TopicId } from './useEnglishChat';
+import type { ChatSubject } from './useEnglishChat';
 
-type FabPanel = 'none' | 'englishPractice';
-
-/**
- * A conversation requested from elsewhere in the app (the /speaking page):
- * the practice drawer opens on it directly, skipping mode & topic setup.
- */
-export interface PracticeSeed {
-  topicId: TopicId;
-  mode: PracticeMode;
-  context: TopicContext;
-}
-
+/** The AI chat drawer, opened from anywhere on a subject. */
 interface FabState {
-  panel: FabPanel;
-  practiceSeed: PracticeSeed | null;
-  closePanel: () => void;
-  startPractice: (seed: PracticeSeed) => void;
-  clearPracticeSeed: () => void;
+  open: boolean;
+  /** Asked for but not yet started: the drawer takes it and clears it. */
+  seed: ChatSubject | null;
+  close: () => void;
+  startChat: (subject: ChatSubject) => void;
+  takeSeed: () => void;
 }
 
 export const useFabStore = create<FabState>((set) => ({
-  panel: 'none',
-  practiceSeed: null,
-
-  closePanel: () => set({ panel: 'none' }),
-  startPractice: (seed) => set({ panel: 'englishPractice', practiceSeed: seed }),
-  clearPracticeSeed: () => set({ practiceSeed: null }),
+  open: false,
+  seed: null,
+  close: () => set({ open: false }),
+  startChat: (seed) => set({ open: true, seed }),
+  takeSeed: () => set({ seed: null }),
 }));

@@ -12,6 +12,8 @@ import { useVideoSource, type VideoSource } from '../hooks/useVideoSource';
 import { type CaptionLine, parseSubtitles, youtubeId } from '../lib/captions';
 import { normalizeWords, type DictationGrade } from '../lib/listeningRules';
 import type { SentenceWord } from '../lib/phonemeScore';
+import { useWordIpa } from '../hooks/useWordIpa';
+import { IpaText, IpaWord } from './IpaText';
 import { speakText, stopSpeaking } from '../lib/tts';
 import { type SampleLevel, type VideoSample, VIDEO_SAMPLES } from '../data/videoSamples';
 
@@ -168,6 +170,9 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
     () => (line && grade ? markWords(line.text, grade, pron.state.status === 'done' ? pron.state.result.words : null) : null),
     [line, grade, pron.state],
   );
+  // Marked words are laid out one by one; theirs lines up only where each is a word as written.
+  const lineIpa = useWordIpa(line?.text ?? '')?.flat();
+  const markIpa = marks && lineIpa?.length === marks.length ? lineIpa : null;
   const pickedMark = marks && picked !== null ? marks[picked] : null;
 
   const pickMode = (m: VideoMode) => {
@@ -346,12 +351,12 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
                           title={intl.formatMessage({ id: `speaking.videoWord.${m.mark}` })}
                           className={`px-1.5 rounded-md cursor-pointer ${MARK[m.mark]} ${picked === i ? 'ring-2 ring-accent-cyan' : ''}`}
                         >
-                          {m.text}
+                          {markIpa ? <IpaWord word={m.text} ipa={markIpa[i].ipa} /> : m.text}
                         </button>
                       ))}
                     </p>
                   ) : (
-                    <p className="text-lg sm:text-xl leading-snug text-text-primary font-bold">{line.text}</p>
+                    <p className="text-lg sm:text-xl leading-snug text-text-primary font-bold"><IpaText text={line.text} /></p>
                   )}
                   {heard && (
                     <p className="mt-2 text-xs text-text-secondary">

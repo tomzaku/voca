@@ -7,6 +7,7 @@ import { mistakeKey, PER_SESSION, saidPhrase, type Mistake } from '../lib/mistak
 import { scriptPath } from '../lib/speakingRoutes';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { ReadAloud } from './ReadAloud';
+import { IpaText, IpaToggle } from './IpaText';
 import { LINE_SILENCE, PracticeDock } from './scriptPractice';
 
 // Your own mistakes, a few at a time: here's what you said, say it right. The
@@ -61,7 +62,7 @@ function MistakeCard({ mistake, onFirst, onDismiss, onNext }: {
             {shown && <ReadAloud text={mistake.better} />}
           </div>
           {shown ? (
-            <p className={`mt-1 text-xl sm:text-2xl font-extrabold leading-snug ${right ? 'text-accent-green' : 'text-text-primary'}`}>{mistake.better}</p>
+            <p className={`mt-1 text-xl sm:text-2xl font-extrabold leading-snug ${right ? 'text-accent-green' : 'text-text-primary'}`}><IpaText text={mistake.better} /></p>
           ) : (
             <button
               onClick={peek}
@@ -163,6 +164,7 @@ export function IeltsMistakesPage() {
         <Link to={scriptPath('ielts')} className="font-medium text-text-muted hover:text-text-secondary transition-colors"><FormattedMessage id="speaking.tabIelts" /></Link>
         <span className="text-text-muted/50">/</span>
         <span className="font-bold text-text-primary"><FormattedMessage id="speaking.mistakesTitle" /></span>
+        <IpaToggle className="ml-auto" />
       </h1>
       <div className="max-w-2xl mx-auto"><Session /></div>
     </div>
