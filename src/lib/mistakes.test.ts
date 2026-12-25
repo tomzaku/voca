@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_KEPT, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
+import { addFixes, answered, dismissed, dueMistakes, LEARNED, mergeMistakes, saidPhrase, settleFixes, type Mistake } from './mistakes';
+
+const NOW = new Date(2026, 11, 25, 21, 0).getTime();
+const day = (n: number) => new Date(2026, 11, 25 + n, 8, 0).getTime();
+const fix = { said: 'it make me relax', better: 'it relaxes me', why: 'x' };
+const [one] = addFixes([], [fix], NOW);
+
+describe('practising your own mistakes', () => {
+  it('keeps what can be said, once', () => {
+    const list = addFixes([one], [
+      { ...fix, said: 'It make me relax.' },
+      { said: 'a big house', better: 'a large / spacious house', why: '' },
+      { said: 'I am agree', better: 'i am agree.', why: '' },
+      { said: 'x', better: Array(20).fill('word').join(' '), why: '' },
+    ], NOW + 5);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ better: 'it relaxes me', step: 0, at: NOW + 5 });
+  });
+
+  it('comes back further off each time it is right, from the morning', () => {
+    let m = one;
+    const gaps: number[] = [];
+    for (let i = 0, now = NOW; i < LEARNED; i++) {
+      m = answered(m, true, now);
+      gaps.push(Math.round((m.dueAt - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000));
+      now = m.dueAt + 1000;
+    }
+    expect(gaps.slice(0, 4)).toEqual([1, 3, 7, 16]);
+    expect(dueMistakes([m], NOW + 1e12)).toEqual([]);
+    expect(dueMistakes([answered(one, true, NOW)], day(0))).toEqual([]);
+    expect(dueMistakes([answered(one, true, NOW)], day(1))).toHaveLength(1);
+  });
+
+  it('starts over when wrong, and when it is made again', () => {
+    const far = answered(answered(one, true, NOW), true, NOW);
+    expect(answered(far, false, NOW)).toMatchObject({ step: 0 });
+    expect(dueMistakes(addFixes([dismissed(one, NOW)], [fix], NOW + 1), NOW + 1)).toHaveLength(1);
+  });
+
+  it('takes the newer copy of each between two devices', () => {
+    const mine = answered(one, true, NOW + 10);
+    const other: Mistake = { ...one, said: 'I was child', better: 'I was a child' };
+    const { all, unsaved } = mergeMistakes([mine], [one, other]);
+    expect(all).toHaveLength(2);
+    expect(unsaved).toEqual([mine]);
+    expect(mergeMistakes([one], [mine])).toEqual({ all: [mine], unsaved: [] });
+  });
+
+  it('lets go of learned ones first', () => {
+    const many = Array.from({ length: MAX_KEPT }, (_, i): Mistake => ({ ...one, said: `wrong ${i}`, at: i + 1, step: i === 150 ? LEARNED : 0 }));
+    const list = addFixes(many, [fix], NOW);
+    expect(list).toHaveLength(MAX_KEPT);
+    expect(list.some((m) => m.said === 'wrong 150')).toBe(false);
+  });
+
+  it('hears it alone or inside a sentence, but not the mistake', () => {
+    expect(saidPhrase('it relaxes me', 'It relaxes me.')).toBe(true);
+    expect(saidPhrase('it relaxes me', 'I like cooking because it relaxes me after work')).toBe(true);
+    expect(saidPhrase('it relaxes me', 'it make me relax')).toBe(false);
+    expect(saidPhrase('when I was a child', 'when I was child')).toBe(false);
+  });
+
+  it('says what became of last time’s fixes, and nothing of ones that never came up', () => {
+    const fixes = [fix, { said: 'when I was child', better: 'when I was a child', why: '' }, { said: 'in home', better: 'at home', why: '' }];
+    expect(settleFixes(fixes, 'it relaxes me like when I was child')).toEqual([
+      { said: fix.said, better: fix.better, fixed: true },
+      { said: 'when I was child', better: 'when I was a child', fixed: false },
+    ]);
+  });
+});
+
+describe('what the server keeps', () => {
+  it('clamps every value and drops what it cannot read', () => {
+    const read = readMistakes([
+      { ...one, step: 99, at: NOW + 1e9, dueAt: 1e18, source: 'elsewhere', said: 'a'.repeat(900) },
+      { ...one, better: ' ' }, { ...one, at: 'now' }, null, 'text',
+    ], NOW);
+    expect(read).toHaveLength(1);
+    expect(read[0]).toMatchObject({ step: LEARNED, at: NOW, source: 'speaking' });
+    expect(read[0].said).toHaveLength(200);
+    expect(Number.isFinite(new Date(read[0].dueAt).getTime())).toBe(true);
+    expect(readMistakes('nope', NOW)).toEqual([]);
+  });
+  it('keeps the newest of a repeated one', () => {
+    expect(readMistakes([{ ...one, at: 5, step: 2 }, { ...one, at: 3 }], NOW)).toMatchObject([{ step: 2 }]);
+  });
+});

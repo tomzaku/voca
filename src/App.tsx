@@ -28,6 +28,8 @@ const ProfilePage = lazy(() => import('./components/ProfilePage').then((m) => ({
 const EnglishSpeakingPage = lazy(() => import('./components/EnglishSpeakingPage').then((m) => ({ default: m.EnglishSpeakingPage })));
 const SpeakingLegacyRedirect = lazy(() => import('./components/EnglishSpeakingPage').then((m) => ({ default: m.SpeakingLegacyRedirect })));
 const IeltsMockPage = lazy(() => import('./components/IeltsMockPage').then((m) => ({ default: m.IeltsMockPage })));
+const IeltsMistakesPage = lazy(() => import('./components/IeltsMistakesPage').then((m) => ({ default: m.IeltsMistakesPage })));
+const IeltsReadingPage = lazy(() => import('./components/IeltsReadingPage').then((m) => ({ default: m.IeltsReadingPage })));
 const EnglishListeningPage = lazy(() => import('./components/EnglishListeningPage').then((m) => ({ default: m.EnglishListeningPage })));
 const IpaPage = lazy(() => import('./components/IpaPage').then((m) => ({ default: m.IpaPage })));
 const GrammarPage = lazy(() => import('./components/GrammarPage').then((m) => ({ default: m.GrammarPage })));
@@ -124,9 +126,12 @@ export default function App() {
                 `:id` is the conversation that's open; one route, so opening it doesn't remount the page. */}
             <Route path="/speaking" element={<SpeakingLegacyRedirect />} />
             <Route path="/speaking/ielts/mock" element={<IeltsMockPage />} />
+            <Route path="/speaking/ielts/mistakes" element={<IeltsMistakesPage />} />
             <Route path="/speaking/:tab/:id?" element={<EnglishSpeakingPage />} />
             <Route path="/ipa" element={<IpaPage />} />
             <Route path="/listening" element={<EnglishListeningPage />} />
+            <Route path="/reading" element={<Navigate to="/reading/ielts" replace />} />
+            <Route path="/reading/ielts/:id?" element={<IeltsReadingPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/review" element={<ReviewPage />} />
             {/* Old path — keep existing links working. */}

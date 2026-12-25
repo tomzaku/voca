@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ieltsConversations } from '../data/englishIelts';
+import { part3After } from '../data/ielts/part3Links';
 import { nextQuestionPrompt, readNextQuestion } from '../../supabase/functions/_shared/ieltsSpeaking';
 import { buildMock, mockMinutes } from './ieltsMock';
 
@@ -12,9 +13,18 @@ describe('buildMock', () => {
       expect(test.map((s) => s.part)).toEqual(['Part 1', 'Part 2', 'Part 3']);
       const [one, two, three] = test;
       expect(new Set(one.conversationIds.map(topicOf)).size).toBe(2);
-      expect(topicOf(two.conversationIds[0])).toBe(topicOf(three.conversationIds[0]));
+      expect(part3After(two.conversationIds[0])).toContain(three.conversationIds[0]);
       expect(mockMinutes(test)).toBeGreaterThanOrEqual(10);
       expect(mockMinutes(test)).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it('knows which discussions follow every card', () => {
+    const part = new Map(ieltsConversations.map((c) => [c.id, c.part]));
+    for (const c of ieltsConversations.filter((x) => x.part === 'Part 2')) {
+      const after = part3After(c.id);
+      expect(after.length, `${c.id} ${c.title}`).toBeGreaterThan(0);
+      expect(after.map((id) => part.get(id)), c.id).toEqual(after.map(() => 'Part 3'));
     }
   });
 

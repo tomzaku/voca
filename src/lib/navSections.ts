@@ -5,7 +5,7 @@
 //
 // Sections are what a learner sets out to do, not how the code is split:
 // IELTS gathers the exam pages that live inside Speak, Listen and Writing,
-// since someone preparing for it thinks "IELTS" first.
+// plus Reading, since someone preparing for it thinks "IELTS" first.
 
 // `tab` targets a `?tab=` sub-page rather than a distinct route (Listen). That
 // page canonicalizes the param on load, so this exact pair is what's in the
@@ -85,6 +85,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/speaking/ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:mic' },
       { to: '/listening', tab: 'ielts', labelId: 'app.navIeltsListening', icon: 'lucide:headphones' },
+      { to: '/reading/ielts', labelId: 'app.navIeltsReading', icon: 'lucide:book-open-text' },
       { to: '/writing/ielts', labelId: 'app.navIeltsWriting', icon: 'lucide:pen-line' },
       { to: '/level-test', labelId: 'app.navLevelTest', icon: 'lucide:gauge' },
     ],

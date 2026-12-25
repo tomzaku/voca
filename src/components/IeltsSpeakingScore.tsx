@@ -1,7 +1,9 @@
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { Link } from 'react-router-dom';
 import type { IeltsSpeakingScoring, SavedSpeakingScore } from '../hooks/useIeltsSpeakingScore';
 import { bandRange, MIN_SPOKEN_WORDS, rangeLabel, type SpokenRun } from '../lib/ieltsSpeakingScore';
+import { MISTAKES_PATH } from '../lib/speakingRoutes';
 import { speakText } from '../lib/tts';
 
 // An IELTS Speaking run, marked: the offer at the end of a run, and the bands,
@@ -10,16 +12,25 @@ import { speakText } from '../lib/tts';
 // eslint-disable-next-line react-refresh/only-export-components -- one colour rule for every band
 export const bandColor = (band: number) => (band >= 7 ? 'text-accent-green' : band >= 5.5 ? 'text-accent-yellow' : 'text-accent-red');
 
-function Chip({ labelId, value, color }: { labelId: string; value: string; color: string }) {
+/** `was`: the band the time before, for how far this one moved. */
+function Chip({ labelId, value, color, now, was }: { labelId: string; value: string; color: string; now?: number; was?: number }) {
+  const moved = now !== undefined && was !== undefined ? now - was : 0;
   return (
     <div className="rounded-xl border border-border bg-bg-tertiary/50 p-2.5 text-center">
-      <div className={`text-xl font-display font-bold tabular-nums ${color}`}>{value}</div>
+      <div className={`text-xl font-display font-bold tabular-nums ${color}`}>
+        {value}
+        {moved !== 0 && (
+          <span className={`ml-1 text-xs align-middle ${moved > 0 ? 'text-accent-green' : 'text-text-muted'}`}>
+            {moved > 0 ? '▲' : '▼'} {Math.abs(moved).toFixed(1)}
+          </span>
+        )}
+      </div>
       <div className="text-[10px] font-bold text-text-muted uppercase tracking-wide mt-0.5"><FormattedMessage id={labelId} /></div>
     </div>
   );
 }
 
-export function SpeakingBands({ saved: { score, pronunciation } }: { saved: SavedSpeakingScore }) {
+export function SpeakingBands({ saved: { score, pronunciation, before } }: { saved: SavedSpeakingScore }) {
   const intl = useIntl();
   const range = bandRange(score);
   return (
@@ -33,14 +44,28 @@ export function SpeakingBands({ saved: { score, pronunciation } }: { saved: Save
       </div>
 
       <div className={`grid gap-2 ${pronunciation === null ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
-        <Chip labelId="speaking.scoreFluency" value={score.bandFluency.toFixed(1)} color={bandColor(score.bandFluency)} />
-        <Chip labelId="speaking.scoreVocabulary" value={score.bandLexical.toFixed(1)} color={bandColor(score.bandLexical)} />
-        <Chip labelId="speaking.scoreGrammar" value={score.bandGrammar.toFixed(1)} color={bandColor(score.bandGrammar)} />
+        <Chip labelId="speaking.scoreFluency" value={score.bandFluency.toFixed(1)} color={bandColor(score.bandFluency)} now={score.bandFluency} was={before?.bandFluency} />
+        <Chip labelId="speaking.scoreVocabulary" value={score.bandLexical.toFixed(1)} color={bandColor(score.bandLexical)} now={score.bandLexical} was={before?.bandLexical} />
+        <Chip labelId="speaking.scoreGrammar" value={score.bandGrammar.toFixed(1)} color={bandColor(score.bandGrammar)} now={score.bandGrammar} was={before?.bandGrammar} />
         {pronunciation !== null && <Chip labelId="speaking.scoreSounds" value={`${pronunciation}%`} color="text-text-primary" />}
       </div>
       <p className="text-[11px] text-text-muted leading-relaxed">
         <FormattedMessage id={pronunciation === null ? 'speaking.scoreNoSounds' : 'speaking.scoreNote'} />
       </p>
+
+      {!!before?.fixes.length && (
+        <section>
+          <h4 className="text-xs font-bold text-text-secondary mb-1.5"><FormattedMessage id="speaking.scoreSinceLast" /></h4>
+          <ul className="flex flex-wrap gap-1.5">
+            {before.fixes.map((f) => (
+              <li key={`${f.said}>${f.better}`} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${f.fixed ? 'bg-accent-green/10 text-accent-green' : 'bg-accent-orange/10 text-accent-orange'}`}>
+                <Icon icon={f.fixed ? 'lucide:check' : 'lucide:rotate-ccw'} width={12} aria-label={intl.formatMessage({ id: f.fixed ? 'speaking.scoreFixed' : 'speaking.scoreAgain' })} />
+                {f.fixed ? f.better : f.said}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {score.strengths.length > 0 && (
         <section>
@@ -53,7 +78,12 @@ export function SpeakingBands({ saved: { score, pronunciation } }: { saved: Save
 
       {score.fixes.length > 0 && (
         <section>
-          <h4 className="text-xs font-bold text-accent-orange mb-1.5"><FormattedMessage id="speaking.scoreFixes" /></h4>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <h4 className="text-xs font-bold text-accent-orange"><FormattedMessage id="speaking.scoreFixes" /></h4>
+            <Link to={MISTAKES_PATH} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
+              <Icon icon="lucide:mic" width={13} /> <FormattedMessage id="speaking.mistakesPractice" />
+            </Link>
+          </div>
           <ul className="divide-y divide-border">
             {score.fixes.map((f, i) => (
               <li key={i} className="py-2 first:pt-0">
@@ -121,7 +151,16 @@ export function ShadowedRun({ onTake }: { onTake: () => void }) {
 
 /** At the end of a run: get it marked, or why it can't be yet — then the bands. */
 export function SpeakingScorePanel({ run, scoring: s, onTake }: { run: SpokenRun; scoring: IeltsSpeakingScoring; onTake: () => void }) {
-  if (s.result) return <div className="mt-4 pt-4 border-t border-border animate-fade-in"><SpeakingBands saved={s.result} /></div>;
+  if (s.result) {
+    return (
+      <div className="mt-4 pt-4 border-t border-border animate-fade-in">
+        <SpeakingBands saved={s.result} />
+        <button onClick={onTake} className="btn-3d mt-4 w-full px-4 py-2.5 text-sm bg-accent-cyan text-bg-primary font-bold flex items-center justify-center gap-2">
+          <Icon icon="lucide:rotate-ccw" /> <FormattedMessage id="speaking.scoreTryAgain" />
+        </button>
+      </div>
+    );
+  }
   if (!run.enough) {
     return (
       <Prompt action={<TakeForBand onTake={onTake} />}>

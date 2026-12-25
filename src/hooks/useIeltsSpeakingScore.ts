@@ -7,9 +7,11 @@ import type { IeltsConversation } from '../data/englishIelts';
 import { ApiError } from '../lib/api';
 import { scoreIeltsSpeaking, type SpeakingScore } from '../lib/ieltsSpeakingApi';
 import type { SpokenRun } from '../lib/ieltsSpeakingScore';
+import { settleFixes } from '../lib/mistakes';
 import { proToast } from '../lib/proToast';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { useAuth } from './useAuth';
+import { keepFixes } from './useMistakes';
 import { useIsPro } from './useProStatus';
 
 // Marking an IELTS Speaking run, headless — the Speak page and the world's
@@ -21,6 +23,8 @@ export interface SavedSpeakingScore {
   pronunciation: number | null;
   /** Epoch ms. */
   at: number;
+  /** The time before, when the same questions were answered: its bands, and whether its mistakes came back. */
+  before?: Pick<SpeakingScore, 'bandFluency' | 'bandLexical' | 'bandGrammar'> & { fixes: ReturnType<typeof settleFixes> };
 }
 
 const KEEP = 60;
@@ -42,7 +46,10 @@ const useScores = create<{ scores: Record<string, SavedSpeakingScore>; save: (ke
   ),
 );
 
-export function useIeltsSpeakingScore(conversationId: string, part: IeltsConversation['part']) {
+export function useIeltsSpeakingScore(conversationId: string, part: IeltsConversation['part'], { compare = true }: {
+  /** Off where the questions weren't the same ones as last time (a whole mock test). */
+  compare?: boolean;
+} = {}) {
   const intl = useIntl();
   const { user } = useAuth();
   const { isPro, loading: proLoading } = useIsPro();
@@ -67,9 +74,17 @@ export function useIeltsSpeakingScore(conversationId: string, part: IeltsConvers
     try {
       const marked = await scoreIeltsSpeaking(part, run.turns, controller.signal);
       if (controller.signal.aborted) return;
-      const saved = { score: marked, pronunciation: run.pronunciation, at: Date.now() };
+      const prev = compare ? useScores.getState().scores[key]?.score : undefined;
+      const saved: SavedSpeakingScore = {
+        score: marked, pronunciation: run.pronunciation, at: Date.now(),
+        ...(prev && { before: {
+          bandFluency: prev.bandFluency, bandLexical: prev.bandLexical, bandGrammar: prev.bandGrammar,
+          fixes: settleFixes(prev.fixes, run.turns.map((t) => t.answer).join(' ')),
+        } }),
+      };
       setResult(saved);
       useScores.getState().save(key, saved);
+      keepFixes(user?.id ?? '', marked.fixes);
     } catch (err) {
       if (controller.signal.aborted) return;
       toast.error(err instanceof ApiError ? err.message : intl.formatMessage({ id: 'writing.aiUnreachable' }));

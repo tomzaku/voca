@@ -21,6 +21,7 @@ export default {
   'app.navDictation': 'Chép chính tả',
   'app.navIeltsListening': 'Nghe',
   'app.navImproveWriting': 'Cải thiện bài viết',
+  'app.navIeltsReading': 'Đọc',
   'app.navIeltsWriting': 'Viết',
   'app.navGrammar': 'Ngữ pháp',
   'app.navToday': 'Hôm nay',

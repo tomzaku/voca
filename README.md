@@ -520,6 +520,14 @@ POST   /word-notes            → { note }
 DELETE /word-notes/:id        → { ok }
 ```
 
+`mistakes` keeps what the AI examiner fixed, so it can be practised on any device
+(`npm run deploy:mistakes`). The newer copy of each wins:
+
+```
+GET    /mistakes ?after=&limit=  → { mistakes, hasMore, cursor }
+POST   /mistakes                 → { saved }
+```
+
 **Two quiz routes are open to strangers** — reading a quiz and filing an attempt — because
 that's what a share link is for, and the row-level policies already say so. The client marks
 those calls `allowAnon: true`; everything else fails locally when signed out rather than

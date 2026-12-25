@@ -34,6 +34,7 @@ import ieltsSubmissions from '../ielts-submissions/index.ts';
 import me from '../me/index.ts';
 import messages from '../messages/index.ts';
 import mindmap from '../mindmap/index.ts';
+import mistakes from '../mistakes/index.ts';
 import notify from '../notify/index.ts';
 import payments from '../payments/index.ts';
 import pick from '../pick/index.ts';
@@ -81,6 +82,7 @@ const RESOURCES: Record<string, Handler> = {
   me,
   messages,
   mindmap,
+  mistakes,
   notify,
   payments,
   pick,

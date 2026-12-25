@@ -21,6 +21,7 @@ export default {
   'app.navDictation': 'Dictation',
   'app.navIeltsListening': 'Listening',
   'app.navImproveWriting': 'Improve Writing',
+  'app.navIeltsReading': 'Reading',
   'app.navIeltsWriting': 'Writing',
   'app.navGrammar': 'Grammar',
   'app.navToday': 'Today',

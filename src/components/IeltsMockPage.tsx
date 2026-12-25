@@ -309,7 +309,7 @@ function PartResult({ section, index, answers, mock, alone, onBand }: {
   alone: boolean;
   onBand: (index: number, saved: SavedSpeakingScore) => void;
 }) {
-  const scoring = useIeltsSpeakingScore(section.conversationIds[0], section.part);
+  const scoring = useIeltsSpeakingScore(section.conversationIds[0], section.part, { compare: alone });
   const { result, scoring: marking, locked, score } = scoring;
   const [run, setRun] = useState<SpokenRun | null>(null);
   const [tried, setTried] = useState(false);
