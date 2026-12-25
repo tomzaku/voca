@@ -15,6 +15,7 @@ export default {
   'app.navReadAloud': 'Đọc to',
   'app.navVideoShadow': 'Nói theo video',
   'app.navIpaSounds': 'Âm IPA',
+  'app.navMistakes': 'Lỗi của tôi',
   'app.navListen': 'Nghe',
   'app.navPodcast': 'Podcast',
   'app.navComprehension': 'Nghe hiểu',

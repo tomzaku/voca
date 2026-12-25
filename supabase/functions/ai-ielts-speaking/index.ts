@@ -4,7 +4,7 @@
 //
 //   POST /ai-ielts-speaking { part, turns: [{ question, answer, seconds? }] }
 //     → { score: { bandFluency, bandLexical, bandGrammar, summary, strengths,
-//                  fixes: [{ said, better, why }], improved: { question, text } | null } }   Pro
+//                  fixes: [{ said, better, why, kind?, lesson? }], improved: { question, text } | null } }   Pro
 //     With `stream: true` the answer comes as JSON lines (application/x-ndjson):
 //       { type: 'partial', score }  the bands, then more of it each time a field is finished
 //       { type: 'done', score }  or  { type: 'error', error }  last

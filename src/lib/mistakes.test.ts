@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_KEPT, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
-import { addFixes, answered, dismissed, dueMistakes, LEARNED, mergeMistakes, saidPhrase, settleFixes, type Mistake } from './mistakes';
+import { GRAMMAR_LESSON_TITLES } from '../../supabase/functions/_shared/grammarLessons.ts';
+import { GRAMMAR_LESSONS } from '../data/grammar';
+import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, saidPhrase, settleFixes, type Mistake } from './mistakes';
 
 const NOW = new Date(2026, 11, 25, 21, 0).getTime();
 const day = (n: number) => new Date(2026, 11, 25 + n, 8, 0).getTime();
@@ -39,6 +41,22 @@ describe('practising your own mistakes', () => {
     expect(dueMistakes(addFixes([dismissed(one, NOW)], [fix], NOW + 1), NOW + 1)).toHaveLength(1);
   });
 
+  it('keeps learned ones to look back over, but not ones that were never theirs', () => {
+    let learned = one;
+    for (let i = 0; i < LEARNED; i++) learned = answered(learned, true, Math.max(NOW, learned.dueAt));
+    const other: Mistake = { ...one, said: 'in home', better: 'at home' };
+    expect(learned.step).toBe(LEARNED);
+    expect(keptMistakes([learned, dismissed(one, NOW), other])).toEqual([other, learned]);
+  });
+
+  it('can be practised again before it is due, which only counts when wrong', () => {
+    const m = answered(one, true, NOW);
+    expect(nextMistakes([m], NOW + 1)).toEqual([m]);
+    expect(answered(m, true, NOW + 1)).toEqual({ ...m, at: NOW + 1 });
+    expect(answered(m, false, NOW + 1)).toMatchObject({ step: 0 });
+    expect(nextMistakes([m, one], NOW + 1)).toEqual([one]);
+  });
+
   it('takes the newer copy of each between two devices', () => {
     const mine = answered(one, true, NOW + 10);
     const other: Mistake = { ...one, said: 'I was child', better: 'I was a child' };
@@ -68,6 +86,26 @@ describe('practising your own mistakes', () => {
       { said: fix.said, better: fix.better, fixed: true },
       { said: 'when I was child', better: 'when I was a child', fixed: false },
     ]);
+  });
+});
+
+describe('what sort of mistake it is', () => {
+  const sorted = { ...fix, kind: 'grammar', lesson: 'present-simple' } as const;
+  it('is kept, and not lost to a copy that never knew it', () => {
+    const [m] = addFixes([one], [sorted], NOW + 1);
+    expect(m).toMatchObject({ kind: 'grammar', lesson: 'present-simple' });
+    expect(addFixes([m], [fix], NOW + 2)[0]).toMatchObject({ kind: 'grammar', lesson: 'present-simple' });
+    expect(mergeMistakes([{ ...one, at: NOW + 9 }], [m]).all[0]).toMatchObject({ at: NOW + 9, lesson: 'present-simple' });
+  });
+  it('is only what the course and the app know', () => {
+    const read = (kind: unknown, lesson: unknown) => { const [m] = readMistakes([{ ...one, kind, lesson }], NOW); return [m.kind, m.lesson]; };
+    expect(read('grammar', 'present-simple')).toEqual(['grammar', 'present-simple']);
+    expect(read('grammar', 'no-such-lesson')).toEqual(['grammar', undefined]);
+    expect(read('vocabulary', 'present-simple')).toEqual(['vocabulary', undefined]);
+    expect(read('spelling', 'constructor')).toEqual([undefined, undefined]);
+  });
+  it('names the same lessons the course has', () => {
+    expect(GRAMMAR_LESSON_TITLES).toEqual(Object.fromEntries(GRAMMAR_LESSONS.map((l) => [l.id, l.title.en])));
   });
 });
 

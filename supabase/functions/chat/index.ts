@@ -25,6 +25,7 @@
 //
 // Deploy: `supabase functions deploy chat`
 
+import { LESSON_LIST } from '../_shared/grammarLessons.ts';
 import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
 import {
   aiGate,
@@ -81,7 +82,7 @@ IMPORTANT — at the very end of EVERY response (after your conversational text)
 
 ~~~learnings
 [
-  {"category": "grammar", "original": "what the user said", "corrected": "the corrected version", "explanation": "why"},
+  {"category": "grammar", "original": "what the user said", "corrected": "the corrected version", "explanation": "why", "lesson": "past-simple-irregular"},
   {"category": "vocabulary", "original": "word used", "corrected": "better alternative", "explanation": "why it's more natural"},
   {"category": "rephrase", "original": "user's sentence", "corrected": "more native phrasing", "explanation": "why this sounds more natural"},
   {"category": "tip", "original": "", "corrected": "the tip or idiom", "explanation": "when to use it"}
@@ -89,6 +90,9 @@ IMPORTANT — at the very end of EVERY response (after your conversational text)
 ~~~
 
 Rules for the block:
+- "category" is always one of those four words, nothing else
+- "grammar" is a broken rule: tense, article, plural, preposition, word order, word form. Give the id, from the list below, of the lesson that teaches that rule; leave "lesson" out if none does
+- "vocabulary" is a wrong word, or words that don't go together ("do a mistake"). A word that is right but could be nicer is a "tip"
 - Include ALL applicable categories — omit any that don't apply
 - If there are no corrections or tips, output an empty array: ~~~learnings\\n[]\\n~~~
 - The block is hidden from the user — they only see the conversational text above it
@@ -98,7 +102,10 @@ IMPORTANT — this is SPEAKING practice, not writing practice:
 - Do NOT correct capitalization, punctuation, or formatting
 - Focus on grammar structure, word choice, natural phrasing
 - Corrections should reflect how native speakers actually talk in casual conversation
-- Contractions like "gonna", "wanna", "gotta" are natural in spoken English`;
+- Contractions like "gonna", "wanna", "gotta" are natural in spoken English
+
+Lessons, as id: title
+${LESSON_LIST}`;
 
 /** Optional subject the client can pin the session to — see the `speaking` id. */
 interface ChatContext {

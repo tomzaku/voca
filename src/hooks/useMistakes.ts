@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { addFixes, answered, dismissed, dueMistakes, mergeMistakes, mistakeKey, type Mistake } from '../lib/mistakes';
+import { addFixes, answered, dismissed, dueMistakes, keptMistakes, mergeMistakes, mistakeKey, nextMistakes, type Fix, type Mistake } from '../lib/mistakes';
 import { listMistakes, saveMistakes } from '../lib/mistakesApi';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { useAuth } from './useAuth';
@@ -25,7 +25,7 @@ const NONE: Mistake[] = [];
 const of = (user: string) => useStore.getState().byUser[user] ?? NONE;
 
 /** Keeps what the examiner fixed, to be practised from now on. */
-export function keepFixes(user: string, fixes: { said: string; better: string; why: string }[]) {
+export function keepFixes(user: string, fixes: Fix[]) {
   const before = of(user);
   const list = addFixes(before, fixes, Date.now());
   useStore.getState().set(user, list);
@@ -57,6 +57,8 @@ export function useMistakes() {
   const [opened] = useState(Date.now);
   const now = Math.max(opened, useStore((s) => s.asOf));
   const due = useMemo(() => dueMistakes(list, now), [list, now]);
+  const next = useMemo(() => nextMistakes(list, now), [list, now]);
+  const kept = useMemo(() => keptMistakes(list), [list]);
 
   const change = (m: Mistake, to: (current: Mistake, now: number) => Mistake) => {
     const key = mistakeKey(m);
@@ -65,8 +67,11 @@ export function useMistakes() {
     if (id) void saveMistakes([next]);
   };
   return {
-    list,
+    /** All but the dismissed, learned ones too. */
+    kept,
     due,
+    /** The few to practise now, whether or not any is due. */
+    next,
     synced: !id || syncedFor === id,
     answer: (m: Mistake, right: boolean) => change(m, (x, now) => answered(x, right, now)),
     dismiss: (m: Mistake) => change(m, dismissed),

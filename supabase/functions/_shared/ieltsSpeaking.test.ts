@@ -36,6 +36,12 @@ describe('parseSpeakingReply', () => {
     expect(s.improved).toEqual({ question: 'Who taught you?', text: 'My mother taught me when I was a child.' });
   });
 
+  it('says what kind each fix is, and drops lessons the course has not got', () => {
+    const f = (kind: string, lesson: string) => ({ said: 'I am like cooking', better: 'I like cooking', why: 'x', kind, lesson });
+    const [a, b, c] = parseSpeakingReply(reply({ fixes: [f('grammar', 'present-simple'), f('grammar', 'nope'), f('style', 'wish')] }), turns)!.fixes;
+    expect([a.kind, a.lesson, b.kind, b.lesson, c.kind, c.lesson]).toEqual(['grammar', 'present-simple', 'grammar', undefined, undefined, undefined]);
+  });
+
   it('drops fixes that quote words nobody said, or change nothing', () => {
     const fixes = [
       { said: 'he go to school', better: 'he goes to school', why: 'x' },

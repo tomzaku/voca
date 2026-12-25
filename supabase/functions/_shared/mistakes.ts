@@ -2,8 +2,24 @@
 // `mistakes` function keeps, shared with the app. Free of Deno imports so
 // vitest can pin it (src/lib/mistakes.test.ts).
 
+import { lessonId } from './grammarLessons.ts';
+
 export const MISTAKE_SOURCES = ['speaking', 'writing'] as const;
 export type MistakeSource = (typeof MISTAKE_SOURCES)[number];
+
+/** Grammar; the wrong word, or words that don't go together; or right, but not how anyone says it. */
+export const MISTAKE_KINDS = ['grammar', 'vocabulary', 'phrasing'] as const;
+export type MistakeKind = (typeof MISTAKE_KINDS)[number];
+
+/** What sort of mistake, and for grammar the lesson that teaches it, as far as anyone said. */
+export interface MistakeSort { kind?: MistakeKind; lesson?: string }
+
+/** An AI's or a caller's word for it, checked: a lesson only goes with grammar. */
+export function readSort(kind: unknown, lesson: unknown): MistakeSort {
+  const known = MISTAKE_KINDS.find((k) => k === kind);
+  const taught = known === 'grammar' ? lessonId(lesson) : undefined;
+  return { ...(known && { kind: known }), ...(taught && { lesson: taught }) };
+}
 
 /** Right this many times, days apart, and it's learned. */
 export const LEARNED = 5;
@@ -14,7 +30,7 @@ const MAX_PHRASE = 200;
 const MAX_WHY = 300;
 const YEAR = 366 * 86_400_000;
 
-export interface Mistake {
+export interface Mistake extends MistakeSort {
   /** Their own words, as they came out. */
   said: string;
   better: string;
@@ -49,7 +65,7 @@ export function readMistakes(v: unknown, now: number): Mistake[] {
     if (!plain(said) || !plain(better) || at === null || dueAt === null) continue;
     const source = MISTAKE_SOURCES.find((s) => s === m.source) ?? 'speaking';
     const step = Number.isInteger(m.step) ? Math.min(Math.max(0, m.step), LEARNED) : 0;
-    const read = { said, better, why: line(m.why, MAX_WHY), source, step, dueAt, at };
+    const read = { said, better, why: line(m.why, MAX_WHY), source, ...readSort(m.kind, m.lesson), step, dueAt, at };
     const key = mistakeKey(read);
     if ((out.get(key)?.at ?? -1) <= at) out.set(key, read);
   }

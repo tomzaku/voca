@@ -16,7 +16,7 @@
 // Deploy: `npm run deploy:mistakes`
 
 import { corsHeaders, jsonResponse, requireUser } from '../_shared/ai.ts';
-import { mistakeKey, readMistakes, type Mistake } from '../_shared/mistakes.ts';
+import { mistakeKey, readMistakes, readSort, type Mistake } from '../_shared/mistakes.ts';
 
 const DEFAULT_PAGE = 100;
 const MAX_PAGE = 200;
@@ -33,6 +33,7 @@ const toMistake = (r: Record<string, unknown>): Mistake => ({
   better: r.better as string,
   why: r.why as string,
   source: r.source as Mistake['source'],
+  ...readSort(r.kind, r.lesson),
   step: r.step as number,
   dueAt: Date.parse(r.due_at as string),
   at: Date.parse(r.changed_at as string),
@@ -51,7 +52,7 @@ export default async function handler(req: Request): Promise<Response> {
       const url = new URL(req.url);
       const limit = limitOf(url.searchParams.get('limit'));
       const after = url.searchParams.get('after')?.slice(0, MAX_CURSOR);
-      let q = db.from('mistakes').select('key, said, better, why, source, step, due_at, changed_at')
+      let q = db.from('mistakes').select('key, said, better, why, source, kind, lesson, step, due_at, changed_at')
         .eq('owner_id', auth.user.id).order('key', { ascending: true }).limit(limit);
       if (after) q = q.gt('key', after);
       const { data, error } = await q;
@@ -82,6 +83,8 @@ export default async function handler(req: Request): Promise<Response> {
             better: m.better,
             why: m.why,
             source: m.source,
+            kind: m.kind ?? null,
+            lesson: m.lesson ?? null,
             step: m.step,
             due_at: new Date(m.dueAt).toISOString(),
             changed_at: new Date(m.at).toISOString(),

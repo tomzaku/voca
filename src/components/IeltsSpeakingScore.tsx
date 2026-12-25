@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import type { IeltsSpeakingScoring, SavedSpeakingScore } from '../hooks/useIeltsSpeakingScore';
 import { warm } from '../lib/api';
 import { bandRange, MIN_SPOKEN_WORDS, rangeLabel, type SpokenRun } from '../lib/ieltsSpeakingScore';
-import { MISTAKES_PATH } from '../lib/speakingRoutes';
+import { MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 import { speakText } from '../lib/tts';
 
 // An IELTS Speaking run, marked: the offer at the end of a run, and the bands,
@@ -82,7 +82,7 @@ export function SpeakingBands({ saved: { score, pronunciation, before } }: { sav
         <section>
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <h4 className="text-xs font-bold text-accent-orange"><FormattedMessage id="speaking.scoreFixes" /></h4>
-            <Link to={MISTAKES_PATH} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
+            <Link to={MISTAKES_PRACTICE_PATH} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
               <Icon icon="lucide:mic" width={13} /> <FormattedMessage id="speaking.mistakesPractice" />
             </Link>
           </div>

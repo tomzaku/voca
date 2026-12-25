@@ -57,6 +57,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/speaking/read', labelId: 'app.navReadAloud', icon: 'lucide:align-left' },
       { to: '/speaking/video', labelId: 'app.navVideoShadow', icon: 'lucide:clapperboard' },
       { to: '/ipa', labelId: 'app.navIpaSounds', icon: 'lucide:audio-lines' },
+      { to: '/speaking/mistakes', labelId: 'app.navMistakes', icon: 'lucide:list-checks' },
     ],
   },
   {

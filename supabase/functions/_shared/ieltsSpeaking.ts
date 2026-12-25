@@ -1,6 +1,8 @@
 // What `ai-ielts-speaking` asks the examiner, and how it reads the reply. Kept
 // free of Deno imports so vitest can pin both (ieltsSpeaking.test.ts).
 
+import { LESSON_LIST } from './grammarLessons.ts';
+import { readSort, type MistakeSort } from './mistakes.ts';
 import { finishedFields } from './partialJson.ts';
 
 export const SPEAKING_PARTS = ['Part 1', 'Part 2', 'Part 3'] as const;
@@ -20,7 +22,7 @@ export interface SpokenTurn {
   seconds?: number;
 }
 
-export interface SpeakingFix {
+export interface SpeakingFix extends MistakeSort {
   /** The learner's own words, exactly as transcribed. */
   said: string;
   better: string;
@@ -97,11 +99,14 @@ Return ONLY this JSON:
   "bandGrammar": 6,
   "summary": "2 sentences: the main reason for these bands, and the one thing that would raise them most",
   "strengths": ["one short sentence about something concrete they said"],
-  "fixes": [{ "said": "the candidate's exact words, copied from the transcript", "better": "how to say it", "why": "one short sentence" }],
+  "fixes": [{ "said": "the candidate's exact words, copied from the transcript", "better": "how to say it", "why": "one short sentence", "kind": "grammar", "lesson": "past-simple-irregular" }],
   "improved": { "turn": 1, "text": "that whole answer, said better" }
 }
 
-"strengths": 1 to 3 items. "fixes": up to 5, the ones that matter most, each a short phrase copied word for word from the transcript, never a whole answer. Only list real errors and wording a native speaker would not say. Never swap a natural phrase for a fancier or more formal one; leave the list empty if nothing is wrong. "improved": pick the turn with the most room to grow, and rewrite it about one band higher. Keep the candidate's own ideas and facts, make it sound like someone talking rather than writing, and keep it a sensible length for this part.`,
+"strengths": 1 to 3 items. "fixes": up to 5, the ones that matter most, each a short phrase copied word for word from the transcript, never a whole answer. Only list real errors and wording a native speaker would not say. Never swap a natural phrase for a fancier or more formal one; leave the list empty if nothing is wrong. "kind" is "grammar" for a broken rule (tense, article, plural, preposition, word order, word form), "vocabulary" for a wrong word or words that don't go together ("do a mistake"), or "phrasing" when the grammar and the words are right but nobody would say it that way. "lesson", for grammar only: the id from the list below of the lesson that teaches the rule they broke; leave it out if none does. "improved": pick the turn with the most room to grow, and rewrite it about one band higher. Keep the candidate's own ideas and facts, make it sound like someone talking rather than writing, and keep it a sensible length for this part.
+
+Lessons, as id: title
+${LESSON_LIST}`,
   };
 }
 
@@ -123,7 +128,7 @@ export function parseSpeakingReply(raw: string, turns: SpokenTurn[]): SpeakingSc
 
   const said = turns.map((t) => ` ${plain(t.answer)} `);
   const fixes = (Array.isArray(p.fixes) ? p.fixes : []).flatMap((f): SpeakingFix[] => {
-    const fix = { said: line(f?.said, 300), better: line(f?.better, 300), why: line(f?.why, 300) };
+    const fix = { said: line(f?.said, 300), better: line(f?.better, 300), why: line(f?.why, 300), ...readSort(f?.kind, f?.lesson) };
     const quote = plain(fix.said);
     const real = quote && said.some((a) => a.includes(` ${quote} `));
     return real && fix.better && plain(fix.better) !== quote ? [fix] : [];

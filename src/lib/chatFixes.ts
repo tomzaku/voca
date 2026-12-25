@@ -2,6 +2,7 @@
 // says to them. The `chat` function ends each reply with a ~~~learnings block;
 // here it's cut off and read into fixes for the message it answers.
 
+import { readSort } from '../../supabase/functions/_shared/mistakes.ts';
 import { normalizeWords } from './listeningRules';
 
 export type FixKind = 'grammar' | 'vocabulary' | 'rephrase' | 'tip';
@@ -12,6 +13,8 @@ export interface ChatFix {
   said: string;
   better: string;
   why: string;
+  /** For grammar, the lesson that teaches it. */
+  lesson?: string;
 }
 
 const KINDS: FixKind[] = ['grammar', 'vocabulary', 'rephrase', 'tip'];
@@ -36,10 +39,10 @@ export function readReply(raw: string): { text: string; fixes: ChatFix[] } {
   if (at < 0) return { text: raw.trim(), fixes: [] };
   const block = raw.slice(at + MARK.length).replace(/^\w*/, '').split(MARK)[0];
   const fixes = objects(block).flatMap((o): ChatFix[] => {
-    const r = o as { category?: unknown; original?: unknown; corrected?: unknown; explanation?: unknown } | null;
+    const r = o as { category?: unknown; original?: unknown; corrected?: unknown; explanation?: unknown; lesson?: unknown } | null;
     const kind = KINDS.find((k) => k === r?.category);
     const better = words(r?.corrected);
-    return kind && better ? [{ kind, said: words(r?.original), better, why: words(r?.explanation) }] : [];
+    return kind && better ? [{ kind, said: words(r?.original), better, why: words(r?.explanation), ...(kind === 'grammar' && { lesson: readSort(kind, r?.lesson).lesson }) }] : [];
   });
   return { text: raw.slice(0, at).trim(), fixes };
 }
@@ -56,5 +59,6 @@ export function fixesFor(answer: string, fixes: ChatFix[]): ChatFix[] {
   return fixes.filter((f) => f.kind === 'tip' || (quotes(answer, f.said) && plain(f.said) !== plain(f.better)));
 }
 
-/** Real mistakes, to practise later. A nicer word or a smoother sentence is a suggestion, not one of these. */
-export const mistakesIn = (fixes: ChatFix[]) => fixes.filter((f) => f.kind === 'grammar');
+/** Real mistakes, to practise later. A smoother sentence is a suggestion, not one of these. */
+export const mistakesIn = (fixes: ChatFix[]) =>
+  fixes.flatMap(({ kind, ...f }) => (kind === 'grammar' || kind === 'vocabulary' ? [{ ...f, kind }] : []));

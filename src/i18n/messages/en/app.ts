@@ -15,6 +15,7 @@ export default {
   'app.navReadAloud': 'Read Aloud',
   'app.navVideoShadow': 'Video Shadowing',
   'app.navIpaSounds': 'IPA Sounds',
+  'app.navMistakes': 'My mistakes',
   'app.navListen': 'Listen',
   'app.navPodcast': 'Podcast',
   'app.navComprehension': 'Comprehension',

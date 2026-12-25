@@ -17,7 +17,7 @@ import { useMistakes } from '../hooks/useMistakes';
 import { PracticeList } from './PracticeList';
 import { IpaText, IpaToggle } from './IpaText';
 import { useOpenScript } from '../hooks/useOpenScript';
-import { MISTAKES_PATH, mockPath } from '../lib/speakingRoutes';
+import { MISTAKES_PRACTICE_PATH, mockPath } from '../lib/speakingRoutes';
 
 // "IELTS Speaking" — model exam conversations, read like a chat. A list grouped
 // by exam part beside one open conversation, which can be listened to or taken
@@ -392,7 +392,7 @@ export function IeltsSpeakingTab() {
       <aside className={`${isOpen ? 'hidden lg:block' : ''} ${playing ? 'lg:hidden' : ''} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start ${playing ? '' : 'lg:flex'} lg:flex-col lg:h-[calc(100vh-6rem)]`}>
         <div className="space-y-2.5">
           {due.length > 0 && (
-            <Link to={MISTAKES_PATH} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-accent-orange/10 text-[13px] font-bold text-accent-orange hover:bg-accent-orange/20 transition-colors">
+            <Link to={MISTAKES_PRACTICE_PATH} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-accent-orange/10 text-[13px] font-bold text-accent-orange hover:bg-accent-orange/20 transition-colors">
               <Icon icon="lucide:mic" width={15} /> <span className="flex-1"><FormattedMessage id="speaking.mistakesDue" values={{ count: due.length }} /></span> <Icon icon="lucide:arrow-right" width={15} />
             </Link>
           )}

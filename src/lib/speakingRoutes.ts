@@ -41,5 +41,7 @@ export function speakingAddress(rawTab: string | undefined, rawId: string | unde
   return { tab, pathname: isScriptTab(tab) ? scriptPath(tab, id) : `/speaking/${tab}`, search: rest.toString() };
 }
 
-/** The learner's own mistakes, to say right. */
-export const MISTAKES_PATH = '/speaking/ielts/mistakes';
+/** Every mistake the learner has made, to look back over. */
+export const MISTAKES_PATH = '/speaking/mistakes';
+/** A few of them, to say right. */
+export const MISTAKES_PRACTICE_PATH = `${MISTAKES_PATH}/practice`;
