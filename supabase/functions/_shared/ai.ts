@@ -257,6 +257,19 @@ export async function callProvider(system: string, messages: ChatMessage[], maxT
   return PROVIDER === 'perplexity' ? text.replace(/\[\d+\]/g, '') : text;
 }
 
+/**
+ * Sonnet 5 thinks before it answers unless told not to. The learner waited through
+ * that with nothing on screen, and it came out of max_tokens, cutting answers short.
+ * Off for the same reason as Gemini's, below. Only for the model known to accept it:
+ * later ones refuse the setting, so an AI_MODEL we haven't checked gets its default.
+ */
+export function anthropicBody(model: string, maxTokens: number, system: string, messages: ChatMessage[]) {
+  return {
+    model, max_tokens: maxTokens, system, messages,
+    ...(model === 'claude-sonnet-5' ? { thinking: { type: 'disabled' } } : {}),
+  };
+}
+
 async function callAnthropic(
   apiKey: string,
   model: string,
@@ -274,7 +287,7 @@ async function callAnthropic(
       'anthropic-version': '2023-06-01',
       ...NO_USER_AGENT,
     },
-    body: JSON.stringify({ model, max_tokens: maxTokens, system, messages }),
+    body: JSON.stringify(anthropicBody(model, maxTokens, system, messages)),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);

@@ -1,7 +1,7 @@
 // The configured provider's reply as it's written, for a route that shows it arriving
 // (ai-improve-writing with `stream: true`). Same providers, keys and models as callProvider.
 
-import { type ChatMessage, corsHeaders, endpointFor, NO_USER_AGENT, providerSetup, withRetry } from './ai.ts';
+import { anthropicBody, type ChatMessage, corsHeaders, endpointFor, NO_USER_AGENT, providerSetup, withRetry } from './ai.ts';
 
 /** Longest wait for a stream to start; once it has, it's plainly not stuck. */
 const START_MS = 10_000;
@@ -46,7 +46,7 @@ export async function streamProvider(
         ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', ...NO_USER_AGENT }
         : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...NO_USER_AGENT },
       body: JSON.stringify(anthropic
-        ? { model, max_tokens: max, system, messages, stream: true }
+        ? { ...anthropicBody(model, max, system, messages), stream: true }
         : {
           model, max_tokens: max, stream: true,
           messages: [{ role: 'system', content: system }, ...messages],
