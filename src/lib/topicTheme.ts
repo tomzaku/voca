@@ -44,6 +44,33 @@ const LEVEL_GRADIENTS: Record<string, [string, string, string]> = {
   'level-6': ['#c92a2a', '#a61e4d', '#c2255c'],
 };
 
+/** The deep shade of each level's scene that its text sits on. A tint of the
+ *  picture's own colour, not PHOTO_SCRIM: black turns flat art muddy (suns go
+ *  olive, snow grey). White text is well past 4.5:1 on every one. */
+const LEVEL_TINT: Record<string, string> = {
+  curated: '#08263f',
+  'level-1': '#0b4a33',
+  'level-2': '#0b4550',
+  'level-3': '#14296b',
+  'level-4': '#2a165f',
+  'level-5': '#5a1c0c',
+  'level-6': '#5c1038',
+};
+
+export const isLevel = (id: string) => id in LEVEL_TINT;
+
+/** Keeps a level's text readable while the scene stays clear beside it (a
+ *  banner) or above it (a card). The px floors cover the banner's row of
+ *  buttons when the banner itself is narrow. */
+export function levelTint(id: string, side: 'beside' | 'above'): CSSProperties {
+  const c = LEVEL_TINT[id];
+  return {
+    backgroundImage: side === 'beside'
+      ? `linear-gradient(to right, ${c} 0%, ${c}f7 max(46%, 32rem), ${c}00 max(68%, 44rem))`
+      : `linear-gradient(to top, ${c}f7 0%, ${c}e0 45%, ${c}40 66%, ${c}00 85%)`,
+  };
+}
+
 /** A topic's or level's own gradient; any other id (a user's collection) gets
  *  one of the topic set, picked by a stable hash so it never changes. */
 function gradientFor(id: string): [string, string, string] {
@@ -67,10 +94,14 @@ export function topicCover(id: string): CSSProperties {
   };
 }
 
-/** The topic's cover photo. Lives in public/, so it isn't part of the bundle
- *  or the service worker's precache — it loads (lazily) when shown. */
-export function topicPhoto(id: string): string {
-  return `${import.meta.env.BASE_URL}topic-covers/${id}.webp`;
+/** A built-in collection's cover picture: a photo for a topic, a drawn scene
+ *  for a level (scripts/level-covers.mjs), nothing for a user's own. Lives in
+ *  public/, so it isn't part of the bundle or the service worker's precache —
+ *  it loads (lazily) when shown. */
+export function coverPhoto(id: string): string | undefined {
+  if (GRADIENTS[id]) return `${import.meta.env.BASE_URL}topic-covers/${id}.webp`;
+  if (LEVEL_GRADIENTS[id]) return `${import.meta.env.BASE_URL}level-covers/${id}.svg`;
+  return undefined;
 }
 
 /** Darkens a photo enough for white text: light at the top (for the small

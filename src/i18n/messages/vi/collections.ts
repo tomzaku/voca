@@ -87,7 +87,6 @@ export default {
   'collections.missing': 'Bộ sưu tập này không tồn tại hoặc không còn công khai.',
   'collections.loadingCollection': 'Đang tải bộ sưu tập…',
   'collections.builtInTopic': 'Chủ đề có sẵn',
-  'collections.builtIn': 'Có sẵn',
   'collections.learnerCount': '{count} người học',
   'collections.private': 'Riêng tư',
   'collections.byYou': 'của <b>bạn</b>',

@@ -87,7 +87,6 @@ export default {
   'collections.missing': 'This collection doesn’t exist or isn’t public anymore.',
   'collections.loadingCollection': 'Loading collection…',
   'collections.builtInTopic': 'Built-in topic',
-  'collections.builtIn': 'Built-in',
   'collections.learnerCount': '{count, plural, one {# learner} other {# learners}}',
   'collections.private': 'Private',
   'collections.byYou': 'by <b>you</b>',

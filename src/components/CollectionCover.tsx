@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage } from 'react-intl';
-import { PHOTO_SCRIM, topicCover } from '../lib/topicTheme';
+import { PHOTO_SCRIM, isLevel, levelTint, topicCover } from '../lib/topicTheme';
 
 // A collection's cover — its photo or gradient, name, tags, how much of it you
 // know, and what to do next. One component for the "Now studying" banner on
@@ -35,6 +35,7 @@ export function CollectionCover({
   photo?: string;
   /** A line above the name — "Now studying". */
   kicker?: ReactNode;
+  /** Tags under the name. A level has none: its word count joins the description. */
   chips?: ReactNode;
   /** Words known (the leaderboard's own test) out of the list's total. */
   known: number;
@@ -48,10 +49,11 @@ export function CollectionCover({
   onOpen?: () => void;
   openLabel?: string;
 }) {
+  const level = isLevel(id);
   const pct = total ? Math.round((known / total) * 100) : 0;
   return (
     <header
-      className={`group relative overflow-hidden text-white ${flush ? 'px-6 pb-6 pt-16' : 'rounded-3xl px-5 sm:px-7 pb-6 pt-14 sm:pt-20 mb-6'}`}
+      className={`group relative overflow-hidden text-white ${flush ? 'px-6 pb-6 pt-16' : `rounded-3xl px-5 sm:px-7 pb-6 mb-6 ${level ? 'pt-28 md:pt-10 md:pb-10' : 'pt-14 sm:pt-20'}`}`}
       // The card's drop shadow reads as a stray glow line inside a popup.
       style={flush ? { ...topicCover(id), boxShadow: 'none' } : topicCover(id)}
     >
@@ -63,7 +65,15 @@ export function CollectionCover({
           className={`pointer-events-none absolute inset-0 w-full h-full object-cover ${onOpen ? 'transition-transform duration-500 group-hover:scale-[1.02]' : ''}`}
         />
       )}
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={PHOTO_SCRIM} />
+      {level ? (
+        <>
+          {/* A phone has no room beside the text, so the scene shows above it. */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 md:hidden" style={levelTint(id, 'above')} />
+          <div aria-hidden className="pointer-events-none absolute inset-0 max-md:hidden" style={levelTint(id, 'beside')} />
+        </>
+      ) : (
+        <div aria-hidden className="pointer-events-none absolute inset-0" style={PHOTO_SCRIM} />
+      )}
       {onOpen && (
         <button
           onClick={onOpen}
@@ -72,8 +82,8 @@ export function CollectionCover({
         />
       )}
 
-      <div className={`relative flex flex-col lg:flex-row lg:items-end gap-5 ${onOpen ? 'pointer-events-none' : ''}`}>
-        <div className="flex-1 min-w-0">
+      <div className={`relative flex flex-col gap-5 ${onOpen ? 'pointer-events-none' : ''}`}>
+        <div className="min-w-0">
           {kicker && (
             <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/80">{kicker}</p>
           )}
@@ -87,9 +97,15 @@ export function CollectionCover({
               {name}
             </h1>
           </div>
-          {description && <p className="mt-2 max-w-2xl text-sm text-white/90">{description}</p>}
+          {level ? (
+            <p className="mt-1 text-sm text-white/90">
+              {description} · <FormattedMessage id="collections.wordCount" values={{ count: total }} />
+            </p>
+          ) : (
+            description && <p className="mt-2 max-w-2xl text-sm text-white/90">{description}</p>
+          )}
 
-          {chips && <div className="flex flex-wrap items-center gap-1.5 mt-3 text-[11px] font-bold">{chips}</div>}
+          {!level && chips && <div className="flex flex-wrap items-center gap-1.5 mt-3 text-[11px] font-bold">{chips}</div>}
 
           <div className="mt-4 max-w-md">
             <div className="h-2 rounded-full bg-white/25 overflow-hidden">
@@ -101,9 +117,11 @@ export function CollectionCover({
           </div>
         </div>
 
-        {/* One clear next step, and the other ways in beside it, quieter. */}
+        {/* One clear next step, and the other ways in beside it, quieter.
+            Under the text rather than across from it, so nothing covers the
+            picture and the row has the width to stay one row. */}
         {actions && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2 lg:justify-end lg:max-w-[22rem]">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             {actions}
           </div>
         )}

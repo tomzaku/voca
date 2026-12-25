@@ -9,7 +9,7 @@ import { collectionShareUrl, presentPath, useCollections } from '../hooks/useCol
 import { useVocabularyStore } from '../hooks/useVocabulary';
 import { useProgressForWords } from '../hooks/useProgressQuery';
 import { getCollection, isCollectionId } from '../lib/collections';
-import { topicPhoto } from '../lib/topicTheme';
+import { coverPhoto } from '../lib/topicTheme';
 import {
   fetchCollectionDetail,
   fetchMembers,
@@ -595,7 +595,7 @@ export function CollectionDetail({ id, onClose, present = false }: { id: string;
         name={name}
         description={description}
         words={shownWords}
-        photo={topic ? topicPhoto(id) : undefined}
+        photo={topic ? coverPhoto(id) : undefined}
         suggestedTheme={suggestedSlideTheme(id)}
         linkTheme={themeParam}
         onThemeChange={(t) => setParam('theme', t)}
@@ -626,7 +626,7 @@ export function CollectionDetail({ id, onClose, present = false }: { id: string;
         name={name}
         description={description}
         icon={topic?.icon}
-        photo={topic ? topicPhoto(id) : undefined}
+        photo={coverPhoto(id)}
         flush={inModal}
         known={known}
         total={words.length}
@@ -635,9 +635,7 @@ export function CollectionDetail({ id, onClose, present = false }: { id: string;
             <CoverChip icon="lucide:book-open"><FormattedMessage id="collections.wordCount" values={{ count: words.length }} /></CoverChip>
             {col && <CoverChip icon="lucide:users"><FormattedMessage id="collections.learnerCount" values={{ count: col.memberCount }} /></CoverChip>}
             {col && !col.isPublic && <CoverChip icon="lucide:lock"><FormattedMessage id="collections.private" /></CoverChip>}
-            {system && (
-              <CoverChip icon="lucide:sparkles"><FormattedMessage id={topic ? 'collections.builtInTopic' : 'collections.builtIn'} /></CoverChip>
-            )}
+            {topic && <CoverChip icon="lucide:sparkles"><FormattedMessage id="collections.builtInTopic" /></CoverChip>}
             {owner?.name && (
               <CoverChip icon={owner.avatarUrl
                 ? <img src={owner.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-4 h-4 rounded-full" />

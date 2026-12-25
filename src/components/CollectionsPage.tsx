@@ -13,22 +13,19 @@ import { CollectionDetailModal, Popup } from './CollectionDetailModal';
 import { COVER_GLASS, COVER_PRIMARY, CollectionCover, CoverChip } from './CollectionCover';
 import { LevelTest } from './LevelTestPage';
 import { completionCount, completionPct } from '../lib/completion';
-import { PHOTO_SCRIM, topicCover, topicPhoto } from '../lib/topicTheme';
+import { PHOTO_SCRIM, coverPhoto, levelTint, topicCover } from '../lib/topicTheme';
 import { useVocabularyStore } from '../hooks/useVocabulary';
 import { useAuth } from '../hooks/useAuth';
 
-// CEFR band for each level collection, and its colour on the "ladder". Classes
-// are spelled out — Tailwind only keeps classes it finds as complete strings.
-// `tint` washes the card in its band's colour: a plain stand-in for the photo
-// and gradient covers the other cards on this page have.
-const LEVEL_META: Record<string, { badge: string; chip: string; bar: string; tint: string }> = {
-  curated: { badge: '★', chip: 'bg-accent-cyan/15 text-accent-cyan', bar: 'bg-accent-cyan', tint: 'from-accent-cyan/10' },
-  'level-1': { badge: 'A1', chip: 'bg-accent-green/15 text-accent-green', bar: 'bg-accent-green', tint: 'from-accent-green/10' },
-  'level-2': { badge: 'A2', chip: 'bg-accent-cyan/15 text-accent-cyan', bar: 'bg-accent-cyan', tint: 'from-accent-cyan/10' },
-  'level-3': { badge: 'B1', chip: 'bg-accent-blue/15 text-accent-blue', bar: 'bg-accent-blue', tint: 'from-accent-blue/10' },
-  'level-4': { badge: 'B2', chip: 'bg-accent-purple/15 text-accent-purple', bar: 'bg-accent-purple', tint: 'from-accent-purple/10' },
-  'level-5': { badge: 'C1', chip: 'bg-accent-orange/15 text-accent-orange', bar: 'bg-accent-orange', tint: 'from-accent-orange/10' },
-  'level-6': { badge: 'C2', chip: 'bg-accent-red/15 text-accent-red', bar: 'bg-accent-red', tint: 'from-accent-red/10' },
+// CEFR band for each level collection, shown as its badge.
+const LEVEL_BADGE: Record<string, string> = {
+  curated: '★',
+  'level-1': 'A1',
+  'level-2': 'A2',
+  'level-3': 'B1',
+  'level-4': 'B2',
+  'level-5': 'C1',
+  'level-6': 'C2',
 };
 
 /** Words of a bundled collection, by id. */
@@ -104,7 +101,7 @@ function TopicTile({ c, active, pct, onView, onQuiz }: {
       style={topicCover(c.id)}
     >
       <img
-        src={topicPhoto(c.id)}
+        src={coverPhoto(c.id)}
         alt=""
         loading="lazy"
         decoding="async"
@@ -150,36 +147,48 @@ function LevelCard({ c, active, pct, onView, onStats, onQuiz }: {
   onQuiz: () => void;
 }) {
   const intl = useIntl();
-  const meta = LEVEL_META[c.id] ?? LEVEL_META.curated;
   return (
     <div
-      className={`group relative flex flex-col rounded-2xl border-2 bg-bg-card bg-linear-to-br ${meta.tint} to-transparent p-4 transition-all hover:-translate-y-0.5 ${
-        active ? 'border-accent-cyan ring-2 ring-accent-cyan/25' : 'border-border hover:border-border-light'
+      className={`group relative overflow-hidden flex flex-col rounded-2xl p-4 text-white transition-all duration-200 hover:-translate-y-1 ${
+        active ? 'ring-[3px] ring-accent-cyan ring-offset-2 ring-offset-bg-primary' : ''
       }`}
+      style={topicCover(c.id)}
     >
-      <button onClick={onView} aria-label={intl.formatMessage({ id: 'collections.viewName' }, { name: c.name })} className="absolute inset-0 rounded-2xl" />
+      <img
+        src={coverPhoto(c.id)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+      />
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={levelTint(c.id, 'above')} />
+      <button
+        onClick={onView}
+        aria-label={intl.formatMessage({ id: 'collections.viewName' }, { name: c.name })}
+        className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-white focus-visible:-outline-offset-4"
+      />
       <div className="relative pointer-events-none flex items-start justify-between gap-2">
-        <span className={`w-11 h-11 rounded-xl flex items-center justify-center font-display font-extrabold text-base ${meta.chip}`}>
-          {meta.badge}
+        <span className="w-11 h-11 rounded-xl flex items-center justify-center font-display font-extrabold text-base bg-black/30 ring-1 ring-white/30 backdrop-blur-sm">
+          {LEVEL_BADGE[c.id]}
         </span>
         {active && (
-          <span className="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-accent-cyan text-bg-primary">
+          <span className="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-white text-gray-900">
             <FormattedMessage id="collections.studying" />
           </span>
         )}
       </div>
-      <p className="relative pointer-events-none mt-3 font-display font-bold text-text-primary leading-tight">{c.name}</p>
-      <p className="relative pointer-events-none text-[11px] text-text-muted mt-0.5 line-clamp-1">{c.description}</p>
-      <div className="relative pointer-events-none mt-3 h-1.5 rounded-full bg-bg-tertiary overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${meta.bar}`} style={{ width: `${pct}%` }} />
+      <p className="relative pointer-events-none mt-9 font-display font-extrabold text-[17px] leading-tight [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]">{c.name}</p>
+      <p className="relative pointer-events-none text-[11px] text-white/90 mt-0.5 line-clamp-1">{c.description}</p>
+      <div className="relative pointer-events-none mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden">
+        <div className="h-full rounded-full bg-white transition-all" style={{ width: `${pct}%` }} />
       </div>
-      <div className="relative flex items-center gap-1.5 mt-2">
-        <span className="pointer-events-none text-[11px] font-bold text-text-muted mr-auto">
+      <div className="relative pointer-events-none flex items-center gap-1.5 mt-2 [&>button]:pointer-events-auto">
+        <span className="text-[11px] font-bold text-white/90 mr-auto">
           <FormattedMessage id="collections.wordsPct" values={{ count: c.count, pct }} />
         </span>
-        <IconAction icon="lucide:eye" label={intl.formatMessage({ id: 'collections.viewName' }, { name: c.name })} onClick={onView} />
-        <IconAction icon="lucide:chart-pie" label={intl.formatMessage({ id: 'collections.nameProgress' }, { name: c.name })} onClick={onStats} />
-        <IconAction icon="lucide:play" label={intl.formatMessage({ id: 'collections.quizName' }, { name: c.name })} onClick={onQuiz} />
+        <IconAction glass icon="lucide:eye" label={intl.formatMessage({ id: 'collections.viewName' }, { name: c.name })} onClick={onView} />
+        <IconAction glass icon="lucide:chart-pie" label={intl.formatMessage({ id: 'collections.nameProgress' }, { name: c.name })} onClick={onStats} />
+        <IconAction glass icon="lucide:play" label={intl.formatMessage({ id: 'collections.quizName' }, { name: c.name })} onClick={onQuiz} />
       </div>
     </div>
   );
@@ -470,7 +479,7 @@ export function CollectionsPage() {
         name={activeName}
         description={activeUser?.description ?? activeSystem?.description}
         icon={activeIsTopic ? activeSystem?.icon : undefined}
-        photo={activeIsTopic ? topicPhoto(activeId) : undefined}
+        photo={coverPhoto(activeId)}
         kicker={<FormattedMessage id="collections.nowStudying" />}
         known={activeKnown}
         total={activeWords.length}
@@ -481,9 +490,7 @@ export function CollectionsPage() {
             <CoverChip icon="lucide:book-open"><FormattedMessage id="collections.wordCount" values={{ count: activeWords.length }} /></CoverChip>
             {activeUser && <CoverChip icon="lucide:users"><FormattedMessage id="collections.learnerCount" values={{ count: activeUser.memberCount }} /></CoverChip>}
             {activeUser && !activeUser.isPublic && <CoverChip icon="lucide:lock"><FormattedMessage id="collections.private" /></CoverChip>}
-            {activeSystem && (
-              <CoverChip icon="lucide:sparkles"><FormattedMessage id={activeIsTopic ? 'collections.builtInTopic' : 'collections.builtIn'} /></CoverChip>
-            )}
+            {activeIsTopic && <CoverChip icon="lucide:sparkles"><FormattedMessage id="collections.builtInTopic" /></CoverChip>}
           </>
         }
         actions={
