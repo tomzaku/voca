@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
-import { aiGate, optionalUser, withRetry } from './ai.ts';
+import { aiGate, optionalUser, tokenUserId, withRetry } from './ai.ts';
 import { asNodeTree } from '../ai-mindmap/index.ts';
 
 const token = (claims: unknown) => `h.${btoa(JSON.stringify(claims))}.s`;
@@ -65,4 +65,12 @@ Deno.test('asNodeTree: the short answer becomes the tree the client draws, with 
   assertEquals([data.topic, data.children[0].topic], ['Map', 'Moods']);
   assertEquals(data.children[0].children, [{ id: 'word-cultural etiquette', topic: 'cultural etiquette', emoji: '🤝', children: [] }, { id: 'word-bold', topic: 'bold', emoji: '', children: [] }]);
   assertEquals(asNodeTree('no lines', []), 'no lines');
+});
+
+Deno.test('tokenUserId reads a real token: base64url, unpadded, accents in the name', () => {
+  for (const full_name of ['Trí Lê', 'Nguyễn Thị Ánh ~~~???', '学生>>>', 'Al']) {
+    const payload = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ sub: 'u1', user_metadata: { full_name } }))))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    assertEquals(tokenUserId(asked(`h.${payload}.s`)), 'u1');
+  }
 });
