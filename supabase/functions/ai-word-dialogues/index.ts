@@ -25,6 +25,7 @@ import {
   requireUser,
   serviceClient,
   underRateLimit,
+  WRITER,
 } from '../_shared/ai.ts';
 
 /** A reply worth keeping: at least one A/B exchange in the expected format. */
@@ -92,7 +93,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   let text: string;
   try {
-    text = await callProvider(built.system, built.messages, built.maxTokens);
+    text = await callProvider(built.system, built.messages, built.maxTokens, WRITER);
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });
   }

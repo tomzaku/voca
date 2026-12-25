@@ -16,6 +16,7 @@ import {
   corsHeaders,
   jsonResponse,
   reqStr,
+  WRITER,
 } from '../_shared/ai.ts';
 
 function build(p: Record<string, unknown>): BuiltRequest {
@@ -62,7 +63,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const text = await callProvider(built.system, built.messages, built.maxTokens);
+    const text = await callProvider(built.system, built.messages, built.maxTokens, WRITER);
     return jsonResponse(200, { text });
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });

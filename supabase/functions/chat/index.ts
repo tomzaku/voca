@@ -33,10 +33,12 @@ import {
   type ChatMessage,
   corsHeaders,
   jsonResponse,
+  type ModelChoice,
   oneOf,
   optLine,
   reqStr,
   sanitizeHistory,
+  WRITER,
 } from '../_shared/ai.ts';
 
 /** What each action builder produces — everything the provider call needs. */
@@ -44,6 +46,8 @@ interface BuiltRequest {
   system: string;
   messages: ChatMessage[];
   maxTokens: number;
+  /** Set where the reply is mostly conversation; feedback and the summary judge the learner, so they keep the configured model. */
+  model?: ModelChoice;
 }
 
 // ─── Topics & modes ─────────────────────────────────────────────────
@@ -197,6 +201,7 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => BuiltRequest> = {
       system: chatSystemPrompt(topicId, mode, chatContext(p)),
       messages: [{ role: 'user', content: 'Start the conversation. Greet me and ask me the first question.' }],
       maxTokens: mode === 'feedback' ? 1024 : 512,
+      model: mode === 'smooth' ? WRITER : undefined,
     };
   },
 
@@ -209,6 +214,7 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => BuiltRequest> = {
       system: chatSystemPrompt(topicId, mode, chatContext(p)),
       messages,
       maxTokens: mode === 'feedback' ? 1024 : 512,
+      model: mode === 'smooth' ? WRITER : undefined,
     };
   },
 
@@ -258,13 +264,13 @@ export default async function handler(req: Request): Promise<Response> {
       const text = await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
         const end = said ? -1 : soFar.indexOf('~~~');
         if (end > 0) { said = true; send({ type: 'said', text: soFar.slice(0, end).trim() }); }
-      });
+      }, built.model);
       return { text };
     });
   }
 
   try {
-    const text = await callProvider(built.system, built.messages, built.maxTokens);
+    const text = await callProvider(built.system, built.messages, built.maxTokens, built.model);
     return jsonResponse(200, { text });
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });

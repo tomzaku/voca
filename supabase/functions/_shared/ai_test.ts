@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
-import { aiGate, anthropicBody, optionalUser, tokenUserId, withRetry } from './ai.ts';
+import { aiGate, anthropicBody, optionalUser, providerSetup, tokenUserId, withRetry, WRITER } from './ai.ts';
 import { asNodeTree } from '../ai-mindmap/index.ts';
 
 const token = (claims: unknown) => `h.${btoa(JSON.stringify(claims))}.s`;
@@ -77,4 +77,18 @@ Deno.test('tokenUserId reads a real token: base64url, unpadded, accents in the n
 Deno.test('anthropicBody: little thinking on Sonnet 5; a model that may refuse the setting is not sent it', () => {
   assertEquals(anthropicBody('claude-sonnet-5', 100, 's', []).output_config, { effort: 'low' });
   assertEquals('output_config' in anthropicBody('claude-haiku-4-5', 100, 's', []), false);
+});
+Deno.test('providerSetup: a route gets the model it asks for, or the configured one when that key is missing', () => {
+  const names = ['GOOGLE_API_KEY', 'ANTHROPIC_API_KEY'];
+  const before = names.map((n) => Deno.env.get(n));
+  try {
+    Deno.env.set('GOOGLE_API_KEY', 'g');
+    const { provider, model, apiKey } = providerSetup(100, WRITER);
+    assertEquals({ provider, model, apiKey }, { ...WRITER, apiKey: 'g' });
+    // The configured provider here is Google too, so a choice of another shows the fallback.
+    Deno.env.delete('ANTHROPIC_API_KEY');
+    assertEquals(providerSetup(100, { provider: 'anthropic', model: 'x' }).provider, 'google');
+  } finally {
+    names.forEach((n, i) => before[i] === undefined ? Deno.env.delete(n) : Deno.env.set(n, before[i]!));
+  }
 });

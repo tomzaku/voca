@@ -79,7 +79,7 @@ supabase secrets set AI_PROVIDER=perplexity PERPLEXITY_API_KEY=pplx-...
 | Secret | Required | Default | Notes |
 | --- | --- | --- | --- |
 | `AI_PROVIDER` | no | `google` | `google` \| `anthropic` \| `openai` \| `perplexity` |
-| `AI_MODEL` | no | provider default | e.g. `gemini-2.5-flash`, `claude-sonnet-5`, `gpt-4o`, `sonar` |
+| `AI_MODEL` | no | provider default | e.g. `gemini-3.5-flash-lite`, `claude-sonnet-5`, `gpt-4o`, `sonar` |
 | `GOOGLE_API_KEY` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `PERPLEXITY_API_KEY` | yes (matching `AI_PROVIDER`) | — | the provider API key |
 
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` are injected into the function automatically — you don't

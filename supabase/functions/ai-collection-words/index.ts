@@ -22,6 +22,7 @@ import {
   corsHeaders,
   jsonResponse,
   reqStr,
+  WRITER,
 } from '../_shared/ai.ts';
 
 /** Matches the collection form's count box. */
@@ -90,13 +91,13 @@ export default async function handler(req: Request): Promise<Response> {
         // Up to the last line break: the line after it may be half a word.
         const words = listed(soFar.slice(0, soFar.lastIndexOf('\n') + 1));
         if (words.length > sent) { sent = words.length; send({ type: 'words', words }); }
-      });
+      }, WRITER);
       return { words: listed(text) };
     });
   }
 
   try {
-    return jsonResponse(200, { words: listed(await callProvider(system, messages, maxTokens)) });
+    return jsonResponse(200, { words: listed(await callProvider(system, messages, maxTokens, WRITER)) });
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });
   }

@@ -34,6 +34,7 @@ import {
   optLine,
   requireUser,
   stripFences,
+  WRITER,
 } from '../_shared/ai.ts';
 
 const MIN_WORDS = 3;
@@ -164,8 +165,8 @@ async function generate(words: string[], topic: string | null, onDraft?: (draft:
       ? await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
         const draft = draftOf(soFar);
         if (draft && draft.lines.length > shown) { shown = draft.lines.length; onDraft(draft); }
-      })
-      : await callProvider(built.system, built.messages, built.maxTokens);
+      }, WRITER)
+      : await callProvider(built.system, built.messages, built.maxTokens, WRITER);
     const candidate = parseDialogue(lastText);
     if (candidate) return candidate;
   }

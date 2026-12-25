@@ -23,6 +23,7 @@ import {
   jsonResponse,
   requireUser,
   stripFences,
+  WRITER,
 } from '../_shared/ai.ts';
 
 const MAX_WORDS = 30;
@@ -110,7 +111,7 @@ async function generate(words: string[], learnLang: string): Promise<string> {
   const built = buildPrompt(words, learnLang);
   let lastText = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
-    lastText = await callProvider(built.system, [{ role: 'user', content: built.prompt }], built.maxTokens);
+    lastText = await callProvider(built.system, [{ role: 'user', content: built.prompt }], built.maxTokens, WRITER);
     const paragraph = parseParagraph(lastText, words.length);
     if (paragraph) return paragraph;
   }

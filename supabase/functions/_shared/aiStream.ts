@@ -1,7 +1,7 @@
 // The configured provider's reply as it's written, for a route that shows it arriving
 // (ai-improve-writing with `stream: true`). Same providers, keys and models as callProvider.
 
-import { anthropicBody, type ChatMessage, corsHeaders, endpointFor, NO_USER_AGENT, providerSetup, withRetry } from './ai.ts';
+import { anthropicBody, type ChatMessage, corsHeaders, endpointFor, type ModelChoice, NO_USER_AGENT, providerSetup, withRetry } from './ai.ts';
 
 /** Longest wait for a stream to start; once it has, it's plainly not stuck. */
 const START_MS = 10_000;
@@ -33,9 +33,9 @@ async function failure(res: Response, model: string): Promise<Error> {
 
 /** Calls the provider, handing each piece of text to `onText` as it comes; resolves to the whole reply. */
 export async function streamProvider(
-  system: string, messages: ChatMessage[], maxTokens: number, onText: (soFar: string) => void,
+  system: string, messages: ChatMessage[], maxTokens: number, onText: (soFar: string) => void, choice?: ModelChoice,
 ): Promise<string> {
-  const { provider, apiKey, model, max } = providerSetup(maxTokens);
+  const { provider, apiKey, model, max } = providerSetup(maxTokens, choice);
   console.log(`[ai] stream provider=${provider} model=${model} maxTokens=${max}`);
   const anthropic = provider === 'anthropic';
   const res = await withRetry(START_MS, async (signal) => {

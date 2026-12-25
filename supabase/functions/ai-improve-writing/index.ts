@@ -48,6 +48,7 @@ import {
   jsonResponse,
   reqStr,
   stripFences,
+  WRITER,
 } from '../_shared/ai.ts';
 import { streamProvider } from '../_shared/aiStream.ts';
 import { partialText } from '../_shared/partialJson.ts';
@@ -179,7 +180,7 @@ function streamed(built: BuiltRequest, maxOptions: number): Response {
         const raw = await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
           const text = partialText(soFar);
           if (text && text !== shown) { shown = text; send({ type: 'text', text }); }
-        });
+        }, WRITER);
         send({ type: 'done', options: parseModelReply(raw, maxOptions) });
       } catch (err) {
         send({ type: 'error', error: (err as Error).message || 'AI provider error.' });
@@ -221,7 +222,7 @@ export default async function handler(req: Request): Promise<Response> {
   if (params.stream === true) return streamed(built, maxOptions);
 
   try {
-    const raw = await callProvider(built.system, built.messages, built.maxTokens);
+    const raw = await callProvider(built.system, built.messages, built.maxTokens, WRITER);
     return jsonResponse(200, { options: parseModelReply(raw, maxOptions) });
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });

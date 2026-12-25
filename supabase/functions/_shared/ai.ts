@@ -55,14 +55,27 @@ const DEFAULT_MODEL: Record<Provider, string> = {
   anthropic: 'claude-sonnet-5',
   openai: 'gpt-4o',
   perplexity: 'sonar',
-  google: 'gemini-2.5-flash',
+  google: 'gemini-3.5-flash-lite',
 };
 
-/** The configured provider, its key and model, as every call reads them. */
-export function providerSetup(maxTokens: number) {
+/** A model a route asks for by name, whatever AI_PROVIDER and AI_MODEL say. */
+export interface ModelChoice { provider: Provider; model: string }
+
+/**
+ * For routes that write something new: conversations, stories, lists. On live runs of
+ * our own prompts it was 2-4x faster than Sonnet 5 with nothing wrong. Not for judging a
+ * learner: it marked a strong essay a band low, and the tutor let their mistakes pass.
+ */
+export const WRITER: ModelChoice = { provider: 'google', model: 'gemini-3.5-flash-lite' };
+
+/** The provider, key and model for a call: the route's own choice if its key is set, else the configured one. */
+export function providerSetup(maxTokens: number, choice?: ModelChoice) {
+  const max = Math.min(maxTokens, 4000);
+  const chosenKey = choice && Deno.env.get(KEY_ENV[choice.provider]);
+  if (choice && chosenKey) return { ...choice, apiKey: chosenKey, max };
   const apiKey = Deno.env.get(KEY_ENV[PROVIDER]) ?? '';
   if (!apiKey) throw new Error(`Server is missing the ${PROVIDER} API key.`);
-  return { provider: PROVIDER, apiKey, model: Deno.env.get('AI_MODEL') || DEFAULT_MODEL[PROVIDER], max: Math.min(maxTokens, 4000) };
+  return { provider: PROVIDER, apiKey, model: Deno.env.get('AI_MODEL') || DEFAULT_MODEL[PROVIDER], max };
 }
 
 // ─── Auth / clients ─────────────────────────────────────────────────
@@ -243,18 +256,18 @@ export async function withRetry<T>(ms: number, call: (signal: AbortSignal) => Pr
   }
 }
 
-export async function callProvider(system: string, messages: ChatMessage[], maxTokens: number): Promise<string> {
-  const { apiKey, model, max } = providerSetup(maxTokens);
-  console.log(`[ai] provider=${PROVIDER} model=${model} maxTokens=${max}`);
+export async function callProvider(system: string, messages: ChatMessage[], maxTokens: number, choice?: ModelChoice): Promise<string> {
+  const { provider, apiKey, model, max } = providerSetup(maxTokens, choice);
+  console.log(`[ai] provider=${provider} model=${model} maxTokens=${max}`);
   const startedAt = Date.now();
-  const text = await withRetry(providerTimeout(max), (signal) => PROVIDER === 'anthropic'
+  const text = await withRetry(providerTimeout(max), (signal) => provider === 'anthropic'
     ? callAnthropic(apiKey, model, system, messages, max, signal)
-    : callOpenAICompatible(PROVIDER, apiKey, model, system, messages, max, signal));
+    : callOpenAICompatible(provider, apiKey, model, system, messages, max, signal));
   console.log(`[ai] answered in ${Date.now() - startedAt}ms, ${text.length} chars`);
   // Perplexity (Sonar) is search-grounded and embeds citation markers like
   // [1][2] in its text — meaningless in our UI, so strip them. (Double-bracket
   // cloze markers [[word]] are untouched: they contain letters, not digits.)
-  return PROVIDER === 'perplexity' ? text.replace(/\[\d+\]/g, '') : text;
+  return provider === 'perplexity' ? text.replace(/\[\d+\]/g, '') : text;
 }
 
 /**
@@ -330,7 +343,7 @@ async function callOpenAICompatible(
       model,
       max_tokens: maxTokens,
       messages: [{ role: 'system', content: system }, ...messages],
-      // Gemini 2.5 models "think" by default and the thinking tokens count
+      // Gemini Flash models "think" by default and the thinking tokens count
       // against max_tokens — small budgets then truncate the actual output
       // (unterminated-JSON errors). Our prompts are simple; disable thinking.
       ...(provider === 'google' ? { reasoning_effort: 'none' } : {}),

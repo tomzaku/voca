@@ -1,7 +1,7 @@
 // The AI calls: full word generation, and the cheap translate-only top-up.
 // This is the only module in the `word` function that spends tokens.
 
-import { callProvider, stripFences, type ChatMessage } from '../_shared/ai.ts';
+import { callProvider, stripFences, type ChatMessage, WRITER } from '../_shared/ai.ts';
 import { streamProvider } from '../_shared/aiStream.ts';
 import { asArray, asSenses, asSuggestions, isVerdict } from './sanitize.ts';
 import { asExampleTranslations, exampleTranslationsField, exampleTranslationsPrompt } from './exampleTranslations.ts';
@@ -40,8 +40,8 @@ export async function generateWordData(
       // with examples, two phonetics, up to three other senses) can exceed
       // 1000 tokens and truncate into invalid JSON.
       const raw = onText
-        ? await streamProvider(SYSTEM, messages, 3400, onText)
-        : await callProvider(SYSTEM, messages, 3400);
+        ? await streamProvider(SYSTEM, messages, 3400, onText, WRITER)
+        : await callProvider(SYSTEM, messages, 3400, WRITER);
       const data = JSON.parse(stripFences(raw)) as Generated;
 
       // A verdict is a complete answer — retrying only buys the same one.

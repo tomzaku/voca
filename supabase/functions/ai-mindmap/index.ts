@@ -24,6 +24,7 @@ import {
   jsonResponse,
   serviceClient,
   stripFences,
+  WRITER,
 } from '../_shared/ai.ts';
 
 function readWords(p: Record<string, unknown>): string[] {
@@ -119,7 +120,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    let text = asNodeTree(await callProvider(built.system, built.messages, built.maxTokens), readWords(params));
+    let text = asNodeTree(await callProvider(built.system, built.messages, built.maxTokens, WRITER), readWords(params));
     const motherLang = typeof params.motherLang === 'string' ? params.motherLang.slice(0, 40) : '';
     text = await enrichMindmapLeaves(text, motherLang);
     return jsonResponse(200, { text });
