@@ -127,9 +127,11 @@ export default function App() {
                 `:id` is the conversation that's open; one route, so opening it doesn't remount the page. */}
             <Route path="/speaking" element={<SpeakingLegacyRedirect />} />
             <Route path="/speaking/ielts/mock" element={<IeltsMockPage />} />
-            <Route path="/speaking/mistakes" element={<MistakesPage />} />
-            <Route path="/speaking/mistakes/practice" element={<MistakesPracticePage />} />
-            <Route path="/speaking/ielts/mistakes" element={<Navigate to="/speaking/mistakes" replace />} />
+            <Route path="/mistakes" element={<MistakesPage />} />
+            <Route path="/mistakes/practice" element={<MistakesPracticePage />} />
+            <Route path="/speaking/mistakes/practice" element={<Navigate to="/mistakes/practice" replace />} />
+            <Route path="/speaking/mistakes" element={<Navigate to="/mistakes" replace />} />
+            <Route path="/speaking/ielts/mistakes" element={<Navigate to="/mistakes" replace />} />
             <Route path="/speaking/:tab/:id?" element={<EnglishSpeakingPage />} />
             <Route path="/ipa" element={<IpaPage />} />
             <Route path="/listening" element={<EnglishListeningPage />} />

@@ -273,7 +273,7 @@ function Page({ practising, children }: { practising?: boolean; children: React.
   return (
     <div className="max-w-page mx-auto px-4 py-8">
       <h1 className="flex items-center gap-1.5 mb-6 text-base min-w-0">
-        <Link to={scriptPath('conversation')} className="font-medium text-text-muted hover:text-text-secondary transition-colors"><FormattedMessage id="speaking.speak" /></Link>
+        <Link to="/plan" className="font-medium text-text-muted hover:text-text-secondary transition-colors"><FormattedMessage id="app.navToday" /></Link>
         <span className="text-text-muted/50">/</span>
         {practising
           ? <Link to={MISTAKES_PATH} className="font-bold text-text-primary hover:text-accent-cyan transition-colors">{title}</Link>
@@ -285,10 +285,10 @@ function Page({ practising, children }: { practising?: boolean; children: React.
   );
 }
 
-/** /speaking/mistakes */
+/** /mistakes */
 export const MistakesPage = () => <Page><MistakeList /></Page>;
 
-/** /speaking/mistakes/practice */
+/** /mistakes/practice */
 export function MistakesPracticePage() {
   const { state, key } = useLocation();
   return <Page practising><Session key={key} only={(state as { only?: string } | null)?.only} /></Page>;
