@@ -29,7 +29,7 @@ function dayStart(now: number, days: number): number {
 }
 
 /** One thing to say: no "a / b" choices or "[noun]" gaps, and a change you can hear. */
-function sayable({ said, better }: Pick<Fix, 'said' | 'better'>): boolean {
+export function sayable({ said, better }: Pick<Fix, 'said' | 'better'>): boolean {
   const words = normalizeWords(better);
   return words.length > 0 && words.length <= MAX_WORDS && !/[/()[\]…]|\.\.\./.test(better)
     && normalizeWords(said).join(' ') !== words.join(' ');
@@ -76,6 +76,9 @@ export const dismissed = (m: Mistake, now: number): Mistake => ({ ...m, step: LE
 /** A learned one is always set for later than it was answered; a dismissed one never is. */
 const isDismissed = (m: Mistake) => m.step >= LEARNED && m.dueAt <= m.at;
 
+/** Taken back: as it was, but newer than the dismissal everywhere. */
+export const restored = (m: Mistake, now: number): Mistake => ({ ...m, at: now });
+
 /** Both copies as one, the newer of each; and what the server hasn't got yet. */
 export function mergeMistakes(mine: Mistake[], server: Mistake[]): { all: Mistake[]; unsaved: Mistake[] } {
   const theirs = new Map(server.map((m) => [mistakeKey(m), m]));
@@ -89,6 +92,12 @@ export function saidPhrase(phrase: string, heard: string): boolean {
   const want = ` ${normalizeWords(phrase).join(' ')} `;
   if (want.trim() === '') return false;
   return ` ${normalizeWords(heard).join(' ')} `.includes(want) || gradeDictation(phrase, heard).accuracy >= DICTATION_PASS;
+}
+
+/** Whether it was typed right: every word spelt as it should be, on its own or in a longer sentence. */
+export function wrotePhrase(phrase: string, typed: string): boolean {
+  const want = normalizeWords(phrase).join(' ');
+  return want !== '' && ` ${normalizeWords(typed).join(' ')} `.includes(` ${want} `);
 }
 
 /** What became of last time's fixes in a new answer. Ones that never came up say nothing either way. */

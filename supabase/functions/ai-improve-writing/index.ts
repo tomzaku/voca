@@ -51,18 +51,21 @@ import {
   WRITER,
 } from '../_shared/ai.ts';
 import { streamProvider } from '../_shared/aiStream.ts';
+import { LESSON_LIST } from '../_shared/grammarLessons.ts';
+import { readSort, type MistakeSort } from '../_shared/mistakes.ts';
 import { partialText } from '../_shared/partialJson.ts';
 
 /** The correction taxonomy — matches the "learnings" categories English Practice already uses. */
 const CORRECTION_CATEGORIES = ['grammar', 'vocabulary', 'rephrase'] as const;
 type CorrectionCategory = typeof CORRECTION_CATEGORIES[number];
 const CORRECTION_CATEGORY_PROMPT: Record<CorrectionCategory, string> = {
-  grammar: 'Wrong grammar (subject-verb agreement, tense, wrong word form) as "grammar".',
+  grammar: 'Wrong grammar (subject-verb agreement, tense, wrong word form) or a misspelt word as "grammar".',
   vocabulary: 'A better word or phrase choice as "vocabulary".',
   rephrase: 'A restructured or reworded passage for clarity/flow as "rephrase".',
 };
 
-interface WritingCorrection {
+/** `kind` and `lesson` only on a real mistake, for the learner's list of those; a nicer wording has neither. */
+interface WritingCorrection extends MistakeSort {
   category: CorrectionCategory;
   original: string;
   corrected: string;
@@ -83,6 +86,7 @@ function parseCorrections(v: unknown): WritingCorrection[] {
       original: typeof c.original === 'string' ? c.original.trim() : '',
       corrected: typeof c.corrected === 'string' ? c.corrected.trim() : '',
       explanation: typeof c.explanation === 'string' ? c.explanation.trim() : '',
+      ...readSort(c.mistake, c.lesson),
     }))
     // A correction whose "original" and "corrected" are identical has no
     // wording change for the client's diff to highlight — the prompt already
@@ -100,7 +104,9 @@ function parseCorrections(v: unknown): WritingCorrection[] {
  * "the AI said something weird" case beyond an empty corrections list.
  */
 function parseModelReply(raw: string, maxOptions: number): WritingOption[] {
-  const cleaned = stripFences(raw);
+  // Now and then the model writes `{ "grammar", "original": …`, leaving out the
+  // key. Unrepaired, the learner was shown the JSON as their revised text.
+  const cleaned = stripFences(raw).replace(/\{\s*"(grammar|vocabulary|rephrase)"\s*,/g, '{ "category": "$1",');
   try {
     const parsed = JSON.parse(cleaned) as { options?: unknown };
     if (!Array.isArray(parsed.options) || parsed.options.length === 0) throw new Error('no options');
@@ -136,13 +142,16 @@ function build(p: Record<string, unknown>): BuiltRequest {
   // category the user has hidden; it isn't a second gate — the client still
   // filters `corrections` before rendering, in case the model includes one anyway.
   const correctionsSpec = categories.length > 0
-    ? `Each option's "corrections" lists each substantive fix worth learning from IN THAT OPTION SPECIFICALLY — compare it against the ORIGINAL text, not against the other option — but ONLY in these categories — ${categories.map((c) => `"${c}"`).join(', ')}: ${categories.map((c) => CORRECTION_CATEGORY_PROMPT[c]).join(' ')} Do not include any category other than ${categories.map((c) => `"${c}"`).join(', ')}. Skip purely mechanical fixes (capitalization, stray spacing, a missing period) — nothing to learn from there. "original" and "corrected" must each be an exact, verbatim substring — "original" copied character-for-character from the text being revised, "corrected" copied character-for-character from this option's own "text" — not a paraphrase or summary of the change, and never identical to each other (if nothing about the wording itself changed, it isn't a correction to list). Keep both to the specific phrase that changed, not the whole sentence, and "explanation" to one short line. Return an empty "corrections" array if that option genuinely has nothing worth flagging, and don't list the same fix twice within one option.`
+    ? `Each option's "corrections" lists each substantive fix worth learning from IN THAT OPTION SPECIFICALLY — compare it against the ORIGINAL text, not against the other option — but ONLY in these categories — ${categories.map((c) => `"${c}"`).join(', ')}: ${categories.map((c) => CORRECTION_CATEGORY_PROMPT[c]).join(' ')} Do not include any category other than ${categories.map((c) => `"${c}"`).join(', ')}. Skip purely mechanical fixes (capitalization, stray spacing, a missing period) — nothing to learn from there. "original" and "corrected" must each be an exact, verbatim substring — "original" copied character-for-character from the text being revised, "corrected" copied character-for-character from this option's own "text" — not a paraphrase or summary of the change, and never identical to each other (if nothing about the wording itself changed, it isn't a correction to list). Keep both to the specific phrase that changed, not the whole sentence, and "explanation" to one short line. Return an empty "corrections" array if that option genuinely has nothing worth flagging, and don't list the same fix twice within one option. "mistake" says whether the original wording was actually wrong: "grammar" for a broken rule (tense, article, plural, preposition, word order, word form), "vocabulary" for a wrong word or words that don't go together ("do a mistake"), "spelling" for a misspelt word, and "none" when it was correct and the new wording is only better. "lesson", only when "mistake" is "grammar": the id from the list below of the lesson that teaches the broken rule; leave it out if none does.
+
+Lessons, as id: title
+${LESSON_LIST}`
     : `The caller only wants the revised option${optionCount > 1 ? 's' : ''}, not a corrections breakdown — always return each option's "corrections" as an empty array.`;
 
   const optionShape = `{
       "text": "the full revised text, plain prose, no markup",
       "corrections": [
-        { "category": "grammar" | "vocabulary" | "rephrase", "original": "the original wording", "corrected": "the fixed wording", "explanation": "one short sentence: what was wrong and why the fix is correct" }
+        { "category": "grammar" | "vocabulary" | "rephrase", "original": "the original wording", "corrected": "the fixed wording", "explanation": "one short sentence: what was wrong and why the fix is correct", "mistake": "grammar" | "vocabulary" | "spelling" | "none", "lesson": "past-simple-irregular" }
       ]
     }`;
 
@@ -165,7 +174,7 @@ ${correctionsSpec}`,
       role: 'user',
       content: `Instructions for revising the text below:\n${instructions}\n\nText to revise:\n"""\n${text}\n"""`,
     }],
-    maxTokens: optionCount === 1 ? 1400 : 2500,
+    maxTokens: optionCount === 1 ? 1700 : 3100,
   };
 }
 

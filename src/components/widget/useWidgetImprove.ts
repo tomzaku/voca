@@ -6,6 +6,8 @@ import { useWritingPrefs, WRITING_CORRECTION_CATEGORIES, type WritingCorrectionC
 import type { AnyWritingTemplate } from '../../hooks/useWritingTemplates';
 import { ApiError } from '../../lib/api';
 import { improveWriting, type ImproveWritingOption } from '../../lib/improveWritingApi';
+import { writingFixes } from '../../lib/writingFixes';
+import { keepFixes } from '../../hooks/useMistakes';
 import { usePlanTick } from './usePlanTick';
 
 /** The page's own cap (ImproveWritingPage's MAX_TEXT). */
@@ -62,6 +64,7 @@ export function useWidgetImprove() {
       const first = res.options[0];
       if (!first) { setError(intl.formatMessage({ id: 'writing.aiUnreachable' })); return; }
       setOption(first);
+      keepFixes(user?.id ?? '', writingFixes(submitted, first), 'writing');
       onDone();
     } catch (err) {
       if (controller.signal.aborted || (err as Error).name === 'AbortError') return;

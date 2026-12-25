@@ -96,7 +96,7 @@ function Recap({ messages, id, onLeave }: { messages: ChatMessage[]; id: string;
           <div className="flex items-center justify-between gap-2 mb-1">
             <h4 className="text-xs font-bold text-accent-orange"><FormattedMessage id="speaking.scoreFixes" /></h4>
             {mistakesIn(kept).length > 0 && (
-              <Link to={MISTAKES_PRACTICE_PATH} onClick={onLeave} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
+              <Link to={MISTAKES_PRACTICE_PATH} state={{ newest: true }} onClick={onLeave} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
                 <Icon icon="lucide:mic" width={13} /> <FormattedMessage id="speaking.mistakesPractice" />
               </Link>
             )}

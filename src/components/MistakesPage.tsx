@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useMistakes } from '../hooks/useMistakes';
 import { useLocale } from '../i18n/locale';
-import { LEARNED, MISTAKE_KINDS, mistakeKey, PER_SESSION, saidPhrase, type Mistake } from '../lib/mistakes';
+import { LEARNED, MISTAKE_KINDS, mistakeKey, PER_SESSION, saidPhrase, wrotePhrase, type Mistake } from '../lib/mistakes';
 import { MISTAKES_PATH, MISTAKES_PRACTICE_PATH, scriptPath } from '../lib/speakingRoutes';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { ReadAloud } from './ReadAloud';
@@ -40,21 +41,88 @@ function LessonLink({ id }: { id?: string }) {
 }
 
 // Your own mistakes: the whole list to look back over, and practice, a few at a
-// time. In practice, here's what you said, say it right. The
+// time. In practice, here's what you said or wrote, put it right. The
 // right way stays blurred until you've tried — remembering it is the practice —
 // and each comes round again days later until it sticks (lib/mistakes.ts).
 
 const PRIMARY = 'flex-1 flex items-center justify-center gap-2 h-10 px-5 rounded-full text-sm font-bold whitespace-nowrap bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer';
 const CARD = 'rounded-2xl border border-border bg-bg-card';
 
-function MistakeCard({ mistake, onFirst, onDismiss, onNext }: {
+interface CardProps {
   mistake: Mistake;
+  /** Times right so far, as it is now rather than when dealt. */
+  step: number;
   /** The first try, or a look at the answer: what counts. */
   onFirst: (right: boolean) => void;
   onDismiss: () => void;
   onNext: () => void;
-}) {
+}
+
+/** How far along it is: a dot for each time it's been right, and learned once they're full. */
+function Steps({ step }: { step: number }) {
+  const label = useIntl().formatMessage({ id: 'speaking.mistakesSteps' }, { step, total: LEARNED });
+  return (
+    <span role="img" aria-label={label} title={label} className="inline-flex gap-1">
+      {Array.from({ length: LEARNED }, (_, i) => <span key={i} className={`w-2 h-2 rounded-full transition-colors ${i < step ? 'bg-accent-green' : 'bg-bg-tertiary border border-border'}`} />)}
+    </span>
+  );
+}
+
+/** Only the first try counts: getting it right after reading it isn't remembering it. */
+function useFirstTry(onFirst: (right: boolean) => void) {
+  const counted = useRef(false);
+  const latest = useRef(onFirst);
+  useEffect(() => { latest.current = onFirst; });
+  return useCallback((ok: boolean) => { if (!counted.current) { counted.current = true; latest.current(ok); } }, []);
+}
+
+/** What was wrong, over the right way: blurred until `shown`. */
+function Phrases({ mistake, step, right, shown, onPeek, onDismiss }: Pick<CardProps, 'mistake' | 'step' | 'onDismiss'> & { right: boolean; shown: boolean; onPeek: () => void }) {
   const intl = useIntl();
+  const written = mistake.source === 'writing';
+  return (
+    <div className={`${CARD} p-5 sm:p-8`}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-3 text-xs font-bold text-text-muted"><FormattedMessage id={written ? 'speaking.mistakesYouWrote' : 'speaking.mistakesYouSaid'} /> <Steps step={step} /></span>
+        <button onClick={onDismiss} className="flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary cursor-pointer">
+          <Icon icon="lucide:x" width={13} /> <FormattedMessage id={written ? 'speaking.mistakesNotMineWritten' : 'speaking.mistakesNotMine'} />
+        </button>
+      </div>
+      <p className="mt-2 text-xl sm:text-2xl font-bold leading-snug text-text-secondary line-through decoration-accent-red/60 decoration-2">{mistake.said}</p>
+
+      <div className="mt-6 pt-6 border-t border-border">
+        <div className="flex items-center justify-between gap-3 min-h-8">
+          <span className={`flex items-center gap-1.5 text-xs font-bold ${right ? 'text-accent-green' : 'text-accent-cyan'}`}>
+            {right && <Icon icon="lucide:circle-check" width={15} />}
+            <FormattedMessage id={right ? 'speaking.mistakesRight' : written ? 'speaking.mistakesWriteRight' : 'speaking.mistakesSayRight'} />
+          </span>
+          {shown && <ReadAloud text={mistake.better} />}
+        </div>
+        {shown ? (
+          <p className={`mt-1 text-xl sm:text-2xl font-extrabold leading-snug ${right ? 'text-accent-green' : 'text-text-primary'}`}><IpaText text={mistake.better} /></p>
+        ) : (
+          <button
+            onClick={onPeek}
+            aria-label={intl.formatMessage({ id: 'speaking.mistakesShow' })}
+            title={intl.formatMessage({ id: 'speaking.mistakesShow' })}
+            className="mt-1 block text-left text-xl sm:text-2xl font-extrabold leading-snug text-text-primary blur-[7px] hover:blur-[6px] transition-[filter] select-none cursor-pointer"
+          >
+            {mistake.better}
+          </button>
+        )}
+        {shown && mistake.why && <p className="mt-2 text-sm text-text-muted leading-relaxed animate-fade-in">{mistake.why}</p>}
+        {shown && <LessonLink id={mistake.lesson} />}
+      </div>
+    </div>
+  );
+}
+
+const BAR = 'w-full sm:w-96 mx-auto p-2 rounded-2xl border border-border bg-bg-card/95 backdrop-blur shadow-lg flex items-center gap-2';
+const NextButton = ({ onNext, focus }: { onNext: () => void; focus?: boolean }) => (
+  <button autoFocus={focus} onClick={onNext} className={PRIMARY}><FormattedMessage id="speaking.mistakesNext" /> <Icon icon="lucide:arrow-right" width={16} /></button>
+);
+
+function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: CardProps) {
   const [peeked, setPeeked] = useState(false);
   const rec = useAnswerRecorder(undefined, mistake.better, { stopOnSilence: LINE_SILENCE });
   const { heard } = rec;
@@ -63,64 +131,64 @@ function MistakeCard({ mistake, onFirst, onDismiss, onNext }: {
   if (heard && !tried) setTried(true);
   const shown = peeked || tried;
   const noMic = rec.phase === 'unsupported' || rec.phase === 'denied';
-
-  // Only the first counts: saying it after reading it isn't remembering it.
-  const counted = useRef(false);
-  const count = (ok: boolean) => { if (!counted.current) { counted.current = true; onFirst(ok); } };
-  const countRef = useRef(count);
-  useEffect(() => { countRef.current = count; });
-  useEffect(() => { if (heard) countRef.current(right); }, [heard, right]);
-  const peek = () => { setPeeked(true); count(false); };
+  const count = useFirstTry(onFirst);
+  useEffect(() => { if (heard) count(right); }, [heard, right, count]);
 
   return (
     <article>
-      <div className={`${CARD} p-5 sm:p-8`}>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold text-text-muted"><FormattedMessage id="speaking.mistakesYouSaid" /></span>
-          <button onClick={onDismiss} className="flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary cursor-pointer">
-            <Icon icon="lucide:x" width={13} /> <FormattedMessage id="speaking.mistakesNotMine" />
-          </button>
-        </div>
-        <p className="mt-2 text-xl sm:text-2xl font-bold leading-snug text-text-secondary line-through decoration-accent-red/60 decoration-2">{mistake.said}</p>
-
-        <div className="mt-6 pt-6 border-t border-border">
-          <div className="flex items-center justify-between gap-3 min-h-8">
-            <span className={`flex items-center gap-1.5 text-xs font-bold ${right ? 'text-accent-green' : 'text-accent-cyan'}`}>
-              {right && <Icon icon="lucide:circle-check" width={15} />}
-              <FormattedMessage id={right ? 'speaking.mistakesRight' : 'speaking.mistakesSayRight'} />
-            </span>
-            {shown && <ReadAloud text={mistake.better} />}
-          </div>
-          {shown ? (
-            <p className={`mt-1 text-xl sm:text-2xl font-extrabold leading-snug ${right ? 'text-accent-green' : 'text-text-primary'}`}><IpaText text={mistake.better} /></p>
-          ) : (
-            <button
-              onClick={peek}
-              aria-label={intl.formatMessage({ id: 'speaking.mistakesShow' })}
-              title={intl.formatMessage({ id: 'speaking.mistakesShow' })}
-              className="mt-1 block text-left text-xl sm:text-2xl font-extrabold leading-snug text-text-primary blur-[7px] hover:blur-[6px] transition-[filter] select-none cursor-pointer"
-            >
-              {mistake.better}
-            </button>
-          )}
-          {shown && mistake.why && <p className="mt-2 text-sm text-text-muted leading-relaxed animate-fade-in">{mistake.why}</p>}
-          {shown && <LessonLink id={mistake.lesson} />}
-        </div>
-      </div>
-
+      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={() => { setPeeked(true); count(false); }} onDismiss={onDismiss} />
       <div className={`${CARD} mt-3 overflow-hidden [&>:first-child]:border-t-0 empty:hidden`}><AnswerPanel rec={rec} /></div>
-
       <PracticeDock>
-        <div className="w-full sm:w-96 mx-auto p-2 rounded-2xl border border-border bg-bg-card/95 backdrop-blur shadow-lg flex items-center gap-2">
+        <div className={BAR}>
           {shown && !noMic && <RecordButton rec={rec} />}
           {!shown && !noMic && <RecordButton rec={rec} big />}
           {!shown && noMic && (
             <button onClick={() => { count(true); setTried(true); }} className={PRIMARY}><Icon icon="lucide:check" width={16} /> <FormattedMessage id="conversation.saidIt" /></button>
           )}
-          {shown && (
-            <button onClick={onNext} className={PRIMARY}><FormattedMessage id="speaking.mistakesNext" /> <Icon icon="lucide:arrow-right" width={16} /></button>
-          )}
+          {shown && <NextButton onNext={onNext} />}
         </div>
+      </PracticeDock>
+    </article>
+  );
+}
+
+/** One made in writing is put right in writing: spelling can't be heard. */
+function WrittenCard({ mistake, step, onFirst, onDismiss, onNext }: CardProps) {
+  const intl = useIntl();
+  const [text, setText] = useState('');
+  const [typed, setTyped] = useState<string | null>(null);
+  const [peeked, setPeeked] = useState(false);
+  const right = typed !== null && wrotePhrase(mistake.better, typed);
+  const shown = peeked || typed !== null;
+  const count = useFirstTry(onFirst);
+  const check = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setTyped(text);
+    count(wrotePhrase(mistake.better, text));
+  };
+  return (
+    <article>
+      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={() => { setPeeked(true); count(false); }} onDismiss={onDismiss} />
+      {typed !== null && !right && <p className={`${CARD} mt-3 px-5 py-3 text-base text-accent-red animate-fade-in`}>{typed}</p>}
+      <PracticeDock>
+        {shown ? <div className={BAR}><NextButton onNext={onNext} focus /></div> : (
+          <form onSubmit={check} className={BAR}>
+            <input
+              autoFocus
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label={intl.formatMessage({ id: 'speaking.mistakesWriteRight' })}
+              // The browser mustn't do the spelling.
+              spellCheck={false}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              className="flex-1 min-w-0 h-10 px-3 rounded-full bg-bg-tertiary text-base text-text-primary outline-none focus:ring-2 ring-accent-cyan/50"
+            />
+            <button disabled={!text.trim()} className={`${PRIMARY} !flex-none disabled:opacity-40`}><FormattedMessage id="speaking.mistakesCheck" /></button>
+          </form>
+        )}
       </PracticeDock>
     </article>
   );
@@ -144,12 +212,20 @@ const QUIET = `${PILL} bg-bg-tertiary text-text-primary hover:bg-bg-hover`;
 
 const Loading = () => <p className="py-20 flex justify-center" role="status"><Icon icon="lucide:loader-circle" width={24} className="animate-spin text-text-muted" /></p>;
 
-/** `only`: the one picked from the list. Otherwise what's due, or older ones again. */
-function Session({ only }: { only?: string }) {
+interface Asked {
+  /** The one picked from the list. */
+  only?: string;
+  /** Come from a result: the ones just made, before any older ones due. */
+  newest?: boolean;
+}
+
+/** As asked; otherwise what's due, or older ones again. */
+function Session({ only, newest }: Asked) {
   const { kept, due, next, synced, answer, dismiss } = useMistakes();
   const deal = () => {
     const one = kept.find((m) => mistakeKey(m) === only);
-    return one ? [one] : next;
+    if (one) return [one];
+    return newest && due.length ? [...due].sort((a, b) => b.at - a.at).slice(0, PER_SESSION) : next;
   };
   // Dealt once: answering one moves it out of `due`, which would shuffle the rest.
   const [cards, setCards] = useState<Mistake[] | null>(null);
@@ -175,14 +251,16 @@ function Session({ only }: { only?: string }) {
       </Rest>
     );
   }
+  const Card = card.source === 'writing' ? WrittenCard : SpokenCard;
   return (
     <>
       <div className="mb-4 flex gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={at}>
         {cards.map((c, i) => <span key={mistakeKey(c)} className={`h-1.5 flex-1 rounded-full ${i < at ? 'bg-accent-cyan' : i === at ? 'bg-accent-cyan/50' : 'bg-bg-tertiary'}`} />)}
       </div>
-      <MistakeCard
+      <Card
         key={mistakeKey(card)}
         mistake={card}
+        step={(kept.find((m) => mistakeKey(m) === mistakeKey(card)) ?? card).step}
         onFirst={(ok) => { answer(card, ok); if (ok) setRight((n) => n + 1); }}
         onDismiss={() => { dismiss(card); setCards(cards.filter((x) => x !== card)); }}
         onNext={() => setAt((n) => n + 1)}
@@ -194,7 +272,7 @@ function Session({ only }: { only?: string }) {
 /** Every mistake, answers showing: for looking back, whether or not any is due. */
 function MistakeList() {
   const intl = useIntl();
-  const { kept, synced } = useMistakes();
+  const { kept, synced, asOf, dismiss, restore } = useMistakes();
   const course = useGrammarCourse();
   const locale = useLocale((s) => s.locale);
   const [params, setParams] = useSearchParams();
@@ -206,6 +284,15 @@ function MistakeList() {
       </Rest>
     );
   }
+  const remove = (m: Mistake) => {
+    dismiss(m);
+    toast((t) => (
+      <span className="flex items-center gap-3">
+        <FormattedMessage id="speaking.mistakesRemoved" />
+        <button onClick={() => { restore(m); toast.dismiss(t.id); }} className="font-bold text-accent-cyan cursor-pointer"><FormattedMessage id="speaking.mistakesUndo" /></button>
+      </span>
+    ));
+  };
   const again = intl.formatMessage({ id: 'speaking.mistakesPractice' });
   const kinds = MISTAKE_KINDS.filter((k) => kept.some((m) => m.kind === k));
   const kind = kinds.find((k) => k === params.get('kind'));
@@ -232,7 +319,7 @@ function MistakeList() {
             </button>
           ))}
         </div>
-        <Link to={MISTAKES_PRACTICE_PATH} className={MAIN}><Icon icon="lucide:mic" width={16} /> {again}</Link>
+        <Link to={MISTAKES_PRACTICE_PATH} className={MAIN}><Icon icon="lucide:play" width={16} /> {again}</Link>
       </div>
       {groups.map(({ topic, items }) => (
         <section key={topic?.topic ?? 'rest'} className="mb-6">
@@ -244,10 +331,15 @@ function MistakeList() {
                   <p className="text-sm leading-snug text-text-muted line-through decoration-accent-red/60">{m.said}</p>
                   <p className="mt-1 text-base font-bold leading-snug text-text-primary">
                     <IpaText text={m.better} />
-                    {m.step >= LEARNED && <Icon icon="lucide:circle-check" width={15} role="img" aria-label={intl.formatMessage({ id: 'speaking.mistakesLearned' })} className="inline ml-1.5 text-accent-green" />}
                   </p>
                   {m.why && <p className="mt-1 text-xs leading-relaxed text-text-muted">{m.why}</p>}
                   <LessonLink id={m.lesson} />
+                  <p className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-text-muted">
+                    <Steps step={m.step} />
+                    {m.step >= LEARNED
+                      ? <span className="flex items-center gap-1 text-accent-green"><Icon icon="lucide:circle-check" width={14} /> <FormattedMessage id="speaking.mistakesLearned" /></span>
+                      : m.dueAt > asOf && <FormattedMessage id="speaking.mistakesBack" values={{ date: intl.formatDate(m.dueAt, { day: 'numeric', month: 'short' }) }} />}
+                  </p>
                 </div>
                 <ReadAloud text={m.better} />
                 <Link
@@ -257,8 +349,16 @@ function MistakeList() {
                   aria-label={`${again}: ${m.better}`}
                   className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center border border-border bg-bg-tertiary text-text-muted hover:text-accent-cyan hover:border-accent-cyan/30 transition-colors"
                 >
-                  <Icon icon="lucide:mic" width={14} />
+                  <Icon icon={m.source === 'writing' ? 'lucide:pen-line' : 'lucide:mic'} width={14} />
                 </Link>
+                <button
+                  onClick={() => remove(m)}
+                  title={intl.formatMessage({ id: 'speaking.mistakesRemove' })}
+                  aria-label={`${intl.formatMessage({ id: 'speaking.mistakesRemove' })}: ${m.better}`}
+                  className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-text-muted hover:text-accent-red transition-colors cursor-pointer"
+                >
+                  <Icon icon="lucide:x" width={15} />
+                </button>
               </li>
             ))}
           </ul>
@@ -291,5 +391,5 @@ export const MistakesPage = () => <Page><MistakeList /></Page>;
 /** /mistakes/practice */
 export function MistakesPracticePage() {
   const { state, key } = useLocation();
-  return <Page practising><Session key={key} only={(state as { only?: string } | null)?.only} /></Page>;
+  return <Page practising><Session key={key} {...(state as Asked | null)} /></Page>;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_KEPT, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
 import { GRAMMAR_LESSON_TITLES } from '../../supabase/functions/_shared/grammarLessons.ts';
 import { GRAMMAR_LESSONS } from '../data/grammar';
-import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, saidPhrase, settleFixes, type Mistake } from './mistakes';
+import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, restored, saidPhrase, settleFixes, wrotePhrase, type Mistake } from './mistakes';
 
 const NOW = new Date(2026, 11, 25, 21, 0).getTime();
 const day = (n: number) => new Date(2026, 11, 25 + n, 8, 0).getTime();
@@ -47,6 +47,20 @@ describe('practising your own mistakes', () => {
     const other: Mistake = { ...one, said: 'in home', better: 'at home' };
     expect(learned.step).toBe(LEARNED);
     expect(keptMistakes([learned, dismissed(one, NOW), other])).toEqual([other, learned]);
+  });
+
+  it('comes back as it was when a removal is undone', () => {
+    const m = answered(one, true, NOW);
+    const back = restored(m, NOW + 5);
+    expect(back).toEqual({ ...m, at: NOW + 5 });
+    expect(mergeMistakes([back], [dismissed(m, NOW + 1)]).all).toEqual([back]);
+  });
+
+  it('wants every letter when it is typed', () => {
+    expect(wrotePhrase('She goes to school', 'she goes to school.')).toBe(true);
+    expect(wrotePhrase('school', 'I went to school')).toBe(true);
+    expect(wrotePhrase('school', 'scool')).toBe(false);
+    expect(wrotePhrase('school', '')).toBe(false);
   });
 
   it('can be practised again before it is due, which only counts when wrong', () => {
@@ -102,7 +116,7 @@ describe('what sort of mistake it is', () => {
     expect(read('grammar', 'present-simple')).toEqual(['grammar', 'present-simple']);
     expect(read('grammar', 'no-such-lesson')).toEqual(['grammar', undefined]);
     expect(read('vocabulary', 'present-simple')).toEqual(['vocabulary', undefined]);
-    expect(read('spelling', 'constructor')).toEqual([undefined, undefined]);
+    expect(read('style', 'constructor')).toEqual([undefined, undefined]);
   });
   it('names the same lessons the course has', () => {
     expect(GRAMMAR_LESSON_TITLES).toEqual(Object.fromEntries(GRAMMAR_LESSONS.map((l) => [l.id, l.title.en])));

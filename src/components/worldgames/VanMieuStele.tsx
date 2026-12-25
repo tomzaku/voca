@@ -7,6 +7,8 @@ import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { WRITING_CORRECTION_CATEGORIES } from '../../hooks/useWritingPrefs';
 import { ApiError } from '../../lib/api';
 import { improveWriting, type ImproveWritingOption } from '../../lib/improveWritingApi';
+import { writingFixes } from '../../lib/writingFixes';
+import { keepFixes } from '../../hooks/useMistakes';
 import { generateWordData } from '../../lib/wordService';
 import { DEFAULT_WRITING_TEMPLATES } from '../../lib/writingTemplates';
 import { pickWritingWord, sentenceUsesWord } from '../../lib/writingPrompt';
@@ -71,6 +73,7 @@ export function VanMieuStele() {
       if (option) {
         if (option.text.trim() === original) playCorrect();
         setResult({ original, option });
+        keepFixes(user?.id ?? '', writingFixes(original, option), 'writing');
       }
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;

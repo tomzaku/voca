@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import TextareaAutosize from 'react-textarea-autosize';
 import { FormattedMessage, useIntl, type IntlShape } from 'react-intl';
 import { useAuth } from '../hooks/useAuth';
@@ -14,6 +14,8 @@ import {
   type ImproveWritingOption,
   type WritingCorrection,
 } from '../lib/improveWritingApi';
+import { writingFixes } from '../lib/writingFixes';
+import { MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 import { diffOption } from '../lib/textDiff';
 import type { DefaultWritingTemplate } from '../lib/writingTemplates';
 
@@ -744,6 +746,11 @@ export function ImproveWritingPage() {
                 <FormattedMessage id={hideOption2 || result.options.length < 2 ? 'writing.revised' : 'writing.revisedPickOne'} />
               </h2>
               <span className="flex items-center gap-3 text-[10px] font-bold text-text-muted">
+                {writingFixes(resultSourceText, result.options[0]).length > 0 && (
+                  <Link to={MISTAKES_PRACTICE_PATH} state={{ newest: true }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
+                    <Icon icon="lucide:list-checks" width={13} /> <FormattedMessage id="speaking.mistakesPractice" />
+                  </Link>
+                )}
                 <span className="flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-sm bg-accent-green/20 border border-accent-green/40" /> <FormattedMessage id="writing.added" />
                 </span>

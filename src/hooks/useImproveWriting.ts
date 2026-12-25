@@ -8,6 +8,8 @@ import type { AnyWritingTemplate } from './useWritingTemplates';
 import { ApiError } from '../lib/api';
 import { improveWriting, type ImproveWritingResult } from '../lib/improveWritingApi';
 import { finishPlanTask } from './useCourse';
+import { writingFixes } from '../lib/writingFixes';
+import { keepFixes } from './useMistakes';
 import { proToast } from '../lib/proToast';
 
 // Revising a text with a template, headless — Improve Writing on the Writing
@@ -55,6 +57,8 @@ export function useImproveWriting() {
       );
       setResult(res);
       setSourceText(submitted);
+      // One option's: the other fixes the same mistakes in other words.
+      keepFixes(user?.id ?? '', writingFixes(submitted, res.options[0]), 'writing');
       finishPlanTask('improve-writing');
     } catch (err) {
       if (err instanceof ApiError) toast.error(err.message);

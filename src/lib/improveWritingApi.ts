@@ -23,9 +23,11 @@
 
 import { ApiError, request } from './api';
 import { AI_TIMEOUT_MS } from './aiProviders';
+import type { MistakeSort } from '../../supabase/functions/_shared/mistakes.ts';
 import type { LearningCategory } from './learningCategories';
 
-export interface WritingCorrection {
+/** `kind` and `lesson` only where the original was wrong, not just less good. */
+export interface WritingCorrection extends MistakeSort {
   category: LearningCategory;
   original: string;
   corrected: string;

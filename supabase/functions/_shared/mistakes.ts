@@ -7,8 +7,8 @@ import { lessonId } from './grammarLessons.ts';
 export const MISTAKE_SOURCES = ['speaking', 'writing'] as const;
 export type MistakeSource = (typeof MISTAKE_SOURCES)[number];
 
-/** Grammar; the wrong word, or words that don't go together; or right, but not how anyone says it. */
-export const MISTAKE_KINDS = ['grammar', 'vocabulary', 'phrasing'] as const;
+/** Grammar; the wrong word, or words that don't go together; right, but not how anyone says it; or, in writing, misspelt. */
+export const MISTAKE_KINDS = ['grammar', 'vocabulary', 'phrasing', 'spelling'] as const;
 export type MistakeKind = (typeof MISTAKE_KINDS)[number];
 
 /** What sort of mistake, and for grammar the lesson that teaches it, as far as anyone said. */

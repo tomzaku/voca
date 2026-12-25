@@ -6,6 +6,8 @@ import { useIsPro } from '../../hooks/useProStatus';
 import { WRITING_CORRECTION_CATEGORIES } from '../../hooks/useWritingPrefs';
 import { ApiError } from '../../lib/api';
 import { improveWriting, type ImproveWritingOption } from '../../lib/improveWritingApi';
+import { writingFixes } from '../../lib/writingFixes';
+import { keepFixes } from '../../hooks/useMistakes';
 import { sentenceUsesWord } from '../../lib/writingPrompt';
 import { playCorrect, playSelect } from '../../lib/sfx';
 import { speakText, stopSpeaking } from '../../lib/tts';
@@ -55,6 +57,7 @@ export function PracticeSentence({ word, usage, canSay }: { word: VocabularyWord
       if (option) {
         if (option.text.trim() === original) playCorrect();
         setResult({ original, option });
+        keepFixes(user?.id ?? '', writingFixes(original, option), 'writing');
       }
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;

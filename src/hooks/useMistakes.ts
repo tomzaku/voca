@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { addFixes, answered, dismissed, dueMistakes, keptMistakes, mergeMistakes, mistakeKey, nextMistakes, type Fix, type Mistake } from '../lib/mistakes';
+import { addFixes, answered, dismissed, dueMistakes, keptMistakes, mergeMistakes, mistakeKey, nextMistakes, restored, type Fix, type Mistake } from '../lib/mistakes';
 import { listMistakes, saveMistakes } from '../lib/mistakesApi';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { useAuth } from './useAuth';
@@ -24,10 +24,11 @@ const useStore = create<{ byUser: Record<string, Mistake[]>; /** When it last ch
 const NONE: Mistake[] = [];
 const of = (user: string) => useStore.getState().byUser[user] ?? NONE;
 
-/** Keeps what the examiner fixed, to be practised from now on. */
-export function keepFixes(user: string, fixes: Fix[]) {
+/** Keeps what was fixed, to be practised from now on. */
+export function keepFixes(user: string, fixes: Fix[], source: Mistake['source'] = 'speaking') {
+  if (!fixes.length) return;
   const before = of(user);
-  const list = addFixes(before, fixes, Date.now());
+  const list = addFixes(before, fixes, Date.now(), source);
   useStore.getState().set(user, list);
   const added = list.filter((m) => !before.includes(m));
   if (user && added.length) void saveMistakes(added);
@@ -67,6 +68,8 @@ export function useMistakes() {
     if (id) void saveMistakes([next]);
   };
   return {
+    /** Now, near enough: what's due is judged from it. */
+    asOf: now,
     /** All but the dismissed, learned ones too. */
     kept,
     due,
@@ -75,5 +78,7 @@ export function useMistakes() {
     synced: !id || syncedFor === id,
     answer: (m: Mistake, right: boolean) => change(m, (x, now) => answered(x, right, now)),
     dismiss: (m: Mistake) => change(m, dismissed),
+    /** Undoes a dismissal: `m` as it was before. */
+    restore: (m: Mistake) => change(m, (_, now) => restored(m, now)),
   };
 }
