@@ -49,9 +49,9 @@ describe.each(readingPassages.map((p) => [p.id, p] as const))('%s', (_, p) => {
   });
 });
 
-it('has one of each id, two at every level', () => {
+it('has one of each id, four at every level', () => {
   expect(new Set(readingPassages.map((p) => p.id)).size).toBe(readingPassages.length);
-  for (const level of [1, 2, 3]) expect(readingPassages.filter((p) => p.level === level)).toHaveLength(2);
+  for (const level of [1, 2, 3]) expect(readingPassages.filter((p) => p.level === level)).toHaveLength(4);
 });
 
 it('marks spelling, not capitals or spaces', () => {
