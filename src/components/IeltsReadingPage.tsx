@@ -264,8 +264,9 @@ function PassageView({ passage, onAgain }: { passage: ReadingPassage; onAgain: (
 
 const TOPIC_ICON: Record<string, string> = {
   History: 'lucide:hourglass', Nature: 'lucide:leaf', Environment: 'lucide:thermometer-sun',
-  Business: 'lucide:container', Psychology: 'lucide:brain', Geography: 'lucide:map',
+  Business: 'lucide:briefcase', Psychology: 'lucide:brain', Geography: 'lucide:map',
   Technology: 'lucide:building-2', Language: 'lucide:languages',
+  Food: 'lucide:utensils', Health: 'lucide:heart-pulse', Art: 'lucide:palette', Science: 'lucide:flask-conical',
 };
 
 function PassageList() {
