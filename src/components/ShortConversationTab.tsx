@@ -1,7 +1,6 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
-import toast from 'react-hot-toast';
-import { FormattedMessage, useIntl, type IntlShape } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import {
   speakingQuestions,
   speakingTopicGroups,
@@ -10,21 +9,28 @@ import {
   type SpeakingTopic,
 } from '../data/englishSpeaking';
 import { useSpeakingProgress, isPracticed, type QuestionProgress } from '../hooks/useSpeakingProgress';
+import { useOpenScript } from '../hooks/useOpenScript';
 import { ReadAloud } from './ReadAloud';
 import { PracticeButton } from './PracticeButton';
+import { PracticeList } from './PracticeList';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
+import { PracticeDock } from './scriptPractice';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import { speakText, stopSpeaking } from '../lib/tts';
-import { Overview, TopicNav, TopicPickerButton, TopicSheet, Bar } from './TopicBrowser';
 import { finishPlanTask } from '../hooks/useCourse';
 
-// "Short Conversation" — a big bank of everyday questions, organised so a
-// learner can see what they've covered: topics grouped in a sidebar (a bottom
-// sheet on mobile) with per-topic progress, status filters, and saved
-// questions. Progress is device-local (`useSpeakingProgress`).
+// "Short Conversation" — a big bank of everyday questions, laid out like IELTS
+// Speaking: a plain list beside one open question, and everything you can do to
+// it in the bar at its foot. Progress is device-local (`useSpeakingProgress`).
 
 type Status = 'all' | 'todo' | 'practiced' | 'saved';
-type TopicFilter = SpeakingTopic | 'all';
+
+const STATUSES: { id: Status; labelId: string }[] = [
+  { id: 'all', labelId: 'conversation.statusAll' },
+  { id: 'todo', labelId: 'conversation.statusTodo' },
+  { id: 'practiced', labelId: 'conversation.statusPracticed' },
+  { id: 'saved', labelId: 'conversation.statusSaved' },
+];
 
 const DIFFICULTIES: SpeakingDifficulty[] = ['easy', 'medium', 'hard'];
 const DIFFICULTY_LABEL: Record<SpeakingDifficulty, string> = {
@@ -71,16 +77,6 @@ const TOPIC_ICON: Record<SpeakingTopic, string> = {
   'Languages & Communication': 'lucide:languages',
 };
 
-const STATUSES: { id: Status; labelId: string; icon: string }[] = [
-  { id: 'all', labelId: 'conversation.statusAll', icon: 'lucide:layers' },
-  { id: 'todo', labelId: 'conversation.statusTodo', icon: 'lucide:circle-dashed' },
-  { id: 'practiced', labelId: 'conversation.statusPracticed', icon: 'lucide:circle-check' },
-  { id: 'saved', labelId: 'conversation.statusSaved', icon: 'lucide:bookmark' },
-];
-
-/** Questions shown per topic in the grouped "All topics" view before "Show all". */
-const PREVIEW_PER_TOPIC = 3;
-
 function matchesStatus(status: Status, p: QuestionProgress | undefined): boolean {
   if (status === 'todo') return !isPracticed(p);
   if (status === 'practiced') return isPracticed(p);
@@ -88,165 +84,110 @@ function matchesStatus(status: Status, p: QuestionProgress | undefined): boolean
   return true;
 }
 
-function timeAgo(intl: IntlShape, ms: number): string {
-  const days = Math.floor((Date.now() - ms) / 86_400_000);
-  if (days < 30) return intl.formatRelativeTime(-days, 'day', { numeric: 'auto', style: 'narrow' });
-  return intl.formatDate(ms, { month: 'short', day: 'numeric' });
-}
-
-/* ─── One question ───────────────────────────────────────────── */
-function QuestionCard({ q, progress, expanded, showTopic, onToggle, onNext }: {
+/* ─── The open question ──────────────────────────────────────── */
+/** One step at a time, so the bar never offers two buttons that sound alike:
+ *  answer out loud, compare with the sample, then the next question. Keyed by
+ *  question, so leaving it drops the recording and stops the mic. */
+function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
   q: SpeakingQuestion;
-  progress: QuestionProgress | undefined;
-  expanded: boolean;
-  showTopic: boolean;
-  onToggle: () => void;
+  /** It's the one in the address, not just what fills the pane beside the list. */
+  isOpen: boolean;
+  /** An answer is starting: give this question the address, so Back returns to the list. */
+  onOpen: () => void;
+  onBack: () => void;
   onNext: () => void;
 }) {
   const intl = useIntl();
-  const { markPracticed, clearPracticed, toggleSaved } = useSpeakingProgress();
+  const progress = useSpeakingProgress((s) => s.questions[q.id]);
+  const { markPracticed, toggleSaved } = useSpeakingProgress();
   const done = isPracticed(progress);
-
-  return (
-    <div
-      id={`q-${q.id}`}
-      className={`rounded-xl border bg-bg-card overflow-hidden transition-colors scroll-mt-48 ${
-        expanded ? 'border-accent-green/30 shadow-sm' : 'border-border'
-      }`}
-    >
-      <div className="flex items-start gap-2 sm:gap-3 px-3 sm:px-4 py-3">
-        <button
-          onClick={() => (done ? clearPracticed(q.id) : markPracticed(q.id))}
-          className={`w-7 h-7 mt-0.5 rounded-full flex items-center justify-center shrink-0 border transition-all cursor-pointer ${
-            done
-              ? 'bg-accent-green text-bg-primary border-accent-green'
-              : 'border-border text-transparent hover:border-accent-green hover:text-accent-green/60'
-          }`}
-          aria-pressed={done}
-          aria-label={intl.formatMessage({ id: done ? 'conversation.markNotPracticed' : 'conversation.markAsPracticed' })}
-          title={intl.formatMessage({ id: done ? 'conversation.practicedUndo' : 'conversation.markAsPracticed' })}
-        >
-          <Icon icon="lucide:check" width={14} />
-        </button>
-
-        <button onClick={onToggle} className="flex-1 min-w-0 text-left cursor-pointer" aria-expanded={expanded}>
-          <p className={`text-[15px] font-medium leading-snug ${done && !expanded ? 'text-text-secondary' : 'text-text-primary'}`}>
-            {q.question}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
-            <span className={`text-[10px] px-1.5 py-0.5 rounded border ${DIFFICULTY_CLASS[q.difficulty]}`}>
-              <FormattedMessage id={DIFFICULTY_LABEL[q.difficulty]} />
-            </span>
-            {showTopic && (
-              <span className="flex items-center gap-1 text-[11px] text-text-muted">
-                <Icon icon={TOPIC_ICON[q.topic as SpeakingTopic] ?? 'lucide:message-circle'} width={11} />
-                {q.topic}
-              </span>
-            )}
-            {done && progress?.practicedAt && (
-              <span className="text-[11px] text-accent-green">
-                <FormattedMessage
-                  id="conversation.practicedAgo"
-                  values={{ count: progress.count, when: timeAgo(intl, progress.practicedAt) }}
-                />
-              </span>
-            )}
-          </div>
-        </button>
-
-        <button
-          onClick={() => toggleSaved(q.id)}
-          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-            progress?.saved ? 'text-accent-yellow' : 'text-text-muted hover:text-accent-yellow hover:bg-bg-hover/60'
-          }`}
-          aria-pressed={!!progress?.saved}
-          aria-label={intl.formatMessage({ id: progress?.saved ? 'conversation.removeFromSaved' : 'conversation.saveQuestion' })}
-          title={intl.formatMessage({ id: progress?.saved ? 'conversation.saved' : 'conversation.saveForLater' })}
-        >
-          <Icon icon={progress?.saved ? 'solar:bookmark-bold' : 'lucide:bookmark'} width={16} />
-        </button>
-        <button
-          onClick={onToggle}
-          className="w-8 h-8 rounded-full hidden sm:flex items-center justify-center shrink-0 text-text-muted hover:bg-bg-hover/60 cursor-pointer"
-          aria-label={intl.formatMessage({ id: expanded ? 'conversation.collapse' : 'conversation.expand' })}
-        >
-          <Icon icon="lucide:chevron-down" width={16} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-        </button>
-      </div>
-
-      {expanded && <QuestionBody q={q} done={done} onNext={onNext} />}
-    </div>
-  );
-}
-
-/** The open card, one step at a time so there's never a choice between buttons
- *  that sound alike: answer out loud, then compare with the sample, then the
- *  next question. Its own component so leaving the question drops the
- *  recording (and stops the mic) along with everything else. */
-function QuestionBody({ q, done, onNext }: { q: SpeakingQuestion; done: boolean; onNext: () => void }) {
-  const intl = useIntl();
-  const { markPracticed } = useSpeakingProgress();
   const [answerIdx, setAnswerIdx] = useState(0);
   const answer = q.sampleAnswers[Math.min(answerIdx, q.sampleAnswers.length - 1)];
-  // The sample stays covered so you answer in your own words first; it opens
-  // by itself once you've recorded an answer, ready to compare.
+  // The sample stays covered so you answer in your own words first; it uncovers
+  // by itself once you've answered, ready to compare.
   const [showSample, setShowSample] = useState(false);
+  const finish = () => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); };
   // The sample on screen is the script, should the learner read it aloud.
-  const rec = useAnswerRecorder(() => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); }, showSample ? answer.answer : undefined);
+  const rec = useAnswerRecorder(finish, showSample ? answer.answer : undefined);
 
   // No microphone to use: saying it and ticking it off is all there is.
   const noMic = rec.phase === 'unsupported' || rec.phase === 'denied';
-  const answered = noMic ? done : !!rec.heard && rec.phase !== 'recording' && rec.phase !== 'thinking';
+  const [saidIt, setSaidIt] = useState(false);
+  const recording = rec.phase === 'recording' || rec.phase === 'thinking';
+  const answered = noMic ? saidIt : !!rec.heard && !recording;
 
   return (
-    <div className="border-t border-border animate-fade-in">
-      {!answered && (
-        <div className="px-3 sm:px-4 pt-5 pb-4 flex flex-col items-center gap-2.5 text-center">
-          {noMic ? (
-            <button
-              onClick={() => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); }}
-              className="flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer"
-            >
-              <Icon icon="lucide:check" width={18} /> <FormattedMessage id="conversation.saidIt" />
-            </button>
-          ) : <RecordButton rec={rec} big />}
-          {noMic && (
-            <p className="max-w-sm text-xs text-text-muted leading-relaxed"><FormattedMessage id="conversation.answerHintNoMic" /></p>
+    // As tall as the window, so the bar is always at its foot and never moves as
+    // the answer fills in. A desktop has room to make it one card, the question in
+    // the middle of it; spread over separate boxes it left Record alone far below.
+    <article className="flex flex-col min-h-[calc(100dvh-10rem)] lg:min-h-[calc(100dvh-11.5rem)] lg:rounded-2xl lg:border lg:border-border lg:bg-bg-card lg:p-5 lg:pb-3">
+      {isOpen && (
+        <button
+          onClick={onBack}
+          className="lg:hidden self-start flex items-center gap-1 mb-3 text-xs font-semibold text-text-muted hover:text-text-primary cursor-pointer"
+        >
+          <Icon icon="lucide:arrow-left" width={14} /> <FormattedMessage id="conversation.allQuestions" />
+        </button>
+      )}
+
+      <header className="rounded-xl border border-border bg-bg-card p-4 sm:p-5 lg:contents">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
+          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${DIFFICULTY_CLASS[q.difficulty]}`}>
+            <FormattedMessage id={DIFFICULTY_LABEL[q.difficulty]} />
+          </span>
+          <span className="flex items-center gap-1 font-semibold text-text-secondary">
+            <Icon icon={TOPIC_ICON[q.topic as SpeakingTopic] ?? 'lucide:message-circle'} width={13} /> {q.topic}
+          </span>
+          {done && <span className="flex items-center gap-1 font-semibold text-accent-green"><Icon icon="lucide:check" width={12} /> <FormattedMessage id="conversation.statusPracticed" /></span>}
+          <button
+            onClick={() => toggleSaved(q.id)}
+            aria-pressed={!!progress?.saved}
+            aria-label={intl.formatMessage({ id: progress?.saved ? 'conversation.removeFromSaved' : 'conversation.saveForLater' })}
+            title={intl.formatMessage({ id: progress?.saved ? 'conversation.removeFromSaved' : 'conversation.saveForLater' })}
+            className={`ml-auto -my-1.5 -mr-1.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              progress?.saved ? 'text-accent-yellow' : 'text-text-muted hover:text-accent-yellow hover:bg-bg-hover/60'
+            }`}
+          >
+            <Icon icon={progress?.saved ? 'solar:bookmark-bold' : 'lucide:bookmark'} width={18} />
+          </button>
+        </div>
+        <div className="hidden lg:block flex-1" />
+        <h2 className="mt-2 text-xl font-extrabold text-text-primary leading-snug lg:mt-6 lg:mx-auto lg:max-w-2xl lg:text-3xl lg:text-center lg:text-balance">{q.question}</h2>
+        {!!q.usefulPhrases?.length && (
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 lg:mt-5 lg:mx-auto lg:max-w-2xl lg:justify-center" role="group" aria-label={intl.formatMessage({ id: 'conversation.usefulPhrases' })}>
+            <Icon icon="lucide:lightbulb" width={15} className="text-accent-yellow" />
+            {q.usefulPhrases.map((phrase) => (
+              <span key={phrase} className="text-xs px-2.5 py-1 rounded-full bg-accent-yellow/10 text-text-secondary border border-accent-yellow/15">{phrase}</span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {/* Theirs first, then the sample to hold it against. */}
+      {(recording || rec.heard !== null || rec.phase === 'denied') && (
+        <div className="mt-4 rounded-xl border border-border bg-bg-card overflow-hidden [&>:first-child]:border-t-0 lg:mt-8 lg:mx-auto lg:w-full lg:max-w-2xl">
+          <AnswerPanel rec={rec} />
+          {rec.phase === 'denied' && <div className="px-3 sm:px-4 pb-3"><RecordButton rec={rec} onStart={onOpen} /></div>}
+          {rec.pronunciation.status !== 'off' && rec.pronunciation.status !== 'idle' && !recording && (
+            <SentenceScorePanel
+              state={rec.pronunciation}
+              onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
+              className="px-3 sm:px-4 py-3 border-t border-border"
+            />
           )}
         </div>
       )}
 
-      {/* Theirs first, then the sample to hold it against. */}
-      <AnswerPanel rec={rec} />
-      {rec.phase === 'denied' && !answered && (
-        <div className="px-3 sm:px-4 pb-3"><RecordButton rec={rec} /></div>
-      )}
-      {rec.pronunciation.status !== 'off' && rec.pronunciation.status !== 'idle' && rec.phase !== 'recording' && (
-        <SentenceScorePanel
-          state={rec.pronunciation}
-          onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
-          className="px-3 sm:px-4 py-3 border-t border-border"
-        />
-      )}
-
-      {!showSample ? (
-        <div className="px-3 sm:px-4 pb-3 flex justify-center">
-          <button
-            onClick={() => setShowSample(true)}
-            className="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-text-muted hover:text-accent-cyan transition-colors cursor-pointer"
-          >
-            <Icon icon="lucide:eye" width={14} /> <FormattedMessage id="conversation.stuckShowSample" />
-          </button>
-        </div>
-      ) : (
-      <div className="px-3 sm:px-4 py-4 space-y-3 border-t border-border">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Always here, blurred until tapped — and blurred again by another tap. */}
+      <div className={`mt-4 rounded-xl border border-border bg-bg-card p-4 lg:mx-auto lg:w-full lg:max-w-2xl ${rec.heard === null && !recording ? 'lg:mt-8' : ''}`}>
+        <div className="flex items-center justify-between gap-2 mb-2 min-h-8">
           {q.sampleAnswers.length > 1 ? (
-            <div className="flex gap-1 p-0.5 rounded-lg bg-bg-tertiary">
+            <div className="flex flex-wrap gap-1 p-0.5 rounded-lg bg-bg-tertiary">
               {q.sampleAnswers.map((sa, i) => (
                 <button
                   key={i}
                   onClick={() => setAnswerIdx(i)}
+                  aria-pressed={i === answerIdx}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                     i === answerIdx ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-secondary'
                   }`}
@@ -256,376 +197,190 @@ function QuestionBody({ q, done, onNext }: { q: SpeakingQuestion; done: boolean;
               ))}
             </div>
           ) : (
-            <span className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-accent-cyan"><FormattedMessage id="conversation.sampleAnswer" /></span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-tertiary text-text-muted">{answer.label}</span>
-            </span>
+            <span className="text-xs font-semibold text-accent-cyan"><FormattedMessage id="conversation.sampleAnswer" /></span>
           )}
-          <span className="flex items-center gap-1">
-            <ReadAloud text={answer.answer} />
-            <button
-              onClick={() => setShowSample(false)}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
-              aria-label={intl.formatMessage({ id: 'conversation.hideSample' })}
-              title={intl.formatMessage({ id: 'conversation.hideSample' })}
-            >
-              <Icon icon="lucide:eye-off" width={15} />
-            </button>
-          </span>
+          {showSample && <ReadAloud text={answer.answer} />}
         </div>
-        <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line">{answer.answer}</p>
+        {/* A tap that ends a text selection is someone picking out a word, not hiding it. */}
+        <p
+          role="button"
+          tabIndex={0}
+          aria-pressed={showSample}
+          aria-label={showSample ? undefined : intl.formatMessage({ id: 'conversation.showSample' })}
+          title={intl.formatMessage({ id: showSample ? 'conversation.hideSample' : 'conversation.showSample' })}
+          onClick={() => { if (!showSample || !window.getSelection()?.toString()) setShowSample((v) => !v); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowSample((v) => !v); } }}
+          className={`text-sm text-text-secondary leading-relaxed whitespace-pre-line cursor-pointer transition-[filter] duration-200 ${
+            showSample ? '' : 'blur-[6px] select-none hover:blur-[5px]'
+          }`}
+        >
+          {answer.answer}
+        </p>
       </div>
-      )}
 
-      {q.usefulPhrases && q.usefulPhrases.length > 0 && (
-        <div className="px-3 sm:px-4 py-3 bg-accent-yellow/5 border-t border-accent-yellow/10">
-          <p className="text-xs font-semibold text-accent-yellow mb-2"><FormattedMessage id="conversation.usefulPhrases" /></p>
-          <div className="flex flex-wrap gap-1.5">
-            {q.usefulPhrases.map((phrase, i) => (
-              <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-accent-yellow/10 text-text-secondary border border-accent-yellow/15">
-                {phrase}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="px-3 sm:px-4 py-3 border-t border-border bg-bg-tertiary/40 flex flex-wrap items-center gap-2">
-        {answered && (
-          <>
-            <button
-              onClick={onNext}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer"
-            >
-              <FormattedMessage id="conversation.nextQuestion" /> <Icon icon="lucide:arrow-right" width={14} />
+      <div className="flex-1" />
+      <PracticeDock>
+        {/* One width throughout, the main button filling whatever the others leave.
+            On a desktop it's the foot of the card: as wide as it, and solid down to
+            the window's edge, so a long answer scrolls away behind it. */}
+        <div className="relative w-full sm:w-96 mx-auto p-2 rounded-2xl border border-border bg-bg-card/95 backdrop-blur shadow-lg flex items-center gap-2 lg:w-full lg:px-[calc(50%-12rem)] lg:rounded-none lg:border-0 lg:bg-bg-card lg:shadow-none lg:after:absolute lg:after:inset-x-0 lg:after:top-full lg:after:h-3 lg:after:bg-bg-card">
+          <PracticeButton topic={q.topic} focus={q.question} size="bar" label={intl.formatMessage({ id: 'conversation.aiChat' })} onStart={() => markPracticed(q.id)} />
+          {answered && !noMic && <RecordButton rec={rec} onStart={onOpen} />}
+          {answered ? (
+            <button onClick={onNext} className={PRIMARY}>
+              <FormattedMessage id="conversation.nextQuestion" /> <Icon icon="lucide:arrow-right" width={16} />
             </button>
-            <RecordButton rec={rec} />
-          </>
-        )}
-        <PracticeButton topic={q.topic} focus={q.question} label={intl.formatMessage({ id: 'conversation.discussWithAi' })} onStart={() => markPracticed(q.id)} />
-        {!answered && (
-          <button
-            onClick={onNext}
-            className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-text-muted hover:text-text-primary hover:bg-bg-hover/60 transition-colors cursor-pointer"
-          >
-            <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.anotherQuestion" />
-          </button>
-        )}
-      </div>
-    </div>
+          ) : noMic ? (
+            <button onClick={() => { onOpen(); setSaidIt(true); finish(); }} className={PRIMARY}>
+              <Icon icon="lucide:check" width={16} /> <FormattedMessage id="conversation.saidIt" />
+            </button>
+          ) : (
+            <RecordButton rec={rec} big onStart={onOpen} />
+          )}
+        </div>
+      </PracticeDock>
+    </article>
   );
 }
+
+const PRIMARY = 'flex-1 flex items-center justify-center gap-2 h-10 px-5 rounded-full text-sm font-bold whitespace-nowrap bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer';
 
 /* ─── The tab ────────────────────────────────────────────────── */
 export function ShortConversationTab() {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions);
-  const [topic, setTopic] = useState<TopicFilter>('all');
   const [status, setStatus] = useState<Status>('all');
+  const [topic, setTopic] = useState<string>('all');
   const [level, setLevel] = useState<SpeakingDifficulty | 'all'>('all');
-  const [query, setQuery] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const pendingScroll = useRef<string | null>(null);
-  // A random pick ("Next question") is shown alone at the top, with the rest
-  // of the list folded away. Scrolling to it inside the full list made it easy
-  // to lose — one stray swipe and you couldn't find the question again.
-  const [focusId, setFocusId] = useState<string | null>(null);
-  const focused = focusId ? speakingQuestions.find((q) => q.id === focusId) ?? null : null;
+  /** `null` while the search box is put away. */
+  const [query, setQuery] = useState<string | null>(null);
+  // Mobile shows the list or the open question, not both; desktop shows both.
+  const { activeId, isOpen, open, close } = useOpenScript('conversation', speakingQuestions);
+  const active = speakingQuestions.find((q) => q.id === activeId) ?? speakingQuestions[0];
 
-  // Overall + per-topic progress ignore the filters — they describe the bank.
-  const { stats, practicedTotal, savedTotal, thisWeek } = useMemo(() => {
-    const stats: Record<string, { done: number; total: number }> = {};
-    let practicedTotal = 0, savedTotal = 0, thisWeek = 0;
-    const weekAgo = Date.now() - 7 * 86_400_000;
-    for (const q of speakingQuestions) {
-      const p = progress[q.id];
-      const s = (stats[q.topic] ??= { done: 0, total: 0 });
-      s.total++;
-      if (isPracticed(p)) {
-        s.done++;
-        practicedTotal++;
-        if (p!.practicedAt! >= weekAgo) thisWeek++;
-      }
-      if (p?.saved) savedTotal++;
-    }
-    return { stats, practicedTotal, savedTotal, thisWeek };
-  }, [progress]);
-
-  const needle = query.trim().toLowerCase();
-  // Everything but the status filter, so the status chips can show live counts.
-  const base = useMemo(
+  const needle = query?.trim().toLowerCase() ?? '';
+  const visible = useMemo(
     () => speakingQuestions.filter((q) =>
       (topic === 'all' || q.topic === topic)
       && (level === 'all' || q.difficulty === level)
-      && (!needle || q.question.toLowerCase().includes(needle) || q.topic.toLowerCase().includes(needle))),
-    [topic, level, needle],
+      && (!needle || q.question.toLowerCase().includes(needle) || q.topic.toLowerCase().includes(needle))
+      && matchesStatus(status, progress[q.id])),
+    [topic, level, needle, status, progress],
   );
-  const statusCounts = useMemo(() => {
-    const c: Record<Status, number> = { all: base.length, todo: 0, practiced: 0, saved: 0 };
-    for (const q of base) {
-      const p = progress[q.id];
-      if (isPracticed(p)) c.practiced++; else c.todo++;
-      if (p?.saved) c.saved++;
-    }
-    return c;
-  }, [base, progress]);
-  const visible = useMemo(() => base.filter((q) => matchesStatus(status, progress[q.id])), [base, status, progress]);
+  const groups = useMemo(
+    () => speakingTopicGroups.flatMap((g) => g.topics)
+      .map((t) => ({
+        key: t,
+        heading: topic === 'all' && t,
+        items: visible.filter((q) => q.topic === t).map((q) => ({ id: q.id, title: q.question })),
+      }))
+      .filter((g) => g.items.length > 0),
+    [visible, topic],
+  );
+  const practiced = visible.filter((q) => isPracticed(progress[q.id])).length;
 
-  // Grouped by topic only on the plain "All topics" view; any narrowing filter
-  // (search, a status) switches to one flat list so nothing hides behind
-  // "Show all".
-  const grouped = topic === 'all' && !needle && status === 'all';
-  const sections = useMemo(() => {
-    if (!grouped) return null;
-    return speakingTopicGroups.flatMap((g) => g.topics).map((t) => ({
-      topic: t,
-      items: visible.filter((q) => q.topic === t),
-    })).filter((s) => s.items.length > 0);
-  }, [grouped, visible]);
-
-  const selectTopic = useCallback((t: TopicFilter) => {
-    setTopic(t);
-    setExpandedId(null);
-    setSheetOpen(false);
+  const select = useCallback((id: string) => {
+    open(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [open]);
 
-  const open = useCallback((id: string) => {
-    const q = speakingQuestions.find((x) => x.id === id);
-    if (q) setOpenGroups((prev) => new Set(prev).add(q.topic));
-    setExpandedId(id);
-    pendingScroll.current = id;
-  }, []);
-
-  // Scroll after the card has rendered expanded (and its group opened).
-  useEffect(() => {
-    const id = pendingScroll.current;
-    if (!id || expandedId !== id) return;
-    pendingScroll.current = null;
-    requestAnimationFrame(() => document.getElementById(`q-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }, [expandedId, openGroups]);
-
-  // Changing what the list shows leaves the random-pick view.
-  useEffect(() => { setFocusId(null); }, [topic, status, level, needle]);
-
-  /** A random question from the current view, preferring ones not yet practiced. */
-  const next = useCallback(() => {
-    const pool = visible.filter((q) => q.id !== expandedId);
-    const fresh = pool.filter((q) => !isPracticed(progress[q.id]));
-    const from = fresh.length ? fresh : pool;
-    if (!from.length) { toast(intl.formatMessage({ id: 'conversation.nothingElse' })); return; }
-    if (!fresh.length) toast(intl.formatMessage({ id: 'conversation.allPracticedReview' }), { icon: '🎉' });
-    const id = from[Math.floor(Math.random() * from.length)].id;
-    setFocusId(id);
-    setExpandedId(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [visible, expandedId, progress, intl]);
-
-  /** Back to the full list, landing on the question that was focused. */
-  const leaveFocus = () => {
-    const id = focusId;
-    setFocusId(null);
-    if (id) open(id);
+  /** The next question down the list, preferring ones not yet practiced. By its
+   *  place in the whole list: answering one can take it out of "To do". */
+  const next = () => {
+    const order = speakingTopicGroups.flatMap((g) => g.topics).flatMap((t) => speakingQuestions.filter((q) => q.topic === t));
+    const at = order.findIndex((q) => q.id === activeId);
+    const shown = new Set((visible.some((q) => q.id !== activeId) ? visible : speakingQuestions).map((q) => q.id));
+    const pool = [...order.slice(at + 1), ...order.slice(0, at)].filter((q) => shown.has(q.id));
+    const pick = pool.find((q) => !isPracticed(progress[q.id])) ?? pool[0];
+    if (pick) select(pick.id);
   };
 
-  const resetFilters = () => { setStatus('all'); setLevel('all'); setQuery(''); setTopic('all'); };
-
-  const card = (q: SpeakingQuestion, showTopic = topic === 'all' && !grouped) => (
-    <QuestionCard
-      key={q.id}
-      q={q}
-      progress={progress[q.id]}
-      expanded={expandedId === q.id}
-      showTopic={showTopic}
-      onToggle={() => setExpandedId(expandedId === q.id ? null : q.id)}
-      onNext={next}
-    />
-  );
-
-  const nav = (
-    <TopicNav
-      active={topic}
-      all={{ done: practicedTotal, total: speakingQuestions.length }}
-      groups={speakingTopicGroups.map((g) => ({
-        label: g.label,
-        topics: g.topics.map((t) => ({ key: t, label: t, icon: TOPIC_ICON[t], done: stats[t]?.done ?? 0, total: stats[t]?.total ?? 0 })),
-      }))}
-      onSelect={selectTopic}
-    />
-  );
-  const activeStats = topic === 'all' ? { done: practicedTotal, total: speakingQuestions.length } : stats[topic];
+  /** Any question in the list but the open one — a new one while there are any. */
+  const pickRandom = () => {
+    const others = visible.filter((q) => q.id !== activeId);
+    const fresh = others.filter((q) => !isPracticed(progress[q.id]));
+    const from = fresh.length ? fresh : others;
+    if (from.length) select(from[Math.floor(Math.random() * from.length)].id);
+  };
 
   return (
-    <div className="lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-6">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:block sticky top-[calc(4.75rem+env(safe-area-inset-top))] self-start max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 space-y-4">
-        <Overview done={practicedTotal} total={speakingQuestions.length} saved={savedTotal} thisWeek={thisWeek} />
-        {nav}
-      </aside>
-
-      <section className="min-w-0">
-        {/* Mobile: compact progress + topic picker */}
-        <TopicPickerButton
-          icon={topic === 'all' ? 'lucide:layout-grid' : TOPIC_ICON[topic]}
-          label={topic === 'all' ? intl.formatMessage({ id: 'conversation.allTopics' }) : topic}
-          done={activeStats.done}
-          total={activeStats.total}
-          onClick={() => setSheetOpen(true)}
-        />
-
-        {/* Toolbar */}
-        <div className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-[5] mb-4 p-2.5 rounded-xl border border-border bg-bg-card/90 backdrop-blur shadow-sm space-y-2.5">
+    <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
+      <aside className={`${isOpen ? 'hidden' : ''} lg:flex lg:flex-col lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:h-[calc(100dvh-11.5rem)]`}>
+        <div className="space-y-2.5">
+          <div className="flex gap-1 p-1 rounded-xl bg-bg-tertiary" role="group" aria-label={intl.formatMessage({ id: 'conversation.show' })}>
+            {STATUSES.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setStatus(s.id)}
+                aria-pressed={status === s.id}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  status === s.id ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <FormattedMessage id={s.labelId} />
+              </button>
+            ))}
+          </div>
           <div className="flex gap-2">
-            <label className="flex-1 min-w-0 flex items-center gap-2 px-3 rounded-full border border-border bg-bg-card focus-within:border-accent-cyan/50 transition-colors">
-              <Icon icon="lucide:search" width={15} className="text-text-muted shrink-0" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={intl.formatMessage({ id: 'conversation.searchQuestions' })}
-                className="flex-1 min-w-0 py-2 bg-transparent text-sm text-text-primary placeholder:text-text-muted outline-none"
-              />
-              {query && (
-                <button onClick={() => setQuery('')} className="text-text-muted hover:text-text-primary cursor-pointer" aria-label={intl.formatMessage({ id: 'conversation.clearSearch' })}>
-                  <Icon icon="lucide:x" width={14} />
-                </button>
-              )}
-            </label>
-            <button
-              onClick={next}
-              className="flex items-center gap-1.5 px-3.5 rounded-full text-xs font-bold bg-accent-green text-bg-primary hover:opacity-90 transition-opacity cursor-pointer shrink-0"
-              title={intl.formatMessage({ id: 'conversation.nextQuestionTitle' })}
+            <select
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              aria-label={intl.formatMessage({ id: 'speaking.topic' })}
+              className="select-field flex-1 min-w-0 pl-3 py-2 rounded-xl border border-border bg-bg-card text-[13px] text-text-primary outline-none focus:border-accent-cyan/50 cursor-pointer"
             >
-              <Icon icon="lucide:shuffle" width={14} />
-              <FormattedMessage id="conversation.random" />
+              <option value="all">{intl.formatMessage({ id: 'conversation.allTopics' })}</option>
+              {speakingTopicGroups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.topics.map((t) => <option key={t} value={t}>{t}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <button
+              onClick={pickRandom}
+              title={intl.formatMessage({ id: 'conversation.randomHint' })}
+              className="flex items-center gap-1.5 px-3 rounded-xl border border-border bg-bg-card text-[13px] font-semibold text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors cursor-pointer"
+            >
+              <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.random" />
             </button>
           </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-            {STATUSES.map((s) => {
-              const on = status === s.id;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => { setStatus(s.id); setExpandedId(null); }}
-                  aria-pressed={on}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    on ? 'bg-accent-cyan text-bg-primary' : 'bg-bg-tertiary text-text-muted hover:text-text-primary'
-                  }`}
-                >
-                  <Icon icon={s.icon} width={13} />
-                  <FormattedMessage id={s.labelId} />
-                  <span className={`text-[10px] px-1.5 rounded-full ${on ? 'bg-black/15' : 'bg-bg-primary/60'}`}>{statusCounts[s.id]}</span>
-                </button>
-              );
-            })}
-            <span className="w-px h-5 bg-border mx-1 shrink-0" />
-            {DIFFICULTIES.map((d) => {
-              const on = level === d;
-              return (
-                <button
-                  key={d}
-                  onClick={() => { setLevel(on ? 'all' : d); setExpandedId(null); }}
-                  aria-pressed={on}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer ${
-                    on ? DIFFICULTY_CLASS[d] : 'bg-bg-tertiary text-text-muted border-transparent hover:text-text-secondary'
-                  }`}
-                >
-                  <FormattedMessage id={DIFFICULTY_LABEL[d]} />
-                </button>
-              );
-            })}
+          {query !== null && (
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setQuery(null); }}
+              placeholder={intl.formatMessage({ id: 'conversation.searchQuestions' })}
+              className="w-full px-3 py-2 rounded-xl border border-border bg-bg-card text-[13px] text-text-primary placeholder:text-text-muted outline-none focus:border-accent-cyan/50"
+            />
+          )}
+          <div className="flex items-center gap-1 pl-1 pb-2 mb-2 border-b border-border text-xs text-text-muted">
+            <span className="flex-1 tabular-nums"><FormattedMessage id="speaking.ieltsPracticedOf" values={{ done: practiced, total: visible.length }} /></span>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value as SpeakingDifficulty | 'all')}
+              aria-label={intl.formatMessage({ id: 'conversation.level' })}
+              className="select-field py-1.5 pl-2 rounded-lg bg-transparent font-semibold text-text-muted hover:text-text-primary outline-none cursor-pointer"
+            >
+              <option value="all">{intl.formatMessage({ id: 'conversation.allLevels' })}</option>
+              {DIFFICULTIES.map((d) => <option key={d} value={d}>{intl.formatMessage({ id: DIFFICULTY_LABEL[d] })}</option>)}
+            </select>
+            <button
+              onClick={() => setQuery((v) => (v === null ? '' : null))}
+              aria-expanded={query !== null}
+              aria-label={intl.formatMessage({ id: query === null ? 'conversation.searchQuestions' : 'conversation.clearSearch' })}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
+            >
+              <Icon icon={query === null ? 'lucide:search' : 'lucide:x'} width={15} />
+            </button>
           </div>
         </div>
 
-        {/* Header for a single topic */}
-        {topic !== 'all' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Icon icon={TOPIC_ICON[topic]} className="text-accent-green shrink-0" width={18} />
-              <h2 className="text-base font-bold text-text-primary truncate">{topic}</h2>
-              <span className="text-xs text-text-muted shrink-0">
-                <FormattedMessage id="conversation.questionCount" values={{ count: visible.length }} />
-              </span>
-            </div>
-            <PracticeButton topic={topic} label={intl.formatMessage({ id: 'conversation.freeTalk' })} />
-          </div>
-        )}
+        <PracticeList groups={groups} activeId={activeId} onSelect={select} />
+      </aside>
 
-        {/* List */}
-        {focused ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 px-1">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-accent-green">
-                <Icon icon="lucide:shuffle" width={13} />
-                <FormattedMessage id="conversation.randomPick" />
-              </span>
-              <button
-                onClick={leaveFocus}
-                className="flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary transition-colors cursor-pointer"
-              >
-                <Icon icon="lucide:list" width={13} />
-                <FormattedMessage id="conversation.backToList" values={{ count: visible.length }} />
-              </button>
-            </div>
-            {card(focused, topic === 'all')}
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="text-center py-16 rounded-xl border border-dashed border-border">
-            <Icon icon={status === 'saved' ? 'lucide:bookmark' : status === 'practiced' ? 'lucide:circle-check' : 'lucide:search-x'} width={28} className="mx-auto text-text-muted mb-2" />
-            <p className="text-sm text-text-secondary">
-              {intl.formatMessage({
-                id: status === 'saved' ? 'conversation.emptySaved'
-                  : status === 'practiced' ? 'conversation.emptyPracticed'
-                  : status === 'todo' ? 'conversation.emptyTodo'
-                  : 'conversation.emptyFilters',
-              })}
-            </p>
-            <button onClick={resetFilters} className="mt-3 text-xs font-semibold text-accent-cyan hover:underline cursor-pointer"><FormattedMessage id="conversation.resetFilters" /></button>
-          </div>
-        ) : sections ? (
-          <div className="space-y-6">
-            {sections.map(({ topic: t, items }) => {
-              const isOpen = openGroups.has(t);
-              const shown = isOpen ? items : items.slice(0, PREVIEW_PER_TOPIC);
-              const s = stats[t];
-              return (
-                <section key={t}>
-                  <button onClick={() => selectTopic(t)} className="w-full flex items-center gap-2.5 mb-2 group cursor-pointer text-left">
-                    <span className="w-7 h-7 rounded-md bg-bg-tertiary text-text-muted group-hover:text-accent-green flex items-center justify-center shrink-0 transition-colors">
-                      <Icon icon={TOPIC_ICON[t]} width={14} />
-                    </span>
-                    <span className="text-sm font-bold text-text-primary group-hover:text-accent-green transition-colors">{t}</span>
-                    <Bar done={s.done} total={s.total} className="flex-1 max-w-32 ml-1" />
-                    <span className="text-[11px] tabular-nums text-text-muted">{s.done}/{s.total}</span>
-                    <Icon icon="lucide:chevron-right" width={14} className="ml-auto text-text-muted" />
-                  </button>
-                  <div className="space-y-2">{shown.map((q) => card(q))}</div>
-                  {items.length > PREVIEW_PER_TOPIC && (
-                    <button
-                      onClick={() => setOpenGroups((prev) => {
-                        const n = new Set(prev);
-                        if (n.has(t)) n.delete(t); else n.add(t);
-                        return n;
-                      })}
-                      className="mt-2 w-full py-2 rounded-lg text-xs font-semibold text-text-muted hover:text-text-primary hover:bg-bg-hover/50 transition-colors cursor-pointer"
-                    >
-                      {isOpen
-                        ? intl.formatMessage({ id: 'conversation.showLess' })
-                        : intl.formatMessage({ id: 'conversation.showAll' }, { count: items.length })}
-                    </button>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="space-y-2">{visible.map((q) => card(q))}</div>
-        )}
+      <section className={`${isOpen ? '' : 'hidden lg:block'} min-w-0`}>
+        <QuestionView key={active.id} q={active} isOpen={isOpen} onOpen={() => open(active.id)} onBack={close} onNext={next} />
       </section>
-
-      <TopicSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>{nav}</TopicSheet>
     </div>
   );
 }

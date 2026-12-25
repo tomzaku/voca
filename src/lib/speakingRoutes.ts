@@ -1,5 +1,5 @@
-// Addresses inside Speak. Each sub-page has its own path, and in the two that
-// are a list of scripts, so does the script that's open:
+// Addresses inside Speak. Each sub-page has its own path, and in the three
+// that are a list of scripts or questions, so does the one that's open:
 //
 //   /speaking/ielts            the list
 //   /speaking/ielts/<id>       that conversation, open
@@ -10,9 +10,9 @@
 
 export const SPEAKING_TABS = ['conversation', 'dialogue', 'ielts', 'read', 'video'] as const;
 export type SpeakingTab = (typeof SPEAKING_TABS)[number];
-export type ScriptTab = Extract<SpeakingTab, 'dialogue' | 'ielts'>;
+export type ScriptTab = Extract<SpeakingTab, 'conversation' | 'dialogue' | 'ielts'>;
 
-const isScriptTab = (tab: SpeakingTab): tab is ScriptTab => tab === 'dialogue' || tab === 'ielts';
+const isScriptTab = (tab: SpeakingTab): tab is ScriptTab => tab === 'conversation' || tab === 'dialogue' || tab === 'ielts';
 
 export const scriptPath = (tab: ScriptTab, id?: string) => `/speaking/${tab}${id ? `/${encodeURIComponent(id)}` : ''}`;
 

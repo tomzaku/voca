@@ -6,9 +6,10 @@ import { dialogues, dialogueTopics, type Dialogue } from '../data/englishDialogu
 import { useSpeakingProgress, isPracticed } from '../hooks/useSpeakingProgress';
 import { CONV_VOICE_A, CONV_VOICE_B } from '../lib/tts';
 import { PracticeButton } from './PracticeButton';
-import { PlayerBar, PracticeDock, Transcript, YourTurnBar, ProgressCard, PracticedButton, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines } from './scriptPractice';
+import { PlayerBar, PracticeDock, Transcript, YourTurnBar, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines } from './scriptPractice';
 import { useScriptPlayer, type Mode, type Speaker } from '../hooks/useScriptPlayer';
 import { finishPlanTask } from '../hooks/useCourse';
+import { PracticeList } from './PracticeList';
 import { useOpenScript } from '../hooks/useOpenScript';
 
 // "Daily Dialogue" — short scripted exchanges, read like a chat. A list of
@@ -45,65 +46,6 @@ const LEVEL_LABEL: Record<Level, string> = {
   Easy: 'conversation.levelEasy',
   Medium: 'conversation.levelMedium',
 };
-
-/* ─── List ───────────────────────────────────────────────────── */
-/** Every dialogue, grouped by topic — the column beside the open one. */
-function DialogueList({ items, activeId, onSelect }: {
-  items: Dialogue[];
-  activeId: string;
-  onSelect: (id: string) => void;
-}) {
-  const progress = useSpeakingProgress((s) => s.questions);
-  const groups = dialogueTopics
-    .map((t) => ({ topic: t, items: items.filter((d) => d.topic === t) }))
-    .filter((g) => g.items.length > 0);
-
-  if (!groups.length) {
-    return <p className="px-3 py-8 text-center text-sm text-text-muted"><FormattedMessage id="conversation.noDialoguesMatch" /></p>;
-  }
-
-  return (
-    <div className="space-y-4">
-      {groups.map((g) => (
-        <section key={g.topic}>
-          <h2 className="flex items-center gap-1.5 px-1 mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">
-            <Icon icon={topicIcon(g.topic)} width={13} />
-            {g.topic}
-          </h2>
-          <div className="space-y-1">
-            {g.items.map((d) => {
-              const on = d.id === activeId;
-              const done = isPracticed(progress[d.id]);
-              return (
-                <button
-                  key={d.id}
-                  onClick={() => onSelect(d.id)}
-                  aria-current={on ? 'true' : undefined}
-                  className={`w-full flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                    on ? 'border-accent-cyan/50 bg-accent-cyan/10' : 'border-transparent hover:bg-bg-hover/60'
-                  }`}
-                >
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 border ${
-                    done ? 'bg-accent-green text-bg-primary border-accent-green' : on ? 'border-accent-cyan/40 text-accent-cyan' : 'border-border text-text-muted'
-                  }`}>
-                    <Icon icon={done ? 'lucide:check' : 'lucide:messages-square'} width={13} />
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className={`block text-[13px] leading-snug ${on ? 'font-semibold text-text-primary' : 'font-medium text-text-secondary'}`}>{d.title}</span>
-                    <span className="flex items-center gap-1.5 mt-1 text-[11px] text-text-muted">
-                      <span className={`text-[10px] px-1.5 rounded border ${LEVEL_CLASS[d.level]}`}><FormattedMessage id={LEVEL_LABEL[d.level]} /></span>
-                      <FormattedMessage id="conversation.lineCount" values={{ count: d.lines.length }} /> · {d.duration}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
 
 /* ─── The open dialogue ──────────────────────────────────────── */
 function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
@@ -158,8 +100,6 @@ function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
   const continueTurn = () => { reveal(player.index); player.resume(); };
 
   const pickMode = (m: Mode) => { setMode(m); setRevealed(new Set()); freshRun(); };
-  const myRole = mode === 'listen' ? null : dialogue.speakers[mode];
-  const partner = mode === 'b' ? dialogue.speakers.a : dialogue.speakers.b;
 
   const replay = () => { freshRun(); setRevealed(new Set()); void player.playFrom(0); };
 
@@ -180,36 +120,10 @@ function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
             <Icon icon={topicIcon(dialogue.topic)} width={13} /> {dialogue.topic}
           </span>
           <span className={`text-[10px] px-1.5 py-0.5 rounded border ${LEVEL_CLASS[dialogue.level]}`}><FormattedMessage id={LEVEL_LABEL[dialogue.level]} /></span>
-          <span className="flex items-center gap-1"><Icon icon="lucide:clock" width={11} />{dialogue.duration}</span>
-          <span><FormattedMessage id="conversation.lineCount" values={{ count: dialogue.lines.length }} /></span>
+          {done && <span className="flex items-center gap-1 font-semibold text-accent-green"><Icon icon="lucide:check" width={12} /> <FormattedMessage id="speaking.practiced" /></span>}
         </div>
         <h2 className="mt-2 text-xl font-extrabold text-text-primary leading-tight">{dialogue.title}</h2>
-        <p className="mt-1.5 text-sm text-text-secondary leading-relaxed">{dialogue.situation}</p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <PracticedButton done={done} onToggle={() => (done ? clearPracticed(dialogue.id) : markPracticed(dialogue.id))} />
-          <PracticeButton
-            topic={`${dialogue.topic} — ${dialogue.title}`}
-            focus={`Role-play this situation with me: ${dialogue.situation} You are the ${dialogue.speakers.a.toLowerCase()}, I am the ${dialogue.speakers.b.toLowerCase()}. Start the conversation.`}
-            label={intl.formatMessage({ id: 'conversation.rolePlayWithAi' })}
-            onStart={() => markPracticed(dialogue.id)}
-          />
-        </div>
       </header>
-
-
-      {myRole && !shadow && (
-        <p className="mt-3 px-1 text-xs text-text-muted leading-relaxed">
-          <FormattedMessage
-            id="conversation.rolePlayHint"
-            values={{
-              role: myRole.toLowerCase(),
-              partner: partner.toLowerCase(),
-              b: (c) => <span className="font-semibold text-text-secondary">{c}</span>,
-            }}
-          />
-        </p>
-      )}
 
       <Transcript
         lines={lines}
@@ -224,33 +138,14 @@ function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
 
       <InlineTurnSummary log={log} lines={lines} matchScript={true} onReplay={replay} />
 
-      {/* Phrases + notes */}
       {(dialogue.usefulPhrases?.length || dialogue.notes?.length) ? (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {dialogue.usefulPhrases && dialogue.usefulPhrases.length > 0 && (
-            <section className="rounded-xl border border-accent-yellow/15 bg-accent-yellow/5 p-4">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-accent-yellow mb-2.5">
-                <Icon icon="lucide:quote" width={13} /> <FormattedMessage id="conversation.usefulPhrases" />
-              </p>
-              <PhraseChips phrases={dialogue.usefulPhrases} voice={CONV_VOICE_A} />
-            </section>
-          )}
-          {dialogue.notes && dialogue.notes.length > 0 && (
-            <section className="rounded-xl border border-accent-green/15 bg-accent-green/5 p-4">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-accent-green mb-2.5">
-                <Icon icon="lucide:lightbulb" width={13} /> <FormattedMessage id="conversation.languageNotes" />
-              </p>
-              <ul className="space-y-1.5">
-                {dialogue.notes.map((note) => (
-                  <li key={note} className="text-xs text-text-secondary leading-relaxed flex items-start gap-2">
-                    <span className="text-accent-green/60 shrink-0">•</span>
-                    {note}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
+        <section className="mt-4 rounded-xl border border-border bg-bg-card p-4 flex items-start gap-2.5" aria-label={intl.formatMessage({ id: 'conversation.usefulPhrases' })}>
+          <Icon icon="lucide:lightbulb" width={16} className="mt-1 shrink-0 text-accent-yellow" />
+          <div className="min-w-0 space-y-2.5">
+            {!!dialogue.usefulPhrases?.length && <PhraseChips phrases={dialogue.usefulPhrases} voice={CONV_VOICE_A} />}
+            {dialogue.notes?.map((note) => <p key={note} className="text-xs text-text-secondary leading-relaxed">{note}</p>)}
+          </div>
+        </section>
       ) : null}
 
       <div className="mt-4 flex justify-end">
@@ -270,7 +165,7 @@ function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
             title={intl.formatMessage({ id: 'conversation.yourTurn' })}
             hint={shadow
               ? intl.formatMessage({ id: 'speaking.shadowHint' })
-              : intl.formatMessage({ id: 'conversation.sayLineHint' }, { role: myRole?.toLowerCase() ?? '' })}
+              : intl.formatMessage({ id: 'conversation.sayLineHint' })}
             onContinue={continueTurn}
             say={lines[player.index]?.text}
             continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}
@@ -281,7 +176,31 @@ function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
             resultInDrawer={!log.hidden}
           />
         )}
-        <PlayerBar names={dialogue.speakers} roles={['a', 'b']} mode={mode} onMode={pickMode} player={player} total={lines.length} shadow={shadow} onShadow={setShadow} showLines={showLines} onShowLines={setShowLines} handsFree={handsFree} onHandsFree={setHandsFree} onStart={() => { freshRun(); onOpen(); }} />
+        <PlayerBar
+          names={dialogue.speakers}
+          roles={['a', 'b']}
+          mode={mode}
+          onMode={pickMode}
+          player={player}
+          total={lines.length}
+          shadow={shadow}
+          onShadow={setShadow}
+          showLines={showLines}
+          onShowLines={setShowLines}
+          handsFree={handsFree}
+          onHandsFree={setHandsFree}
+          onStart={() => { freshRun(); onOpen(); }}
+          practiced={done}
+          onPracticed={(on) => (on ? markPracticed(dialogue.id) : clearPracticed(dialogue.id))}
+          extra={
+            <PracticeButton
+              topic={`${dialogue.topic} — ${dialogue.title}`}
+              focus={`Role-play this situation with me: ${dialogue.situation} You are the ${dialogue.speakers.a.toLowerCase()}, I am the ${dialogue.speakers.b.toLowerCase()}. Start the conversation.`}
+              label={intl.formatMessage({ id: 'conversation.rolePlayWithAi' })}
+              onStart={() => markPracticed(dialogue.id)}
+            />
+          }
+        />
       </PracticeDock>
       </TurnLogLayout>
     </article>
@@ -298,13 +217,20 @@ export function DailyDialogueTab() {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions);
   const [level, setLevel] = useState<Level | 'all'>('all');
+  const [topic, setTopic] = useState<string>('all');
   // Mobile shows the list or the open dialogue, not both; desktop shows both.
   const { activeId, isOpen, open, close } = useOpenScript('dialogue', dialogues);
   const [playing, setPlaying] = useState(false);
   const active = dialogues.find((d) => d.id === activeId) ?? dialogues[0];
 
-  const visible = useMemo(() => dialogues.filter((d) => level === 'all' || d.level === level), [level]);
-  const practiced = dialogues.filter((d) => isPracticed(progress[d.id])).length;
+  const visible = useMemo(
+    () => dialogues.filter((d) => (level === 'all' || d.level === level) && (topic === 'all' || d.topic === topic)),
+    [level, topic],
+  );
+  const groups = dialogueTopics
+    .map((t) => ({ key: t, heading: topic === 'all' && t, items: visible.filter((d) => d.topic === t).map((d) => ({ id: d.id, title: d.title })) }))
+    .filter((g) => g.items.length > 0);
+  const practiced = visible.filter((d) => isPracticed(progress[d.id])).length;
 
   const select = useCallback((id: string) => {
     open(id);
@@ -320,35 +246,56 @@ export function DailyDialogueTab() {
     if (pick) select(pick.id);
   }, [visible, active, progress, select]);
 
+  /** Any dialogue in the list but the open one — a new one while there are any. */
+  const pickRandom = () => {
+    const others = visible.filter((d) => d.id !== activeId);
+    const fresh = others.filter((d) => !isPracticed(progress[d.id]));
+    const from = fresh.length ? fresh : others;
+    if (from.length) select(from[Math.floor(Math.random() * from.length)].id);
+  };
+
   return (
-    <div className={playing ? '' : 'lg:grid lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-6'}>
-      <aside className={`${isOpen ? 'hidden lg:block' : ''} ${playing ? 'lg:hidden' : ''} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-4`}>
-        <ProgressCard done={practiced} total={dialogues.length}>
-          <div className="flex gap-1 mt-3">
+    <div className={playing ? '' : 'lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6'}>
+      <aside className={`${isOpen ? 'hidden' : ''} ${playing ? 'lg:hidden' : 'lg:flex'} lg:flex-col lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:h-[calc(100vh-6rem)]`}>
+        <div className="space-y-2.5">
+          <div className="flex gap-1 p-1 rounded-xl bg-bg-tertiary" role="group" aria-label={intl.formatMessage({ id: 'conversation.level' })}>
             {(['all', 'Easy', 'Medium'] as const).map((l) => (
               <button
                 key={l}
                 onClick={() => setLevel(l)}
                 aria-pressed={level === l}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  level === l
-                    ? l === 'all' ? 'bg-accent-cyan text-bg-primary border-accent-cyan' : LEVEL_CLASS[l]
-                    : 'bg-bg-tertiary text-text-muted border-transparent hover:text-text-secondary'
+                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  level === l ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
                 }`}
               >
-                {intl.formatMessage({ id: l === 'all' ? 'conversation.allLevels' : LEVEL_LABEL[l] })}
+                <FormattedMessage id={l === 'all' ? 'conversation.statusAll' : LEVEL_LABEL[l]} />
               </button>
             ))}
           </div>
-        </ProgressCard>
+          <div className="flex gap-2">
+            <select
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              aria-label={intl.formatMessage({ id: 'speaking.topic' })}
+              className="select-field flex-1 min-w-0 pl-3 py-2 rounded-xl border border-border bg-bg-card text-[13px] text-text-primary outline-none focus:border-accent-cyan/50 cursor-pointer"
+            >
+              <option value="all">{intl.formatMessage({ id: 'conversation.allTopics' })}</option>
+              {dialogueTopics.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <button
+              onClick={pickRandom}
+              title={intl.formatMessage({ id: 'speaking.ieltsRandomHint' })}
+              className="flex items-center gap-1.5 px-3 rounded-xl border border-border bg-bg-card text-[13px] font-semibold text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors cursor-pointer"
+            >
+              <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.random" />
+            </button>
+          </div>
+          <p className="px-1 pb-3 mb-2 border-b border-border text-xs text-text-muted tabular-nums">
+            <FormattedMessage id="speaking.ieltsPracticedOf" values={{ done: practiced, total: visible.length }} />
+          </p>
+        </div>
 
-        <PracticeButton
-          topic="Everyday Dialogues"
-          focus="Role-play a short everyday conversation with me. You start."
-          label={intl.formatMessage({ id: 'conversation.randomRolePlayWithAi' })}
-        />
-
-        <DialogueList items={visible} activeId={active.id} onSelect={select} />
+        <PracticeList groups={groups} activeId={activeId} onSelect={select} />
       </aside>
 
       {/* Same place in the tree either way, so pressing Play widens this view

@@ -12,6 +12,7 @@ describe('speakingAddress', () => {
   it('leaves a good address alone', () => {
     expect(at('ielts')).toBe('/speaking/ielts');
     expect(at('ielts', 'ielts-p2-g1-01')).toBe('/speaking/ielts/ielts-p2-g1-01');
+    expect(at('conversation', 'sp-1')).toBe('/speaking/conversation/sp-1');
     expect(at('video', undefined, 'v=abc&mode=karaoke')).toBe('/speaking/video?v=abc&mode=karaoke');
   });
 

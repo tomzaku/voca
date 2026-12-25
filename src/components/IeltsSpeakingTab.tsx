@@ -13,6 +13,7 @@ import { useScriptPlayer, type Mode, type ScriptLine } from '../hooks/useScriptP
 import { IELTS_PREP_SECONDS, IELTS_TURN_SECONDS, isCueCardTurn, parseCueCard } from '../lib/speakingRules';
 import { IELTS_PARTS as PARTS, PART_META } from '../lib/ieltsParts';
 import { finishPlanTask } from '../hooks/useCourse';
+import { PracticeList } from './PracticeList';
 import { useOpenScript } from '../hooks/useOpenScript';
 import { mockPath } from '../lib/speakingRoutes';
 
@@ -94,65 +95,6 @@ function TurnTimer({ part, prep, onTalk }: { part: Part; prep: boolean; onTalk: 
       </span>
       <span className="text-[11px] tabular-nums text-text-muted">~{clock(target)}</span>
     </span>
-  );
-}
-
-/* ─── List ───────────────────────────────────────────────────── */
-/** Titles and nothing else: the open conversation says the rest about itself. */
-function ConversationList({ items, activeId, onSelect, grouped }: {
-  items: IeltsConversation[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  /** Headed by part — no need once the list is down to one. */
-  grouped: boolean;
-}) {
-  const intl = useIntl();
-  const progress = useSpeakingProgress((s) => s.questions);
-  const groups = PARTS
-    .map((p) => ({ part: p, items: items.filter((c) => c.part === p) }))
-    .filter((g) => g.items.length > 0);
-
-  // Arriving on a conversation far down the list, or going on to the next one,
-  // brings its row into sight. Only the list moves, never the page.
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const list = box.current;
-    const row = list?.querySelector<HTMLElement>('[aria-current]');
-    if (!list || !row) return;
-    const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
-    if (top < 0 || top > list.clientHeight - row.offsetHeight) list.scrollTop += top - list.clientHeight / 3;
-  }, [activeId]);
-
-  return (
-    <div ref={box} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:-mr-2 lg:pr-2 [scrollbar-width:thin]">
-      {!groups.length && <p className="px-3 py-8 text-center text-sm text-text-muted"><FormattedMessage id="speaking.noMatches" /></p>}
-      {groups.map((g) => (
-        <div key={g.part} className="mb-4 last:mb-0">
-          {grouped && (
-            <p className="px-3 mb-1 text-xs font-semibold text-text-muted">
-              {g.part} · <FormattedMessage id={PART_META[g.part].nameId} />
-            </p>
-          )}
-          {g.items.map((c) => {
-            const on = c.id === activeId;
-            const done = isPracticed(progress[c.id]);
-            return (
-              <button
-                key={c.id}
-                onClick={() => onSelect(c.id)}
-                aria-current={on ? 'true' : undefined}
-                className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-[13px] leading-snug transition-colors cursor-pointer ${
-                  on ? 'bg-accent-cyan/10 font-semibold text-text-primary' : 'text-text-secondary hover:bg-bg-hover/60 hover:text-text-primary'
-                }`}
-              >
-                <span className="flex-1 min-w-0">{shortTitle(c)}</span>
-                {done && <Icon icon="lucide:check" width={14} className="shrink-0 text-accent-green" aria-label={intl.formatMessage({ id: 'speaking.practiced' })} />}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -409,6 +351,13 @@ export function IeltsSpeakingTab() {
     () => ieltsConversations.filter((c) => (part === 'all' || c.part === part) && (topic === 'all' || c.topic === topic)),
     [part, topic],
   );
+  const groups = PARTS
+    .map((p) => ({
+      key: p,
+      heading: part === 'all' && <>{p} · <FormattedMessage id={PART_META[p].nameId} /></>,
+      items: visible.filter((c) => c.part === p).map((c) => ({ id: c.id, title: shortTitle(c) })),
+    }))
+    .filter((g) => g.items.length > 0);
   const practiced = visible.filter((c) => isPracticed(progress[c.id])).length;
   const active = ieltsConversations.find((c) => c.id === activeId) ?? ieltsConversations[0];
 
@@ -476,7 +425,7 @@ export function IeltsSpeakingTab() {
           </p>
         </div>
 
-        <ConversationList items={visible} activeId={activeId} onSelect={select} grouped={part === 'all'} />
+        <PracticeList groups={groups} activeId={activeId} onSelect={select} />
       </aside>
 
       <section className={`${isOpen ? '' : 'hidden lg:block'} min-w-0`}>

@@ -122,7 +122,6 @@ function GeneratedDialogue({ dialogue, onDelete }: { dialogue: SpeakingDialogue;
   const continueTurn = () => { reveal(player.index); player.resume(); };
   const pickMode = (m: Mode) => { setMode(m); setRevealed(new Set()); freshRun(); };
   const replay = () => { freshRun(); setRevealed(new Set()); void player.playFrom(0); };
-  const myRole = mode === 'listen' ? null : dialogue.speakers[mode];
 
   return (
     <article className="min-w-0">
@@ -172,7 +171,7 @@ function GeneratedDialogue({ dialogue, onDelete }: { dialogue: SpeakingDialogue;
             title={intl.formatMessage({ id: 'conversation.yourTurn' })}
             hint={shadow
               ? intl.formatMessage({ id: 'speaking.shadowHint' })
-              : intl.formatMessage({ id: 'conversation.sayLineHint' }, { role: myRole?.toLowerCase() ?? '' })}
+              : intl.formatMessage({ id: 'conversation.sayLineHint' })}
             onContinue={continueTurn}
             say={lines[player.index]?.text}
             continueLabel={shadow ? intl.formatMessage({ id: 'speaking.shadowContinue' }) : undefined}

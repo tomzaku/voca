@@ -10,7 +10,7 @@ import { proToast } from '../lib/proToast';
 // The menu is portalled out of the card (cards clip with overflow-hidden), so
 // it's positioned by hand from the button's rect.
 const MENU_WIDTH = 270;
-const MENU_HEIGHT = 168;
+const MENU_HEIGHT = 190;
 
 // Chip classes are spelled out, not built from a colour name — Tailwind only
 // keeps the classes it can find as complete strings in the source.
@@ -47,8 +47,9 @@ interface PracticeButtonProps {
   focus?: string;
   /** Button text. Defaults to "Practice". */
   label?: string;
-  /** `sm` for the compact button used inside expanded cards. */
-  size?: 'sm' | 'md';
+  /** `sm` for the compact button used inside expanded cards; `bar` beside a Record
+   *  button, where a second microphone would look like a second way to record. */
+  size?: 'sm' | 'md' | 'bar';
   /** Called once a mode is picked and the session actually opens. */
   onStart?: () => void;
 }
@@ -66,7 +67,7 @@ export function PracticeButton({ topic, focus, label, size = 'md', onStart }: Pr
   const startPractice = useFabStore((s) => s.startPractice);
   const { user } = useAuth();
   const { isPro, loading: proLoading } = useIsPro();
-  const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
+  const [menu, setMenu] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -85,9 +86,9 @@ export function PracticeButton({ topic, focus, label, size = 'md', onStart }: Pr
       const below = r.bottom + 6;
       return {
         left: Math.min(Math.max(8, r.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8),
-        top: below + MENU_HEIGHT > window.innerHeight - 8
-          ? Math.max(8, r.top - 6 - MENU_HEIGHT)
-          : below,
+        // Opening upwards it hangs from the button by its foot: its height
+        // varies with the language, and a guess would cover the button.
+        ...(below + MENU_HEIGHT > window.innerHeight - 8 ? { bottom: window.innerHeight - r.top + 6 } : { top: below }),
       };
     });
   }, [locked, user, intl]);
@@ -125,7 +126,7 @@ export function PracticeButton({ topic, focus, label, size = 'md', onStart }: Pr
         ref={btnRef}
         onClick={toggle}
         className={`flex items-center gap-1.5 rounded-full font-medium border border-accent-green/25 bg-accent-green/5 text-accent-green hover:bg-accent-green/15 transition-all cursor-pointer ${
-          size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+          size === 'sm' ? 'px-2.5 py-1 text-[11px]' : size === 'bar' ? 'h-10 px-3.5 text-[13px] font-bold whitespace-nowrap' : 'px-3 py-1.5 text-xs'
         }`}
         title={locked
           ? intl.formatMessage({ id: 'practice.lockedTitle' })
@@ -139,6 +140,8 @@ export function PracticeButton({ topic, focus, label, size = 'md', onStart }: Pr
               <rect x="3" y="11" width="18" height="11" rx="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </>
+          ) : size === 'bar' ? (
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           ) : (
             <>
               <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
@@ -159,7 +162,8 @@ export function PracticeButton({ topic, focus, label, size = 'md', onStart }: Pr
       {menu && createPortal(
         <div
           ref={menuRef}
-          style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
+          data-practice-menu
+          style={{ ...menu, width: MENU_WIDTH }}
           className="fixed z-[60] rounded-lg border border-border bg-bg-card shadow-lg overflow-hidden animate-fade-in"
         >
           <div className="px-3 py-2 border-b border-border">

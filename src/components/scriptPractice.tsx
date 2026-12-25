@@ -27,8 +27,52 @@ const TONE: Record<Tone, { avatar: string; name: string; bubble: string; ring: s
 
 /* ─── Mode switch + play button (sticky) ─────────────────────── */
 
+/** What's rarely needed, behind one button in the bar. Lines up with the bar,
+ *  not the button: beside the button it ran off a phone's left edge. */
+export function BarMenu({ label, icon, children }: { label: string; icon: string; children: React.ReactNode }) {
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: PointerEvent) => {
+      const at = e.target as Element;
+      // PracticeButton's own menu opens from this one, but outside it in the page.
+      if (!menuRef.current?.contains(at) && !at.closest?.('[data-practice-menu]')) setMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menu]);
+  return (
+    <div ref={menuRef}>
+      <button
+        type="button"
+        onClick={() => setMenu((v) => !v)}
+        aria-haspopup="true"
+        aria-expanded={menu}
+        aria-label={label}
+        title={label}
+        className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+          menu ? 'bg-bg-tertiary text-text-primary' : 'text-text-muted hover:text-text-primary hover:bg-bg-tertiary'
+        }`}
+      >
+        <Icon icon={icon} width={16} />
+      </button>
+      {menu && (
+        <div className="absolute right-0 bottom-full mb-2 w-72 max-w-[calc(100vw-2rem)] p-1.5 rounded-xl border border-border bg-bg-card shadow-xl animate-fade-in">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One practice option in the bar's menu: what it's called, what it does, a switch. */
-function OptionRow({ label, hint, checked, onChange }: {
+export function OptionRow({ label, hint, checked, onChange }: {
   label: string; hint?: string; checked: boolean; onChange: (on: boolean) => void;
 }) {
   return (
@@ -63,21 +107,18 @@ export function PracticeDock({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The cast and the Play button — the same question the world's role-play
- * asks: who plays whom. Voca's part on the left, yours on the right (tap it to
- * take the other), and "Listen only" as its own switch, since listening isn't
- * a part. The part you'd take is remembered while you only listen, so the
- * switch gives it back.
+ * How to practise, and the button that starts it: listen, or take a part — one
+ * segment for each part you can take, named after it where there are two — or,
+ * for an exam script, sit it as a mock test. Start does whichever is picked.
  *
  * Shadow, Show lines and Hands-free are preferences set once and remembered
- * across scripts, so they sit behind one button; in the menu each has room for
- * the sentence saying what it does. How far through a run you are is the line
- * along the bar's top edge.
+ * across scripts, so they sit behind one button. How far through a run you are
+ * is the line along the bar's top edge.
  *
  * It lays itself out by its own width, not the window's: beside a list or the
  * takes it can be narrow on a wide screen.
  */
-export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, onShadow, showLines, onShowLines, handsFree, onHandsFree, onStart, onMock, practiced, onPracticed }: {
+export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, onShadow, showLines, onShowLines, handsFree, onHandsFree, onStart, onMock, practiced, onPracticed, extra }: {
   /** What each side is called — "Barista", "Customer". */
   names: Record<Speaker, string>;
   /** The sides a learner can take: both in a dialogue, only the candidate in an exam. */
@@ -97,77 +138,41 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
   onHandsFree?: (on: boolean) => void;
   /** A run from the top is starting. */
   onStart?: () => void;
-  /**
-   * An exam script can also be sat as a mock test. There's only one part to
-   * take in one, so in place of the cast the bar asks how to practise —
-   * listen, role-play or mock test — and Start does whichever is picked.
-   */
+  /** An exam script can also be sat as a mock test: one more way beside listening and role-play. */
   onMock?: () => void;
   /** Ticked off by hand: rarely needed, since finishing a run does it, so it's in the menu. */
   practiced?: boolean;
   onPracticed?: (on: boolean) => void;
+  /** One more rarely used thing for the menu — talking it over with AI. */
+  extra?: React.ReactNode;
 }) {
   const intl = useIntl();
   const starting = player.status === 'loading' && player.index === 0;
   const stepping = player.running && player.index >= 0;
 
   const listening = mode === 'listen';
-  // The part you'd take — kept while you're only listening.
-  const [side, setSide] = useState<Speaker>(mode === 'listen' ? roles[0] : mode);
-  const other: Speaker = side === 'a' ? 'b' : 'a';
-  const canSwap = roles.includes(other);
-  const take = (s: Speaker) => { setSide(s); onMode(s); };
-
+  // Kept while listening or on the mock test, to come back to.
   const [mockPicked, setMockPicked] = useState(false);
-  const way = listening ? 'listen' : mockPicked && !player.running ? 'mock' : 'play';
-  const ways = [
-    { id: 'listen', icon: 'lucide:headphones', labelId: 'speaking.wayListen' },
-    { id: 'play', icon: 'lucide:messages-square', labelId: 'speaking.wayRolePlay' },
-    { id: 'mock', icon: 'lucide:award', labelId: 'speaking.mockTitle' },
-  ] as const;
-  const pickWay = (w: 'listen' | 'play' | 'mock') => {
-    if (w === way) return;
-    setMockPicked(w === 'mock');
-    if (w === 'mock') player.stop();
-    const m = w === 'listen' ? 'listen' : side;
-    if (m !== mode) onMode(m);
-  };
+  const mock = mockPicked && !listening && !player.running;
+  const ways: { id: string; icon: string; label: string; title?: string; on: boolean; pick: () => void }[] = [
+    { id: 'listen', icon: 'lucide:headphones', label: intl.formatMessage({ id: 'speaking.wayListen' }), on: listening, pick: () => onMode('listen') },
+    ...roles.map((r) => ({
+      id: r,
+      icon: roles.length > 1 ? 'lucide:user-round' : 'lucide:messages-square',
+      label: roles.length > 1 ? names[r] : intl.formatMessage({ id: 'speaking.wayRolePlay' }),
+      title: intl.formatMessage({ id: 'speaking.wayBe' }, { name: names[r] }),
+      on: mode === r && !mock,
+      pick: () => { if (mode !== r) onMode(r); },
+    })),
+    ...(onMock ? [{
+      id: 'mock', icon: 'lucide:award', label: intl.formatMessage({ id: 'speaking.mockTitle' }), on: mock,
+      pick: () => { player.stop(); if (listening) onMode(roles[0]); },
+    }] : []),
+  ];
 
   // These only shape a role-play — there's nothing to set for the others.
-  const rolePlayOptions = way === 'play' && !!(onShadow || onShowLines || onHandsFree);
-  const hasOptions = rolePlayOptions || !!onPracticed;
-  const [menu, setMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const away = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [menu]);
-
-  const partLabel = 'block text-[10px] font-bold uppercase tracking-wider truncate';
-  const partName = 'block text-sm font-extrabold truncate';
-  const yourPart = (
-    <>
-      <span className="flex-1 min-w-0">
-        <span className={`${partLabel} ${listening ? 'text-text-muted' : 'text-accent-cyan'}`}><FormattedMessage id="speaking.castYou" /></span>
-        <span className={`${partName} text-text-primary`}>{names[side]}</span>
-      </span>
-      {!listening && canSwap && (
-        <span className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold text-accent-cyan bg-bg-card group-hover:bg-accent-cyan/15">
-          <Icon icon="lucide:arrow-left-right" width={12} /> <FormattedMessage id="speaking.castSwitch" />
-        </span>
-      )}
-    </>
-  );
-  const yourPartClass = `group flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 text-left transition-colors ${
-    listening ? 'border-dashed border-border opacity-60 hover:opacity-100' : 'border-accent-cyan/60 bg-accent-cyan/10'
-  }`;
+  const rolePlayOptions = !listening && !mock && !!(onShadow || onShowLines || onHandsFree);
+  const hasOptions = rolePlayOptions || !!onPracticed || !!extra;
 
   return (
     <div className="@container">
@@ -185,115 +190,63 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
         </div>
       )}
 
-      {onMock ? (
-        <div role="group" aria-label={intl.formatMessage({ id: 'speaking.wayToPractise' })} className="basis-full @2xl:basis-0 @2xl:flex-1 min-w-0 flex gap-1 p-1 rounded-xl bg-bg-tertiary">
-          {ways.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={way === w.id}
-              onClick={() => pickWay(w.id)}
-              className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
-                way === w.id ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-primary'
-              }`}
-            >
-              <Icon icon={w.icon} width={15} className="shrink-0" /> <span className="truncate"><FormattedMessage id={w.labelId} /></span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        // The cast: who Voca plays and who you play.
-        <div className="basis-full @2xl:basis-0 @2xl:flex-1 min-w-0 flex items-stretch gap-2">
-          <div className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-bg-tertiary">
-            <span className={`${partLabel} text-text-muted`}><FormattedMessage id="speaking.castApp" /></span>
-            <span className={`${partName} text-text-secondary`}>{listening ? `${names.a} · ${names.b}` : names[other]}</span>
-          </div>
-          {/* Your part is the one that changes, so the way to change it is on
-              your card. While only listening, tapping it takes the part. */}
-          {listening || canSwap ? (
-            <button
-              type="button"
-              onClick={() => take(listening ? side : other)}
-              title={listening ? undefined : intl.formatMessage({ id: 'speaking.castSwitch' })}
-              className={`${yourPartClass} cursor-pointer`}
-            >
-              {yourPart}
-            </button>
-          ) : (
-            <div className={yourPartClass}>{yourPart}</div>
-          )}
-        </div>
-      )}
+      <div role="group" aria-label={intl.formatMessage({ id: 'speaking.wayToPractise' })} className="basis-full @2xl:basis-0 @2xl:flex-1 min-w-0 flex gap-1 p-1 rounded-xl bg-bg-tertiary">
+        {ways.map((w) => (
+          <button
+            key={w.id}
+            type="button"
+            aria-pressed={w.on}
+            title={w.title}
+            onClick={() => { if (!w.on) { setMockPicked(w.id === 'mock'); w.pick(); } }}
+            className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
+              w.on ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-primary'
+            }`}
+          >
+            <Icon icon={w.icon} width={15} className="shrink-0" /> <span className="truncate">{w.label}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="basis-full @2xl:basis-auto flex items-center gap-2">
-        {!onMock && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={listening}
-            onClick={() => onMode(listening ? side : 'listen')}
-            className="flex items-center gap-2 pl-1 pr-2 text-xs font-bold text-text-secondary whitespace-nowrap cursor-pointer"
-          >
-            <ToggleSwitch checked={listening} />
-            <FormattedMessage id="speaking.listenOnly" />
-          </button>
-        )}
         <span className="flex-1" />
         {hasOptions && (
-          // Not positioned, so the menu lines up with the bar: beside the button it ran off a phone's left edge.
-          <div ref={menuRef}>
-            <button
-              type="button"
-              onClick={() => setMenu((v) => !v)}
-              aria-haspopup="true"
-              aria-expanded={menu}
-              aria-label={intl.formatMessage({ id: 'speaking.options' })}
-              title={intl.formatMessage({ id: 'speaking.options' })}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                menu ? 'bg-bg-tertiary text-text-primary' : 'text-text-muted hover:text-text-primary hover:bg-bg-tertiary'
-              }`}
-            >
-              <Icon icon="lucide:sliders-horizontal" width={16} />
-            </button>
-            {menu && (
-              <div className="absolute right-0 bottom-full mb-2 w-72 max-w-[calc(100vw-2rem)] p-1.5 rounded-xl border border-border bg-bg-card shadow-xl animate-fade-in">
-                {rolePlayOptions && onShadow && (
-                  <OptionRow
-                    label={intl.formatMessage({ id: 'speaking.shadow' })}
-                    hint={intl.formatMessage({ id: 'speaking.shadowTitle' })}
-                    checked={!!shadow}
-                    onChange={onShadow}
-                  />
-                )}
-                {rolePlayOptions && !shadow && onShowLines && (
-                  <OptionRow
-                    label={intl.formatMessage({ id: 'speaking.showLines' })}
-                    hint={intl.formatMessage({ id: 'speaking.showLinesTitle' })}
-                    checked={!!showLines}
-                    onChange={onShowLines}
-                  />
-                )}
-                {rolePlayOptions && onHandsFree && (
-                  <OptionRow
-                    label={intl.formatMessage({ id: 'speaking.handsFree' })}
-                    hint={intl.formatMessage({ id: 'speaking.handsFreeTitle' })}
-                    checked={!!handsFree}
-                    onChange={onHandsFree}
-                  />
-                )}
-                {onPracticed && (
-                  <OptionRow
-                    label={intl.formatMessage({ id: 'speaking.practiced' })}
-                    checked={!!practiced}
-                    onChange={onPracticed}
-                  />
-                )}
-              </div>
+          <BarMenu label={intl.formatMessage({ id: 'speaking.options' })} icon="lucide:sliders-horizontal">
+            {rolePlayOptions && onShadow && (
+              <OptionRow
+                label={intl.formatMessage({ id: 'speaking.shadow' })}
+                hint={intl.formatMessage({ id: 'speaking.shadowTitle' })}
+                checked={!!shadow}
+                onChange={onShadow}
+              />
             )}
-          </div>
+            {rolePlayOptions && !shadow && onShowLines && (
+              <OptionRow
+                label={intl.formatMessage({ id: 'speaking.showLines' })}
+                hint={intl.formatMessage({ id: 'speaking.showLinesTitle' })}
+                checked={!!showLines}
+                onChange={onShowLines}
+              />
+            )}
+            {rolePlayOptions && onHandsFree && (
+              <OptionRow
+                label={intl.formatMessage({ id: 'speaking.handsFree' })}
+                hint={intl.formatMessage({ id: 'speaking.handsFreeTitle' })}
+                checked={!!handsFree}
+                onChange={onHandsFree}
+              />
+            )}
+            {onPracticed && (
+              <OptionRow
+                label={intl.formatMessage({ id: 'speaking.practiced' })}
+                checked={!!practiced}
+                onChange={onPracticed}
+              />
+            )}
+            {extra && <div className="px-3 py-2">{extra}</div>}
+          </BarMenu>
         )}
         <button
-          onClick={() => { if (player.running) player.stop(); else if (way === 'mock') onMock?.(); else { onStart?.(); void player.playFrom(0); } }}
+          onClick={() => { if (player.running) player.stop(); else if (mock) onMock?.(); else { onStart?.(); void player.playFrom(0); } }}
           className={`flex items-center gap-1.5 h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
             player.running ? 'bg-bg-tertiary text-text-primary hover:bg-bg-hover' : 'bg-accent-cyan text-bg-primary hover:opacity-90'
           }`}
@@ -303,7 +256,7 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
             width={15}
             className={starting ? 'animate-spin' : ''}
           />
-          {intl.formatMessage({ id: player.running ? 'speaking.stop' : listening ? 'speaking.playAll' : way === 'mock' ? 'speaking.startMock' : 'speaking.startRolePlay' })}
+          {intl.formatMessage({ id: player.running ? 'speaking.stop' : listening ? 'speaking.playAll' : mock ? 'speaking.startMock' : 'speaking.startRolePlay' })}
         </button>
       </div>
     </div>
@@ -890,50 +843,6 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
         <Icon icon="lucide:rotate-ccw" width={13} /> <FormattedMessage id="speaking.summaryAgain" />
       </button>}
     </section>
-  );
-}
-
-/* ─── Sidebar progress card ──────────────────────────────────── */
-export function ProgressCard({ done, total, children }: {
-  done: number;
-  total: number;
-  children?: React.ReactNode;
-}) {
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  return (
-    <div className="rounded-xl border border-border bg-bg-card p-4">
-      <div className="flex items-end justify-between gap-3 mb-2">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted"><FormattedMessage id="speaking.yourProgress" /></p>
-          <p className="text-2xl font-extrabold text-text-primary leading-tight">
-            {done}<span className="text-sm font-semibold text-text-muted"> / {total}</span>
-          </p>
-        </div>
-        <span className="text-sm font-bold text-accent-green">{pct}%</span>
-      </div>
-      <div className="h-1.5 rounded-full bg-bg-tertiary overflow-hidden">
-        <div className="h-full rounded-full bg-accent-green transition-all duration-500" style={{ width: `${pct}%` }} />
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** Practiced toggle for a script's header. */
-export function PracticedButton({ done, onToggle }: { done: boolean; onToggle: () => void }) {
-  const intl = useIntl();
-  return (
-    <button
-      onClick={onToggle}
-      aria-pressed={done}
-      title={intl.formatMessage({ id: done ? 'speaking.practicedUndo' : 'speaking.markAsPracticed' })}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-        done ? 'text-accent-green bg-accent-green/10 hover:bg-accent-green/15' : 'bg-accent-green text-bg-primary hover:opacity-90'
-      }`}
-    >
-      <Icon icon={done ? 'lucide:circle-check' : 'lucide:check'} width={14} />
-      {intl.formatMessage({ id: done ? 'speaking.practiced' : 'speaking.markPracticed' })}
-    </button>
   );
 }
 

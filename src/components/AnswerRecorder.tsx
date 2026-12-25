@@ -65,8 +65,8 @@ export function useAnswerRecorder(onAnswered?: () => void, sample?: string, opts
   return { ...recorder, heard, audio, seconds, start, pronunciation: pronunciation.state };
 }
 
-/** Record / Stop / Record again — sized to sit in an action bar, or `big` where it's the one thing to do. */
-export function RecordButton({ rec, big = false }: { rec: AnswerRecording; big?: boolean }) {
+/** Record / Stop / Record again — sized to sit in an action bar, or `big` where it's the one thing to do and fills the bar. */
+export function RecordButton({ rec, big = false, onStart }: { rec: AnswerRecording; big?: boolean; onStart?: () => void }) {
   const intl = useIntl();
   if (rec.phase === 'unsupported') return null;
   const recording = rec.phase === 'recording';
@@ -74,10 +74,10 @@ export function RecordButton({ rec, big = false }: { rec: AnswerRecording; big?:
   const label = recording ? 'conversation.recordStop' : rec.heard !== null ? 'conversation.recordAgain' : 'conversation.recordStart';
   return (
     <button
-      onClick={recording ? rec.stop : rec.start}
+      onClick={recording ? rec.stop : () => { onStart?.(); rec.start(); }}
       disabled={busy}
       aria-label={intl.formatMessage({ id: label })}
-      className={`flex items-center rounded-full font-bold transition-colors disabled:opacity-60 cursor-pointer ${big ? 'gap-2 px-6 py-3 text-sm' : 'gap-1.5 px-3 py-1.5 text-xs'} ${
+      className={`flex items-center rounded-full font-bold transition-colors disabled:opacity-60 cursor-pointer ${big ? 'flex-1 justify-center gap-2 h-10 px-5 text-sm' : 'gap-1.5 px-3 py-1.5 text-xs'} ${
         recording ? 'bg-accent-red text-bg-primary animate-glow-pulse' : big ? 'bg-accent-cyan text-bg-primary hover:opacity-90' : 'bg-accent-red/10 text-accent-red hover:bg-accent-red/20'
       }`}
     >
