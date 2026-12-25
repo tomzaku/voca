@@ -252,13 +252,12 @@ export function ShortConversationTab() {
   const [status, setStatus] = useState<Status>('all');
   const [topic, setTopic] = useState<string>('all');
   const [level, setLevel] = useState<SpeakingDifficulty | 'all'>('all');
-  /** `null` while the search box is put away. */
-  const [query, setQuery] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   // Mobile shows the list or the open question, not both; desktop shows both.
   const { activeId, isOpen, open, close } = useOpenScript('conversation', speakingQuestions);
   const active = speakingQuestions.find((q) => q.id === activeId) ?? speakingQuestions[0];
 
-  const needle = query?.trim().toLowerCase() ?? '';
+  const needle = query.trim().toLowerCase();
   const visible = useMemo(
     () => speakingQuestions.filter((q) =>
       (topic === 'all' || q.topic === topic)
@@ -321,6 +320,21 @@ export function ShortConversationTab() {
               </button>
             ))}
           </div>
+          <label className="flex items-center gap-2 px-3 rounded-xl border border-border bg-bg-card focus-within:border-accent-cyan/50 transition-colors">
+            <Icon icon="lucide:search" width={15} className="shrink-0 text-text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
+              placeholder={intl.formatMessage({ id: 'conversation.searchQuestions' })}
+              className="flex-1 min-w-0 py-2 bg-transparent text-[13px] text-text-primary placeholder:text-text-muted outline-none"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} aria-label={intl.formatMessage({ id: 'conversation.clearSearch' })} className="shrink-0 text-text-muted hover:text-text-primary cursor-pointer">
+                <Icon icon="lucide:x" width={15} />
+              </button>
+            )}
+          </label>
           <div className="flex gap-2">
             <select
               value={topic}
@@ -343,16 +357,6 @@ export function ShortConversationTab() {
               <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.random" />
             </button>
           </div>
-          {query !== null && (
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') setQuery(null); }}
-              placeholder={intl.formatMessage({ id: 'conversation.searchQuestions' })}
-              className="w-full px-3 py-2 rounded-xl border border-border bg-bg-card text-[13px] text-text-primary placeholder:text-text-muted outline-none focus:border-accent-cyan/50"
-            />
-          )}
           <div className="flex items-center gap-1 pl-1 pb-2 mb-2 border-b border-border text-xs text-text-muted">
             <span className="flex-1 tabular-nums"><FormattedMessage id="speaking.ieltsPracticedOf" values={{ done: practiced, total: visible.length }} /></span>
             <select
@@ -364,18 +368,10 @@ export function ShortConversationTab() {
               <option value="all">{intl.formatMessage({ id: 'conversation.allLevels' })}</option>
               {DIFFICULTIES.map((d) => <option key={d} value={d}>{intl.formatMessage({ id: DIFFICULTY_LABEL[d] })}</option>)}
             </select>
-            <button
-              onClick={() => setQuery((v) => (v === null ? '' : null))}
-              aria-expanded={query !== null}
-              aria-label={intl.formatMessage({ id: query === null ? 'conversation.searchQuestions' : 'conversation.clearSearch' })}
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
-            >
-              <Icon icon={query === null ? 'lucide:search' : 'lucide:x'} width={15} />
-            </button>
           </div>
         </div>
 
-        <PracticeList groups={groups} activeId={activeId} onSelect={select} />
+        <PracticeList groups={groups} activeId={activeId} onSelect={select} unfolded={!!needle || status === 'practiced' || status === 'saved'} />
       </aside>
 
       <section className={`${isOpen ? '' : 'hidden lg:block'} min-w-0`}>
