@@ -9,6 +9,7 @@
 // throws — it's a paid action the user is actively waiting on, so a failure
 // needs a visible toast, not a silent local fallback.
 
+import { AI_TIMEOUT_MS } from './aiProviders';
 import { request } from './api';
 
 export interface SpeakingDialogue {
@@ -30,7 +31,7 @@ export async function fetchSpeakingDialogues(): Promise<SpeakingDialogue[]> {
 
 /** Generate and store a new dialogue from these words and topic. Pro-gated server-side. */
 export async function createSpeakingDialogue(words: string[], topic: string): Promise<SpeakingDialogue> {
-  const { dialogue } = await request.post<{ dialogue: SpeakingDialogue }>('/speaking', { words, topic });
+  const { dialogue } = await request.post<{ dialogue: SpeakingDialogue }>('/speaking', { words, topic }, { timeout: AI_TIMEOUT_MS });
   return dialogue;
 }
 

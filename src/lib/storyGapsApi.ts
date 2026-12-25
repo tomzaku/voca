@@ -10,6 +10,7 @@
 // throws — it's a paid action the user is actively waiting on, so a failure
 // needs a visible toast, not a silent local fallback.
 
+import { AI_TIMEOUT_MS } from './aiProviders';
 import { request } from './api';
 
 export interface StoryGap {
@@ -28,7 +29,7 @@ export async function fetchStoryGaps(): Promise<StoryGap[]> {
 
 /** Generate and store a new story from these words. Pro-gated server-side. */
 export async function createStoryGap(words: string[], learnLang: string): Promise<StoryGap> {
-  const { storyGap } = await request.post<{ storyGap: StoryGap }>('/story-gaps', { words, learnLang });
+  const { storyGap } = await request.post<{ storyGap: StoryGap }>('/story-gaps', { words, learnLang }, { timeout: AI_TIMEOUT_MS });
   return storyGap;
 }
 
