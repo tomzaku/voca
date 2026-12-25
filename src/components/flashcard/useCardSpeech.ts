@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { speakText, stopSpeaking, isTtsPlaying, prefetchSpeech } from '../../lib/tts';
+import { speakText, stopSpeaking, isTtsPlaying, prefetchSpeech, prepareSpeech, voiceModelCached } from '../../lib/tts';
+import { getTtsEngine } from '../../hooks/useTtsSettings';
 import type { VocabularyWord } from '../../types';
 
 /** Everything the card's two faces need in order to speak, as one prop. */
@@ -31,19 +32,32 @@ export function useCardSpeech(wordData: VocabularyWord | null): CardSpeech {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingExample, setSpeakingExample] = useState<number | null>(null);
 
-  // Fetch what the card's speakers can play as soon as the word is on screen,
-  // so a tap plays at once instead of waiting on the network: the word, the
-  // word as each meaning on the tabs (live /lɪv/, /laɪv/), and every example.
+  // Get the card's audio ready as soon as the word is on screen, while the
+  // learner is still guessing, so a tap plays at once: the word, the word as
+  // each meaning on the tabs (live /lɪv/, /laɪv/), and every example.
   // Mirrors what speakWord / speakExample send — the same text and IPA — or the
-  // clip fetched wouldn't be the one played. A no-op off the cloud voice.
+  // clip made wouldn't be the one played.
+  //
+  // The word is nearly always heard, so it's prepared on every engine, even when
+  // that means synthesising it — but never by downloading a voice model (up to
+  // 326 MB) nobody has asked to hear yet; the first tap does that. Examples
+  // mostly aren't heard: only the ones already recorded are fetched.
   useEffect(() => {
     if (!wordData) return;
     const word = wordData.headword || wordData.word;
     const senses = wordData.senses ?? [];
-    prefetchSpeech(word);
-    if (senses.length > 1) for (const s of senses) prefetchSpeech(word, { phonetics: s.phonetics ?? wordData.phonetics });
+    let gone = false;
+    const prepareWord = () => {
+      if (gone) return;
+      if (senses.length > 1) for (const s of senses) prepareSpeech(word, { phonetics: s.phonetics ?? wordData.phonetics });
+      else prepareSpeech(word);
+    };
+    const engine = getTtsEngine();
+    if (engine === 'cloud') prepareWord();
+    else void voiceModelCached(engine).then((cached) => { if (cached) prepareWord(); }, () => {});
     const examples = new Set([...wordData.examples, ...senses.flatMap((s) => s.examples)]);
     for (const ex of examples) prefetchSpeech(ex);
+    return () => { gone = true; };
   }, [wordData]);
 
   const stop = useCallback(() => {
