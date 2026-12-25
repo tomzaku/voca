@@ -257,8 +257,20 @@ export async function callProvider(system: string, messages: ChatMessage[], maxT
   return PROVIDER === 'perplexity' ? text.replace(/\[\d+\]/g, '') : text;
 }
 
-// Claude's thinking stays on. Off, 17 of 24 live chat replies came back with only the
-// corrections block and nothing said (0 of 24 with it on), to save about 0.4s.
+/**
+ * Claude thinks only a little before it answers. Left alone, Sonnet 5 thinks hard:
+ * the learner waits through it, and it comes out of max_tokens, so conversations were
+ * cut short and written again (19-42s live, one in four failing; about 13s at 'low').
+ * Not off altogether: no faster, and most chat replies lost what the partner says.
+ */
+export function anthropicBody(model: string, maxTokens: number, system: string, messages: ChatMessage[]) {
+  return {
+    model, max_tokens: maxTokens, system, messages,
+    // Only the model this was measured on: some others refuse the setting.
+    ...(model === 'claude-sonnet-5' ? { output_config: { effort: 'low' } } : {}),
+  };
+}
+
 async function callAnthropic(
   apiKey: string,
   model: string,
@@ -276,7 +288,7 @@ async function callAnthropic(
       'anthropic-version': '2023-06-01',
       ...NO_USER_AGENT,
     },
-    body: JSON.stringify({ model, max_tokens: maxTokens, system, messages }),
+    body: JSON.stringify(anthropicBody(model, maxTokens, system, messages)),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);

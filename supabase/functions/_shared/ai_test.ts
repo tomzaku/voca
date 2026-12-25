@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
-import { aiGate, optionalUser, tokenUserId, withRetry } from './ai.ts';
+import { aiGate, anthropicBody, optionalUser, tokenUserId, withRetry } from './ai.ts';
 import { asNodeTree } from '../ai-mindmap/index.ts';
 
 const token = (claims: unknown) => `h.${btoa(JSON.stringify(claims))}.s`;
@@ -73,4 +73,8 @@ Deno.test('tokenUserId reads a real token: base64url, unpadded, accents in the n
       .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     assertEquals(tokenUserId(asked(`h.${payload}.s`)), 'u1');
   }
+});
+Deno.test('anthropicBody: little thinking on Sonnet 5; a model that may refuse the setting is not sent it', () => {
+  assertEquals(anthropicBody('claude-sonnet-5', 100, 's', []).output_config, { effort: 'low' });
+  assertEquals('output_config' in anthropicBody('claude-haiku-4-5', 100, 's', []), false);
 });
