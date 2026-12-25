@@ -12,8 +12,11 @@
 // never a prompt — every prompt lives server-side. Practising requires Pro;
 // the function enforces it. See supabase/functions/chat/index.ts.
 
-import { request } from './api';
+import { ApiError, request } from './api';
 import { t } from '../i18n';
+
+/** One line of a streamed answer (`stream: true`). */
+type StreamLine = { type: 'said' | 'done'; text: string } | { type: 'error'; error: string };
 
 export type ChatAction = 'start' | 'reply' | 'summary';
 
@@ -27,11 +30,16 @@ const TIMEOUT_MS = 60_000;
 export async function callChatAction(
   action: ChatAction,
   params: Record<string, unknown>,
-  opts: { signal?: AbortSignal } = {},
+  /** `onSaid` gets what the partner says as soon as it's whole, before the corrections that follow it. */
+  opts: { signal?: AbortSignal; onSaid?: (text: string) => void } = {},
 ): Promise<string> {
-  const { text } = await request.post<{ text: string }>(`/chat/${action}`, params, {
+  const { onSaid } = opts;
+  const res = await request.post<StreamLine | { text: string }>(`/chat/${action}`, onSaid ? { ...params, stream: true } : params, {
     signal: opts.signal,
     timeout: TIMEOUT_MS,
+    onLine: onSaid && ((line) => { const l = line as StreamLine; if (l.type === 'said') onSaid(l.text); }),
   });
-  return text || t('conversation.noResponse');
+  // A server from before streaming answers in one piece, with no `type`.
+  if ('type' in res && res.type !== 'done') throw new ApiError(502, res.type === 'error' ? res.error : 'The answer stopped part way.');
+  return res.text || t('conversation.noResponse');
 }

@@ -59,9 +59,6 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
   let params: Record<string, unknown>;
   try {
     params = (await req.json() ?? {}) as Record<string, unknown>;
@@ -82,10 +79,12 @@ export default async function handler(req: Request): Promise<Response> {
   // The stored copy, unless a new one was asked for. A failed read just means
   // generating — the cache is an optimisation, never a reason to fail.
   const svc = serviceClient();
-  if (svc && !fresh) {
-    const { data } = await svc.from('word_dialogues').select('text').eq('word', key).maybeSingle();
-    if (data?.text) return jsonResponse(200, { text: data.text });
-  }
+  const [auth, stored] = await Promise.all([
+    requireUser(req),
+    svc && !fresh ? svc.from('word_dialogues').select('text').eq('word', key).maybeSingle() : null,
+  ]);
+  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
+  if (stored?.data?.text) return jsonResponse(200, { text: stored.data.text });
 
   if (!await underRateLimit(auth.supabase)) {
     return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });

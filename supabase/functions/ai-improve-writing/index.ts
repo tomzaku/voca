@@ -40,16 +40,14 @@
 // Deploy: `supabase functions deploy ai-improve-writing`
 
 import {
+  aiGate,
   BadRequest,
   type BuiltRequest,
   callProvider,
   corsHeaders,
   jsonResponse,
-  proGateError,
   reqStr,
-  requireUser,
   stripFences,
-  underRateLimit,
 } from '../_shared/ai.ts';
 import { streamProvider } from '../_shared/aiStream.ts';
 import { partialText } from '../_shared/partialJson.ts';
@@ -197,15 +195,8 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
-
-  const denied = await proGateError(auth.supabase, auth.user.id);
-  if (denied) return denied;
+  const auth = await aiGate(req, { pro: true });
+  if (auth instanceof Response) return auth;
 
   let params: Record<string, unknown>;
   try {

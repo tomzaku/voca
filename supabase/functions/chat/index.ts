@@ -7,6 +7,9 @@
 //   POST /chat/start    { topicId, mode, … }        → { text }
 //   POST /chat/reply    { topicId, mode, messages } → { text }
 //   POST /chat/summary  { conversationText }        → { text }
+//   With `stream: true` the answer comes as JSON lines (application/x-ndjson):
+//     { type: 'said', text }  what the partner says, whole, while the corrections are still being written
+//     { type: 'done', text }  the same text as without it, or  { type: 'error', error }  last
 //
 // SECURITY: a fixed set of named operations, not a raw prompt passthrough —
 // same contract as the `ai` function. The client may only invoke the three
@@ -22,7 +25,9 @@
 //
 // Deploy: `supabase functions deploy chat`
 
+import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
 import {
+  aiGate,
   BadRequest,
   callProvider,
   type ChatMessage,
@@ -30,11 +35,8 @@ import {
   jsonResponse,
   oneOf,
   optLine,
-  proGateError,
   reqStr,
-  requireUser,
   sanitizeHistory,
-  underRateLimit,
 } from '../_shared/ai.ts';
 
 /** What each action builder produces — everything the provider call needs. */
@@ -225,12 +227,10 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
+  // Practising burns a generative call per turn, so the whole function is
+  // Pro-only. The client UI also gates it, but this is the real enforcement.
+  const auth = await aiGate(req, { pro: true });
+  if (auth instanceof Response) return auth;
 
   // The operation is the path — POST /chat/reply — not a field in the body.
   const parts = new URL(req.url).pathname.split('/').filter(Boolean);
@@ -244,17 +244,23 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse(400, { error: 'Invalid JSON body.' });
   }
 
-  // Practising burns a generative call per turn, so the whole function is
-  // Pro-only. The client UI also gates it, but this is the real enforcement.
-  const denied = await proGateError(auth.supabase, auth.user.id);
-  if (denied) return denied;
-
   let built: BuiltRequest;
   try {
     built = ACTIONS[action](params);
   } catch (err) {
     if (err instanceof BadRequest) return jsonResponse(400, { error: err.message });
     return jsonResponse(400, { error: 'Invalid request parameters.' });
+  }
+
+  if (params.stream === true) {
+    return jsonLines(async (send) => {
+      let said = false;
+      const text = await streamProvider(built.system, built.messages, built.maxTokens, (soFar) => {
+        const end = said ? -1 : soFar.indexOf('~~~');
+        if (end > 0) { said = true; send({ type: 'said', text: soFar.slice(0, end).trim() }); }
+      });
+      return { text };
+    });
   }
 
   try {

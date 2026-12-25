@@ -1,7 +1,10 @@
 // A word list for a new collection, generated from a topic — the Pro
 // alternative to "Ask ChatGPT" and pasting the answer back.
 //
-//   POST /ai-collection-words { topic, count? } → { words }
+//   POST /ai-collection-words { topic, count?, stream? } → { words }
+//   With `stream: true` the answer comes as JSON lines (application/x-ndjson):
+//     { type: 'words', words }  the list so far, again each time it grows
+//     { type: 'done', words }  or  { type: 'error', error }  last
 //
 // `topic` is the user's free-text request ("family", "IELTS collocations"),
 // so it goes in a body. The reply is cleaned into bare lower-case words here,
@@ -11,15 +14,14 @@
 //
 // Deploy: `supabase functions deploy ai-collection-words`
 
+import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
 import {
+  aiGate,
   BadRequest,
   callProvider,
   corsHeaders,
   jsonResponse,
-  proGateError,
   reqStr,
-  requireUser,
-  underRateLimit,
 } from '../_shared/ai.ts';
 
 /** Matches the collection form's count box. */
@@ -60,34 +62,41 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
-
-  const denied = await proGateError(auth.supabase, auth.user.id);
-  if (denied) return denied;
+  const auth = await aiGate(req, { pro: true });
+  if (auth instanceof Response) return auth;
 
   let topic: string;
   let count: number;
+  let stream: boolean;
   try {
     const params = (await req.json() ?? {}) as Record<string, unknown>;
     topic = reqStr(params, 'topic', 200);
     count = wordCount(params.count);
+    stream = params.stream === true;
   } catch (err) {
     return jsonResponse(400, { error: err instanceof BadRequest ? err.message : 'Invalid JSON body.' });
   }
 
+  const system = 'You generate vocabulary lists for a language-learning app. Return ONLY the list.';
+  const messages = [{ role: 'user', content: prompt(topic, count) }];
+  // ~4 tokens a word, doubled: a list that runs on past its count is cut off early.
+  const maxTokens = 200 + count * 10;
+  const listed = (text: string) => [...new Set(text.split(/[\n,;]+/).map(clean).filter(Boolean))].slice(0, count);
+
+  if (stream) {
+    return jsonLines(async (send) => {
+      let sent = 0;
+      const text = await streamProvider(system, messages, maxTokens, (soFar) => {
+        // Up to the last line break: the line after it may be half a word.
+        const words = listed(soFar.slice(0, soFar.lastIndexOf('\n') + 1));
+        if (words.length > sent) { sent = words.length; send({ type: 'words', words }); }
+      });
+      return { words: listed(text) };
+    });
+  }
+
   try {
-    const text = await callProvider(
-      'You generate vocabulary lists for a language-learning app. Return ONLY the list.',
-      [{ role: 'user', content: prompt(topic, count) }],
-      4000,
-    );
-    const words = [...new Set(text.split(/[\n,;]+/).map(clean).filter(Boolean))].slice(0, count);
-    return jsonResponse(200, { words });
+    return jsonResponse(200, { words: listed(await callProvider(system, messages, maxTokens)) });
   } catch (err) {
     return jsonResponse(502, { error: (err as Error).message || 'AI provider error.' });
   }

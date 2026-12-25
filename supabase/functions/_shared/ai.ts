@@ -76,14 +76,62 @@ export function providerSetup(maxTokens: number) {
  * writes to a user's own rows wants `requireUser` instead.
  */
 export async function optionalUser(req: Request): Promise<{ supabase: SupabaseClient; user: User | null }> {
-  const authHeader = req.headers.get('Authorization') ?? '';
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_ANON_KEY')!,
-    { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } },
-  );
+  const supabase = callerClient(req);
+  // The anon key is nobody: no need to ask the auth server who it is.
+  if (!tokenUserId(req)) return { supabase, user: null };
   const { data: { user }, error } = await supabase.auth.getUser();
   return { supabase, user: error ? null : user };
+}
+
+/** A client that acts as whoever sent the request, so row-level policies apply to them. */
+function callerClient(req: Request): SupabaseClient {
+  return createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_ANON_KEY')!,
+    { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } },
+  );
+}
+
+/**
+ * The user id a request's token claims, NOT verified: good for starting a lookup
+ * early, never for deciding who someone is. Null for the anon key or no token.
+ */
+export function tokenUserId(req: Request): string | null {
+  const payload = (req.headers.get('Authorization') ?? '').split('.')[1];
+  if (!payload) return null;
+  try {
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof sub === 'string' && sub ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The checks in front of a generative call — signed in, under the rate limit
+ * and, with `pro`, on Pro — or the Response that turns the caller away.
+ *
+ * They run at once: in turn, they were three trips to the database before the
+ * AI was even asked. The Pro lookup starts from the token's unverified user id,
+ * which is safe because nothing is let through unless getUser() verified that
+ * same token, and the database checks its signature for itself.
+ */
+export async function aiGate(
+  req: Request, { pro }: { pro: boolean },
+): Promise<{ supabase: SupabaseClient; user: User } | Response> {
+  const signIn = () => jsonResponse(401, { error: 'Please sign in to use AI features.' });
+  const claimed = tokenUserId(req);
+  if (!claimed) return signIn();
+  const supabase = callerClient(req);
+  const [auth, allowed, denied] = await Promise.all([
+    supabase.auth.getUser(),
+    underRateLimit(supabase),
+    pro ? proGateError(supabase, claimed) : null,
+  ]);
+  const user = auth.error ? null : auth.data.user;
+  if (!user || user.id !== claimed) return signIn();
+  if (!allowed) return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
+  return denied ?? { supabase, user };
 }
 
 /** Verify the caller is a signed-in user. Returns the user + a scoped client, or null. */
@@ -166,12 +214,43 @@ export async function underAnonRateLimit(svc: SupabaseClient | null, req: Reques
 // ─── Provider call ──────────────────────────────────────────────────
 
 /** Call the configured AI provider. Throws on missing key or provider error. */
+/**
+ * How long a call may take before it's given up on: long enough to write
+ * `maxTokens` at a slow pace, so only a stuck one is cut off. Two of the longest
+ * fit in the client's 60s (AI_TIMEOUT_MS in src/lib/aiProviders.ts).
+ */
+export const providerTimeout = (maxTokens: number) => 8000 + maxTokens * 5;
+
+/**
+ * Runs one provider call, and once more if it got stuck, never connected or hit a
+ * server error on their side. Without a limit, one stuck call left the learner
+ * waiting until the app gave up. A refusal (bad key, quota) isn't retried.
+ */
+export async function withRetry<T>(ms: number, call: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    const giveUp = new AbortController();
+    const timer = setTimeout(() => giveUp.abort(), ms);
+    try {
+      return await call(giveUp.signal);
+    } catch (err) {
+      const stuck = giveUp.signal.aborted;
+      const again = stuck || err instanceof TypeError || /^API error:? 5\d\d/.test((err as Error).message);
+      console.warn(`[ai] attempt ${attempt} ${stuck ? `gave up after ${ms}ms` : `failed: ${(err as Error).message}`}`);
+      if (attempt === 2 || !again) throw stuck ? new Error('The AI took too long to answer. Please try again.') : err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
 export async function callProvider(system: string, messages: ChatMessage[], maxTokens: number): Promise<string> {
   const { apiKey, model, max } = providerSetup(maxTokens);
   console.log(`[ai] provider=${PROVIDER} model=${model} maxTokens=${max}`);
-  const text = PROVIDER === 'anthropic'
-    ? await callAnthropic(apiKey, model, system, messages, max)
-    : await callOpenAICompatible(PROVIDER, apiKey, model, system, messages, max);
+  const startedAt = Date.now();
+  const text = await withRetry(providerTimeout(max), (signal) => PROVIDER === 'anthropic'
+    ? callAnthropic(apiKey, model, system, messages, max, signal)
+    : callOpenAICompatible(PROVIDER, apiKey, model, system, messages, max, signal));
+  console.log(`[ai] answered in ${Date.now() - startedAt}ms, ${text.length} chars`);
   // Perplexity (Sonar) is search-grounded and embeds citation markers like
   // [1][2] in its text — meaningless in our UI, so strip them. (Double-bracket
   // cloze markers [[word]] are untouched: they contain letters, not digits.)
@@ -184,8 +263,10 @@ async function callAnthropic(
   system: string,
   messages: ChatMessage[],
   maxTokens: number,
+  signal: AbortSignal,
 ): Promise<string> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
+    signal,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -197,7 +278,7 @@ async function callAnthropic(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message || `API error: ${res.status}`);
+    throw new Error(`API error ${res.status}${err?.error?.message ? `: ${err.error.message}` : ''}`);
   }
   const data = await res.json();
   const text = (data.content as { type: string; text?: string }[] | undefined)
@@ -225,8 +306,10 @@ async function callOpenAICompatible(
   system: string,
   messages: ChatMessage[],
   maxTokens: number,
+  signal: AbortSignal,
 ): Promise<string> {
   const res = await fetch(endpointFor(provider), {
+    signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...NO_USER_AGENT },
     body: JSON.stringify({

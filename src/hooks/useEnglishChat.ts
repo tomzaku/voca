@@ -60,6 +60,16 @@ export function useEnglishChat() {
     setMessages(history);
     setError(null);
     setIsLoading(true);
+    const last = history[history.length - 1];
+    // Once the partner has spoken the turn is over for the learner; the
+    // corrections to what they said arrive a moment later.
+    let said = false;
+    const onSaid = (text: string) => {
+      if (controller.signal.aborted || !text) return;
+      said = true;
+      setMessages([...history, { role: 'assistant', content: text }]);
+      setIsLoading(false);
+    };
     try {
       const raw = await callChatAction(
         history.length ? 'reply' : 'start',
@@ -72,11 +82,10 @@ export function useEnglishChat() {
           focus: s.focus,
           ...(history.length && { messages: history.map(({ role, content }) => ({ role, content })) }),
         },
-        { signal: controller.signal },
+        { signal: controller.signal, onSaid },
       );
       if (controller.signal.aborted) return null;
       const reply = readReply(raw);
-      const last = history[history.length - 1];
       const fixes = last ? fixesFor(last.content, reply.fixes) : [];
       setMessages([
         ...history.slice(0, -1),
@@ -85,7 +94,8 @@ export function useEnglishChat() {
       ]);
       return fixes;
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : String(err));
+      // With the reply already on screen, all that's lost is the corrections.
+      if (!controller.signal.aborted && !said) setError(err instanceof Error ? err.message : String(err));
       return null;
     } finally {
       if (flight.current === controller) { flight.current = null; setIsLoading(false); }

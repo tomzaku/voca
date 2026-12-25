@@ -77,7 +77,8 @@ export function CollectionForm({ editingId = null, initialName = '', initialWord
     if (!topic || generating) return;
     setGenerating(true);
     try {
-      const { text, added } = insertWords(wordsInput, '', parseWords((await generateCollectionWords(topic, wordCount(aiCount))).join('\n')));
+      const insert = (list: string[]) => insertWords(wordsInput, '', parseWords(list.join('\n')));
+      const { text, added } = insert(await generateCollectionWords(topic, wordCount(aiCount), (soFar) => setWordsInput(insert(soFar).text)));
       setWordsInput(text);
       toast.success(intl.formatMessage({ id: 'collections.generated' }, { count: added }));
     } catch (err) {

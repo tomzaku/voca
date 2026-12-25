@@ -16,26 +16,28 @@
 // Deploy: `supabase functions deploy ai-mindmap`
 
 import {
+  aiGate,
   BadRequest,
   type BuiltRequest,
   callProvider,
   corsHeaders,
   jsonResponse,
-  proGateError,
-  requireUser,
   serviceClient,
   stripFences,
-  underRateLimit,
 } from '../_shared/ai.ts';
 
-function build(p: Record<string, unknown>): BuiltRequest {
+function readWords(p: Record<string, unknown>): string[] {
   if (!Array.isArray(p.words)) throw new BadRequest('"words" must be an array.');
-  // `motherLang` only reaches the enrichment step below, never the prompt.
-  const words = p.words
+  return p.words
     .filter((w): w is string => typeof w === 'string')
     .slice(0, 40)
     .map((w) => w.trim().slice(0, 60))
     .filter(Boolean);
+}
+
+function build(p: Record<string, unknown>): BuiltRequest {
+  // `motherLang` only reaches the enrichment step below, never the prompt.
+  const words = readWords(p);
   if (words.length < 2) throw new BadRequest('"words" needs at least 2 entries.');
   const list = words.map((w) => `"${w}"`).join(', ');
 
@@ -43,58 +45,63 @@ function build(p: Record<string, unknown>): BuiltRequest {
 
 Group the words into ${Math.min(Math.max(Math.ceil(words.length / 5), 2), 8)} (or so) themed branches with short, memorable names (e.g. "Emotions & Attitudes", "Actions & Behavior"). Every input word must appear exactly once, as a leaf node under exactly one branch, spelled EXACTLY as given above.
 
-Return ONLY this JSON (jsMind node_tree format), no markdown, no extra text:
-{
-  "meta": { "name": "vocabulary-mindmap", "version": "1.0" },
-  "format": "node_tree",
-  "data": {
-    "id": "root",
-    "topic": "a short catchy title for the whole map (2-4 words)",
-    "emoji": "one emoji for the map",
-    "children": [
-      {
-        "id": "branch-1",
-        "topic": "theme name",
-        "emoji": "one emoji hinting at the theme",
-        "children": [
-          {
-            "id": "word-<the word>",
-            "topic": "<the word exactly as given>",
-            "emoji": "one emoji hinting at the word's meaning",
-            "children": []
-          }
-        ]
-      }
-    ]
-  }
-}
+Return ONLY lines of text in this form, no markdown, no extra text:
+MAP | a short catchy title for the whole map (2-4 words) | one emoji for the map
+THEME | theme name | one emoji hinting at the theme
+<a word of that theme, exactly as given> | one emoji hinting at the word's meaning
+<the next word of that theme> | its emoji
+THEME | the next theme | its emoji
+and so on.
 
-Do NOT include definitions — they are added separately.`;
+There are ${words.length} words: all ${words.length} must be in the map.`;
 
   return {
-    system: 'You design vocabulary mind maps for language learners. Return ONLY valid JSON matching the requested schema — no markdown fences, no commentary.',
+    system: 'You design vocabulary mind maps for language learners. Return ONLY the lines asked for — no markdown, no commentary.',
     messages: [{ role: 'user', content: prompt }],
-    // Each leaf is a pretty-printed node with a verbose id ("word-self-conscious")
-    // and an emoji that can cost 2-3 tokens, so ~60 tokens/word with headroom —
-    // 35 clipped larger sets mid-stream.
-    maxTokens: Math.min(600 + words.length * 60, 3500),
+    // A word and its emoji is ~12 tokens; the rest is headroom for long phrases.
+    maxTokens: 500 + words.length * 40,
   };
 }
+
+/**
+ * The model's lines as the node_tree the client draws and saves. The
+ * model used to write the whole tree itself, five times as long, which was most
+ * of the wait. A word it left out joins the smallest branch, so none the learner
+ * picked goes missing. Anything unexpected goes on as it came, for the client to judge.
+ */
+export function asNodeTree(raw: string, asked: string[]): string {
+  let topic = 'Vocabulary';
+  let emoji = '';
+  const branches: { id: string; topic: string; emoji: string; children: ReturnType<typeof leaf>[] }[] = [];
+  for (const line of raw.split('\n')) {
+    const cells = line.split('|').map((c) => c.trim());
+    if (cells[0] === 'MAP') [, topic = topic, emoji = ''] = cells;
+    else if (cells[0] === 'THEME' && cells[1]) branches.push({ id: `branch-${branches.length + 1}`, topic: cells[1], emoji: cells[2] ?? '', children: [] });
+    else if (cells.length === 2 && cells[0] && branches.length) branches[branches.length - 1].children.push(leaf(cells[0], cells[1]));
+  }
+  if (!branches.length) return raw;
+  const placed = new Set(branches.flatMap((b) => b.children.map((l) => l.topic.toLowerCase())));
+  for (const word of asked) {
+    if (placed.has(word.toLowerCase())) continue;
+    placed.add(word.toLowerCase());
+    branches.reduce((least, b) => (b.children.length < least.children.length ? b : least)).children.push(leaf(word, ''));
+  }
+  return JSON.stringify({
+    meta: { name: 'vocabulary-mindmap', version: '1.0' },
+    format: 'node_tree',
+    data: { id: 'root', topic, emoji, children: branches.filter((b) => b.children.length) },
+  });
+}
+
+const leaf = (word: string, emoji: string) => ({ id: `word-${word}`, topic: word, emoji, children: [] });
 
 /** Exported for supabase/functions/_local/serve.ts — see progress/index.ts. */
 export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
-
-  const denied = await proGateError(auth.supabase, auth.user.id);
-  if (denied) return denied;
+  const auth = await aiGate(req, { pro: true });
+  if (auth instanceof Response) return auth;
 
   let params: Record<string, unknown>;
   try {
@@ -112,7 +119,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    let text = await callProvider(built.system, built.messages, built.maxTokens);
+    let text = asNodeTree(await callProvider(built.system, built.messages, built.maxTokens), readWords(params));
     const motherLang = typeof params.motherLang === 'string' ? params.motherLang.slice(0, 40) : '';
     text = await enrichMindmapLeaves(text, motherLang);
     return jsonResponse(200, { text });

@@ -1,7 +1,10 @@
 // The configured provider's reply as it's written, for a route that shows it arriving
 // (ai-improve-writing with `stream: true`). Same providers, keys and models as callProvider.
 
-import { type ChatMessage, endpointFor, NO_USER_AGENT, providerSetup } from './ai.ts';
+import { type ChatMessage, corsHeaders, endpointFor, NO_USER_AGENT, providerSetup, withRetry } from './ai.ts';
+
+/** Longest wait for a stream to start; once it has, it's plainly not stuck. */
+const START_MS = 10_000;
 
 /** Each server-sent event's data, as JSON, from a streamed response body. */
 async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<Record<string, unknown>> {
@@ -35,22 +38,26 @@ export async function streamProvider(
   const { provider, apiKey, model, max } = providerSetup(maxTokens);
   console.log(`[ai] stream provider=${provider} model=${model} maxTokens=${max}`);
   const anthropic = provider === 'anthropic';
-  const res = await fetch(anthropic ? 'https://api.anthropic.com/v1/messages' : endpointFor(provider), {
-    method: 'POST',
-    headers: anthropic
-      ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', ...NO_USER_AGENT }
-      : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...NO_USER_AGENT },
-    body: JSON.stringify(anthropic
-      ? { model, max_tokens: max, system, messages, stream: true }
-      : {
-        model, max_tokens: max, stream: true,
-        messages: [{ role: 'system', content: system }, ...messages],
-        ...(provider === 'google' ? { reasoning_effort: 'none' } : {}),
-      }),
+  const res = await withRetry(START_MS, async (signal) => {
+    const r = await fetch(anthropic ? 'https://api.anthropic.com/v1/messages' : endpointFor(provider), {
+      method: 'POST',
+      signal,
+      headers: anthropic
+        ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', ...NO_USER_AGENT }
+        : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...NO_USER_AGENT },
+      body: JSON.stringify(anthropic
+        ? { model, max_tokens: max, system, messages, stream: true }
+        : {
+          model, max_tokens: max, stream: true,
+          messages: [{ role: 'system', content: system }, ...messages],
+          ...(provider === 'google' ? { reasoning_effort: 'none' } : {}),
+        }),
+    });
+    if (!r.ok || !r.body) throw await failure(r, model);
+    return r;
   });
-  if (!res.ok || !res.body) throw await failure(res, model);
   let text = '';
-  for await (const e of events(res.body)) {
+  for await (const e of events(res.body!)) {
     const piece = anthropic
       ? (e.type === 'content_block_delta' ? (e.delta as { text?: string })?.text : undefined)
       : (e.choices as { delta?: { content?: string } }[] | undefined)?.[0]?.delta?.content;
@@ -61,4 +68,27 @@ export async function streamProvider(
     onText(provider === 'perplexity' ? text.replace(/\[\d+\]/g, '') : text);
   }
   return provider === 'perplexity' ? text.replace(/\[\d+\]/g, '') : text;
+}
+
+/**
+ * An answer sent in JSON lines (application/x-ndjson): whatever `run` sends on
+ * the way, then what it resolves to as `{ type: 'done', … }`, or `{ type: 'error', error }`.
+ */
+export function jsonLines(run: (send: (line: unknown) => void) => Promise<Record<string, unknown>>): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (line: unknown) => {
+        // A learner who left mid-answer has closed the stream; there's nobody to tell.
+        try { controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`)); } catch { /* closed */ }
+      };
+      try {
+        send({ type: 'done', ...await run(send) });
+      } catch (err) {
+        send({ type: 'error', error: (err as Error).message || 'AI provider error.' });
+      }
+      try { controller.close(); } catch { /* closed */ }
+    },
+  });
+  return new Response(body, { headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } });
 }

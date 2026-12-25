@@ -194,8 +194,6 @@ export default async function handler(req: Request): Promise<Response> {
 async function lookup(req: Request): Promise<Response> {
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await optionalUser(req);
-
   let params: Record<string, unknown>;
   try {
     params = await req.json();
@@ -213,7 +211,9 @@ async function lookup(req: Request): Promise<Response> {
     return jsonResponse(400, { error: 'Invalid request parameters.' });
   }
 
-  const ask: Ask = { req, auth, word, learnLang, motherLang };
+  // Most lookups are a word already stored, so it's read while the caller is checked.
+  const [auth, cached] = await Promise.all([optionalUser(req), readWord(serviceClient(), word.toLowerCase())]);
+  const ask: Ask = { req, auth, cached, word, learnLang, motherLang };
   if (params.stream === true) return streamReply((onPreview) => resolve(ask, onPreview));
   const { status, body } = await resolve(ask);
   return jsonResponse(status, body);
@@ -222,12 +222,13 @@ async function lookup(req: Request): Promise<Response> {
 interface Ask {
   req: Request;
   auth: Auth;
+  cached: CachedWord | null;
   word: string;
   learnLang: string;
   motherLang: string;
 }
 
-async function resolve({ req, auth, word, learnLang, motherLang }: Ask, onPreview?: (word: WordData) => void): Promise<Reply> {
+async function resolve({ req, auth, cached, word, learnLang, motherLang }: Ask, onPreview?: (word: WordData) => void): Promise<Reply> {
   const wordKey = word.toLowerCase();
   const learnKey = learnLang.toLowerCase();
   const svc = serviceClient();
@@ -241,8 +242,7 @@ async function resolve({ req, auth, word, learnLang, motherLang }: Ask, onPrevie
     return hitReply(svc, auth, cached, learnLang, motherLang);
   };
 
-  // ── 1. Known word? ── (alone: it's the common case, and usually the only query)
-  const cached = await readWord(svc, wordKey);
+  // ── 1. Known word? ──
   if (cached) {
     console.log(`[word] cache HIT "${wordKey}" (${Date.now() - t0}ms)`);
     return await hit(cached);

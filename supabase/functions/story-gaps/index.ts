@@ -16,14 +16,13 @@
 // Deploy: `supabase functions deploy story-gaps`
 
 import {
+  aiGate,
   BadRequest,
   callProvider,
   corsHeaders,
   jsonResponse,
-  proGateError,
   requireUser,
   stripFences,
-  underRateLimit,
 } from '../_shared/ai.ts';
 
 const MAX_WORDS = 30;
@@ -128,8 +127,10 @@ export default async function handler(req: Request): Promise<Response> {
   const [id] = parts.slice(parts.lastIndexOf('story-gaps') + 1);
   if (id !== undefined && !UUID.test(id)) return jsonResponse(404, { error: 'Not found' });
 
-  const auth = await requireUser(req);
+  // Only creating asks the AI, so only creating is Pro and rate-limited.
+  const auth = id === undefined && req.method === 'POST' ? await aiGate(req, { pro: true }) : await requireUser(req);
   if (!auth) return jsonResponse(401, { error: 'Please sign in to use this feature.' });
+  if (auth instanceof Response) return auth;
   const db = auth.supabase;
 
   try {
@@ -144,12 +145,6 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     if (id === undefined && req.method === 'POST') {
-      if (!await underRateLimit(db)) {
-        return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-      }
-      const denied = await proGateError(db, auth.user.id);
-      if (denied) return denied;
-
       let body: Record<string, unknown>;
       try {
         body = (await req.json() ?? {}) as Record<string, unknown>;

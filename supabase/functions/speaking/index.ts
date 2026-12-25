@@ -19,16 +19,15 @@
 // Deploy: `supabase functions deploy speaking`
 
 import {
+  aiGate,
   BadRequest,
   callProvider,
   type ChatMessage,
   corsHeaders,
   jsonResponse,
   optLine,
-  proGateError,
   requireUser,
   stripFences,
-  underRateLimit,
 } from '../_shared/ai.ts';
 
 const MIN_WORDS = 3;
@@ -95,8 +94,9 @@ Return ONLY this exact JSON, no markdown, no extra text:
   "title": "short title for this conversation (4-8 words)",
   "situation": "one sentence describing the scene",
   "speakers": { "a": "name/role for speaker A", "b": "name/role for speaker B" },
-  "lines": [ { "speaker": "a", "text": "..." }, { "speaker": "b", "text": "..." } ]
-}`;
+  "lines": ["a: what speaker A says", "b: what speaker B says"]
+}
+Write the JSON on one line, with no indentation.`;
 
   return {
     system: 'You write short, natural spoken dialogues for language learners. Return ONLY valid JSON, no markdown, no explanation.',
@@ -124,12 +124,10 @@ function parseDialogue(text: string): Candidate | null {
   const linesRaw = Array.isArray(parsed.lines) ? parsed.lines : [];
   const lines = linesRaw
     .map((l): { speaker: 'a' | 'b'; text: string } | null => {
-      const row = l as Record<string, unknown>;
-      const speaker = row?.speaker;
-      const text2 = row?.text;
-      if ((speaker !== 'a' && speaker !== 'b') || typeof text2 !== 'string') return null;
-      const trimmed = text2.trim().slice(0, 300);
-      return trimmed ? { speaker, text: trimmed } : null;
+      // "a: …" rather than an object each: the answer is a third shorter, so it's ready sooner.
+      const said = typeof l === 'string' ? /^\s*([ab])\s*:\s*([\s\S]+)$/i.exec(l) : null;
+      const text = said?.[2].trim().slice(0, 300);
+      return said && text ? { speaker: said[1].toLowerCase() as 'a' | 'b', text } : null;
     })
     .filter((l): l is { speaker: 'a' | 'b'; text: string } => l !== null)
     .slice(0, 24);
@@ -160,8 +158,10 @@ export default async function handler(req: Request): Promise<Response> {
   const [id] = parts.slice(parts.lastIndexOf('speaking') + 1);
   if (id !== undefined && !UUID.test(id)) return jsonResponse(404, { error: 'Not found' });
 
-  const auth = await requireUser(req);
+  // Only creating asks the AI, so only creating is Pro and rate-limited.
+  const auth = id === undefined && req.method === 'POST' ? await aiGate(req, { pro: true }) : await requireUser(req);
   if (!auth) return jsonResponse(401, { error: 'Please sign in to use this feature.' });
+  if (auth instanceof Response) return auth;
   const db = auth.supabase;
 
   try {
@@ -176,12 +176,6 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     if (id === undefined && req.method === 'POST') {
-      if (!await underRateLimit(db)) {
-        return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-      }
-      const denied = await proGateError(db, auth.user.id);
-      if (denied) return denied;
-
       let body: Record<string, unknown>;
       try {
         body = (await req.json() ?? {}) as Record<string, unknown>;

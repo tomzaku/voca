@@ -1,7 +1,7 @@
 {
   "name": "voca",
   "private": true,
-  "version": "0.1.534",
+  "version": "0.1.535",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:functions": "cd supabase/functions && SUPABASE_URL=http://test SUPABASE_ANON_KEY=test deno test --allow-env hunts/ question-sets/",
+    "test:functions": "cd supabase/functions && SUPABASE_URL=http://test SUPABASE_ANON_KEY=test deno test --allow-env _shared/ai_test.ts hunts/ question-sets/",
     "preview": "vite preview",
     "db:push": "supabase db push",
     "db:migrate": "psql \"$DATABASE_URL\" -f supabase/migration.sql",

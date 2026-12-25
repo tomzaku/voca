@@ -9,14 +9,13 @@
 // Deploy: `supabase functions deploy ai-tutor-start`
 
 import {
+  aiGate,
   BadRequest,
   type BuiltRequest,
   callProvider,
   corsHeaders,
   jsonResponse,
   reqStr,
-  requireUser,
-  underRateLimit,
 } from '../_shared/ai.ts';
 
 function build(p: Record<string, unknown>): BuiltRequest {
@@ -34,12 +33,8 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
+  const auth = await aiGate(req, { pro: false });
+  if (auth instanceof Response) return auth;
 
   let params: Record<string, unknown>;
   try {

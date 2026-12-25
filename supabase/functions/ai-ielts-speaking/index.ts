@@ -20,12 +20,10 @@
 // Deploy: `supabase functions deploy ai-ielts-speaking`
 
 import {
+  aiGate,
   callProvider,
   corsHeaders,
   jsonResponse,
-  proGateError,
-  requireUser,
-  underRateLimit,
 } from '../_shared/ai.ts';
 import {
   line,
@@ -47,15 +45,8 @@ export default async function handler(req: Request): Promise<Response> {
   if (path !== '' && path !== 'question') return jsonResponse(404, { error: 'Not found' });
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
 
-  const auth = await requireUser(req);
-  if (!auth) return jsonResponse(401, { error: 'Please sign in to use AI features.' });
-
-  if (!await underRateLimit(auth.supabase)) {
-    return jsonResponse(429, { error: 'Too many requests — please slow down and try again shortly.' });
-  }
-
-  const denied = await proGateError(auth.supabase, auth.user.id);
-  if (denied) return denied;
+  const auth = await aiGate(req, { pro: true });
+  if (auth instanceof Response) return auth;
 
   let params: Record<string, unknown>;
   try {
