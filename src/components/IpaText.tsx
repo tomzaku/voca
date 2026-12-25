@@ -1,3 +1,4 @@
+import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { useIpaChoice } from '../hooks/useIpaChoice';
 import { useWordIpa } from '../hooks/useWordIpa';
@@ -34,16 +35,16 @@ export function IpaToggle({ className = '', accents = true }: { className?: stri
   const on = choice !== 'off';
   const label = intl.formatMessage({ id: on ? 'speaking.ipaOff' : 'speaking.ipaShow' });
   return (
-    <span className={`shrink-0 inline-flex items-center gap-0.5 p-0.5 rounded-full border text-xs font-bold transition-colors ${on ? 'border-accent-cyan/40 bg-accent-cyan/10' : 'border-border bg-bg-card'} ${className}`}>
+    <span className={`shrink-0 inline-flex items-center gap-0.5 rounded-full text-xs font-bold transition-colors ${on ? 'bg-accent-cyan/12' : 'bg-bg-tertiary hover:bg-bg-hover'} ${on && accents ? 'pr-1' : ''} ${className}`}>
       <button
         type="button"
         onClick={() => pick(on ? 'off' : accent)}
         aria-pressed={on}
         aria-label={label}
         title={label}
-        className={`h-7 px-3 rounded-full font-ipa cursor-pointer transition-colors ${on ? 'text-accent-cyan' : 'text-text-muted hover:text-text-primary'}`}
+        className={`h-8 px-3 rounded-full flex items-center gap-1.5 cursor-pointer transition-colors ${on ? 'text-accent-cyan hover:bg-accent-cyan/10' : 'text-text-secondary hover:text-text-primary'}`}
       >
-        /IPA/
+        <Icon icon={on ? 'lucide:eye' : 'lucide:eye-off'} width={14} /> IPA
       </button>
       {on && accents && (['us', 'uk'] as const).map((a) => (
         <button
@@ -51,7 +52,7 @@ export function IpaToggle({ className = '', accents = true }: { className?: stri
           type="button"
           onClick={() => pick(a)}
           aria-pressed={choice === a}
-          className={`h-7 px-2 rounded-full cursor-pointer transition-colors ${choice === a ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
+          className={`h-6 px-2 rounded-full cursor-pointer transition-colors ${choice === a ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
         >
           {a.toUpperCase()}
         </button>
