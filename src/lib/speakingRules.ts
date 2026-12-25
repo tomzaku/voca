@@ -12,6 +12,13 @@ export const IELTS_TURN_SECONDS: Record<IeltsConversation['part'], number> = {
   'Part 3': 60,
 };
 
+/** The minute to make notes before a cue card's long turn. */
+export const IELTS_PREP_SECONDS = 60;
+
+/** Whether line `i` answers a cue card — the only turn with time to prepare; Part 2's follow-ups have none. */
+export const isCueCardTurn = (lines: { speaker: 'a' | 'b'; text: string }[], i: number) =>
+  lines[i]?.speaker === 'b' && !!lines[i - 1] && lines[i - 1].speaker === 'a' && !!parseCueCard(lines[i - 1].text);
+
 /** Splits a Part 2 prompt into the task and its "You should say" points. */
 export function parseCueCard(text: string): { task: string; points: string[]; prep: boolean } | null {
   const m = text.match(/^(.*?)\s*You should say:\s*(.*?)\s*(You have one minute to prepare\.?)?\s*$/s);

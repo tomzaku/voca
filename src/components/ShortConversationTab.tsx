@@ -179,7 +179,9 @@ function QuestionCard({ q, progress, expanded, showTopic, onToggle, onNext }: {
   );
 }
 
-/** The open card. Its own component so leaving the question drops the
+/** The open card, one step at a time so there's never a choice between buttons
+ *  that sound alike: answer out loud, then compare with the sample, then the
+ *  next question. Its own component so leaving the question drops the
  *  recording (and stops the mic) along with everything else. */
 function QuestionBody({ q, done, onNext }: { q: SpeakingQuestion; done: boolean; onNext: () => void }) {
   const intl = useIntl();
@@ -192,19 +194,52 @@ function QuestionBody({ q, done, onNext }: { q: SpeakingQuestion; done: boolean;
   // The sample on screen is the script, should the learner read it aloud.
   const rec = useAnswerRecorder(() => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); }, showSample ? answer.answer : undefined);
 
+  // No microphone to use: saying it and ticking it off is all there is.
+  const noMic = rec.phase === 'unsupported' || rec.phase === 'denied';
+  const answered = noMic ? done : !!rec.heard && rec.phase !== 'recording' && rec.phase !== 'thinking';
+
   return (
     <div className="border-t border-border animate-fade-in">
+      {!answered && (
+        <div className="px-3 sm:px-4 pt-5 pb-4 flex flex-col items-center gap-2.5 text-center">
+          {noMic ? (
+            <button
+              onClick={() => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); }}
+              className="flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Icon icon="lucide:check" width={18} /> <FormattedMessage id="conversation.saidIt" />
+            </button>
+          ) : <RecordButton rec={rec} big />}
+          {noMic && (
+            <p className="max-w-sm text-xs text-text-muted leading-relaxed"><FormattedMessage id="conversation.answerHintNoMic" /></p>
+          )}
+        </div>
+      )}
+
+      {/* Theirs first, then the sample to hold it against. */}
+      <AnswerPanel rec={rec} />
+      {rec.phase === 'denied' && !answered && (
+        <div className="px-3 sm:px-4 pb-3"><RecordButton rec={rec} /></div>
+      )}
+      {rec.pronunciation.status !== 'off' && rec.pronunciation.status !== 'idle' && rec.phase !== 'recording' && (
+        <SentenceScorePanel
+          state={rec.pronunciation}
+          onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
+          className="px-3 sm:px-4 py-3 border-t border-border"
+        />
+      )}
+
       {!showSample ? (
-        <div className="px-3 sm:px-4 py-3">
+        <div className="px-3 sm:px-4 pb-3 flex justify-center">
           <button
             onClick={() => setShowSample(true)}
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-dashed border-border text-xs font-semibold text-text-muted hover:text-accent-cyan hover:border-accent-cyan/40 hover:bg-accent-cyan/5 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-text-muted hover:text-accent-cyan transition-colors cursor-pointer"
           >
-            <Icon icon="lucide:eye" width={14} /> <FormattedMessage id="conversation.showSample" />
+            <Icon icon="lucide:eye" width={14} /> <FormattedMessage id="conversation.stuckShowSample" />
           </button>
         </div>
       ) : (
-      <div className="px-3 sm:px-4 py-4 space-y-3">
+      <div className="px-3 sm:px-4 py-4 space-y-3 border-t border-border">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {q.sampleAnswers.length > 1 ? (
             <div className="flex gap-1 p-0.5 rounded-lg bg-bg-tertiary">
@@ -255,36 +290,27 @@ function QuestionBody({ q, done, onNext }: { q: SpeakingQuestion; done: boolean;
         </div>
       )}
 
-      <AnswerPanel rec={rec} />
-      {rec.pronunciation.status !== 'off' && rec.pronunciation.status !== 'idle' && rec.phase !== 'recording' && (
-        <SentenceScorePanel
-          state={rec.pronunciation}
-          onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
-          className="px-3 sm:px-4 py-3 border-t border-border"
-        />
-      )}
-
       <div className="px-3 sm:px-4 py-3 border-t border-border bg-bg-tertiary/40 flex flex-wrap items-center gap-2">
-        <RecordButton rec={rec} />
-        {done ? (
-          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-accent-green bg-accent-green/10">
-            <Icon icon="lucide:circle-check" width={14} /> <FormattedMessage id="conversation.statusPracticed" />
-          </span>
-        ) : (
+        {answered && (
+          <>
+            <button
+              onClick={onNext}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <FormattedMessage id="conversation.nextQuestion" /> <Icon icon="lucide:arrow-right" width={14} />
+            </button>
+            <RecordButton rec={rec} />
+          </>
+        )}
+        <PracticeButton topic={q.topic} focus={q.question} label={intl.formatMessage({ id: 'conversation.discussWithAi' })} onStart={() => markPracticed(q.id)} />
+        {!answered && (
           <button
-            onClick={() => markPracticed(q.id)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-green text-bg-primary hover:opacity-90 transition-opacity cursor-pointer"
+            onClick={onNext}
+            className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-text-muted hover:text-text-primary hover:bg-bg-hover/60 transition-colors cursor-pointer"
           >
-            <Icon icon="lucide:check" width={14} /> <FormattedMessage id="conversation.iAnsweredIt" />
+            <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.anotherQuestion" />
           </button>
         )}
-        <PracticeButton topic={q.topic} focus={q.question} label={intl.formatMessage({ id: 'conversation.practiceWithAi' })} onStart={() => markPracticed(q.id)} />
-        <button
-          onClick={onNext}
-          className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-text-muted hover:text-text-primary hover:bg-bg-hover/60 transition-colors cursor-pointer"
-        >
-          <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.random" />
-        </button>
       </div>
     </div>
   );

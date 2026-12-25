@@ -17,8 +17,7 @@ import { splitSentences } from '../lib/listeningRules';
 import { phonemizeWords, type IpaAccent, type WordIpa } from '../lib/sentenceIpa';
 import { addRecentRead, loadRecentReads, removeRecentRead, saveRecentReads, type RecentRead } from '../lib/readAloudRecents';
 import { finishPlanTask } from '../hooks/useCourse';
-
-type Tab = 'conversation' | 'dialogue' | 'ielts' | 'read' | 'video';
+import { scriptPath, speakingAddress, type SpeakingTab as Tab } from '../lib/speakingRoutes';
 
 function hasSelection() {
   const sel = window.getSelection();
@@ -766,39 +765,31 @@ const tabs: { key: Tab; labelId: string }[] = [
   { key: 'video', labelId: 'speaking.tabVideo' },
 ];
 
-/** Where a `/speaking` address with no sub-page in its path belongs. Text
- *  sent in with no tab (`/speaking?text=…`) is text to read aloud. */
-function tabFor(raw: string | null | undefined, params: URLSearchParams): Tab {
-  return (tabs.find((t) => t.key === raw)?.key ?? (params.has('text') ? 'read' : 'conversation')) as Tab;
-}
-
-/** Old shape (`/speaking?tab=ielts`) — sent to the equivalent path, keeping
- *  any other query params (a shared Read Aloud link carries its text there). */
+/** An address with no sub-page (`/speaking?tab=ielts`, the old shape) — sent to
+ *  the equivalent path, keeping any other query params. */
 export function SpeakingLegacyRedirect() {
   const [searchParams] = useSearchParams();
-  const tab = tabFor(searchParams.get('tab'), searchParams);
-  const rest = new URLSearchParams(searchParams);
-  rest.delete('tab');
-  const query = rest.toString();
-  return <Navigate to={`/speaking/${tab}${query ? `?${query}` : ''}`} replace />;
+  const { pathname, search } = speakingAddress(undefined, undefined, searchParams);
+  return <Navigate to={{ pathname, search }} replace />;
 }
 
 // Which sub-page this is — picked from the section's tab strip (SectionTabs).
-// An unknown `:tab` is canonicalized on load so the tab strip's own
-// active-link check (an exact path match) always agrees with what's showing.
-function useSpeakingTab(): Tab {
-  const { tab: raw } = useParams<{ tab: string }>();
+// Anything but a proper address is canonicalized on load, so the tab strip's
+// own active-link check (an exact path match) always agrees with what's showing.
+function useSpeakingTab(): { tab: Tab; id?: string } {
+  const { tab: rawTab, id } = useParams<{ tab: string; id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const resolved = tabFor(raw, searchParams);
+  const { tab, pathname, search } = speakingAddress(rawTab, id, searchParams);
+  const wrong = rawTab !== tab || (id !== undefined && !pathname.endsWith(`/${encodeURIComponent(id)}`)) || search !== searchParams.toString();
   useEffect(() => {
-    if (raw !== resolved) navigate({ pathname: `/speaking/${resolved}`, search: searchParams.toString() }, { replace: true });
-  }, [raw, resolved, searchParams, navigate]);
-  return resolved;
+    if (wrong) navigate({ pathname, search }, { replace: true });
+  }, [wrong, pathname, search, navigate]);
+  return { tab, id };
 }
 
 export function EnglishSpeakingPage() {
-  const activeTab = useSpeakingTab();
+  const { tab: activeTab, id: scriptId } = useSpeakingTab();
   const activeMeta = tabs.find((t) => t.key === activeTab)!;
   const contentRef = useRef<HTMLDivElement>(null);
   // An open video adds its title to the trail, and its tab's name becomes the
@@ -826,7 +817,14 @@ export function EnglishSpeakingPage() {
             <FormattedMessage id="speaking.speak" />
           </Link>
           <span className="text-text-muted/50">/</span>
-          <span className="font-bold text-text-primary"><FormattedMessage id={activeMeta.labelId} /></span>
+          {/* With a conversation open, its page's name leads back to the list. */}
+          {scriptId && (activeTab === 'ielts' || activeTab === 'dialogue') ? (
+            <Link to={scriptPath(activeTab)} className="font-bold text-text-primary hover:text-accent-cyan transition-colors">
+              <FormattedMessage id={activeMeta.labelId} />
+            </Link>
+          ) : (
+            <span className="font-bold text-text-primary"><FormattedMessage id={activeMeta.labelId} /></span>
+          )}
         </h1>
       )}
 

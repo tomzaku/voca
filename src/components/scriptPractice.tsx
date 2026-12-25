@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { speakText, stopSpeaking } from '../lib/tts';
-import { AnswerPanel, Playback, RecordButton, useAnswerRecorder } from './AnswerRecorder';
+import { AnswerPanel, Playback, RecordButton, useAnswerRecorder, type AnswerRecording } from './AnswerRecorder';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import type { SilenceStop } from '../hooks/useVoiceRecorder';
 import { gradeDictation } from '../lib/listeningRules';
@@ -29,7 +29,7 @@ const TONE: Record<Tone, { avatar: string; name: string; bubble: string; ring: s
 
 /** One practice option in the bar's menu: what it's called, what it does, a switch. */
 function OptionRow({ label, hint, checked, onChange }: {
-  label: string; hint: string; checked: boolean; onChange: (on: boolean) => void;
+  label: string; hint?: string; checked: boolean; onChange: (on: boolean) => void;
 }) {
   return (
     <button
@@ -41,7 +41,7 @@ function OptionRow({ label, hint, checked, onChange }: {
     >
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-bold text-text-primary">{label}</span>
-        <span className="block text-[11px] text-text-muted leading-snug">{hint}</span>
+        {hint && <span className="block text-[11px] text-text-muted leading-snug">{hint}</span>}
       </span>
       <ToggleSwitch checked={checked} />
     </button>
@@ -73,8 +73,11 @@ export function PracticeDock({ children }: { children: React.ReactNode }) {
  * across scripts, so they sit behind one button; in the menu each has room for
  * the sentence saying what it does. How far through a run you are is the line
  * along the bar's top edge.
+ *
+ * It lays itself out by its own width, not the window's: beside a list or the
+ * takes it can be narrow on a wide screen.
  */
-export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, onShadow, showLines, onShowLines, handsFree, onHandsFree, onStart }: {
+export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, onShadow, showLines, onShowLines, handsFree, onHandsFree, onStart, onMock, practiced, onPracticed }: {
   /** What each side is called — "Barista", "Customer". */
   names: Record<Speaker, string>;
   /** The sides a learner can take: both in a dialogue, only the candidate in an exam. */
@@ -94,6 +97,15 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
   onHandsFree?: (on: boolean) => void;
   /** A run from the top is starting. */
   onStart?: () => void;
+  /**
+   * An exam script can also be sat as a mock test. There's only one part to
+   * take in one, so in place of the cast the bar asks how to practise —
+   * listen, role-play or mock test — and Start does whichever is picked.
+   */
+  onMock?: () => void;
+  /** Ticked off by hand: rarely needed, since finishing a run does it, so it's in the menu. */
+  practiced?: boolean;
+  onPracticed?: (on: boolean) => void;
 }) {
   const intl = useIntl();
   const starting = player.status === 'loading' && player.index === 0;
@@ -106,8 +118,24 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
   const canSwap = roles.includes(other);
   const take = (s: Speaker) => { setSide(s); onMode(s); };
 
-  // The options only shape a role-play — there's nothing to set while listening.
-  const hasOptions = !listening && !!(onShadow || onShowLines || onHandsFree);
+  const [mockPicked, setMockPicked] = useState(false);
+  const way = listening ? 'listen' : mockPicked && !player.running ? 'mock' : 'play';
+  const ways = [
+    { id: 'listen', icon: 'lucide:headphones', labelId: 'speaking.wayListen' },
+    { id: 'play', icon: 'lucide:messages-square', labelId: 'speaking.wayRolePlay' },
+    { id: 'mock', icon: 'lucide:award', labelId: 'speaking.mockTitle' },
+  ] as const;
+  const pickWay = (w: 'listen' | 'play' | 'mock') => {
+    if (w === way) return;
+    setMockPicked(w === 'mock');
+    if (w === 'mock') player.stop();
+    const m = w === 'listen' ? 'listen' : side;
+    if (m !== mode) onMode(m);
+  };
+
+  // These only shape a role-play — there's nothing to set for the others.
+  const rolePlayOptions = way === 'play' && !!(onShadow || onShowLines || onHandsFree);
+  const hasOptions = rolePlayOptions || !!onPracticed;
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -142,6 +170,7 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
   }`;
 
   return (
+    <div className="@container">
     <div className="relative p-2 rounded-2xl border border-border bg-bg-card/95 backdrop-blur shadow-lg flex flex-wrap items-center gap-2">
       {stepping && (
         <div
@@ -156,42 +185,63 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
         </div>
       )}
 
-      {/* The cast: who Voca plays and who you play. */}
-      <div className="basis-full sm:basis-0 sm:flex-1 min-w-0 flex items-stretch gap-2">
-        <div className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-bg-tertiary">
-          <span className={`${partLabel} text-text-muted`}><FormattedMessage id="speaking.castApp" /></span>
-          <span className={`${partName} text-text-secondary`}>{listening ? `${names.a} · ${names.b}` : names[other]}</span>
+      {onMock ? (
+        <div role="group" aria-label={intl.formatMessage({ id: 'speaking.wayToPractise' })} className="basis-full @2xl:basis-0 @2xl:flex-1 min-w-0 flex gap-1 p-1 rounded-xl bg-bg-tertiary">
+          {ways.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              aria-pressed={way === w.id}
+              onClick={() => pickWay(w.id)}
+              className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
+                way === w.id ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-primary'
+              }`}
+            >
+              <Icon icon={w.icon} width={15} className="shrink-0" /> <span className="truncate"><FormattedMessage id={w.labelId} /></span>
+            </button>
+          ))}
         </div>
-        {/* Your part is the one that changes, so the way to change it is on
-            your card. While only listening, tapping it takes the part. */}
-        {listening || canSwap ? (
+      ) : (
+        // The cast: who Voca plays and who you play.
+        <div className="basis-full @2xl:basis-0 @2xl:flex-1 min-w-0 flex items-stretch gap-2">
+          <div className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-bg-tertiary">
+            <span className={`${partLabel} text-text-muted`}><FormattedMessage id="speaking.castApp" /></span>
+            <span className={`${partName} text-text-secondary`}>{listening ? `${names.a} · ${names.b}` : names[other]}</span>
+          </div>
+          {/* Your part is the one that changes, so the way to change it is on
+              your card. While only listening, tapping it takes the part. */}
+          {listening || canSwap ? (
+            <button
+              type="button"
+              onClick={() => take(listening ? side : other)}
+              title={listening ? undefined : intl.formatMessage({ id: 'speaking.castSwitch' })}
+              className={`${yourPartClass} cursor-pointer`}
+            >
+              {yourPart}
+            </button>
+          ) : (
+            <div className={yourPartClass}>{yourPart}</div>
+          )}
+        </div>
+      )}
+
+      <div className="basis-full @2xl:basis-auto flex items-center gap-2">
+        {!onMock && (
           <button
             type="button"
-            onClick={() => take(listening ? side : other)}
-            title={listening ? undefined : intl.formatMessage({ id: 'speaking.castSwitch' })}
-            className={`${yourPartClass} cursor-pointer`}
+            role="switch"
+            aria-checked={listening}
+            onClick={() => onMode(listening ? side : 'listen')}
+            className="flex items-center gap-2 pl-1 pr-2 text-xs font-bold text-text-secondary whitespace-nowrap cursor-pointer"
           >
-            {yourPart}
+            <ToggleSwitch checked={listening} />
+            <FormattedMessage id="speaking.listenOnly" />
           </button>
-        ) : (
-          <div className={yourPartClass}>{yourPart}</div>
         )}
-      </div>
-
-      <div className="basis-full sm:basis-auto flex items-center gap-2">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={listening}
-          onClick={() => onMode(listening ? side : 'listen')}
-          className="flex items-center gap-2 pl-1 pr-2 text-xs font-bold text-text-secondary whitespace-nowrap cursor-pointer"
-        >
-          <ToggleSwitch checked={listening} />
-          <FormattedMessage id="speaking.listenOnly" />
-        </button>
         <span className="flex-1" />
         {hasOptions && (
-          <div ref={menuRef} className="relative">
+          // Not positioned, so the menu lines up with the bar: beside the button it ran off a phone's left edge.
+          <div ref={menuRef}>
             <button
               type="button"
               onClick={() => setMenu((v) => !v)}
@@ -207,7 +257,7 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
             </button>
             {menu && (
               <div className="absolute right-0 bottom-full mb-2 w-72 max-w-[calc(100vw-2rem)] p-1.5 rounded-xl border border-border bg-bg-card shadow-xl animate-fade-in">
-                {onShadow && (
+                {rolePlayOptions && onShadow && (
                   <OptionRow
                     label={intl.formatMessage({ id: 'speaking.shadow' })}
                     hint={intl.formatMessage({ id: 'speaking.shadowTitle' })}
@@ -215,7 +265,7 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
                     onChange={onShadow}
                   />
                 )}
-                {!shadow && onShowLines && (
+                {rolePlayOptions && !shadow && onShowLines && (
                   <OptionRow
                     label={intl.formatMessage({ id: 'speaking.showLines' })}
                     hint={intl.formatMessage({ id: 'speaking.showLinesTitle' })}
@@ -223,7 +273,7 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
                     onChange={onShowLines}
                   />
                 )}
-                {onHandsFree && (
+                {rolePlayOptions && onHandsFree && (
                   <OptionRow
                     label={intl.formatMessage({ id: 'speaking.handsFree' })}
                     hint={intl.formatMessage({ id: 'speaking.handsFreeTitle' })}
@@ -231,12 +281,19 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
                     onChange={onHandsFree}
                   />
                 )}
+                {onPracticed && (
+                  <OptionRow
+                    label={intl.formatMessage({ id: 'speaking.practiced' })}
+                    checked={!!practiced}
+                    onChange={onPracticed}
+                  />
+                )}
               </div>
             )}
           </div>
         )}
         <button
-          onClick={() => { if (player.running) player.stop(); else { onStart?.(); void player.playFrom(0); } }}
+          onClick={() => { if (player.running) player.stop(); else if (way === 'mock') onMock?.(); else { onStart?.(); void player.playFrom(0); } }}
           className={`flex items-center gap-1.5 h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
             player.running ? 'bg-bg-tertiary text-text-primary hover:bg-bg-hover' : 'bg-accent-cyan text-bg-primary hover:opacity-90'
           }`}
@@ -246,9 +303,10 @@ export function PlayerBar({ names, roles, mode, onMode, player, total, shadow, o
             width={15}
             className={starting ? 'animate-spin' : ''}
           />
-          {intl.formatMessage({ id: player.running ? 'speaking.stop' : listening ? 'speaking.playAll' : 'speaking.startRolePlay' })}
+          {intl.formatMessage({ id: player.running ? 'speaking.stop' : listening ? 'speaking.playAll' : way === 'mock' ? 'speaking.startMock' : 'speaking.startRolePlay' })}
         </button>
       </div>
+    </div>
     </div>
   );
 }
@@ -335,6 +393,66 @@ export function Transcript({ lines, names, tones, mode, player, revealed, onReve
 
 /** A dialogue line: a breath between phrases mustn't end it. */
 export const LINE_SILENCE: SilenceStop = { quietMs: 1800, noVoiceMs: 8000 };
+/** A free answer has thinking pauses a scripted line doesn't — wait longer before taking quiet as done. */
+export const ANSWER_SILENCE: SilenceStop = { quietMs: 3500, noVoiceMs: 12000 };
+
+/**
+ * Hands each finished try to `onResult`, and the turn on to `onContinue`:
+ * by itself with `auto`, or from `leave` (the Continue button). With `keep`,
+ * leaving mid-recording waits for the words first — the turn's recorder goes
+ * when the script moves on, so an answer cut off there would be lost. A second
+ * press doesn't wait for the sound score.
+ */
+export function useTakeHandoff(rec: AnswerRecording, { onResult, onContinue, auto = false, keep = false }: {
+  onResult?: (r: TurnResult) => void;
+  onContinue?: () => void;
+  auto?: boolean;
+  keep?: boolean;
+}) {
+  const [leaving, setLeaving] = useState(false);
+  // Settled: transcribed, and scored where the device scores.
+  const settled = rec.phase === 'idle' && rec.heard !== null && rec.pronunciation.status !== 'working';
+  const pending = rec.phase === 'recording' || rec.phase === 'thinking' || (rec.heard !== null && !settled);
+  const report = () => {
+    const p = rec.pronunciation;
+    onResult?.({
+      heard: rec.heard ?? '',
+      score: p.status === 'done' ? p.result.score : null,
+      detail: p.status === 'done' ? p.result : null,
+      audio: rec.audio,
+      seconds: rec.seconds,
+    });
+  };
+  const live = useRef({ report, onContinue, leaving });
+  useEffect(() => { live.current = { report, onContinue, leaving }; });
+
+  useEffect(() => {
+    if (!settled) return;
+    live.current.report();
+    if (live.current.leaving) { live.current.onContinue?.(); return; }
+    if (!auto) return;
+    // Long enough to glance at the score before the next line starts.
+    const t = setTimeout(() => live.current.onContinue?.(), 1500);
+    return () => clearTimeout(t);
+  }, [settled, auto]);
+  // Leaving with nothing to wait for after all: the recording came back empty.
+  useEffect(() => { if (leaving && !pending && !settled) live.current.onContinue?.(); }, [leaving, pending, settled]);
+
+  const leave = () => {
+    if (keep && pending) {
+      if (!leaving) {
+        setLeaving(true);
+        if (rec.phase === 'recording') rec.stop();
+        return;
+      }
+      // Still being written down: that's the part worth waiting for.
+      if (rec.heard === null) return;
+      report();
+    } else if (rec.phase === 'recording') rec.stop();
+    onContinue?.();
+  };
+  return { settled, leaving, leave };
+}
 
 const AUTO_KEY = 'voca.autoRecordTurn';
 const readFlag = (key: string, fallback: boolean) => {
@@ -360,7 +478,7 @@ export const useHandsFree = () => useStoredFlag('voca.handsFreeScript', true);
  * against the line itself when you said it, or your own words when you didn't
  * (see useAnswerRecorder). Mount it keyed by the turn, so each one starts fresh.
  */
-export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered, silence = LINE_SILENCE, continueLabel, handsFree = false, onResult, scripted = false, resultInDrawer = false, compact = false }: {
+export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered, silence = LINE_SILENCE, continueLabel, handsFree = false, onResult, scripted = false, resultInDrawer = false, compact = false, keepTake = false, hold = false }: {
   title: string;
   hint: React.ReactNode;
   onContinue: () => void;
@@ -384,47 +502,34 @@ export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered
   /** Inside a small panel: no card of its own, just what was heard and two
    *  big buttons. Where the scores go is the caller's (`onResult`). */
   compact?: boolean;
+  /** Continue finishes the take first instead of dropping it — for answers that get marked. */
+  keepTake?: boolean;
+  /** Not time to speak yet (a cue card's minute to prepare): the mic waits to open by itself. */
+  hold?: boolean;
 }) {
   const intl = useIntl();
   const rec = useAnswerRecorder(onAnswered, say, { stopOnSilence: silence, scripted });
   const [auto, setAuto] = useState(() => readFlag(AUTO_KEY, true));
   const recordable = say !== undefined && rec.phase !== 'unsupported';
 
-  // Settled: transcribed, and scored where the device scores.
-  const settled = rec.phase === 'idle' && rec.heard !== null && rec.pronunciation.status !== 'working';
-  const continueRef = useRef(onContinue);
-  const resultRef = useRef(onResult);
-  useEffect(() => { continueRef.current = onContinue; resultRef.current = onResult; });
-  useEffect(() => {
-    if (!settled) return;
-    const p = rec.pronunciation;
-    resultRef.current?.({
-      heard: rec.heard ?? '',
-      score: p.status === 'done' ? p.result.score : null,
-      detail: p.status === 'done' ? p.result : null,
-      audio: rec.audio,
-    });
-    if (!handsFree) return;
-    // Long enough to glance at the score before the next line starts.
-    const t = setTimeout(() => continueRef.current(), 1500);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settled, handsFree]);
+  const { settled, leaving, leave } = useTakeHandoff(rec, { onResult, onContinue, auto: handsFree, keep: keepTake });
 
   const started = useRef(false);
   useEffect(() => {
-    if (!recordable || !(auto || handsFree) || started.current) return;
+    if (hold || !recordable || !(auto || handsFree) || started.current) return;
     started.current = true;
+    // Already recorded by hand during the wait: that's the take.
+    if (rec.phase !== 'idle' || rec.heard !== null) return;
     rec.start();
     // Once per turn: a later toggle of Auto doesn't re-record this one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hold]);
 
   const toggleAuto = () => {
     const on = !auto;
     setAuto(on);
     writeFlag(AUTO_KEY, on);
-    if (on && rec.phase === 'idle' && rec.heard === null) { started.current = true; rec.start(); }
+    if (on && !hold && rec.phase === 'idle' && rec.heard === null) { started.current = true; rec.start(); }
     else if (!on && rec.phase === 'recording') rec.stop();
   };
 
@@ -459,7 +564,7 @@ export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered
             </button>
           )}
           <button
-            onClick={() => { if (recording) rec.stop(); onContinue(); }}
+            onClick={leave}
             className="btn-3d flex-1 min-w-0 flex items-center justify-center gap-2 px-2 py-3 bg-accent-purple text-bg-primary text-sm"
           >
             {continueLabel ?? <FormattedMessage id="speaking.revealContinue" />} <Icon icon="lucide:arrow-right" className="text-lg shrink-0" />
@@ -512,10 +617,11 @@ export function YourTurnBar({ title, hint, onContinue, children, say, onAnswered
           </>
         )}
         <button
-          onClick={() => { if (rec.phase === 'recording') rec.stop(); onContinue(); }}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-accent-yellow text-bg-primary hover:opacity-90 cursor-pointer shrink-0"
+          onClick={leave}
+          aria-busy={leaving}
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-accent-yellow text-bg-primary hover:opacity-90 cursor-pointer shrink-0 ${leaving ? 'opacity-70' : ''}`}
         >
-          {continueLabel ?? <FormattedMessage id="speaking.revealContinue" />} <Icon icon="lucide:arrow-right" width={13} />
+          {continueLabel ?? <FormattedMessage id="speaking.revealContinue" />} <Icon icon={leaving ? 'lucide:loader-circle' : 'lucide:arrow-right'} className={leaving ? 'animate-spin' : ''} width={13} />
         </button>
       </div>
     </div>
@@ -531,6 +637,8 @@ export interface TurnResult {
   detail: SentenceScore | null;
   /** The try itself, to hear again — held in memory only, for this run. */
   audio: Blob | null;
+  /** How long they spoke. */
+  seconds: number | null;
 }
 
 /**
@@ -556,13 +664,15 @@ export type TurnLog = ReturnType<typeof useTurnLog>;
  * when the next line starts), and it becomes the summary once the run ends.
  * Narrower screens get the summary inline, under the transcript, at the end.
  */
-export function TurnLogLayout({ log, active, lines, matchScript, onReplay, children }: {
+export function TurnLogLayout({ log, active, lines, matchScript, onReplay, extra, children }: {
   log: TurnLog;
   /** Role-playing (not just listening) and a run is going. */
   active: boolean;
   lines: ScriptLine[];
   matchScript: boolean;
   onReplay: () => void;
+  /** Shown above the takes once the run ends — an IELTS band, say. */
+  extra?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const showDrawer = !log.hidden && (active || log.results.size > 0);
@@ -580,6 +690,7 @@ export function TurnLogLayout({ log, active, lines, matchScript, onReplay, child
             matchScript={matchScript}
             onReplay={onReplay}
             onClose={log.hide}
+            extra={extra}
           />
         </aside>
       )}
@@ -588,18 +699,19 @@ export function TurnLogLayout({ log, active, lines, matchScript, onReplay, child
 }
 
 /** The end-of-run summary under the transcript, for screens without the drawer. */
-export function InlineTurnSummary({ log, lines, matchScript, onReplay, always = false }: {
+export function InlineTurnSummary({ log, lines, matchScript, onReplay, extra, always = false }: {
   log: TurnLog;
   lines: ScriptLine[];
   matchScript: boolean;
   onReplay: () => void;
+  extra?: React.ReactNode;
   /** No drawer on this page at any width — the summary is always the inline one. */
   always?: boolean;
 }) {
   if (!log.finished || log.hidden || !log.results.size) return null;
   return (
     <div className={always ? '' : 'xl:hidden'}>
-      <TurnSummary variant="inline" lines={lines} results={log.results} latest={log.latest} finished matchScript={matchScript} onReplay={onReplay} onClose={log.hide} />
+      <TurnSummary variant="inline" lines={lines} results={log.results} latest={log.latest} finished matchScript={matchScript} onReplay={onReplay} onClose={log.hide} extra={extra} />
     </div>
   );
 }
@@ -634,7 +746,7 @@ export function useTakeUrls(results: Map<number, TurnResult>) {
 }
 
 /** How each of the learner's turns went, live during the run and after it. */
-function TurnSummary({ variant, lines, results, latest, finished, matchScript, onReplay, onClose }: {
+function TurnSummary({ variant, lines, results, latest, finished, matchScript, onReplay, onClose, extra }: {
   variant: 'drawer' | 'inline';
   lines: ScriptLine[];
   results: Map<number, TurnResult>;
@@ -644,6 +756,7 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
   matchScript: boolean;
   onReplay: () => void;
   onClose: () => void;
+  extra?: React.ReactNode;
 }) {
   const intl = useIntl();
   const { rows, avg } = turnRows(lines, results, matchScript);
@@ -660,12 +773,12 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
   // Inline, it appears as the run ends, wherever the transcript left the page.
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (variant === 'inline') ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (variant === 'inline') ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [variant]);
   const drawer = variant === 'drawer';
 
   return (
-    <section ref={ref} className={`rounded-xl border border-accent-cyan/25 bg-bg-card p-4 animate-fade-in ${drawer ? 'mt-3' : 'mt-4'}`}>
+    <section ref={ref} className={`scroll-mt-20 rounded-xl border border-accent-cyan/25 bg-bg-card p-4 animate-fade-in ${drawer ? '' : 'mt-4'}`}>
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 rounded-full bg-accent-cyan/10 text-accent-cyan flex items-center justify-center shrink-0">
           <Icon icon="lucide:clipboard-check" width={17} />
@@ -680,7 +793,12 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
             {rows.length > 0 && <>{' · '}<FormattedMessage id="speaking.summaryTapHint" /></>}
           </p>
         </div>
-        {avg !== null && <span className={`text-2xl font-extrabold tabular-nums ${TEXT[tone(avg)]}`}>{avg}</span>}
+        {avg !== null && (
+          <span className="text-right shrink-0">
+            <span className={`block text-2xl leading-none font-extrabold tabular-nums ${TEXT[tone(avg)]}`}>{avg}</span>
+            <span className="block mt-1 text-[10px] font-semibold text-text-muted"><FormattedMessage id="speaking.summaryAverage" /></span>
+          </span>
+        )}
         <button
           onClick={onClose}
           className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
@@ -693,50 +811,52 @@ function TurnSummary({ variant, lines, results, latest, finished, matchScript, o
       {!rows.length && (
         <p className="mt-3 text-xs text-text-muted leading-relaxed"><FormattedMessage id="speaking.summaryEmpty" /></p>
       )}
+      {finished && rows.length > 0 && extra}
       <ul className="mt-3 divide-y divide-border">
         {rows.map(({ i, r, value, grade }) => {
           const expanded = open === i;
           const url = urls.get(i);
           return (
-            <li key={i} className="py-2.5">
-              <div className="flex items-start gap-3">
-                <span className={`w-10 text-right ${drawer ? 'text-lg' : 'text-sm'} font-bold tabular-nums shrink-0 mt-0.5 ${value === null ? 'text-text-muted' : TEXT[tone(value)]}`}>
+            <li key={i} className="py-3">
+              <button
+                onClick={() => setOpen(expanded ? null : i)}
+                aria-expanded={expanded}
+                className="w-full flex items-start gap-3 text-left cursor-pointer group"
+              >
+                <span className={`w-8 text-lg leading-snug font-bold tabular-nums shrink-0 ${value === null ? 'text-text-muted' : TEXT[tone(value)]}`}>
                   {value ?? '—'}
                 </span>
-                <div className="flex-1 min-w-0 flex items-start gap-3">
-                  <button
-                    onClick={() => setOpen(expanded ? null : i)}
-                    aria-expanded={expanded}
-                    className="w-full flex-1 min-w-0 text-left cursor-pointer group"
-                  >
-                    <span className={`block ${drawer ? 'text-base' : 'text-sm'} text-text-primary leading-snug group-hover:text-accent-cyan transition-colors`}>{lines[i].text}</span>
-                    <span className={`block mt-0.5 ${drawer ? 'text-sm' : 'text-xs'} text-text-muted italic leading-snug`}>
-                      {r.heard ? `“${r.heard}”` : intl.formatMessage({ id: 'conversation.recordNothingHeard' })}
-                    </span>
-                  </button>
-                  <span className="flex items-center gap-1 shrink-0">
-                    {url && <Playback url={url} />}
-                    <button
-                      onClick={() => speakText(lines[i].text, { voice: lines[i].voice }).catch(() => {})}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-accent-cyan hover:bg-bg-hover/60 cursor-pointer"
-                      aria-label={intl.formatMessage({ id: 'speaking.listenLine' })}
-                      title={intl.formatMessage({ id: 'speaking.listenLine' })}
-                    >
-                      <Icon icon="lucide:volume-2" width={14} />
-                    </button>
-                    <button
-                      onClick={() => setOpen(expanded ? null : i)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-hover/60 cursor-pointer"
-                      aria-label={intl.formatMessage({ id: 'speaking.summaryTapHint' })}
-                    >
-                      <Icon icon={expanded ? 'lucide:chevron-up' : 'lucide:chevron-down'} width={14} />
-                    </button>
+                {/* A line to repeat leads with the line; a free answer with what they
+                    said, since the model is only something to compare with. */}
+                <span className="flex-1 min-w-0">
+                  {matchScript && (
+                    <span className={`text-sm text-text-primary leading-snug ${expanded ? 'block' : 'line-clamp-2'}`}>{lines[i].text}</span>
+                  )}
+                  <span className={`${matchScript ? 'mt-1 text-xs text-text-muted italic' : 'text-sm text-text-primary'} leading-snug ${expanded ? 'block' : matchScript ? 'line-clamp-1' : 'line-clamp-3'}`}>
+                    {r.heard ? `“${r.heard}”` : intl.formatMessage({ id: 'conversation.recordNothingHeard' })}
                   </span>
-                </div>
+                </span>
+                <Icon icon={expanded ? 'lucide:chevron-up' : 'lucide:chevron-down'} width={16} className="shrink-0 mt-0.5 text-text-muted group-hover:text-text-primary" />
+              </button>
+              <div className="mt-2 ml-11 flex flex-wrap items-center gap-1.5">
+                {url && <Playback url={url} />}
+                <button
+                  onClick={() => speakText(lines[i].text, { voice: lines[i].voice }).catch(() => {})}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-text-secondary bg-bg-tertiary hover:text-text-primary hover:bg-bg-hover transition-colors cursor-pointer"
+                >
+                  <Icon icon="lucide:volume-2" width={12} />
+                  <FormattedMessage id={matchScript ? 'speaking.listenLine' : 'speaking.summaryHearModel'} />
+                </button>
               </div>
 
               {expanded && (
-                <div className="mt-2 ml-[3.25rem] rounded-xl border border-border bg-bg-tertiary/40 p-3 animate-fade-in">
+                <div className="mt-2.5 ml-11 rounded-xl bg-bg-tertiary/50 p-3 animate-fade-in">
+                  {!matchScript && (
+                    <div className="mb-3 pb-3 border-b border-border">
+                      <p className="text-xs font-bold text-text-secondary mb-1"><FormattedMessage id="speaking.summaryModel" /></p>
+                      <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line">{lines[i].text}</p>
+                    </div>
+                  )}
                   {r.detail ? (
                     <SentenceScorePanel
                       state={{ status: 'done', result: r.detail }}

@@ -6,7 +6,7 @@ import { useTheme, type Theme } from '../hooks/useTheme';
 import { useGameMode } from '../hooks/useGameMode';
 import { useRailState, type RailMode } from '../hooks/useRailState';
 import {
-  NAV_SECTIONS, activeSection, sectionHref, visibleItems, itemHref, isItemActive,
+  NAV_SECTIONS, activeSection, sectionHref, visibleItems, itemHref, isItemOpen,
   type NavItem, type NavSection,
 } from '../lib/navSections';
 
@@ -155,7 +155,7 @@ export function Rail() {
   };
 
   const renderSubLink = (item: NavItem, onClick: () => void) => {
-    const active = isItemActive(item, location.pathname, location.search);
+    const active = isItemOpen(item, location.pathname, location.search);
     return (
       <Link
         key={itemHref(item)}

@@ -269,9 +269,10 @@ export function paceWeeks(choice: CourseChoice, weeks: PlanWeek[], today: string
   return on - expected;
 }
 
-/** Whether being on `pathname` with `tab` counts as doing `task`. */
+/** Whether being on `pathname` with `tab` counts as doing `task` — its page, or something opened from it. */
 export function visitMatches(task: PlanTask, pathname: string, tab: string | null): boolean {
-  return !task.byResult && pathname === task.path && (!task.tab || task.tab === tab);
+  const there = pathname === task.path || pathname.startsWith(`${task.path}/`);
+  return !task.byResult && there && (!task.tab || task.tab === tab);
 }
 
 /** A task's icon: its skill's, or a sound wave for saying words, so it isn't taken for a conversation. */

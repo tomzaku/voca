@@ -5,13 +5,15 @@ import { ieltsConversations } from '../../data/englishIelts';
 import { useScriptPlayer, type Mode, type ScriptLine } from '../../hooks/useScriptPlayer';
 import { useFromPlan } from './world';
 import { isPracticed, useSpeakingProgress } from '../../hooks/useSpeakingProgress';
-import { IELTS_TURN_SECONDS, parseCueCard } from '../../lib/speakingRules';
+import { IELTS_PREP_SECONDS, IELTS_TURN_SECONDS, isCueCardTurn, parseCueCard } from '../../lib/speakingRules';
 import { CONV_VOICE_A, CONV_VOICE_B } from '../../lib/tts';
 import { playCorrect, playSelect } from '../../lib/sfx';
 import { useTurnLog } from '../scriptPractice';
 import { PixelBar, PixelButton, PixelChip, PixelIcon } from './pixel';
 import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 import { PxTakesPanel, PxTurnTake } from './RolePlayTakes';
+import { PxSpeakingScore } from './PxSpeakingScore';
+import type { IeltsConversation } from '../../data/englishIelts';
 import { KEEPERS } from './keepers';
 
 // Role-play at Đông Ba market: the Speak page's Daily Dialogues (everyday) and
@@ -33,6 +35,8 @@ interface Script {
   names: { a: string; b: string };
   lines: ScriptLine[];
   turnSeconds: number | null;
+  /** IELTS only: what it's marked as. */
+  part?: IeltsConversation['part'];
 }
 
 /** A secondary button, sized for a header rather than the dock. */
@@ -59,6 +63,7 @@ function scriptsFor(source: Source, intl: ReturnType<typeof useIntl>): Script[] 
     names: { a: intl.formatMessage({ id: 'speaking.ieltsExaminer' }), b: intl.formatMessage({ id: 'speaking.ieltsCandidate' }) },
     lines: c.exchanges.map((e) => ({ speaker: e.role === 'examiner' ? 'a' : 'b', text: e.text, voice: IELTS_VOICES[e.role] })),
     turnSeconds: IELTS_TURN_SECONDS[c.part],
+    part: c.part,
   }));
 }
 
@@ -161,23 +166,36 @@ function Stage({ source, header, script, onScripts }: { source: Source; header?:
   const waiting = player.status === 'waiting';
 
   // The candidate's clock, in IELTS, while it's your turn.
+  // A cue card's minute to prepare comes first, with the mic shut.
+  const [talkingTurn, setTalkingTurn] = useState<number | null>(null);
+  const prep = waiting && !!script.part && mode === 'b' && talkingTurn !== player.index && isCueCardTurn(script.lines, player.index);
+  const clockSeconds = prep ? IELTS_PREP_SECONDS : script.turnSeconds;
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    if (!waiting || !script.turnSeconds) return;
-    const end = Date.now() + script.turnSeconds * 1000;
+    if (!prep) return;
+    const id = setTimeout(() => setTalkingTurn(player.index), IELTS_PREP_SECONDS * 1000);
+    return () => clearTimeout(id);
+  }, [prep, player.index]);
+  useEffect(() => {
+    if (!waiting || !clockSeconds) return;
+    const end = Date.now() + clockSeconds * 1000;
     const id = setInterval(() => setLeft(Math.max(0, Math.round((end - Date.now()) / 1000))), 250);
     return () => { clearInterval(id); setLeft(null); };
-  }, [waiting, script.turnSeconds, player.index]);
+  }, [waiting, clockSeconds, prep, player.index]);
 
   const reveal = (i: number) => setRevealed((r) => new Set(r).add(i));
-  const continueTurn = () => { reveal(player.index); player.resume(); };
-  const pickMode = (m: Mode) => { player.stop(); setMode(m); setRevealed(new Set()); setDone(false); log.fresh(); };
+  const moveOn = () => { reveal(player.index); player.resume(); };
+  // An IELTS answer still being recorded is finished before the script goes on: it's what gets marked.
+  const takeRef = useRef<{ leave: () => void }>(null);
+  const continueTurn = () => { if (script.part && takeRef.current) takeRef.current.leave(); else moveOn(); };
+  const pickMode = (m: Mode) => { player.stop(); setMode(m); setRevealed(new Set()); setDone(false); setTalkingTurn(null); log.fresh(); };
   // A run from the top starts a fresh set of takes.
-  const playAll = () => { log.fresh(); setRevealed(new Set()); setDone(false); void player.playFrom(0); };
-  // The takes open over the chat from a button, and by themselves once a run ends.
+  const playAll = () => { log.fresh(); setTalkingTurn(null); setRevealed(new Set()); setDone(false); void player.playFrom(0); };
+  // The takes open over the chat from a button, and by themselves once a run
+  // ends — except in IELTS, where the end of a run is the examiner's bands.
   const [sheet, setSheet] = useState(false);
   const [wasDone, setWasDone] = useState(log.finished);
-  if (log.finished !== wasDone) { setWasDone(log.finished); if (log.finished) setSheet(true); }
+  if (log.finished !== wasDone) { setWasDone(log.finished); if (log.finished && !script.part) setSheet(true); }
   const takesAvg = useMemo(() => {
     const scored = [...log.results.values()].map((r) => r.score).filter((v): v is number => v !== null);
     return scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null;
@@ -305,12 +323,18 @@ function Stage({ source, header, script, onScripts }: { source: Source; header?:
                 ) : (
                   <p className="text-[17px] font-bold leading-snug">{script.lines[player.index].text}</p>
                 )}
-                {left !== null && script.turnSeconds && (
-                  <PixelBar pct={(left / script.turnSeconds) * 100} color={left <= 5 ? 'var(--px-bad)' : 'var(--px-sky)'} label={`${intl.formatMessage({ id: 'world.rpTime' })} · ${left}s`} />
+                {left !== null && clockSeconds && (
+                  <div className="flex items-center gap-2">
+                    <PixelBar className="flex-1" pct={(left / clockSeconds) * 100} color={prep ? 'var(--px-gold)' : left <= 5 ? 'var(--px-bad)' : 'var(--px-sky)'} label={prep ? intl.formatMessage({ id: 'speaking.ieltsPrep' }, { time: `${left}s` }) : `${intl.formatMessage({ id: 'world.rpTime' })} · ${left}s`} />
+                    {prep && <PixelButton tone="gold" size="sm" onClick={() => setTalkingTurn(player.index)}><FormattedMessage id="speaking.ieltsStartTalking" /></PixelButton>}
+                  </div>
                 )}
                 <div className="flex items-center gap-3">
                   <PxTurnTake
                     key={player.index}
+                    ref={takeRef}
+                    hold={prep}
+                    onLeave={script.part ? moveOn : undefined}
                     say={script.lines[player.index].text}
                     scripted={source === 'dialogue'}
                     onAnswered={() => reveal(player.index)}
@@ -324,6 +348,9 @@ function Stage({ source, header, script, onScripts }: { source: Source; header?:
                 back to just listening, is one tap — not Back and the script
                 picked all over again. Switching starts the run afresh. */}
             {done && !waiting && <p className="px-title text-[var(--px-good)] flex items-center gap-1.5"><PixelIcon name="check" size={2} /><FormattedMessage id="world.rpDone" /></p>}
+            {script.part && mode === 'b' && log.results.size > 0 && (done || log.finished) && !waiting && (
+              <PxSpeakingScore id={script.id} part={script.part} lines={script.lines} log={log} />
+            )}
             {/* The cast: who the keeper plays and who you play (tap yours to
                 take the other). Only listening is its own switch — it isn't a part. */}
             <div className={waiting ? 'pt-3 border-t border-dashed border-white/15' : ''}>

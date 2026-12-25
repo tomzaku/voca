@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { useIntl } from 'react-intl';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { IeltsConversation } from '../data/englishIelts';
+import { ApiError } from '../lib/api';
+import { scoreIeltsSpeaking, type SpeakingScore } from '../lib/ieltsSpeakingApi';
+import type { SpokenRun } from '../lib/ieltsSpeakingScore';
+import { proToast } from '../lib/proToast';
+import { safeLocalStorage } from '../lib/safeStorage';
+import { useAuth } from './useAuth';
+import { useIsPro } from './useProStatus';
+
+// Marking an IELTS Speaking run, headless — the Speak page and the world's
+// stage both score through this. Pro, like Writing's bands; every failure is a
+// toast because the learner is waiting on it.
+
+export interface SavedSpeakingScore {
+  score: SpeakingScore;
+  pronunciation: number | null;
+  /** Epoch ms. */
+  at: number;
+}
+
+const KEEP = 60;
+
+/**
+ * The last score for each conversation. Device-local, like which ones have
+ * been practised (useSpeakingProgress), and per account: a shared computer
+ * mustn't show one learner another's bands.
+ */
+const useScores = create<{ scores: Record<string, SavedSpeakingScore>; save: (key: string, s: SavedSpeakingScore) => void }>()(
+  persist(
+    (set) => ({
+      scores: {},
+      save: (key, s) => set((st) => ({
+        scores: Object.fromEntries(Object.entries({ ...st.scores, [key]: s }).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP)),
+      })),
+    }),
+    { name: 'voca-ielts-speaking-scores', storage: createJSONStorage(() => safeLocalStorage) },
+  ),
+);
+
+export function useIeltsSpeakingScore(conversationId: string, part: IeltsConversation['part']) {
+  const intl = useIntl();
+  const { user } = useAuth();
+  const { isPro, loading: proLoading } = useIsPro();
+  const locked = !proLoading && !isPro;
+  const key = `${user?.id ?? ''}:${conversationId}`;
+  const last = useScores((s) => s.scores[key]) ?? null;
+  const [result, setResult] = useState<SavedSpeakingScore | null>(null);
+  const [scoring, setScoring] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const score = async (run: SpokenRun) => {
+    if (locked) {
+      proToast(intl.formatMessage({ id: user ? 'writing.ieltsProFeature' : 'writing.ieltsSignInPro' }));
+      return;
+    }
+    if (!run.enough) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setScoring(true);
+    try {
+      const marked = await scoreIeltsSpeaking(part, run.turns, controller.signal);
+      if (controller.signal.aborted) return;
+      const saved = { score: marked, pronunciation: run.pronunciation, at: Date.now() };
+      setResult(saved);
+      useScores.getState().save(key, saved);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      toast.error(err instanceof ApiError ? err.message : intl.formatMessage({ id: 'writing.aiUnreachable' }));
+    } finally {
+      if (abortRef.current === controller) setScoring(false);
+    }
+  };
+
+  /** A new run: the old one's bands aren't its. */
+  const reset = () => { abortRef.current?.abort(); abortRef.current = null; setResult(null); setScoring(false); };
+
+  return { score, scoring, result, last, locked, reset };
+}
+export type IeltsSpeakingScoring = ReturnType<typeof useIeltsSpeakingScore>;

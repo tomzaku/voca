@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useAnswerRecorder } from '../AnswerRecorder';
-import { LINE_SILENCE, turnRows, useTakeUrls, type TurnLog, type TurnResult } from '../scriptPractice';
+import { ANSWER_SILENCE, LINE_SILENCE, turnRows, useTakeHandoff, useTakeUrls, type TurnLog, type TurnResult } from '../scriptPractice';
 import { tone } from '../pronunciation/styles';
 import type { ScriptLine } from '../../hooks/useScriptPlayer';
 import { speakText, stopSpeaking } from '../../lib/tts';
@@ -163,43 +163,35 @@ export function PxTakesPanel({ log, lines, matchScript, onReplay, sheet = false,
  * the turn, so each one starts fresh. Shows the score here too, since the
  * takes panel is desktop-only.
  */
-export function PxTurnTake({ say, scripted, onAnswered, onResult, onContinue }: {
+export function PxTurnTake({ say, scripted, onAnswered, onResult, onContinue, onLeave, hold = false, ref }: {
   say: string;
   scripted: boolean;
   onAnswered: () => void;
   onResult: (r: TurnResult) => void;
   /** Hands-free: moves on by itself once the take is heard and scored. */
   onContinue?: () => void;
+  /** Where `leave` goes, for a caller with its own Continue button: an answer
+   *  still being recorded is finished first, not dropped. */
+  onLeave?: () => void;
+  /** Not time to speak yet (a cue card's minute to prepare): the mic waits. */
+  hold?: boolean;
+  ref?: Ref<{ leave: () => void }>;
 }) {
   const intl = useIntl();
-  const rec = useAnswerRecorder(onAnswered, say, { stopOnSilence: LINE_SILENCE, scripted });
-  const settled = rec.phase === 'idle' && rec.heard !== null && rec.pronunciation.status !== 'working';
-  const resultRef = useRef(onResult);
-  const continueRef = useRef(onContinue);
-  useEffect(() => { resultRef.current = onResult; continueRef.current = onContinue; });
-  useEffect(() => {
-    if (!settled) return;
-    const p = rec.pronunciation;
-    resultRef.current({
-      heard: rec.heard ?? '',
-      score: p.status === 'done' ? p.result.score : null,
-      detail: p.status === 'done' ? p.result : null,
-      audio: rec.audio,
-    });
-    // Long enough to glance at the score, as on the Speak page; recording again calls it off.
-    const next = setTimeout(() => continueRef.current?.(), 1500);
-    return () => clearTimeout(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settled]);
+  const rec = useAnswerRecorder(onAnswered, say, { stopOnSilence: scripted ? LINE_SILENCE : ANSWER_SILENCE, scripted });
+  const { leaving, leave } = useTakeHandoff(rec, { onResult, onContinue: onContinue ?? onLeave, auto: !!onContinue, keep: !!onLeave });
+  useImperativeHandle(ref, () => ({ leave }));
 
   const started = useRef(false);
   useEffect(() => {
-    if (started.current || rec.phase === 'unsupported') return;
+    if (hold || started.current || rec.phase === 'unsupported') return;
     started.current = true;
+    // Already recorded by hand during the wait: that's the take.
+    if (rec.phase !== 'idle' || rec.heard !== null) return;
     rec.start();
     // Once per turn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hold]);
 
   const recording = rec.phase === 'recording';
   const busy = rec.phase === 'requesting' || rec.phase === 'thinking';
@@ -211,7 +203,7 @@ export function PxTurnTake({ say, scripted, onAnswered, onResult, onContinue }: 
     rec.live
       ? <p className="text-[15px] leading-snug truncate">“{rec.live}”</p>
       : <PixelBar pct={Math.round(rec.level * 100)} color="var(--px-bad)" label={<FormattedMessage id="pron.listening" />} />
-  ) : rec.phase === 'thinking' || rec.pronunciation.status === 'working' ? (
+  ) : leaving || rec.phase === 'thinking' || rec.pronunciation.status === 'working' ? (
     <p className="text-[14px] text-[var(--px-muted)]"><FormattedMessage id="games.speakChecking" /></p>
   ) : rec.phase === 'denied' ? (
     <p className="text-[14px] text-[var(--px-bad)]"><FormattedMessage id="pron.denied" /></p>

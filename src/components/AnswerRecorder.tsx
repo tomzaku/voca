@@ -45,11 +45,13 @@ export function useAnswerRecorder(onAnswered?: () => void, sample?: string, opts
   const audioRef = useRef<Blob | null>(null);
   /** The last try's audio — kept by callers that outlive the recorder (a role-play's summary). */
   const [audio, setAudio] = useState<Blob | null>(null);
+  /** How long the last try's speaking ran, in seconds. */
+  const [seconds, setSeconds] = useState<number | null>(null);
   const recorder = useVoiceRecorder({
     maxMs: MAX_MS,
     keepAudio: true,
     stopOnSilence: opts?.stopOnSilence,
-    onAudio: (blob) => { audioRef.current = blob; setAudio(blob); },
+    onAudio: (blob, spokenMs) => { audioRef.current = blob; setAudio(blob); setSeconds(Math.round(spokenMs / 1000)); },
     onTranscript: (text) => {
       setHeard(text);
       if (text) onAnswered?.();
@@ -60,11 +62,11 @@ export function useAnswerRecorder(onAnswered?: () => void, sample?: string, opts
     },
   });
   const start = () => { setHeard(null); pronunciation.reset(); void recorder.start(); };
-  return { ...recorder, heard, audio, start, pronunciation: pronunciation.state };
+  return { ...recorder, heard, audio, seconds, start, pronunciation: pronunciation.state };
 }
 
-/** Record / Stop / Record again — sized to sit in the card's action bar. */
-export function RecordButton({ rec }: { rec: AnswerRecording }) {
+/** Record / Stop / Record again — sized to sit in an action bar, or `big` where it's the one thing to do. */
+export function RecordButton({ rec, big = false }: { rec: AnswerRecording; big?: boolean }) {
   const intl = useIntl();
   if (rec.phase === 'unsupported') return null;
   const recording = rec.phase === 'recording';
@@ -75,11 +77,11 @@ export function RecordButton({ rec }: { rec: AnswerRecording }) {
       onClick={recording ? rec.stop : rec.start}
       disabled={busy}
       aria-label={intl.formatMessage({ id: label })}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer ${
-        recording ? 'bg-accent-red text-bg-primary animate-glow-pulse' : 'bg-accent-red/10 text-accent-red hover:bg-accent-red/20'
+      className={`flex items-center rounded-full font-bold transition-colors disabled:opacity-60 cursor-pointer ${big ? 'gap-2 px-6 py-3 text-sm' : 'gap-1.5 px-3 py-1.5 text-xs'} ${
+        recording ? 'bg-accent-red text-bg-primary animate-glow-pulse' : big ? 'bg-accent-cyan text-bg-primary hover:opacity-90' : 'bg-accent-red/10 text-accent-red hover:bg-accent-red/20'
       }`}
     >
-      <Icon icon={busy ? 'lucide:loader-circle' : recording ? 'lucide:square' : 'lucide:mic'} width={14} className={busy ? 'animate-spin' : ''} />
+      <Icon icon={busy ? 'lucide:loader-circle' : recording ? 'lucide:square' : 'lucide:mic'} width={big ? 18 : 14} className={busy ? 'animate-spin' : ''} />
       <FormattedMessage id={label} />
     </button>
   );

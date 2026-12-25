@@ -66,8 +66,10 @@ const MAX_ROOM_RMS = 0.03;
 export function useVoiceRecorder({ maxMs, onTranscript, onAudio, keepAudio = false, stopOnSilence }: {
   maxMs: number;
   onTranscript: (text: string) => void;
-  /** The finished recording, as soon as it stops — before the transcript. */
-  onAudio?: (blob: Blob) => void;
+  /** The finished recording, as soon as it stops — before the transcript. `spokenMs`
+   *  is from the first sound to the last where the mic is metered (`stopOnSilence`),
+   *  else the whole recording. */
+  onAudio?: (blob: Blob, spokenMs: number) => void;
   keepAudio?: boolean;
   stopOnSilence?: SilenceStop;
 }) {
@@ -100,6 +102,8 @@ export function useVoiceRecorder({ maxMs, onTranscript, onAudio, keepAudio = fal
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** When this recording began, and the first and last moments a voice was heard in it. */
+  const spanRef = useRef({ began: 0, from: 0, to: 0 });
   // The live recogniser for this recording: what it heard, whether it broke,
   // and a promise that settles once it has delivered its last words.
   const liveRef = useRef<{ rec: LiveRecognition | null; text: string; failed: boolean; ended: Promise<void>; recording: boolean } | null>(null);
@@ -192,6 +196,8 @@ export function useVoiceRecorder({ maxMs, onTranscript, onAudio, keepAudio = fal
         if (rms > Math.max(MIN_VOICE_RMS, room * VOICE_OVER_ROOM)) {
           voiced = true;
           quietSince = 0;
+          spanRef.current.from ||= now;
+          spanRef.current.to = now;
         } else if (voiced) {
           quietSince ||= now;
           if (now - quietSince >= opts.quietMs) stop();
@@ -279,11 +285,15 @@ export function useVoiceRecorder({ maxMs, onTranscript, onAudio, keepAudio = fal
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType });
         if (keepAudio && blob.size > 0 && aliveRef.current) setUrl(URL.createObjectURL(blob));
-        if (blob.size > 0 && aliveRef.current) onAudioRef.current?.(blob);
+        if (blob.size > 0 && aliveRef.current) {
+          const { began, from, to } = spanRef.current;
+          onAudioRef.current?.(blob, from ? to - from : performance.now() - began);
+        }
         if (blob.size > 0) void handleAudio(blob);
         else if (aliveRef.current) setPhase('idle');
       };
       recorder.start();
+      spanRef.current = { began: performance.now(), from: 0, to: 0 };
       setLive('');
       if (keepAudio) setUrl(null);
       startLive();

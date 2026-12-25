@@ -114,6 +114,11 @@ export function isItemActive(item: NavItem, pathname: string, search: string): b
   return item.tab === undefined || item.tab === new URLSearchParams(search).get('tab');
 }
 
+/** On the item's page or something opened from it (`/speaking/ielts/<id>`). */
+export function isItemOpen(item: NavItem, pathname: string, search: string): boolean {
+  return isItemActive(item, pathname, search) || (item.to !== '/' && pathname.startsWith(`${item.to}/`));
+}
+
 /** The section page the URL is on exactly, if any: where tabs belong. */
 export function activeItem(pathname: string, search: string): { section: NavSection; item: NavItem } | null {
   for (const section of NAV_SECTIONS) {

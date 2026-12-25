@@ -27,6 +27,7 @@ const LoginPage = lazy(() => import('./components/LoginPage').then((m) => ({ def
 const ProfilePage = lazy(() => import('./components/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const EnglishSpeakingPage = lazy(() => import('./components/EnglishSpeakingPage').then((m) => ({ default: m.EnglishSpeakingPage })));
 const SpeakingLegacyRedirect = lazy(() => import('./components/EnglishSpeakingPage').then((m) => ({ default: m.SpeakingLegacyRedirect })));
+const IeltsMockPage = lazy(() => import('./components/IeltsMockPage').then((m) => ({ default: m.IeltsMockPage })));
 const EnglishListeningPage = lazy(() => import('./components/EnglishListeningPage').then((m) => ({ default: m.EnglishListeningPage })));
 const IpaPage = lazy(() => import('./components/IpaPage').then((m) => ({ default: m.IpaPage })));
 const GrammarPage = lazy(() => import('./components/GrammarPage').then((m) => ({ default: m.GrammarPage })));
@@ -119,9 +120,11 @@ export default function App() {
           <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<FlashCard />} />
-            {/* Old shape (`?tab=ielts`) — send it to the equivalent path, keeping any other query params. */}
+            {/* Old shape (`?tab=ielts`) — send it to the equivalent path, keeping any other query params.
+                `:id` is the conversation that's open; one route, so opening it doesn't remount the page. */}
             <Route path="/speaking" element={<SpeakingLegacyRedirect />} />
-            <Route path="/speaking/:tab" element={<EnglishSpeakingPage />} />
+            <Route path="/speaking/ielts/mock" element={<IeltsMockPage />} />
+            <Route path="/speaking/:tab/:id?" element={<EnglishSpeakingPage />} />
             <Route path="/ipa" element={<IpaPage />} />
             <Route path="/listening" element={<EnglishListeningPage />} />
             <Route path="/history" element={<HistoryPage />} />
