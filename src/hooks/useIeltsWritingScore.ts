@@ -5,7 +5,8 @@ import { useAuth } from './useAuth';
 import { useIsPro } from './useProStatus';
 import { callAiAction } from '../lib/aiProviders';
 import { ApiError } from '../lib/api';
-import { saveIeltsSubmission } from '../lib/ieltsSubmissionsApi';
+import { saveIeltsSubmission, type IeltsSubmission } from '../lib/ieltsSubmissionsApi';
+import { ieltsScoreParams } from '../lib/ieltsWritingTask';
 import { parseIeltsScoreResult, type IeltsScoreResult } from '../lib/ieltsScoreResult';
 import type { IeltsWritingQuestion } from '../data/ieltsWriting';
 import { finishPlanTask } from './useCourse';
@@ -23,7 +24,8 @@ export function wordCount(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
 
-export function useIeltsWritingScore() {
+/** `onSaved` gets each essay once it's in the learner's history. */
+export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
   const intl = useIntl();
   const { user } = useAuth();
   const { isPro, loading: proLoading } = useIsPro();
@@ -33,8 +35,6 @@ export function useIeltsWritingScore() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
-
-  const reset = () => { abortRef.current?.abort(); setResult(null); setScoring(false); };
 
   const score = async (question: IeltsWritingQuestion, essay: string) => {
     if (locked) {
@@ -51,12 +51,7 @@ export function useIeltsWritingScore() {
     try {
       const text = await callAiAction(
         'ielts_writing',
-        {
-          task: question.task,
-          prompt: question.prompt,
-          dataDescription: question.dataDescription ?? undefined,
-          essay: essay.trim(),
-        },
+        ieltsScoreParams(question, essay),
         { signal: controller.signal },
       );
       const parsed = parseIeltsScoreResult(text);
@@ -64,7 +59,8 @@ export function useIeltsWritingScore() {
       setResult(parsed);
       finishPlanTask('ielts-writing');
       try {
-        await saveIeltsSubmission({ questionId: question.id, essay: essay.trim(), ...parsed });
+        const saved = await saveIeltsSubmission({ questionId: question.id, essay: essay.trim(), ...parsed });
+        onSaved?.(saved);
       } catch {
         toast(intl.formatMessage({ id: 'writing.ieltsSaveFailed' }), { icon: '⚠️' });
       }
@@ -76,5 +72,5 @@ export function useIeltsWritingScore() {
     }
   };
 
-  return { score, scoring, result, reset, locked };
+  return { score, scoring, result, locked };
 }

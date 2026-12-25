@@ -3,11 +3,14 @@ import TextareaAutosize from 'react-textarea-autosize';
 import { useNavigate } from 'react-router-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useAuth } from '../../hooks/useAuth';
+import { questionOf, useExamClock, useIeltsHistory, useIeltsQuestion } from '../../hooks/useIeltsWriting';
 import { useIeltsWritingScore, wordCount, IELTS_MIN_TO_SCORE } from '../../hooks/useIeltsWritingScore';
-import { randomIeltsWritingQuestion, type IeltsTask, type IeltsWritingQuestion } from '../../data/ieltsWriting';
-import { IELTS_CATEGORY_TIPS, IELTS_TASK_TIPS } from '../../data/ieltsWritingTips';
+import { ieltsCategories } from '../../data/ieltsWriting';
+import { IELTS_CATEGORY_TIPS, taskTips } from '../../data/ieltsWritingTips';
 import { chartTables } from '../../lib/ieltsChartTable';
-import { listIeltsSubmissions, type IeltsSubmission } from '../../lib/ieltsSubmissionsApi';
+import { IELTS_PAPERS } from '../../lib/course';
+import type { IeltsScoreResult } from '../../lib/ieltsScoreResult';
+import { categoryName, showsDescription, taskLabelId } from '../../lib/ieltsWritingTask';
 import { playCorrect, playSelect } from '../../lib/sfx';
 import { PixelBar, PixelButton, PixelChip, PixelIcon, PixelLoader } from './pixel';
 import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
@@ -29,66 +32,87 @@ type Extra = null | 'tips' | 'model';
 const bandColor = (b: number) => (b >= 7 ? 'var(--px-good)' : b >= 5.5 ? 'var(--px-gold)' : 'var(--px-bad)');
 
 export function IeltsWriting() {
-  const [task, setTask] = useState<IeltsTask | undefined>(undefined);
-  const [question, setQuestion] = useState<IeltsWritingQuestion | null>(() => randomIeltsWritingQuestion());
-  // A different question each time, where the bank has one.
-  const next = (t: IeltsTask | undefined) => {
-    playSelect();
-    let q = randomIeltsWritingQuestion(t);
-    for (let i = 0; i < 5 && q?.id === question?.id; i++) q = randomIeltsWritingQuestion(t);
-    setTask(t);
-    setQuestion(q);
-  };
-  if (!question) return null;
-  return <Paper key={question.id} question={question} task={task} onTask={next} />;
+  const desk = useIeltsQuestion();
+  const history = useIeltsHistory();
+  return <Paper key={desk.round} desk={desk} history={history} />;
 }
 
-function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; task: IeltsTask | undefined; onTask: (t: IeltsTask | undefined) => void }) {
+/** The bands and what's behind them — for a fresh score and an old one alike. */
+function Bands({ result, task }: { result: IeltsScoreResult; task?: number }) {
+  const intl = useIntl();
+  return (
+    <div className="px-inset px-notch p-3">
+      <div className="flex items-center gap-4">
+        <div className="text-center shrink-0">
+          <div className="px-num text-[40px] leading-none" style={{ color: bandColor(result.bandOverall) }}>{result.bandOverall.toFixed(1)}</div>
+          <div className="px-title !text-[10px] text-[var(--px-muted)] mt-1"><FormattedMessage id="writing.ieltsOverallBand" /></div>
+        </div>
+        <p className="text-[14px] leading-snug">{result.summary}</p>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3">
+        {([
+          [task === 1 ? 'writing.ieltsTaskAchievement' : 'writing.ieltsTaskResponse', result.bandTask],
+          ['writing.ieltsCoherence', result.bandCoherence],
+          ['writing.ieltsLexical', result.bandLexical],
+          ['writing.ieltsGrammar', result.bandGrammar],
+        ] as const).map(([id, band]) => (
+          <div key={id} className="px-notch bg-[var(--px-paper-2)] p-2 text-center">
+            <div className="px-num text-[22px] leading-none" style={{ color: bandColor(band) }}>{band.toFixed(1)}</div>
+            <div className="px-title !text-[10px] text-[var(--px-muted)] mt-1 leading-tight">{intl.formatMessage({ id })}</div>
+          </div>
+        ))}
+      </div>
+      {result.strengths.length > 0 && (
+        <>
+          <p className="px-title !text-[11px] text-[var(--px-good)] mt-3"><FormattedMessage id="writing.ieltsStrengths" /></p>
+          <ul className="list-disc pl-5 text-[14px] leading-snug space-y-0.5">{result.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
+        </>
+      )}
+      {result.improvements.length > 0 && (
+        <>
+          <p className="px-title !text-[11px] text-[var(--px-gold)] mt-3"><FormattedMessage id="writing.ieltsToImprove" /></p>
+          <ul className="list-disc pl-5 text-[14px] leading-snug space-y-0.5">{result.improvements.map((s) => <li key={s}>{s}</li>)}</ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Paper({ desk, history }: { desk: ReturnType<typeof useIeltsQuestion>; history: ReturnType<typeof useIeltsHistory> }) {
+  const { question, paper, task, category: type } = desk;
   const intl = useIntl();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { score, scoring, result, locked } = useIeltsWritingScore();
+  const { score, scoring, result, locked } = useIeltsWritingScore(history.add);
   const [essay, setEssay] = useState('');
   const [extra, setExtra] = useState<Extra>(null);
   const [sample, setSample] = useState(1);
   const words = wordCount(essay);
+  const types = task ? ieltsCategories(paper, task) : [];
+  const general = taskTips(question);
+  // An essay marked before, opened from the scores at the foot of your side.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const old = history.items.find((h) => h.id === openId);
+  const oldQuestion = old && questionOf(old);
 
-  // The exam clock starts with your first word.
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    if (startedAt === null || result) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [startedAt, result]);
-  const total = question.timeMinutes * 60;
-  const left = startedAt === null ? total : Math.max(0, total - Math.floor((now - startedAt) / 1000));
-  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-
-  const [history, setHistory] = useState<IeltsSubmission[]>([]);
-  useEffect(() => {
-    if (!user || locked) return;
-    let alive = true;
-    void listIeltsSubmissions(undefined, 5).then((p) => { if (alive) setHistory(p.submissions); });
-    return () => { alive = false; };
-  }, [user, locked, result]);
+  const clock = useExamClock(question.timeMinutes, !!result);
 
   useEffect(() => { if (result && result.bandOverall >= 7) playCorrect(); }, [result]);
 
   const write = (v: string) => {
-    if (startedAt === null && v.trim()) { const t = Date.now(); setStartedAt(t); setNow(t); }
+    if (v.trim()) clock.begin();
     setEssay(v.slice(0, 8000));
   };
 
   const tips = IELTS_CATEGORY_TIPS[question.category];
-  const category = question.category.replace(/-/g, ' ');
+  const category = categoryName(question.category);
 
   return (
     <KeeperChat
       skill="writing"
       caption={(
         <ChatCaption
-          label={<><FormattedMessage id={question.task === 1 ? 'writing.ieltsTask1Label' : 'writing.ieltsTask2Label'} /> · {category}</>}
+          label={<><FormattedMessage id={taskLabelId(question)} /> · {category}</>}
           aside={<FormattedMessage id="writing.ieltsPromptLimits" values={{ minWords: question.minWords, minutes: question.timeMinutes }} />}
         />
       )}
@@ -96,16 +120,30 @@ function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; tas
       // The task, its data and his notes on it, scrolling inside his box.
       shows={(
         <div className="max-h-[38vh] overflow-y-auto pr-1 -mr-1">
+          <div className="flex flex-wrap items-center gap-1.5 mb-1.5" role="group" aria-label={intl.formatMessage({ id: 'course.paper.title' })}>
+            {IELTS_PAPERS.map((p) => (
+              <PixelChip key={p} on={paper === p} onClick={() => { playSelect(); desk.setPaper(p); }}><FormattedMessage id={`course.paper.${p}`} /></PixelChip>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
             {([undefined, 1, 2] as const).map((t) => (
-              <PixelChip key={t ?? 'any'} on={task === t} onClick={() => onTask(t)}>
+              <PixelChip key={t ?? 'any'} on={task === t} onClick={() => { playSelect(); desk.pick(t); }}>
                 <FormattedMessage id={t === undefined ? 'writing.ieltsEitherTask' : t === 1 ? 'writing.ieltsTask1Short' : 'writing.ieltsTask2Short'} />
               </PixelChip>
             ))}
             <span className="flex-1" />
-            <PixelButton tone="paper" className="!py-1.5 !px-3" onClick={() => onTask(task)}>
+            <PixelButton tone="paper" className="!py-1.5 !px-3" onClick={() => { playSelect(); desk.next(); }}>
               <PixelIcon name="retry" size={2} /> <FormattedMessage id="writing.ieltsNewQuestion" />
             </PixelButton>
+            {types.length > 1 && (
+              <div className="basis-full flex flex-wrap gap-1.5">
+                {[undefined, ...types].map((c) => (
+                  <PixelChip key={c ?? 'any'} on={type === c} onClick={() => { playSelect(); desk.pick(task, c); }}>
+                    {c ? <span className="inline-block first-letter:uppercase">{categoryName(c)}</span> : <FormattedMessage id="writing.ieltsAnyType" />}
+                  </PixelChip>
+                ))}
+              </div>
+            )}
           </div>
 
           <p className="text-[17px] leading-snug">{question.prompt}</p>
@@ -131,7 +169,8 @@ function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; tas
               </table>
             </div>
           ))}
-          {question.dataDescription && (
+          {/* Beside a chart this is the overview they're here to write, so it waits for the score. */}
+          {showsDescription(question, !!result) && (
             <p className="mt-3 text-[14px] text-[var(--px-muted)] leading-snug">{question.dataDescription}</p>
           )}
 
@@ -141,7 +180,7 @@ function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; tas
           </div>
           {extra === 'tips' && (
             <div className="px-inset px-notch p-3 mt-2 text-[14px] leading-snug space-y-2">
-              <ul className="list-disc pl-5 space-y-1">{IELTS_TASK_TIPS[question.task].map((t) => <li key={t}>{t}</li>)}</ul>
+              {general.length > 0 && <ul className="list-disc pl-5 space-y-1">{general.map((t) => <li key={t}>{t}</li>)}</ul>}
               {tips && (
                 <>
                   <p className="px-title !text-[11px] text-[var(--px-accent)]">
@@ -178,40 +217,7 @@ function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; tas
         <ChatReply>
           {scoring && <PixelLoader label={<FormattedMessage id="writing.ieltsScoring" />} />}
           {result && !scoring && (
-            <div className="px-inset px-notch p-3">
-              <div className="flex items-center gap-4">
-                <div className="text-center shrink-0">
-                  <div className="px-num text-[40px] leading-none" style={{ color: bandColor(result.bandOverall) }}>{result.bandOverall.toFixed(1)}</div>
-                  <div className="px-title !text-[10px] text-[var(--px-muted)] mt-1"><FormattedMessage id="writing.ieltsOverallBand" /></div>
-                </div>
-                <p className="text-[14px] leading-snug">{result.summary}</p>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3">
-                {([
-                  [question.task === 1 ? 'writing.ieltsTaskAchievement' : 'writing.ieltsTaskResponse', result.bandTask],
-                  ['writing.ieltsCoherence', result.bandCoherence],
-                  ['writing.ieltsLexical', result.bandLexical],
-                  ['writing.ieltsGrammar', result.bandGrammar],
-                ] as const).map(([id, band]) => (
-                  <div key={id} className="px-notch bg-[var(--px-paper-2)] p-2 text-center">
-                    <div className="px-num text-[22px] leading-none" style={{ color: bandColor(band) }}>{band.toFixed(1)}</div>
-                    <div className="px-title !text-[10px] text-[var(--px-muted)] mt-1 leading-tight">{intl.formatMessage({ id })}</div>
-                  </div>
-                ))}
-              </div>
-              {result.strengths.length > 0 && (
-                <>
-                  <p className="px-title !text-[11px] text-[var(--px-good)] mt-3"><FormattedMessage id="writing.ieltsStrengths" /></p>
-                  <ul className="list-disc pl-5 text-[14px] leading-snug space-y-0.5">{result.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
-                </>
-              )}
-              {result.improvements.length > 0 && (
-                <>
-                  <p className="px-title !text-[11px] text-[var(--px-gold)] mt-3"><FormattedMessage id="writing.ieltsToImprove" /></p>
-                  <ul className="list-disc pl-5 text-[14px] leading-snug space-y-0.5">{result.improvements.map((s) => <li key={s}>{s}</li>)}</ul>
-                </>
-              )}
-            </div>
+            <Bands result={result} task={question.task} />
           )}
 
           {/* Grows with the essay, then scrolls; Enter is a new paragraph, not a submit. */}
@@ -229,9 +235,9 @@ function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; tas
             </span>
             <PixelBar
               className="flex-1 min-w-[120px]"
-              pct={(left / total) * 100}
-              color={left < 300 ? 'var(--px-bad)' : 'var(--px-sky)'}
-              label={clock}
+              pct={(clock.left / clock.total) * 100}
+              color={clock.left < 300 ? 'var(--px-bad)' : 'var(--px-sky)'}
+              label={clock.label}
             />
             {locked ? (
               <PixelButton tone="gold" onClick={() => navigate('/pro')}>
@@ -248,14 +254,48 @@ function Paper({ question, task, onTask }: { question: IeltsWritingQuestion; tas
               <FormattedMessage id={user ? 'writing.ieltsProFeature' : 'writing.ieltsSignInPro'} />
             </p>
           )}
-          {history.length > 0 && (
+          {history.items.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="px-title !text-[11px] text-[var(--px-muted)]"><FormattedMessage id="writing.ieltsRecentScores" /></span>
-              {history.map((h) => (
-                <span key={h.id} className="px-notch bg-[var(--px-paper-2)] px-2 py-0.5 px-num text-[15px]" style={{ color: bandColor(h.bandOverall) }}>
+              {history.items.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  data-on={openId === h.id}
+                  aria-expanded={openId === h.id}
+                  aria-label={intl.formatMessage({ id: 'writing.ieltsOpenEssay' }, { date: intl.formatDate(h.createdAt, { day: 'numeric', month: 'short' }), band: h.bandOverall.toFixed(1) })}
+                  onClick={() => { playSelect(); setOpenId(openId === h.id ? null : h.id); }}
+                  className="px-pick px-notch px-2.5 py-1 px-num text-[15px]"
+                  style={{ color: bandColor(h.bandOverall) }}
+                >
                   {h.bandOverall.toFixed(1)}
-                </span>
+                </button>
               ))}
+              {history.hasMore && (
+                <PixelChip on={false} onClick={() => void history.more()}><FormattedMessage id="writing.ieltsMoreScores" /></PixelChip>
+              )}
+            </div>
+          )}
+          {old && (
+            <div className="space-y-2">
+              <div className="px-inset px-notch p-3">
+                <p className="px-title !text-[11px] text-[var(--px-accent)]">
+                  {intl.formatDate(old.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {oldQuestion && <> · <FormattedMessage id={taskLabelId(oldQuestion)} /> · {categoryName(oldQuestion.category)}</>}
+                </p>
+                {oldQuestion && <p className="mt-1 text-[14px] leading-snug">{oldQuestion.prompt}</p>}
+                <p className="px-title !text-[11px] text-[var(--px-muted)] mt-3"><FormattedMessage id="writing.ieltsYourEssay" /></p>
+                <p className="mt-1 text-[14px] leading-relaxed whitespace-pre-wrap">{old.essay}</p>
+              </div>
+              <Bands result={old} task={oldQuestion?.task} />
+              <div className="flex flex-wrap gap-2">
+                {oldQuestion && (
+                  <PixelButton tone="gold" size="sm" onClick={() => { playSelect(); desk.again(oldQuestion); }}>
+                    <PixelIcon name="retry" size={2} /> <FormattedMessage id="writing.ieltsWriteAgain" />
+                  </PixelButton>
+                )}
+                <PixelButton tone="paper" size="sm" onClick={() => setOpenId(null)}><FormattedMessage id="writing.ieltsCloseEssay" /></PixelButton>
+              </div>
             </div>
           )}
         </ChatReply>

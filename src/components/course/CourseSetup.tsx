@@ -4,11 +4,12 @@ import { FormattedMessage } from 'react-intl';
 import { LevelPicker } from '../LevelPicker';
 import { DEFAULT_GOAL, GOAL_OPTIONS, useDailyGoal } from '../../hooks/useDailyGoal';
 import { useCourse } from '../../hooks/useCourse';
+import { useIeltsPaper } from '../../hooks/useIeltsPaper';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { localDateString } from '../../hooks/useStreak';
 import {
-  CEFR, IELTS_BANDS, cefrOfCollection, currentStage, daysLeft, makeChoice, planStages, tasksFor, tasksPerDay, taskIcon, taskValues,
-  type Cefr, type CourseChoice, type CourseId,
+  CEFR, IELTS_BANDS, IELTS_PAPERS, cefrOfCollection, currentStage, daysLeft, makeChoice, planStages, tasksFor, tasksPerDay, taskIcon, taskValues,
+  type Cefr, type CourseChoice, type CourseId, type IeltsPaper,
 } from '../../lib/course';
 import { PlanDuration } from './PlanCard';
 import { ActivityChips } from './PlanActivities';
@@ -34,6 +35,8 @@ export function CourseSetup({ onDone, onSkip }: Props) {
   const [step, setStep] = useState<Step>('goal');
   const [courseId, setCourseId] = useState<CourseId>('everyday');
   const [band, setBand] = useState<string>('6.5');
+  const [paperNow] = useIeltsPaper();
+  const [paper, setPaper] = useState<IeltsPaper>(paperNow);
   const [level, setLevel] = useState<Cefr>('A1');
   const [goal, setGoalChoice] = useState<number>(useDailyGoal.getState().chosen ? useDailyGoal.getState().goal : DEFAULT_GOAL);
   const saveGoal = useDailyGoal((s) => s.setGoal);
@@ -56,13 +59,14 @@ export function CourseSetup({ onDone, onSkip }: Props) {
     const c = makeChoice(courseId, level, courseId === 'ielts' ? band : undefined, localDateString());
     return {
       ...c,
+      ...(courseId === 'ielts' ? { paper } : {}),
       ...(mix.focus ? { focus: mix.focus } : {}),
       ...(mix.acts ? { acts: mix.acts } : {}),
       ...(mix.say !== undefined ? { say: mix.say } : {}),
       ...(mix.days ? { days: mix.days } : {}),
       ...(mix.sessions !== undefined ? { sessions: mix.sessions } : {}),
     };
-  }, [courseId, level, band, mix]);
+  }, [courseId, level, band, paper, mix]);
 
   const start = () => {
     saveGoal(goal);
@@ -118,6 +122,24 @@ export function CourseSetup({ onDone, onSkip }: Props) {
 
       {step === 'band' && (
         <>
+          {/* The paper first: picking a band moves on. */}
+          <p className="text-sm font-bold text-text-secondary mb-2"><FormattedMessage id="course.paper.title" /></p>
+          <div role="radiogroup" className="grid grid-cols-2 gap-2">
+            {IELTS_PAPERS.map((p) => (
+              <button
+                key={p}
+                role="radio"
+                aria-checked={paper === p}
+                onClick={() => setPaper(p)}
+                className={`py-2.5 rounded-xl border-2 text-sm font-bold ${
+                  paper === p ? 'border-accent-purple bg-accent-purple/15 text-accent-purple' : 'border-border text-text-secondary hover:border-border-light'
+                }`}
+              >
+                <FormattedMessage id={`course.paper.${p}`} />
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 mb-6 text-xs text-text-muted"><FormattedMessage id="course.paper.hint" /></p>
           <Title id="course.band.title" sub="course.band.subtitle" />
           <div role="radiogroup" className="grid grid-cols-3 gap-2">
             {IELTS_BANDS.map((b) => (

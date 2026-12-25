@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
@@ -11,7 +11,7 @@ import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../l
 /**
  * "Well done — 1 of 3 done today": the moment a plan task is finished, a card
  * that cheers, shows how far through today's plan the learner is, and offers
- * the next task or to keep going with this one. When to cheer is usePlanCheer:
+ * the next task or to close. When to cheer is usePlanCheer:
  * the words goal, or a page saying a session is finished — not arriving on
  * the page, which is when PlanTracker ticks it.
  *
@@ -20,6 +20,7 @@ import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../l
  * world, whose own card (worldgames/WorldCheer) keeps you in the game.
  */
 export function TaskDoneCard() {
+  const intl = useIntl();
   const course = useCourse((s) => s.course);
   const log = useCourse((s) => s.log);
   const goal = useDailyGoal((s) => s.goal);
@@ -59,6 +60,13 @@ export function TaskDoneCard() {
         onClick={(e) => e.stopPropagation()}
       >
         <Confetti />
+        <button
+          onClick={close}
+          aria-label={intl.formatMessage({ id: 'common.close' })}
+          className="absolute top-3 right-3 z-10 p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors"
+        >
+          <Icon icon="lucide:x" className="text-xl" />
+        </button>
         <span className="mx-auto mb-3 w-14 h-14 rounded-full bg-accent-green/20 text-accent-green flex items-center justify-center">
           <Icon icon={next ? 'lucide:party-popper' : 'lucide:trophy'} className="text-3xl" />
         </span>
@@ -104,7 +112,7 @@ export function TaskDoneCard() {
             onClick={close}
             className="px-4 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover text-text-primary font-bold"
           >
-            <FormattedMessage id="plan.done.keepGoing" />
+            <FormattedMessage id="common.close" />
           </button>
           {!next && (
             <Link to="/plan" onClick={close} className="text-xs font-bold text-text-muted hover:text-text-primary">

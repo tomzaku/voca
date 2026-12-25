@@ -106,11 +106,12 @@ export function cleanGoal(v: unknown): number | null {
 
 const COURSES = ['everyday', 'ielts'];
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const PAPERS = ['academic', 'general'];
 const BANDS = ['5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0', '8.5', '9.0'];
 
 /**
  * A course, kept to what one is: a known course id, CEFR start and target,
- * an IELTS band (and test date) only for IELTS, the day it began, any skills
+ * an IELTS band (and paper, and test date) only for IELTS, the day it began, any skills
  * or activities turned off or up, how many of the day's words to say aloud,
  * which weekdays are study days, sessions a day, and recent one-day changes
  * (a task skipped, swapped or moved). Like a look, it's JSON a
@@ -127,6 +128,7 @@ export function cleanCourse(v: unknown): Record<string, unknown> | null {
   if (!id || !level || !target || !startedOn) return null;
   const out: Record<string, unknown> = { id, level, target, startedOn };
   if (id === 'ielts' && typeof c.band === 'string' && BANDS.includes(c.band)) out.band = c.band;
+  if (id === 'ielts' && typeof c.paper === 'string' && PAPERS.includes(c.paper)) out.paper = c.paper;
   const focus = cleanFocus(c.focus);
   if (Object.keys(focus).length) out.focus = focus;
   const say = cleanSayShare(c.say);

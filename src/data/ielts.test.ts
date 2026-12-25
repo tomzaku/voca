@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ieltsScoreParams } from '../lib/ieltsWritingTask';
 import { ieltsConversations, ieltsTopics } from './englishIelts';
-import { ieltsWritingQuestions } from './ieltsWriting';
+import { ieltsCategories, ieltsWritingQuestions, onPaper, randomIeltsWritingQuestion } from './ieltsWriting';
 
 // Most of this content is written in batches (src/data/ielts/), so these pin
 // what every batch must get right: unique ids, the right shapes, and enough
@@ -44,6 +45,32 @@ describe('IELTS writing', () => {
 
   it.each([1, 2] as const)('has more than 150 questions for Task %s', (task) => {
     expect(ieltsWritingQuestions.filter((q) => q.task === task).length).toBeGreaterThan(150);
+  });
+
+  it('gives Academic reports, General Training letters, and both the essays', () => {
+    expect(ieltsCategories('general', 1)).toEqual(['letter']);
+    expect(ieltsCategories('academic', 1)).not.toContain('letter');
+    expect(ieltsCategories('general', 2)).toEqual(ieltsCategories('academic', 2));
+  });
+
+  it('picks within the filter, and not the same question twice running', () => {
+    for (let i = 0; i < 50; i++) {
+      const first = randomIeltsWritingQuestion({ paper: 'academic', task: 1, category: 'map' });
+      const next = randomIeltsWritingQuestion({ paper: 'academic', task: 1, category: 'map' }, first.id);
+      expect(next.category).toBe('map');
+      expect(next.id).not.toBe(first.id);
+      expect(onPaper(randomIeltsWritingQuestion({ paper: 'general' }), 'general')).toBe(true);
+    }
+  });
+
+  // The scorer cuts anything past its caps (MAX_DATA in ai-ielts-writing).
+  it('sends the scorer nothing it would cut short', () => {
+    for (const q of ieltsWritingQuestions) {
+      const p = ieltsScoreParams(q, 'x');
+      expect(q.prompt.length, q.id).toBeLessThanOrEqual(1000);
+      expect(p.dataDescription?.length ?? 0, q.id).toBeLessThanOrEqual(2000);
+      expect(p.figures?.length ?? 0, q.id).toBeLessThanOrEqual(2000);
+    }
   });
 
   it('keeps each question well formed', () => {

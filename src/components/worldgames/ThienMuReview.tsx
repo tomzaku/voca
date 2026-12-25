@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useLearnRound } from '../../hooks/useLearnRound';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { dueWords, nextDueAt } from '../../lib/spacedRepetition';
+import { relativeFromNow } from '../../lib/relativeTime';
 import { HudCenter, HudTop, PixelBar, PixelButton, PixelIcon } from './pixel';
 import { LearnRoundHud } from './LearnRoundHud';
 import { PLAYABLE_GAMES, useGameLabel } from './learnGames';
@@ -72,7 +73,7 @@ export function ThienMuReview({ onLearnMore }: { onLearnMore: () => void }) {
 function Done({ total, kept, left, onLearnMore }: { total: number; kept: number; left: number; onLearnMore: () => void }) {
   const intl = useIntl();
   const next = nextDueAt(useVocabularyStore.getState().progress);
-  const when = next === null ? null : relative(intl, next - Date.now());
+  const when = next === null ? null : relativeFromNow(intl, next);
   return (
     <HudCenter>
       <div className="text-center">
@@ -95,13 +96,4 @@ function Done({ total, kept, left, onLearnMore }: { total: number; kept: number;
       </div>
     </HudCenter>
   );
-}
-
-/** "in 10 minutes", "in 3 hours", "tomorrow" — whichever unit reads best. */
-function relative(intl: ReturnType<typeof useIntl>, ms: number): string {
-  const min = Math.max(1, Math.round(ms / 60_000));
-  if (min < 60) return intl.formatRelativeTime(min, 'minute');
-  const hours = Math.round(min / 60);
-  if (hours < 24) return intl.formatRelativeTime(hours, 'hour');
-  return intl.formatRelativeTime(Math.round(hours / 24), 'day', { numeric: 'auto' });
 }

@@ -7,7 +7,7 @@
 // (`speaking` resource), so reopening this view shows history instead of
 // paying for a new AI call.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl, type IntlShape } from 'react-intl';
@@ -37,11 +37,15 @@ interface Props {
    *  Omit to let the player pick their own list (Recent/Saved/Struggling/…)
    *  right here — History's inline row still passes its own filtered words. */
   words?: string[];
+  /** Write a conversation from `words` straight away, skipping the setup. */
+  startNow?: boolean;
   onBack: () => void;
 }
 
 const MIN_WORDS = 3;
-const MAX_WORDS = 16;
+/** Most words one conversation takes. */
+export const MAX_SPEAKING_WORDS = 16;
+const MAX_WORDS = MAX_SPEAKING_WORDS;
 const SPEAKING_VOICES = { a: CONV_VOICE_A, b: CONV_VOICE_B } as const;
 /** '' stands for "no preference" — the server asks the model to pick a topic. */
 const TOPIC_OPTIONS = ['', ...dialogueTopics] as const;
@@ -205,7 +209,7 @@ function initialCount(poolSize: number): number {
   return Math.max(MIN_WORDS, Math.min(6, poolSize));
 }
 
-export function SpeakingPractice({ words: explicitWords, onBack }: Props) {
+export function SpeakingPractice({ words: explicitWords, startNow = false, onBack }: Props) {
   const intl = useIntl();
   const explicit = explicitWords !== undefined;
   const pool = useGameWordPool('recent', !explicit);
@@ -214,10 +218,12 @@ export function SpeakingPractice({ words: explicitWords, onBack }: Props) {
   const [history, setHistory] = useState<SpeakingDialogue[] | null>(null);
   const [active, setActive] = useState<SpeakingDialogue | null>(null);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(
-    sampleSmartWords(words, initialCount(words.length), progressLookup(useVocabularyStore.getState().progress)),
+    startNow
+      ? words.slice(0, MAX_WORDS)
+      : sampleSmartWords(words, initialCount(words.length), progressLookup(useVocabularyStore.getState().progress)),
   ));
   const [topic, setTopic] = useState<string>('');
-  const [generating, setGenerating] = useState(false);
+  const [generating, setGenerating] = useState(startNow);
 
   useEffect(() => {
     let cancelled = false;
@@ -267,6 +273,15 @@ export function SpeakingPractice({ words: explicitWords, onBack }: Props) {
     }
   };
 
+  // Once per mount — StrictMode runs effects twice, and each one is an AI call.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!startNow || autoStarted.current) return;
+    autoStarted.current = true;
+    void generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const remove = async (id: string) => {
     setHistory((h) => (h ?? []).filter((d) => d.id !== id));
     if (active?.id === id) setActive(null);
@@ -280,7 +295,7 @@ export function SpeakingPractice({ words: explicitWords, onBack }: Props) {
   const header = (
     <div className="flex items-center gap-3 mb-6">
       <button
-        onClick={active ? () => setActive(null) : onBack}
+        onClick={active && !startNow ? () => setActive(null) : onBack}
         className="w-10 h-10 rounded-xl bg-bg-card border border-border text-text-secondary flex items-center justify-center shrink-0 hover:border-border-light transition-colors"
       >
         <Icon icon="lucide:arrow-left" className="text-xl" />
@@ -302,6 +317,19 @@ export function SpeakingPractice({ words: explicitWords, onBack }: Props) {
       <div className="max-w-2xl mx-auto px-4 py-8">
         {header}
         <GeneratedDialogue key={active.id} dialogue={active} onDelete={() => remove(active.id)} />
+      </div>
+    );
+  }
+
+  // Started from a ready-made set: nothing to set up while it's being written.
+  if (startNow && generating) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        {header}
+        <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4 text-sm text-text-muted">
+          <Icon icon="lucide:loader-circle" className="text-4xl animate-spin" />
+          <FormattedMessage id="speaking.writingConversation" />
+        </div>
       </div>
     );
   }

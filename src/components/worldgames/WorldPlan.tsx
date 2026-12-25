@@ -5,12 +5,13 @@ import { useAuth } from '../../hooks/useAuth';
 import { useCollections } from '../../hooks/useCollections';
 import { useCourse } from '../../hooks/useCourse';
 import { DEFAULT_GOAL, useDailyGoal } from '../../hooks/useDailyGoal';
+import { useIeltsPaper } from '../../hooks/useIeltsPaper';
 import { useLevelTest } from '../../hooks/useLevelTest';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { localDateString } from '../../hooks/useStreak';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import {
-  actsNow, CATALOG, CEFR, cefrOfCollection, currentStage, examOutlook, IELTS_BANDS, makeChoice, MAX_SESSIONS, MAX_WORDS,
+  actsNow, CATALOG, CEFR, cefrOfCollection, currentStage, examOutlook, IELTS_BANDS, IELTS_PAPERS, makeChoice, MAX_SESSIONS, MAX_WORDS,
   minutesFor, nextAct, planStages, presetOf, PRESETS, SAY_PASS, SAY_SHARES, sayCount, sayShare, sessionsOf, SKILLS, toggleDay, WEEK, WEEKDAYS,
   weekdayName, weekSessions, withAct, withCourse, withDays, withExamDate, withLevel, withSessions,
   type Cefr,
@@ -32,6 +33,7 @@ export function WorldPlan({ onClose }: { onClose: () => void }) {
   const intl = useIntl();
   const saved = useCourse((s) => s.course);
   const setCourse = useCourse((s) => s.setCourse);
+  const [paper] = useIeltsPaper();
   const savedGoal = useDailyGoal((s) => s.goal);
   const goalChosen = useDailyGoal((s) => s.chosen);
   const setGoal = useDailyGoal((s) => s.setGoal);
@@ -147,6 +149,18 @@ export function WorldPlan({ onClose }: { onClose: () => void }) {
                       </PixelChip>
                     ))}
                   </div>
+                </Section>
+              )}
+              {course.id === 'ielts' && (
+                <Section title={<FormattedMessage id="course.paper.title" />}>
+                  <div className="flex flex-wrap gap-1.5">
+                    {IELTS_PAPERS.map((p) => (
+                      <PixelChip key={p} on={(course.paper ?? paper) === p} onClick={() => setDraft({ ...course, paper: p })}>
+                        <span className="inline-block py-1"><FormattedMessage id={`course.paper.${p}`} /></span>
+                      </PixelChip>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[13px] text-[var(--px-muted)]"><FormattedMessage id="course.paper.hint" /></p>
                 </Section>
               )}
 

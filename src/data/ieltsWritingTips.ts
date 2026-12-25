@@ -10,7 +10,7 @@ export interface IeltsTips {
   phrases: string[];
 }
 
-export const IELTS_TASK_TIPS: Record<IeltsTask, string[]> = {
+const IELTS_TASK_TIPS: Record<IeltsTask, string[]> = {
   1: [
     'Write a one- or two-sentence overview stating the main trend(s) — this matters for Task Achievement even before you cover any details.',
     "Never speculate about WHY the data changed — Task 1 is purely descriptive, not an explanation.",
@@ -24,6 +24,9 @@ export const IELTS_TASK_TIPS: Record<IeltsTask, string[]> = {
     "Vary your linking devices — don't rely only on 'Firstly'/'Secondly'/'In conclusion'.",
   ],
 };
+
+/** The task's own tips — none for a letter, whose Task 1 shares nothing with a report's; its category tips say it all. */
+export const taskTips = (q: { task: IeltsTask; category: string }): string[] => (q.category === 'letter' ? [] : IELTS_TASK_TIPS[q.task]);
 
 const DATA_REPORT_TIPS: IeltsTips = {
   structure: [

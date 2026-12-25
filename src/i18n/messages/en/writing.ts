@@ -21,7 +21,7 @@ export default {
   'writing.ieltsParseFailed': "Couldn't read the examiner's response. Try again.",
   'writing.ieltsSaveFailed': 'Scored, but saving to your history failed.',
   'writing.ieltsIntro':
-    'Practice IELTS Writing Task 1 (a report) or Task 2 (an essay) against a real prompt, then get an examiner-style band score. <b>Band scoring is a Pro feature</b> — drafting is free for everyone.',
+    'Practice IELTS Writing Task 1 (a report or a letter) or Task 2 (an essay) against a real prompt, then get an examiner-style band score. <b>Band scoring is a Pro feature</b> — drafting is free for everyone.',
   'writing.ieltsEitherTask': 'Either task',
   'writing.ieltsNewQuestion': 'New question',
   'writing.ieltsPromptLimits': '≥{minWords} words · {minutes} min',
@@ -47,6 +47,15 @@ export default {
   'writing.ieltsStrengths': 'Strengths',
   'writing.ieltsToImprove': 'To improve',
   'writing.ieltsRecentScores': 'Recent scores',
+  'writing.ieltsTask1LetterLabel': 'Task 1 — Letter',
+  'writing.ieltsAnyType': 'Any type',
+  'writing.ieltsWhatItShows': 'What the chart shows',
+  'writing.ieltsTimeLeft': 'Time left',
+  'writing.ieltsYourEssay': 'Your essay',
+  'writing.ieltsWriteAgain': 'Write it again',
+  'writing.ieltsCloseEssay': 'Close',
+  'writing.ieltsMoreScores': 'Show older',
+  'writing.ieltsOpenEssay': 'Open the essay from {date}, band {band}',
   'writing.ieltsWordsShort': '{count}w',
 
   // ImproveWritingPage

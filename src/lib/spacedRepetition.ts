@@ -184,6 +184,23 @@ export function dueWords(progress: Record<string, WordProgress>, now = Date.now(
     .sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
 }
 
+/**
+ * One sitting's worth of a due list: words remembered last time alternating
+ * with words missed last time, each most overdue first. Straight due order
+ * would open a big backlog with nothing but failures — a missed word is due
+ * again in ten minutes, so those are always the most overdue.
+ */
+export function pickSitting(due: WordProgress[], size: number): WordProgress[] {
+  const missed = due.filter((p) => p.status === 'skipped');
+  const kept = due.filter((p) => p.status !== 'skipped');
+  const out: WordProgress[] = [];
+  for (let i = 0; out.length < size && i < Math.max(missed.length, kept.length); i++) {
+    if (kept[i]) out.push(kept[i]);
+    if (missed[i] && out.length < size) out.push(missed[i]);
+  }
+  return out;
+}
+
 /** When the next review falls due (ms), or null with nothing scheduled. */
 export function nextDueAt(progress: Record<string, WordProgress>): number | null {
   let soonest: number | null = null;

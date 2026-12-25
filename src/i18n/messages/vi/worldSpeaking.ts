@@ -58,6 +58,7 @@ export default {
   'world.actSayWordsBlurb': 'Từng từ một: nghe rồi đọc lại',
   'world.sayProgress': 'Đã đọc {said}/{needed} từ hôm nay',
   'world.sayDone': 'Xong nhiệm vụ hôm nay — đọc thêm nếu muốn',
+  'world.sayDoneToday': 'Xong nhiệm vụ hôm nay',
   'world.sayAsk': 'Đọc to từ này',
   'world.sayTap': 'Chạm và đọc',
   'world.sayStop': 'Xong',

@@ -63,7 +63,7 @@ function OneWord({ word, onNext }: { word: string; onNext: () => void }) {
             {t(recording ? 'world.sayStop' : result ? 'world.sayAgain' : 'world.sayTap')}
           </button>
           <div className="min-h-[1.5rem] text-[12px] w-full">
-            {recording && <LevelMeter level={take.level} />}
+            {recording && <div className="flex justify-center"><LevelMeter level={take.level} /></div>}
             {working && <p className="text-white/65">{t('pron.checking')}</p>}
             {take.phase === 'denied' && <p className="text-accent-red">{t('widget.task.micDenied')}</p>}
             {take.phase === 'error' && <p className="text-accent-red">{t('pron.error')}</p>}

@@ -1,26 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
-import { ieltsWritingQuestions, type IeltsWritingQuestion } from '../../data/ieltsWriting';
+import { onPaper, randomIeltsWritingQuestion } from '../../data/ieltsWriting';
 import { useAuth } from '../../hooks/useAuth';
 import { useIsPro } from '../../hooks/useProStatus';
+import { useIeltsPaper } from '../../hooks/useIeltsPaper';
 import { IELTS_MIN_TO_SCORE, wordCount } from '../../hooks/useIeltsWritingScore';
 import { callAiAction } from '../../lib/aiProviders';
 import { ApiError } from '../../lib/api';
 import { saveIeltsSubmission } from '../../lib/ieltsSubmissionsApi';
 import { parseIeltsScoreResult, type IeltsScoreResult } from '../../lib/ieltsScoreResult';
+import { chartTables } from '../../lib/ieltsChartTable';
+import { ieltsScoreParams, showsDescription } from '../../lib/ieltsWritingTask';
 import { openInVoca } from './widgetBridge';
 import { glass } from './widgetStyles';
 import { usePlanTick } from './usePlanTick';
 
 // The page's own cap (IeltsWritingPage's MAX_ESSAY).
 const MAX_ESSAY = 8000;
-
-/** A different prompt from the bank, either task. */
-function pick(not?: string): IeltsWritingQuestion {
-  const pool = ieltsWritingQuestions.filter((q) => q.id !== not);
-  return pool[Math.floor(Math.random() * pool.length)];
-}
 
 /** Same banding as the page's scores. */
 function bandColor(band: number): string {
@@ -42,11 +39,15 @@ export function WidgetIeltsWriting() {
   const onDone = usePlanTick('ielts-writing');
   const { user, loading: authLoading } = useAuth();
   const { isPro, loading: proLoading } = useIsPro();
-  const [q, setQ] = useState(() => pick());
+  const [paper] = useIeltsPaper();
+  const [q, setQ] = useState(() => randomIeltsWritingQuestion({ paper }));
   const [essay, setEssay] = useState('');
   const [result, setResult] = useState<IeltsScoreResult | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [scoring, setScoring] = useState(false);
+  // The plan arrived, or changed, with the other paper — swap a task that
+  // isn't on it, unless there's already writing on the sheet.
+  if (!onPaper(q, paper) && !essay && !result) setQ(randomIeltsWritingQuestion({ paper }));
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -64,7 +65,7 @@ export function WidgetIeltsWriting() {
     try {
       const raw = await callAiAction(
         'ielts_writing',
-        { task: q.task, prompt: q.prompt, dataDescription: q.dataDescription ?? undefined, essay: essay.trim() },
+        ieltsScoreParams(q, essay),
         { signal: controller.signal },
       );
       const parsed = parseIeltsScoreResult(raw);
@@ -87,7 +88,7 @@ export function WidgetIeltsWriting() {
   const next = () => {
     abortRef.current?.abort();
     setScoring(false);
-    setQ(pick(q.id));
+    setQ(randomIeltsWritingQuestion({ paper }, q.id));
     setEssay('');
     setResult(null);
     setNote(null);
@@ -117,8 +118,21 @@ export function WidgetIeltsWriting() {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2">
-        {/* Task 1's chart doesn't fit a card; its description in words does. */}
-        {q.dataDescription && <p className="text-[12px] leading-snug text-white/70 line-clamp-3" title={q.dataDescription}>{q.dataDescription}</p>}
+        {/* Task 1's chart doesn't fit a card; its numbers as a small table do. */}
+        {!result && q.chartData && chartTables(q.chartData).map((c, ci) => (
+          <div key={ci} className="shrink-0 overflow-x-auto">
+            {(c.title || c.unit) && <p className={glass.heading}>{[c.title, c.unit && `(${c.unit})`].filter(Boolean).join(' ')}</p>}
+            <table className="w-full text-[11px] tabular-nums text-white/80">
+              <thead><tr>{c.columns.map((h, i) => <th key={i} className="pr-2 py-0.5 text-left font-semibold">{h}</th>)}</tr></thead>
+              <tbody>
+                {c.rows.map((r, ri) => (
+                  <tr key={ri} className="border-t border-white/10">{r.map((v, i) => <td key={i} className="pr-2 py-0.5">{v}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        {showsDescription(q, !!result) && <p className="text-[12px] leading-snug text-white/70 line-clamp-3" title={q.dataDescription}>{q.dataDescription}</p>}
 
         {result ? (
           <div className="space-y-2">

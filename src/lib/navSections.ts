@@ -40,7 +40,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: 'lucide:book-open',
     items: [
       { to: '/', labelId: 'app.navFlashcards', icon: 'lucide:sparkles' },
-      { to: '/review', labelId: 'app.navReview', icon: 'lucide:swords' },
+      { to: '/review', labelId: 'app.navReview', icon: 'lucide:brain' },
       { to: '/collections', labelId: 'app.navCollections', icon: 'lucide:library' },
       { to: '/quizzes', labelId: 'app.navQuizzes', icon: 'lucide:clipboard-check' },
       { to: '/hunts', labelId: 'app.navHunts', icon: 'lucide:map' },

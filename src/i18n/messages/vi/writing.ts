@@ -21,7 +21,7 @@ export default {
   'writing.ieltsParseFailed': 'Không đọc được phản hồi của giám khảo. Hãy thử lại.',
   'writing.ieltsSaveFailed': 'Đã chấm điểm, nhưng không lưu được vào lịch sử.',
   'writing.ieltsIntro':
-    'Luyện IELTS Writing Task 1 (báo cáo) hoặc Task 2 (bài luận) với đề bài thật, rồi nhận điểm band theo kiểu giám khảo. <b>Chấm điểm band là tính năng Pro</b> — viết nháp thì miễn phí cho mọi người.',
+    'Luyện IELTS Writing Task 1 (báo cáo hoặc viết thư) hoặc Task 2 (bài luận) với đề bài thật, rồi nhận điểm band theo kiểu giám khảo. <b>Chấm điểm band là tính năng Pro</b> — viết nháp thì miễn phí cho mọi người.',
   'writing.ieltsEitherTask': 'Task bất kỳ',
   'writing.ieltsNewQuestion': 'Đề bài mới',
   'writing.ieltsPromptLimits': '≥{minWords} từ · {minutes} phút',
@@ -47,6 +47,15 @@ export default {
   'writing.ieltsStrengths': 'Điểm mạnh',
   'writing.ieltsToImprove': 'Cần cải thiện',
   'writing.ieltsRecentScores': 'Điểm gần đây',
+  'writing.ieltsTask1LetterLabel': 'Task 1 — Viết thư',
+  'writing.ieltsAnyType': 'Mọi dạng',
+  'writing.ieltsWhatItShows': 'Biểu đồ cho thấy',
+  'writing.ieltsTimeLeft': 'Thời gian còn lại',
+  'writing.ieltsYourEssay': 'Bài viết của bạn',
+  'writing.ieltsWriteAgain': 'Viết lại đề này',
+  'writing.ieltsCloseEssay': 'Đóng',
+  'writing.ieltsMoreScores': 'Xem bài cũ hơn',
+  'writing.ieltsOpenEssay': 'Mở bài ngày {date}, band {band}',
   'writing.ieltsWordsShort': '{count} từ',
 
   // ImproveWritingPage

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { parseCloze, type ClozeParagraph } from '../lib/wordService';
@@ -7,7 +7,9 @@ import { playCorrect, playWrong, playSelect, playWin } from '../lib/sfx';
 import { getLearnLanguage } from '../lib/languages';
 import { agoLabel } from '../lib/progress';
 import { createStoryGap, deleteStoryGap, fetchStoryGaps, type StoryGap } from '../lib/storyGapsApi';
+import { useAuth } from '../hooks/useAuth';
 import { useGameWordPool } from '../hooks/useGameWordPool';
+import { useVocabularyStore } from '../hooks/useVocabulary';
 import { FilterTabs } from './FilterTabs';
 import { t } from '../i18n';
 import toast from 'react-hot-toast';
@@ -16,12 +18,17 @@ interface Props {
   /** Omit to let the player pick their own list (Recent/Saved/Struggling/…)
    *  right here — History's inline row still passes its own filtered words. */
   bookmarks?: string[];
+  /** Write a story from `bookmarks` straight away, skipping the word picker,
+   *  and count each gap filled as an answer for that word. */
+  startNow?: boolean;
   onBack: () => void;
 }
 
 type Phase = 'select' | 'loading' | 'playing' | 'finished';
 
-const MAX_WORDS = 8;
+/** Most words one story takes. */
+export const MAX_STORY_WORDS = 8;
+const MAX_WORDS = MAX_STORY_WORDS;
 const CONFETTI_COLORS = ['#22d3ee', '#34e39b', '#ff9f43', '#b98bff', '#ffd23f', '#ff6ec7', '#ff5c8a'];
 
 function shuffle<T>(arr: T[]): T[] {
@@ -63,15 +70,15 @@ function Confetti() {
   );
 }
 
-export function ParagraphGame({ bookmarks, onBack }: Props) {
+export function ParagraphGame({ bookmarks, startNow = false, onBack }: Props) {
   const intl = useIntl();
   const explicitWords = bookmarks !== undefined;
   const pool = useGameWordPool('recent', !explicitWords);
   const words = explicitWords ? bookmarks! : pool.words;
 
-  const [phase, setPhase] = useState<Phase>('select');
+  const [phase, setPhase] = useState<Phase>(startNow ? 'loading' : 'select');
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(shuffle(words).slice(0, Math.min(5, words.length))),
+    () => new Set(startNow ? words.slice(0, MAX_WORDS) : shuffle(words).slice(0, Math.min(5, words.length))),
   );
   // With no explicit list, the pool comes from a filter the player can change
   // right here — re-sample the default selection whenever it does. Content-
@@ -96,6 +103,12 @@ export function ParagraphGame({ bookmarks, onBack }: Props) {
 
   // Per-gap placed answer (null = empty). Blanks are keyed by their order.
   const [placed, setPlaced] = useState<(string | null)[]>([]);
+  // Wrong tries per gap, and whether this round counts: only a story written
+  // just now does. A saved one is replayed from memory of the story itself.
+  const misses = useRef<number[]>([]);
+  const counts = useRef(false);
+  const { user } = useAuth();
+  const markWord = useVocabularyStore((s) => s.markWord);
   const [wrongGap, setWrongGap] = useState<number | null>(null);
   const [activeTile, setActiveTile] = useState<string | null>(null); // tap-to-place selection
   const [dragOverGap, setDragOverGap] = useState<number | null>(null);
@@ -137,6 +150,7 @@ export function ParagraphGame({ bookmarks, onBack }: Props) {
       const saved = await createStoryGap([...selected], getLearnLanguage());
       setHistory((h) => [saved, ...(h ?? [])]);
       openStory(saved);
+      counts.current = startNow;
     } catch (err) {
       const msg = (err as Error).message || '';
       toast.error(msg || t('games.storyGenerateFailed'));
@@ -144,11 +158,22 @@ export function ParagraphGame({ bookmarks, onBack }: Props) {
     }
   };
 
+  // Once per mount — StrictMode runs effects twice, and each story is an AI call.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!startNow || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /** Load a paragraph (fresh or previously saved) into the playing phase — no AI call. */
   const openStory = (story: StoryGap) => {
     const result = parseCloze(story.paragraph);
     setCloze(result);
     setPlaced(new Array(result.answers.length).fill(null));
+    misses.current = [];
+    counts.current = false;
     setPhase('playing');
   };
 
@@ -189,9 +214,18 @@ export function ParagraphGame({ bookmarks, onBack }: Props) {
 
   const eq = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+  /** A gap filled at the first try is a clean answer; after wrong tries, a hard
+   *  one. The last tile left fits the last gap by itself, so it proves nothing. */
+  const recordGap = (gapIndex: number) => {
+    if (!counts.current || !cloze || remaining.length < 2) return;
+    const word = words.find((w) => eq(w, cloze.answers[gapIndex]));
+    if (word) markWord(word, 'known', user?.id, misses.current[gapIndex] ?? 0, 'gap');
+  };
+
   const tryPlace = (gapIndex: number, word: string) => {
     if (!cloze || placed[gapIndex]) return;
     if (eq(cloze.answers[gapIndex], word)) {
+      recordGap(gapIndex);
       const next = [...placed];
       next[gapIndex] = cloze.answers[gapIndex]; // store canonical form
       setPlaced(next);
@@ -204,6 +238,7 @@ export function ParagraphGame({ bookmarks, onBack }: Props) {
       }
     } else {
       playWrong();
+      misses.current[gapIndex] = (misses.current[gapIndex] ?? 0) + 1;
       setWrongGap(gapIndex);
       setActiveTile(null);
       setTimeout(() => setWrongGap(null), 500);

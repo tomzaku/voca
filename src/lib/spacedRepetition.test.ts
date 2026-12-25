@@ -16,6 +16,7 @@ import {
   dueTime,
   dueWords,
   nextDueAt,
+  pickSitting,
   gradeReview,
   inReview,
   isDue,
@@ -238,5 +239,22 @@ describe('dueWords', () => {
   it('finds the next review still to come', () => {
     expect(nextDueAt({ future: progress.future, done: progress.done })).toBe(at('2026-03-01T00:00:00Z'));
     expect(nextDueAt({ fresh: progress.fresh })).toBeNull();
+  });
+});
+
+describe('pickSitting', () => {
+  const word = (w: string, status: WordProgress['status']): WordProgress => ({ word: w, status, seenAt: NOW.toISOString() });
+  const names = (due: WordProgress[], size: number) => pickSitting(due, size).map((p) => p.word);
+
+  it('alternates remembered and missed words, keeping due order within each', () => {
+    const due = [word('m1', 'skipped'), word('m2', 'skipped'), word('k1', 'known'), word('m3', 'skipped'), word('k2', 'known')];
+    expect(names(due, 4)).toEqual(['k1', 'm1', 'k2', 'm2']);
+  });
+
+  it('fills up from one side when the other runs out, and never exceeds the size', () => {
+    const due = [word('m1', 'skipped'), word('m2', 'skipped'), word('m3', 'skipped'), word('k1', 'known')];
+    expect(names(due, 3)).toEqual(['k1', 'm1', 'm2']);
+    expect(names(due, 10)).toEqual(['k1', 'm1', 'm2', 'm3']);
+    expect(names([], 10)).toEqual([]);
   });
 });

@@ -85,7 +85,7 @@ export function WorldCheer({ finished, plan, onClose, onGo, onSeePlan }: {
               <PixelIcon name="play" size={2} className="shrink-0" />
             </PixelButton>
           )}
-          <PixelButton tone={next ? 'paper' : 'gold'} block onClick={onClose}><FormattedMessage id="plan.done.keepGoing" /></PixelButton>
+          <PixelButton tone={next ? 'paper' : 'gold'} block onClick={onClose}><FormattedMessage id="common.close" /></PixelButton>
           <PixelButton tone="paper" size="sm" block onClick={onSeePlan}><FormattedMessage id="plan.done.seePlan" /></PixelButton>
         </div>
       </div>

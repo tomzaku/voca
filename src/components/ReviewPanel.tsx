@@ -104,7 +104,7 @@ export function ReviewPanel({ onQuiz }: { onQuiz?: (words: string[]) => void }) 
 
             <div className="mt-4 flex gap-2">
               <Link
-                to="/"
+                to="/review"
                 className="flex-1 h-11 rounded-xl bg-accent-orange text-bg-primary text-sm font-display font-extrabold flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
               >
                 <FormattedMessage id="review.reviewNow" />

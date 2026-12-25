@@ -21,7 +21,7 @@ const PRO_FEATURES = [
   { key: 'rowWordLists', to: '/collections' },
   { key: 'rowStoryGaps', to: '/review' },
   { key: 'rowDialogues', to: '/review' },
-  { key: 'rowMindMap', to: '/review' },
+  { key: 'rowMindMap', to: '/history' },
   { key: 'rowCreateTeam', to: '/dashboard' },
 ];
 const QUESTIONS = ['qEnds', 'qCodes'];

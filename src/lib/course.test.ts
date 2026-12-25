@@ -317,6 +317,18 @@ describe('a stored IELTS course without a band', () => {
   });
 });
 
+describe('which IELTS paper', () => {
+  const general = { ...makeChoice('ielts', 'B1', '7.0', '2026-12-01'), paper: 'general' as const };
+  it('survives storage and a new band, and goes with the course', () => {
+    expect(parseChoice(JSON.parse(JSON.stringify(general)))).toEqual(general);
+    expect(withCourse(general, 'ielts', '8.0').paper).toBe('general');
+    expect(withCourse(general, 'everyday')).not.toHaveProperty('paper');
+  });
+  it('drops one it doesn’t know', () => {
+    expect(parseChoice({ ...general, paper: 'computer' })).not.toHaveProperty('paper');
+  });
+});
+
 describe('changing the plan’s settings', () => {
   const ielts = { ...makeChoice('ielts', 'B1', '7.0', '2026-12-01'), examDate: '2027-06-01', days: [1, 2], sessions: 3 };
 

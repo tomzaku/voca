@@ -28,11 +28,11 @@ export default function SayWordsPage() {
         </div>
         {done && (
           <p className="mt-2 text-sm font-bold text-accent-green flex items-center gap-1.5">
-            <Icon icon="lucide:check" /> <FormattedMessage id="world.sayDone" />
+            <Icon icon="lucide:check" /> <FormattedMessage id="world.sayDoneToday" />
           </p>
         )}
         {word
-          ? <OneWord key={`${word}-${turn}`} word={word} onNext={next} onPrev={turn > 0 ? prev : undefined} />
+          ? <OneWord key={`${word}-${turn}`} word={word} done={done} onNext={next} onPrev={turn > 0 ? prev : undefined} />
           : <p className="mt-6 text-center text-text-muted"><FormattedMessage id="world.steleNoWords" /></p>}
       </div>
     </div>
@@ -42,9 +42,9 @@ export default function SayWordsPage() {
 /**
  * One word. A score stays up, passed or not — the breakdown and your own
  * recording are how a 76 becomes a 95 — and Previous goes back to a word to
- * check it again.
+ * check it again. Once today's count is met, the way on is Close, back to the plan.
  */
-function OneWord({ word, onNext, onPrev }: { word: string; onNext: () => void; onPrev?: () => void }) {
+function OneWord({ word, done, onNext, onPrev }: { word: string; done: boolean; onNext: () => void; onPrev?: () => void }) {
   const intl = useIntl();
   const { data, headword, ipas, take, result, passed, listen } = useSayWord(word, onNext, { autoNext: false });
   if (!data) {
@@ -76,7 +76,7 @@ function OneWord({ word, onNext, onPrev }: { word: string; onNext: () => void; o
             <FormattedMessage id={recording ? 'world.sayStop' : result ? 'world.sayAgain' : 'world.sayTap'} />
           </button>
           <div className="mt-4 min-h-[3rem] text-sm">
-            {recording && <LevelMeter level={take.level} />}
+            {recording && <div className="flex justify-center"><LevelMeter level={take.level} /></div>}
             {working && <p className="text-text-muted"><FormattedMessage id="pron.checking" /></p>}
             {take.phase === 'denied' && <p className="text-accent-red"><FormattedMessage id="pron.denied" /></p>}
             {take.phase === 'error' && <p className="text-accent-red"><FormattedMessage id="pron.error" /></p>}
@@ -96,21 +96,27 @@ function OneWord({ word, onNext, onPrev }: { word: string; onNext: () => void; o
         <p className="mt-5 text-sm text-text-muted"><FormattedMessage id="world.practiceRepeat" /></p>
       )}
 
-      <div className="mt-5 flex items-center justify-between gap-3">
-        {onPrev ? (
-          <button onClick={onPrev} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors">
-            <Icon icon="lucide:arrow-left" /><FormattedMessage id="world.sayPrevWord" />
+      {done ? (
+        <Link to="/plan" className="btn-3d mt-5 inline-flex items-center justify-center px-8 py-2.5 rounded-xl text-sm font-bold bg-accent-green text-bg-primary">
+          <FormattedMessage id="common.close" />
+        </Link>
+      ) : (
+        <div className="mt-5 flex items-center justify-between gap-3">
+          {onPrev ? (
+            <button onClick={onPrev} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors">
+              <Icon icon="lucide:arrow-left" /><FormattedMessage id="world.sayPrevWord" />
+            </button>
+          ) : <span />}
+          <button
+            onClick={onNext}
+            className={passed
+              ? 'btn-3d flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold bg-accent-green text-bg-primary'
+              : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors'}
+          >
+            <FormattedMessage id="world.sayNextWord" /><Icon icon="lucide:arrow-right" />
           </button>
-        ) : <span />}
-        <button
-          onClick={onNext}
-          className={passed
-            ? 'btn-3d flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold bg-accent-green text-bg-primary'
-            : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-text-muted hover:text-text-primary hover:bg-bg-tertiary transition-colors'}
-        >
-          <FormattedMessage id="world.sayNextWord" /><Icon icon="lucide:arrow-right" />
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

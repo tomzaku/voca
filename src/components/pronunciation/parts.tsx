@@ -97,39 +97,42 @@ export function SpelledResult({ word, phones, active, onPick }: {
   const label = 'text-[10px] font-bold uppercase tracking-wide text-text-muted leading-none';
 
   return (
-    <div>
-      <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1" role="list" aria-label={intl.formatMessage({ id: 'pron.sounds' })}>
-        <div className="flex flex-col justify-between py-1.5 pr-1 shrink-0 text-right" aria-hidden>
+    <div className="max-w-full">
+      {/* A long word wraps to a second line: scrolled sideways, its last letters go unseen. */}
+      <div className="flex items-start gap-1.5 pb-1">
+        <div className="flex flex-col py-1.5 pr-1 border-y-2 border-transparent shrink-0 text-right" aria-hidden>
           <span className={`${label} h-7 flex items-center justify-end`}><FormattedMessage id="pron.rowLetters" /></span>
           <span className={`${label} h-5 flex items-center justify-end`}><FormattedMessage id="pron.rowTarget" /></span>
           <span className={`${label} h-5 flex items-center justify-end`}><FormattedMessage id="pron.rowSaid" /></span>
         </div>
-        {groups.map((g, gi) => {
-          const w = worstPhone(g, phones);
-          const status = phones[w].status;
-          const isActive = active !== null && g.phones.includes(active);
-          return (
-            <button
-              key={gi}
-              role="listitem"
-              onClick={() => onPick(w)}
-              aria-pressed={isActive}
-              className={`shrink-0 flex flex-col items-center justify-between min-w-11 px-2 py-1.5 rounded-xl border-2 transition-transform cursor-pointer ${TILE[status]} ${isActive ? 'ring-2 ring-current -translate-y-0.5' : 'hover:-translate-y-0.5'}`}
-            >
-              <span className="h-7 flex items-center font-display font-extrabold text-2xl leading-none">
-                {g.letters.map((l, k) => (
-                  <span key={k} className={l.silent ? 'text-text-muted/50' : ''}>{l.text}</span>
-                ))}
-              </span>
-              <span className="h-5 flex items-center gap-1 font-code text-sm text-text-primary">
-                {g.phones.map((j) => <span key={j}>/{phones[j].ipa}/</span>)}
-              </span>
-              <span className="h-5 flex items-center gap-1 font-code text-sm font-bold">
-                {g.phones.map((j) => <Said key={j} phone={phones[j]} />)}
-              </span>
-            </button>
-          );
-        })}
+        <div className="min-w-0 flex flex-wrap gap-1.5" role="list" aria-label={intl.formatMessage({ id: 'pron.sounds' })}>
+          {groups.map((g, gi) => {
+            const w = worstPhone(g, phones);
+            const status = phones[w].status;
+            const isActive = active !== null && g.phones.includes(active);
+            return (
+              <button
+                key={gi}
+                role="listitem"
+                onClick={() => onPick(w)}
+                aria-pressed={isActive}
+                className={`shrink-0 flex flex-col items-center justify-between min-w-11 px-2 py-1.5 rounded-xl border-2 transition-transform cursor-pointer ${TILE[status]} ${isActive ? 'ring-2 ring-current -translate-y-0.5' : 'hover:-translate-y-0.5'}`}
+              >
+                <span className="h-7 flex items-center font-display font-extrabold text-2xl leading-none">
+                  {g.letters.map((l, k) => (
+                    <span key={k} className={l.silent ? 'text-text-muted/50' : ''}>{l.text}</span>
+                  ))}
+                </span>
+                <span className="h-5 flex items-center gap-1 font-code text-sm text-text-primary">
+                  {g.phones.map((j) => <span key={j}>/{phones[j].ipa}/</span>)}
+                </span>
+                <span className="h-5 flex items-center gap-1 font-code text-sm font-bold">
+                  {g.phones.map((j) => <Said key={j} phone={phones[j]} />)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {misses.length > 0 && (

@@ -8,6 +8,7 @@
 import { batches } from './ielts/writing/index.ts';
 
 import type { IeltsChartData } from '../components/IeltsChart';
+import type { IeltsPaper } from '../lib/course';
 
 export type IeltsTask = 1 | 2;
 
@@ -1042,7 +1043,6 @@ What is most notable is not any single figure but the overall convergence: a fou
   },
 ];
 
-/** A random prompt, optionally restricted to one task. */
 // More questions, one file per batch under ./ielts/writing — each a
 // default-exported IeltsWritingQuestion[]. Sorted by path so the order is stable.
 export const ieltsWritingQuestions: IeltsWritingQuestion[] = [
@@ -1050,8 +1050,24 @@ export const ieltsWritingQuestions: IeltsWritingQuestion[] = [
   ...batches,
 ];
 
-export function randomIeltsWritingQuestion(task?: IeltsTask): IeltsWritingQuestion | null {
-  const pool = task ? ieltsWritingQuestions.filter((q) => q.task === task) : ieltsWritingQuestions;
-  if (pool.length === 0) return null;
+/** Letters are General Training's Task 1 and reports Academic's; both sit the same kinds of Task 2. */
+export const onPaper = (q: IeltsWritingQuestion, paper: IeltsPaper) =>
+  q.task === 2 || (q.category === 'letter') === (paper === 'general');
+
+export interface IeltsWritingFilter {
+  paper: IeltsPaper;
+  task?: IeltsTask;
+  category?: string;
+}
+
+/** The kinds of question a task has on this paper, in bank order. */
+export const ieltsCategories = (paper: IeltsPaper, task: IeltsTask): string[] =>
+  [...new Set(ieltsWritingQuestions.filter((q) => q.task === task && onPaper(q, paper)).map((q) => q.category))];
+
+/** A random prompt that fits — a different one from `not`, where there is one. */
+export function randomIeltsWritingQuestion({ paper, task, category }: IeltsWritingFilter, not?: string): IeltsWritingQuestion {
+  const fits = ieltsWritingQuestions.filter((q) => onPaper(q, paper) && (!task || q.task === task) && (!category || q.category === category));
+  const fresh = fits.filter((q) => q.id !== not);
+  const pool = fresh.length ? fresh : fits.length ? fits : ieltsWritingQuestions;
   return pool[Math.floor(Math.random() * pool.length)];
 }

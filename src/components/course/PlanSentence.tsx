@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
+import { useIeltsPaper } from '../../hooks/useIeltsPaper';
 import { useDailyGoal } from '../../hooks/useDailyGoal';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { useCollections } from '../../hooks/useCollections';
@@ -13,7 +14,7 @@ import { localDateString } from '../../hooks/useStreak';
 import { formatTime, MAX_REMINDER_TIMES } from '../../lib/push';
 import { nextReminderLabel, reminderSlots, shortTime } from '../../lib/reminderLabel';
 import {
-  CEFR, cefrOfCollection, currentStage, examOutlook, IELTS_BANDS, MAX_SESSIONS, MAX_WORDS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
+  CEFR, cefrOfCollection, currentStage, examOutlook, IELTS_BANDS, IELTS_PAPERS, MAX_SESSIONS, MAX_WORDS, minutesFor, planStages, presetOf, PRESETS, sessionsOf,
   toggleDay, WEEK, WEEKDAYS, weekdayName, withCourse, withDays, withExamDate, withLevel, withSessions,
   type Cefr, type CourseChoice, type CourseId,
 } from '../../lib/course';
@@ -36,6 +37,7 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
   const [open, setOpen] = useState<Open>(null);
   const close = useCallback(() => setOpen(null), []);
   const setCourse = useCourse((s) => s.setCourse);
+  const [paper, setPaper] = useIeltsPaper();
   const goal = useDailyGoal((s) => s.goal);
   const setGoal = useDailyGoal((s) => s.setGoal);
   const progress = useVocabularyStore((s) => s.progress);
@@ -110,6 +112,22 @@ export function PlanSentence({ course }: { course: CourseChoice }) {
             </button>
           ))}
         </div>
+        {course.id === 'ielts' && (
+          <>
+            <p className="mt-3 mb-2 text-xs text-text-muted"><FormattedMessage id="course.paper.title" /></p>
+            <div className="flex flex-wrap gap-1.5">
+              {IELTS_PAPERS.map((p) => {
+                const on = paper === p;
+                return (
+                  <button key={p} type="button" aria-pressed={on} onClick={() => setPaper(p)} className={`${chip(on)} text-sm`}>
+                    <FormattedMessage id={`course.paper.${p}`} />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-text-muted"><FormattedMessage id="course.paper.hint" /></p>
+          </>
+        )}
       </div>
     </div>
   ));

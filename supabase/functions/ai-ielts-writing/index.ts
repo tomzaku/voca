@@ -3,9 +3,15 @@
 // band (0-9, half steps) per official criterion, plus an overall band and
 // brief feedback.
 //
-//   POST /ai-ielts-writing { task, prompt, dataDescription?, essay } → { text }   Pro
+//   POST /ai-ielts-writing { task, category?, prompt, dataDescription?,
+//                            figures?, essay } → { text }   Pro
 //
-// The prompt and (for Task 1) its data description are supplied by the
+// `category: 'letter'` is General Training's Task 1: marked as a letter (tone,
+// purpose, the bullet points), where every other Task 1 is a report on data.
+// `figures` is the chart's own numbers — the learner reads them off the chart,
+// so without them a correct figure the description skips looks invented.
+//
+// The prompt and (for Task 1) its data are supplied by the
 // caller rather than looked up server-side — the question bank is client-side
 // content (the same as IELTS Speaking/Dialogue/Podcast), so there's no table
 // to look it up from. This stays a stateless scorer with no DB read of its
@@ -32,6 +38,8 @@ import {
 
 const MAX_ESSAY = 8000;
 const MIN_ESSAY_WORDS = 20;
+// Map and process descriptions are the task itself, so they must not be cut.
+const MAX_DATA = 2000;
 
 const TASK_LABEL: Record<1 | 2, string> = {
   1: 'Task Achievement',
@@ -46,7 +54,9 @@ function readTask(v: unknown): 1 | 2 {
 function build(p: Record<string, unknown>): BuiltRequest {
   const task = readTask(p.task);
   const prompt = reqStr(p, 'prompt', 1000);
-  const dataDescription = optLine(p, 'dataDescription', 1000);
+  const letter = task === 1 && p.category === 'letter';
+  const dataDescription = optLine(p, 'dataDescription', MAX_DATA);
+  const figures = optLine(p, 'figures', MAX_DATA);
   const essay = reqStr(p, 'essay', MAX_ESSAY);
   const wordCount = essay.split(/\s+/).filter(Boolean).length;
   if (wordCount < MIN_ESSAY_WORDS) {
@@ -54,8 +64,10 @@ function build(p: Record<string, unknown>): BuiltRequest {
   }
 
   const taskLabel = TASK_LABEL[task];
-  const context = task === 1
-    ? `This is IELTS Writing Task 1 (a report). The prompt refers to data described below (there is no chart image — the description stands in for it).\n\nPrompt: ${prompt}${dataDescription ? `\n\nData described: ${dataDescription}` : ''}`
+  const context = letter
+    ? `This is IELTS General Training Writing Task 1 (a letter).\n\nPrompt: ${prompt}\n\nFor Task Achievement, judge it as a letter: whether its purpose is clear, whether every bullet point in the prompt is covered and developed, and whether the tone, greeting and sign-off suit the person it is written to. It is not a report — do not ask for an overview, data or comparisons.`
+    : task === 1
+    ? `This is IELTS Academic Writing Task 1 (a report). The prompt refers to a visual the candidate could see; what it shows is given below for you to check their facts against.${figures ? '' : ' The candidate was given the same description, so credit their own wording over copying it.'}\n\nPrompt: ${prompt}${dataDescription ? `\n\nWhat it shows: ${dataDescription}` : ''}${figures ? `\n\nExact figures: ${figures}\n\nThey may have read these off an axis, so accept sensible approximations.` : ''}`
     : `This is IELTS Writing Task 2 (an essay).\n\nPrompt: ${prompt}`;
 
   const prompt_ = `${context}
@@ -82,7 +94,7 @@ Return ONLY this JSON (no markdown fences, no commentary):
 "strengths" and "improvements" should have 2-4 items each, every item one short sentence pointing at something concrete in THIS response (a phrase, a missing linking device, a grammar slip) rather than generic advice.`;
 
   return {
-    system: `You are a certified IELTS examiner scoring Writing ${task === 1 ? 'Task 1' : 'Task 2'} responses. Score strictly against the official band descriptors for ${taskLabel}, Coherence and Cohesion, Lexical Resource, and Grammatical Range and Accuracy. Return ONLY valid JSON matching the requested schema — no markdown fences, no commentary.`,
+    system: `You are a certified IELTS examiner scoring ${letter ? 'General Training Writing Task 1 letters' : `Writing Task ${task} responses`}. Score strictly against the official band descriptors for ${taskLabel}, Coherence and Cohesion, Lexical Resource, and Grammatical Range and Accuracy. Return ONLY valid JSON matching the requested schema — no markdown fences, no commentary.`,
     messages: [{ role: 'user', content: prompt_ }],
     maxTokens: 1200,
   };

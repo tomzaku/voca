@@ -22,6 +22,10 @@ export { CATALOG, isStudyDay, MAX_SESSIONS, SKILLS, DEFAULT_SAY_SHARE, SAY_KEY, 
 export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Cefr = (typeof CEFR)[number];
 
+/** Which IELTS they're sitting. Writing Task 1 is a report on data in one, a letter in the other. */
+export const IELTS_PAPERS = ['academic', 'general'] as const;
+export type IeltsPaper = (typeof IELTS_PAPERS)[number];
+
 /** What's stored — the learner's answers to the onboarding questions. */
 export interface CourseChoice {
   id: CourseId;
@@ -31,6 +35,8 @@ export interface CourseChoice {
   target: Cefr;
   /** IELTS only — the overall band they're aiming for. */
   band?: string;
+  /** IELTS only — absent means it hasn't been asked, which reads as Academic. */
+  paper?: IeltsPaper;
   /** Local YYYY-MM-DD the course began. */
   startedOn: string;
   /** Skills turned off or up — absent means the course as designed. */
@@ -323,12 +329,12 @@ export function withAct(choice: CourseChoice, key: string, act: Act): CourseChoi
 /* The settings behind the plan's sentence (/plan) and the world's plan window,
    so both change a course by the same rules. */
 
-/** Another goal. Days, activities and amount carry over — they're the learner's, not the course's; a test date is IELTS's alone. */
+/** Another goal. Days, activities and amount carry over — they're the learner's, not the course's; a test date and paper are IELTS's alone. */
 export function withCourse(choice: CourseChoice, id: CourseId, band?: string): CourseChoice {
-  const { band: _b, examDate, ...base } = choice;
+  const { band: _b, examDate, paper, ...base } = choice;
   if (id !== 'ielts') return { ...base, id, target: everydayTarget(choice.level) };
   const b = band ?? '6.5';
-  return { ...base, id, band: b, target: bandToCefr(b), ...(examDate ? { examDate } : {}) };
+  return { ...base, id, band: b, target: bandToCefr(b), ...(examDate ? { examDate } : {}), ...(paper ? { paper } : {}) };
 }
 
 export const withLevel = (choice: CourseChoice, level: Cefr): CourseChoice =>
@@ -477,6 +483,7 @@ export function parseChoice(v: unknown): CourseChoice | null {
     ...(c.id === 'ielts'
       ? { band: typeof c.band === 'string' && (IELTS_BANDS as readonly string[]).includes(c.band) ? c.band : bandFor(c.target as Cefr) }
       : {}),
+    ...(c.id === 'ielts' && IELTS_PAPERS.includes(c.paper as IeltsPaper) ? { paper: c.paper as IeltsPaper } : {}),
     ...(o.focus && Object.keys(o.focus).length ? { focus: o.focus } : {}),
     ...(o.say !== undefined ? { say: o.say } : {}),
     ...(o.acts && Object.keys(o.acts).length ? { acts: o.acts } : {}),

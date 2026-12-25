@@ -12,6 +12,7 @@
 // as a wrong answer.
 
 import { useIntl } from 'react-intl';
+import { axisTicks } from '../lib/chartAxis';
 
 export type IeltsChartData =
   | { kind: 'line'; xLabels: string[]; unit?: string; series: { name: string; values: number[] }[] }
@@ -45,26 +46,38 @@ const W = 480;
 const H = 220;
 const PAD = { top: 12, right: 12, bottom: 28, left: 40 };
 
+/** Gridlines with their numbers — a report needs figures, and a phone has no hover to show them. */
+function YAxis({ ticks, yFor }: { ticks: number[]; yFor: (v: number) => number }) {
+  const intl = useIntl();
+  return ticks.map((t) => (
+    <g key={t}>
+      <line x1={PAD.left} y1={yFor(t)} x2={W - PAD.right} y2={yFor(t)} stroke="var(--color-border)" strokeWidth={1} opacity={0.4} />
+      <text x={PAD.left - 6} y={yFor(t)} dy="0.32em" textAnchor="end" fontSize={10} fill="var(--color-text-muted)">
+        {intl.formatNumber(t, { maximumFractionDigits: 2 })}
+      </text>
+    </g>
+  ));
+}
+
+const Unit = ({ unit }: { unit?: string }) => (unit ? <p className="mb-1 text-[11px] font-bold text-text-muted">({unit})</p> : null);
+
 function LineChart({ data }: { data: Extract<IeltsChartData, { kind: 'line' }> }) {
   const allValues = data.series.flatMap((s) => s.values);
-  const max = Math.max(...allValues, 0);
-  const min = Math.min(...allValues, 0);
+  const ticks = axisTicks(Math.min(...allValues, 0), Math.max(...allValues, 0));
+  const min = ticks[0];
+  const max = ticks[ticks.length - 1];
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   const xStep = data.xLabels.length > 1 ? plotW / (data.xLabels.length - 1) : 0;
   const yFor = (v: number) => PAD.top + plotH - ((v - min) / (max - min || 1)) * plotH;
   const xFor = (i: number) => PAD.left + i * xStep;
-  const gridLines = 4;
   const intl = useIntl();
 
   return (
     <div>
+      <Unit unit={data.unit} />
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={intl.formatMessage({ id: 'review.chartLine' })}>
-        {/* Recessive horizontal gridlines */}
-        {Array.from({ length: gridLines + 1 }).map((_, i) => {
-          const y = PAD.top + (plotH / gridLines) * i;
-          return <line key={i} x1={PAD.left} y1={y} x2={W - PAD.right} y2={y} stroke="var(--color-border)" strokeWidth={1} opacity={0.4} />;
-        })}
+        <YAxis ticks={ticks} yFor={yFor} />
         {/* X axis labels */}
         {data.xLabels.map((label, i) => (
           <text key={label} x={xFor(i)} y={H - 8} textAnchor="middle" fontSize={10} fill="var(--color-text-muted)">
@@ -93,23 +106,21 @@ function LineChart({ data }: { data: Extract<IeltsChartData, { kind: 'line' }> }
 
 function BarChart({ data }: { data: Extract<IeltsChartData, { kind: 'bar' }> }) {
   const allValues = data.series.flatMap((s) => s.values);
-  const max = Math.max(...allValues, 0);
+  const ticks = axisTicks(0, Math.max(...allValues, 0));
+  const max = ticks[ticks.length - 1];
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   const groupW = plotW / data.categories.length;
   const barGap = 2;
   const barW = (groupW - barGap * (data.series.length + 1)) / data.series.length;
   const yFor = (v: number) => PAD.top + plotH - (v / (max || 1)) * plotH;
-  const gridLines = 4;
   const intl = useIntl();
 
   return (
     <div>
+      <Unit unit={data.unit} />
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={intl.formatMessage({ id: 'review.chartBar' })}>
-        {Array.from({ length: gridLines + 1 }).map((_, i) => {
-          const y = PAD.top + (plotH / gridLines) * i;
-          return <line key={i} x1={PAD.left} y1={y} x2={W - PAD.right} y2={y} stroke="var(--color-border)" strokeWidth={1} opacity={0.4} />;
-        })}
+        <YAxis ticks={ticks} yFor={yFor} />
         {data.categories.map((cat, ci) => (
           <text key={cat} x={PAD.left + groupW * ci + groupW / 2} y={H - 8} textAnchor="middle" fontSize={10} fill="var(--color-text-muted)">
             {cat}
@@ -169,20 +180,25 @@ function Pie({ title, slices }: { title: string; slices: { name: string; value: 
         ))}
       </svg>
       <p className="text-[11px] font-bold text-text-muted uppercase tracking-wider mt-1">{title}</p>
+      <ul className="mt-1.5 space-y-0.5">
+        {paths.map((p) => (
+          <li key={p.name} className="flex items-center gap-1.5 text-[11px] font-bold text-text-secondary">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.color }} />
+            <span className="flex-1 pr-3">{p.name}</span>
+            <span className="tabular-nums">{p.value}%</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 function PieChart({ data }: { data: Extract<IeltsChartData, { kind: 'pie' }> }) {
-  const names = data.charts[0]?.slices.map((s) => s.name) ?? [];
   return (
-    <div>
-      <div className="flex flex-wrap justify-center gap-6">
-        {data.charts.map((c) => (
-          <Pie key={c.title} title={c.title} slices={c.slices} />
-        ))}
-      </div>
-      <Legend names={names} />
+    <div className="flex flex-wrap justify-center gap-6">
+      {data.charts.map((c) => (
+        <Pie key={c.title} title={c.title} slices={c.slices} />
+      ))}
     </div>
   );
 }
