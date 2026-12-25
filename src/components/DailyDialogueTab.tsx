@@ -9,6 +9,7 @@ import { PracticeButton } from './PracticeButton';
 import { PlayerBar, PracticeDock, Transcript, YourTurnBar, PhraseChips, TurnLogLayout, InlineTurnSummary, useTurnLog, useShadowing, useHandsFree, useShowLines } from './scriptPractice';
 import { useScriptPlayer, type Mode, type Speaker } from '../hooks/useScriptPlayer';
 import { finishPlanTask } from '../hooks/useCourse';
+import { IpaToggle } from './IpaText';
 import { PracticeList } from './PracticeList';
 import { useOpenScript } from '../hooks/useOpenScript';
 
@@ -121,6 +122,7 @@ function DialogueView({ dialogue, isOpen, onOpen, onBack, onNext, onPlaying }: {
           </span>
           <span className={`text-[10px] px-1.5 py-0.5 rounded border ${LEVEL_CLASS[dialogue.level]}`}><FormattedMessage id={LEVEL_LABEL[dialogue.level]} /></span>
           {done && <span className="flex items-center gap-1 font-semibold text-accent-green"><Icon icon="lucide:check" width={12} /> <FormattedMessage id="speaking.practiced" /></span>}
+          <IpaToggle className="ml-auto -my-2" />
         </div>
         <h2 className="mt-2 text-xl font-extrabold text-text-primary leading-tight">{dialogue.title}</h2>
       </header>

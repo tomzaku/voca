@@ -15,7 +15,7 @@ import { IELTS_PARTS as PARTS, PART_META } from '../lib/ieltsParts';
 import { finishPlanTask } from '../hooks/useCourse';
 import { useMistakes } from '../hooks/useMistakes';
 import { PracticeList } from './PracticeList';
-import { IpaText } from './IpaText';
+import { IpaText, IpaToggle } from './IpaText';
 import { useOpenScript } from '../hooks/useOpenScript';
 import { MISTAKES_PATH, mockPath } from '../lib/speakingRoutes';
 
@@ -234,6 +234,7 @@ function ConversationView({ conv, isOpen, onOpen, onBack, onNext, onPlaying }: {
             <Icon icon="lucide:clock" width={12} /> <FormattedMessage id={meta.aimId} />
           </span>
           {done && <span className="flex items-center gap-1 font-semibold text-accent-green"><Icon icon="lucide:check" width={12} /> <FormattedMessage id="speaking.practiced" /></span>}
+          <IpaToggle className="ml-auto -my-2" />
         </div>
         <h2 className="mt-2 text-xl font-extrabold text-text-primary leading-tight">{shortTitle(conv)}</h2>
       </header>

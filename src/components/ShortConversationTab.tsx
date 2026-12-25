@@ -12,7 +12,7 @@ import { useSpeakingProgress, isPracticed, type QuestionProgress } from '../hook
 import { useOpenScript } from '../hooks/useOpenScript';
 import { ReadAloud } from './ReadAloud';
 import { PracticeButton } from './PracticeButton';
-import { IpaText } from './IpaText';
+import { IpaText, IpaToggle } from './IpaText';
 import { PracticeList } from './PracticeList';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { PracticeDock } from './scriptPractice';
@@ -140,12 +140,13 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
             <Icon icon={TOPIC_ICON[q.topic as SpeakingTopic] ?? 'lucide:message-circle'} width={13} /> {q.topic}
           </span>
           {done && <span className="flex items-center gap-1 font-semibold text-accent-green"><Icon icon="lucide:check" width={12} /> <FormattedMessage id="conversation.statusPracticed" /></span>}
+          <IpaToggle className="ml-auto -my-2" />
           <button
             onClick={() => toggleSaved(q.id)}
             aria-pressed={!!progress?.saved}
             aria-label={intl.formatMessage({ id: progress?.saved ? 'conversation.removeFromSaved' : 'conversation.saveForLater' })}
             title={intl.formatMessage({ id: progress?.saved ? 'conversation.removeFromSaved' : 'conversation.saveForLater' })}
-            className={`ml-auto -my-1.5 -mr-1.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            className={`-my-1.5 -mr-1.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               progress?.saved ? 'text-accent-yellow' : 'text-text-muted hover:text-accent-yellow hover:bg-bg-hover/60'
             }`}
           >

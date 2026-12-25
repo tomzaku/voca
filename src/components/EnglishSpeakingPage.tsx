@@ -787,10 +787,6 @@ export function EnglishSpeakingPage() {
           ) : (
             <span className="font-bold text-text-primary"><FormattedMessage id={activeMeta.labelId} /></span>
           )}
-          {/* Read Aloud has its own beside the voice; a phone's list has nothing to show it under. */}
-          {(activeTab === 'conversation' || activeTab === 'dialogue' || activeTab === 'ielts') && (
-            <IpaToggle className={`ml-auto ${scriptId ? '' : 'max-lg:hidden'}`} />
-          )}
         </h1>
       )}
 
