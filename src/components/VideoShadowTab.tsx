@@ -7,7 +7,7 @@ import { ToggleSwitch } from './ToggleSwitch';
 import { PlayButton } from './pronunciation/parts';
 import { KaraokeResult, KaraokeStage } from './KaraokePanel';
 import { WordSounds } from './pronunciation/SentenceScore';
-import { useVideoPractice, type VideoMode, readBest } from '../hooks/useVideoPractice';
+import { useVideoPractice, type VideoMode } from '../hooks/useVideoPractice';
 import { useVideoSource, type VideoSource } from '../hooks/useVideoSource';
 import { type CaptionLine, parseSubtitles, youtubeId } from '../lib/captions';
 import { normalizeWords, type DictationGrade } from '../lib/listeningRules';
@@ -15,7 +15,7 @@ import type { SentenceWord } from '../lib/phonemeScore';
 import { useWordIpa } from '../hooks/useWordIpa';
 import { IpaText, IpaWord } from './IpaText';
 import { speakText, stopSpeaking } from '../lib/tts';
-import { type SampleLevel, type VideoSample, VIDEO_SAMPLES } from '../data/videoSamples';
+import { LIBRARY_START, VideoLibrary } from './VideoLibrary';
 
 // Video shadowing: paste a YouTube link — a song, a film scene, a talk — and
 // practise it a caption line at a time. A line plays and the video pauses at
@@ -45,7 +45,7 @@ const primary = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bol
 export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) => void }) {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [input, setInput] = useState('');
+  const [view, setView] = useState(LIBRARY_START);
   const { source, loading, problem, setProblem, pasting, setPasting, recent, load, close, takePasted } = useVideoSource();
 
   // The URL says which video is open (`?v=`), so Back returns to the list
@@ -56,7 +56,8 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
   const open = (raw: string, mode?: Exclude<VideoMode, 'practice'>) => {
     const id = youtubeId(raw);
     if (!id) { setProblem(intl.formatMessage({ id: 'speaking.videoBadLink' })); return; }
-    setInput(`https://youtu.be/${id}`);
+    // A link has done its job; a search is kept for coming back to.
+    if (raw === view.text) setView({ ...view, text: '' });
     setSearchParams(mode ? { v: id, mode: mode === 'line' ? 'karaoke' : 'along' } : { v: id });
   };
 
@@ -68,46 +69,13 @@ export function VideoShadowTab({ onTitle }: { onTitle?: (title: string | null) =
 
   if (!source) {
     return (
-      <div>
-        <p className="text-xs text-text-muted mb-3"><FormattedMessage id="speaking.videoHint" /></p>
-        <form
-          onSubmit={(e) => { e.preventDefault(); open(input); }}
-          className="rounded-xl border-2 border-border bg-bg-card p-4 mb-4 flex flex-wrap gap-2"
-        >
-          <input
-            value={input}
-            onChange={(e) => { setInput(e.target.value); setProblem(null); }}
-            placeholder={intl.formatMessage({ id: 'speaking.videoPlaceholder' })}
-            inputMode="url"
-            className="flex-1 min-w-0 bg-transparent border-2 border-border rounded-xl px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-orange/60"
-          />
-          <button type="submit" disabled={!input.trim()} className={primary}>
-            <Icon icon="lucide:clapperboard" />
-            <FormattedMessage id="speaking.videoLoad" />
-          </button>
-          {problem && <p className="basis-full text-xs text-accent-red">{problem}</p>}
-        </form>
-        {recent.length > 0 && (
-          <>
-            <p className="text-xs font-semibold text-text-muted mb-2"><FormattedMessage id="speaking.videoRecent" /></p>
-            <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
-              {recent.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => open(r.id)}
-                  className="text-left rounded-xl border border-border bg-bg-card overflow-hidden hover:border-accent-orange/50 transition-colors cursor-pointer"
-                >
-                  <img src={`https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`} alt="" className="w-full aspect-video object-cover bg-bg-tertiary" loading="lazy" />
-                  <span className="block px-2.5 py-2 text-xs font-medium text-text-secondary line-clamp-2">{r.title}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <SampleShelf kind="kids" onPick={open} sing />
-        <SampleShelf kind="song" onPick={open} sing />
-        <SampleShelf kind="talk" onPick={open} />
-      </div>
+      <VideoLibrary
+        view={view}
+        onView={(v) => { setView(v); setProblem(null); }}
+        recent={recent}
+        problem={problem}
+        onOpen={open}
+      />
     );
   }
 
@@ -588,83 +556,6 @@ function KaraokeStart({ mode, ready, onStart }: { mode: Exclude<VideoMode, 'prac
         <Icon icon="lucide:play" />
         <FormattedMessage id={along ? 'speaking.karaokeStartAlong' : 'speaking.karaokeStartLine'} />
       </button>
-    </section>
-  );
-}
-
-const LEVEL_TONE: Record<SampleLevel, string> = {
-  easy: 'bg-accent-green/15 text-accent-green',
-  medium: 'bg-accent-orange/15 text-accent-orange',
-  hard: 'bg-accent-red/15 text-accent-red',
-};
-
-const SHELF: Record<VideoSample['kind'], { icon: string; label: string }> = {
-  kids: { icon: 'lucide:baby', label: 'speaking.videoKids' },
-  song: { icon: 'lucide:music', label: 'speaking.videoSongs' },
-  talk: { icon: 'lucide:mic-vocal', label: 'speaking.videoTalks' },
-};
-
-/** A shelf's cards before "Show all": two rows on a wide screen. */
-const SHELF_SHORT = 8;
-
-/**
- * One shelf of samples — kids' songs, songs or talks — easiest first. A song's
- * card also starts karaoke or a sing-along straight away, and shows its best.
- */
-function SampleShelf({ kind, onPick, sing = false }: {
-  kind: VideoSample['kind'];
-  onPick: (id: string, mode?: Exclude<VideoMode, 'practice'>) => void;
-  sing?: boolean;
-}) {
-  const [all, setAll] = useState(false);
-  const samples = VIDEO_SAMPLES.filter((v) => v.kind === kind);
-  const singBtn = 'flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold border border-border text-text-secondary hover:text-text-primary hover:border-accent-orange/50 transition-colors cursor-pointer';
-  return (
-    <section className="mt-6">
-      <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text-muted mb-2">
-        <Icon icon={SHELF[kind].icon} />
-        <FormattedMessage id={SHELF[kind].label} />
-      </h3>
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-        {(all ? samples : samples.slice(0, SHELF_SHORT)).map((v) => {
-          const best = sing ? readBest(v.id) : null;
-          return (
-            <div key={v.id} className="flex flex-col rounded-xl border border-border bg-bg-card overflow-hidden hover:border-accent-orange/50 transition-colors">
-              <button onClick={() => onPick(v.id)} className="text-left cursor-pointer">
-                <span className="relative block">
-                  <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="w-full aspect-video object-cover bg-bg-tertiary" loading="lazy" />
-                  <span className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold backdrop-blur-sm ${LEVEL_TONE[v.level]}`}>
-                    <FormattedMessage id={`speaking.videoLevel.${v.level}`} />
-                  </span>
-                  {best !== null && (
-                    <span className="absolute top-1.5 right-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold tabular-nums">
-                      <Icon icon="lucide:trophy" className="text-accent-yellow" />{best}%
-                    </span>
-                  )}
-                </span>
-                <span className="block px-2.5 pt-2 text-xs font-semibold text-text-primary line-clamp-2">{v.title}</span>
-                <span className="block px-2.5 pb-2 text-[11px] text-text-muted truncate">{v.by}</span>
-              </button>
-              {sing && (
-                <div className="mt-auto flex gap-1.5 px-2.5 pb-2.5">
-                  <button onClick={() => onPick(v.id, 'line')} className={singBtn}>
-                    <Icon icon="lucide:list-music" className="text-accent-orange" /><FormattedMessage id="speaking.videoModeKaraoke" />
-                  </button>
-                  <button onClick={() => onPick(v.id, 'along')} className={singBtn}>
-                    <Icon icon="lucide:headphones" className="text-accent-cyan" /><FormattedMessage id="speaking.karaokeAlongMode" />
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {samples.length > SHELF_SHORT && (
-        <button onClick={() => setAll((a) => !a)} aria-expanded={all} className={`${btn} mt-3`}>
-          <Icon icon={all ? 'lucide:chevron-up' : 'lucide:chevron-down'} />
-          <FormattedMessage id={all ? 'speaking.videoShowFewer' : 'speaking.videoShowAll'} values={{ count: samples.length }} />
-        </button>
-      )}
     </section>
   );
 }
