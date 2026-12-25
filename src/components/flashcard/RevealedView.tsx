@@ -122,9 +122,9 @@ export function RevealedView({
               // it — "live" is /lɪv/ or /laɪv/ by tab. One meaning reads fine
               // from the spelling, and keeps the clips it already has.
               onClick={() => speech.speakWord(senses.length > 1 ? wordData.phonetics : undefined)}
-              className={`btn-3d w-11 h-11 rounded-xl flex items-center justify-center shrink-0 mt-1 ${speech.isSpeaking
+              className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition active:scale-95 ${speech.isSpeaking
                   ? 'bg-accent-cyan text-bg-primary'
-                  : 'bg-bg-tertiary text-text-secondary hover:text-accent-cyan'
+                  : 'bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/20'
                 }`}
               title={
                 getTtsEngine() === 'kokoro' && isKokoroSupported()
@@ -185,12 +185,15 @@ export function RevealedView({
             )}
             {usage && <UsageBadges usage={usage} />}
             {/* Saving a word and dropping it are occasional, so they live up
-                here with what describes the word, not in the bar below. */}
-            <div className="ml-auto flex items-center gap-1.5">
+                here with what describes the word, not in the bar below. Bare
+                icons, so they stay as quiet as the chips; the negative margins
+                keep a finger-sized target without making the row taller, and
+                line the last icon up with the card's edge. */}
+            <div className="ml-auto -mr-2.5 flex items-center">
               <BucketTag word={wordData.word} progress={progress} align="right" />
               <button
                 onClick={onBookmark}
-                className={`w-11 h-11 rounded-xl bg-bg-tertiary flex items-center justify-center transition-colors ${isBookmarked
+                className={`w-10 h-11 -my-2.5 ml-1 flex items-center justify-center transition active:scale-90 ${isBookmarked
                     ? 'text-accent-yellow'
                     : 'text-text-muted hover:text-accent-yellow'
                   }`}
@@ -204,9 +207,9 @@ export function RevealedView({
               </button>
               <button
                 onClick={onSkip}
-                className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${dismissed
-                    ? 'bg-accent-red/15 text-accent-red ring-1 ring-accent-red/40'
-                    : 'bg-bg-tertiary text-text-muted hover:text-accent-red'
+                className={`w-10 h-11 -my-2.5 flex items-center justify-center transition active:scale-90 ${dismissed
+                    ? 'text-accent-red'
+                    : 'text-text-muted hover:text-accent-red'
                   }`}
                 title={intl.formatMessage({ id: dismissed ? 'history.showAgain' : 'flashcard.neverShowTitle' })}
                 aria-label={intl.formatMessage({ id: 'flashcard.neverShow' })}
