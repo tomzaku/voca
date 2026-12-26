@@ -4,6 +4,9 @@
 // that ignores the JSON instruction shouldn't break the feature, it should
 // just come back with nothing to show.
 
+import { readSort } from '../../supabase/functions/_shared/mistakes.ts';
+import type { Fix } from './mistakes';
+
 export interface IeltsScoreResult {
   bandOverall: number;
   bandTask: number;
@@ -13,6 +16,8 @@ export interface IeltsScoreResult {
   summary: string;
   strengths: string[];
   improvements: string[];
+  /** What was wrong, word for word. Only on a fresh score: the history doesn't keep them. */
+  fixes?: Fix[];
 }
 
 function readBand(v: unknown): number | null {
@@ -25,8 +30,24 @@ function readStringList(v: unknown): string[] {
   return v.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).map((s) => s.trim());
 }
 
+const flat = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+
+/** Whole words only: "he go" isn't a quote from "the government". */
+const quotes = (text: string, said: string) =>
+  new RegExp(`(^|\\W)${said.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`).test(text);
+
+/** The examiner's fixes, less any that quote what the essay never said or change nothing. */
+function readFixes(v: unknown, essay: string): Fix[] {
+  if (!Array.isArray(v)) return [];
+  const written = flat(essay);
+  return v.flatMap((f): Fix[] => {
+    const said = flat(f?.said), better = flat(f?.better);
+    return said && better && said !== better && quotes(written, said) ? [{ said, better, why: flat(f.why), ...readSort(f.kind, f.lesson) }] : [];
+  });
+}
+
 /** Returns null on any parse failure — there's no partial-score fallback worth showing. */
-export function parseIeltsScoreResult(raw: string): IeltsScoreResult | null {
+export function parseIeltsScoreResult(raw: string, essay = ''): IeltsScoreResult | null {
   const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   try {
     const parsed = JSON.parse(cleaned) as Record<string, unknown>;
@@ -40,6 +61,7 @@ export function parseIeltsScoreResult(raw: string): IeltsScoreResult | null {
       || bandLexical == null || bandGrammar == null || !summary) {
       return null;
     }
+    const fixes = readFixes(parsed.fixes, essay);
     return {
       bandOverall,
       bandTask,
@@ -49,6 +71,7 @@ export function parseIeltsScoreResult(raw: string): IeltsScoreResult | null {
       summary,
       strengths: readStringList(parsed.strengths),
       improvements: readStringList(parsed.improvements),
+      ...(fixes.length && { fixes }),
     };
   } catch {
     return null;
@@ -59,7 +82,7 @@ export function parseIeltsScoreResult(raw: string): IeltsScoreResult | null {
  * The fields finished so far of a score still being written: the bands with an
  * empty summary and lists until those are in. Null until every band is.
  */
-export function partialIeltsScore(fields: Record<string, unknown>): IeltsScoreResult | null {
-  const score = parseIeltsScoreResult(JSON.stringify({ ...fields, summary: fields.summary || '…' }));
+export function partialIeltsScore(fields: Record<string, unknown>, essay = ''): IeltsScoreResult | null {
+  const score = parseIeltsScoreResult(JSON.stringify({ ...fields, summary: fields.summary || '…' }), essay);
   return score && { ...score, summary: typeof fields.summary === 'string' ? fields.summary.trim() : '' };
 }

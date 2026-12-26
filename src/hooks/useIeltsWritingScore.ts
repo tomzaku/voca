@@ -9,6 +9,7 @@ import { ieltsScoreParams } from '../lib/ieltsWritingTask';
 import type { IeltsScoreResult } from '../lib/ieltsScoreResult';
 import { scoreIeltsWriting } from '../lib/ieltsWritingApi';
 import type { IeltsWritingQuestion } from '../data/ieltsWriting';
+import { keepFixes } from './useMistakes';
 import { finishPlanTask } from './useCourse';
 import { proToast } from '../lib/proToast';
 
@@ -59,6 +60,7 @@ export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
       if (controller.signal.aborted) return;
       setResult(parsed);
       if (!parsed) { toast.error(intl.formatMessage({ id: 'writing.ieltsParseFailed' })); return; }
+      keepFixes(user?.id ?? '', parsed.fixes ?? [], 'writing');
       finishPlanTask('ielts-writing');
       try {
         const saved = await saveIeltsSubmission({ questionId: question.id, essay: essay.trim(), ...parsed });

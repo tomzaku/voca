@@ -46,6 +46,7 @@ export default {
   'writing.ieltsGrammar': 'Grammar',
   'writing.ieltsStrengths': 'Strengths',
   'writing.ieltsToImprove': 'To improve',
+  'writing.ieltsFixes': 'Mistakes',
   'writing.ieltsRecentScores': 'Recent scores',
   'writing.ieltsTask1LetterLabel': 'Task 1 — Letter',
   'writing.ieltsAnyType': 'Any type',

@@ -21,16 +21,17 @@ export async function scoreIeltsWriting(
   params: Record<string, unknown>,
   opts: { signal: AbortSignal; onPartial: (score: IeltsScoreResult) => void },
 ): Promise<IeltsScoreResult | null> {
+  const essay = typeof params.essay === 'string' ? params.essay : '';
   const res = await request.post<StreamLine | { text: string }>('/ai-ielts-writing', { ...params, stream: true }, {
     signal: opts.signal,
     timeout: AI_TIMEOUT_MS,
     onLine: (line) => {
       const l = line as StreamLine;
-      const score = l.type === 'partial' && partialIeltsScore(l.fields);
+      const score = l.type === 'partial' && partialIeltsScore(l.fields, essay);
       if (score) opts.onPartial(score);
     },
   });
   // A server from before streaming answers in one piece, with no `type`.
-  if (!('type' in res) || res.type === 'done') return parseIeltsScoreResult(res.text);
+  if (!('type' in res) || res.type === 'done') return parseIeltsScoreResult(res.text, essay);
   throw new ApiError(502, res.type === 'error' ? res.error : 'The answer stopped part way.');
 }

@@ -74,6 +74,14 @@ function Bands({ result, task }: { result: IeltsScoreResult; task?: number }) {
           <ul className="list-disc pl-5 text-[14px] leading-snug space-y-0.5">{result.improvements.map((s) => <li key={s}>{s}</li>)}</ul>
         </>
       )}
+      {!!result.fixes?.length && (
+        <>
+          <p className="px-title !text-[11px] text-[var(--px-gold)] mt-3"><FormattedMessage id="writing.ieltsFixes" /></p>
+          <ul className="text-[14px] leading-snug space-y-1">
+            {result.fixes.map((f) => <li key={`${f.said}>${f.better}`}><del className="text-[var(--px-muted)]">{f.said}</del> → <b>{f.better}</b></li>)}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

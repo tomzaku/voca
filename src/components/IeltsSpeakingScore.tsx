@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Link } from 'react-router-dom';
 import type { IeltsSpeakingScoring, SavedSpeakingScore } from '../hooks/useIeltsSpeakingScore';
 import { warm } from '../lib/api';
 import { bandRange, MIN_SPOKEN_WORDS, rangeLabel, type SpokenRun } from '../lib/ieltsSpeakingScore';
-import { MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 import { speakText } from '../lib/tts';
+import { FixList } from './FixList';
 
 // An IELTS Speaking run, marked: the offer at the end of a run, and the bands,
 // fixes and better answer that come back. The scoring is useIeltsSpeakingScore's.
@@ -78,28 +77,7 @@ export function SpeakingBands({ saved: { score, pronunciation, before } }: { sav
         </section>
       )}
 
-      {score.fixes.length > 0 && (
-        <section>
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <h4 className="text-xs font-bold text-accent-orange"><FormattedMessage id="speaking.scoreFixes" /></h4>
-            <Link to={MISTAKES_PRACTICE_PATH} state={{ newest: true }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
-              <Icon icon="lucide:mic" width={13} /> <FormattedMessage id="speaking.mistakesPractice" />
-            </Link>
-          </div>
-          <ul className="divide-y divide-border">
-            {score.fixes.map((f, i) => (
-              <li key={i} className="py-2 first:pt-0">
-                <p className="text-sm leading-snug">
-                  <del className="text-text-muted decoration-accent-red/70">{f.said}</del>{' '}
-                  <Icon icon="lucide:arrow-right" width={12} className="inline text-text-muted" aria-hidden />{' '}
-                  <ins className="font-semibold text-text-primary no-underline">{f.better}</ins>
-                </p>
-                {f.why && <p className="mt-0.5 text-xs text-text-muted leading-snug">{f.why}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <FixList fixes={score.fixes} />
 
       {score.improved && (
         <section className="rounded-xl bg-bg-tertiary/50 p-3">

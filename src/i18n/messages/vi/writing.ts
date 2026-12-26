@@ -46,6 +46,7 @@ export default {
   'writing.ieltsGrammar': 'Ngữ pháp',
   'writing.ieltsStrengths': 'Điểm mạnh',
   'writing.ieltsToImprove': 'Cần cải thiện',
+  'writing.ieltsFixes': 'Lỗi sai',
   'writing.ieltsRecentScores': 'Điểm gần đây',
   'writing.ieltsTask1LetterLabel': 'Task 1 — Viết thư',
   'writing.ieltsAnyType': 'Mọi dạng',

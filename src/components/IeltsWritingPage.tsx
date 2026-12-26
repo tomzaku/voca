@@ -10,6 +10,7 @@ import { IELTS_PAPERS } from '../lib/course';
 import type { IeltsScoreResult } from '../lib/ieltsScoreResult';
 import type { IeltsSubmission } from '../lib/ieltsSubmissionsApi';
 import { categoryName, showsDescription, taskLabelId } from '../lib/ieltsWritingTask';
+import { FixList } from './FixList';
 import { IeltsChart } from './IeltsChart';
 
 const MAX_ESSAY = 8000;
@@ -84,6 +85,8 @@ function ScoreCard({ result, task }: { result: IeltsScoreResult; task?: number }
           </ul>
         </div>
       )}
+
+      {!!result.fixes?.length && <div className="mt-4 pt-4 border-t border-border"><FixList fixes={result.fixes} titleId="writing.ieltsFixes" /></div>}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useIeltsPaper } from '../../hooks/useIeltsPaper';
 import { IELTS_MIN_TO_SCORE, wordCount } from '../../hooks/useIeltsWritingScore';
 import { ApiError } from '../../lib/api';
 import { saveIeltsSubmission } from '../../lib/ieltsSubmissionsApi';
+import { keepFixes } from '../../hooks/useMistakes';
 import type { IeltsScoreResult } from '../../lib/ieltsScoreResult';
 import { scoreIeltsWriting } from '../../lib/ieltsWritingApi';
 import { chartTables } from '../../lib/ieltsChartTable';
@@ -70,6 +71,7 @@ export function WidgetIeltsWriting() {
       if (controller.signal.aborted) return;
       setResult(parsed);
       if (!parsed) { setNote(t('writing.ieltsParseFailed')); return; }
+      keepFixes(user?.id ?? '', parsed.fixes ?? [], 'writing');
       onDone();
       try {
         await saveIeltsSubmission({ questionId: q.id, essay: essay.trim(), ...parsed });

@@ -53,6 +53,14 @@ it('hands over the bands before the feedback', async () => {
   expect(onPartial).toHaveBeenCalledWith({ ...bands, summary: '', strengths: [], improvements: [] });
   expect(score).toMatchObject({ ...bands, summary: 'Good.', strengths: ['x'] });
 });
+it('keeps the fixes that quote the essay, with their kind', async () => {
+  const fix = (said: string, better: string, kind: string, lesson?: string) => ({ said, better, why: 'x', kind, lesson });
+  answers({ type: 'done', text: JSON.stringify({ ...bands, summary: 'Good.', fixes: [
+    fix('people is happy', 'people are happy', 'grammar', 'be-present'), fix('he go', 'he goes', 'grammar'), fix('goverment', 'government', 'spelling'), fix('very', 'very', 'grammar'), null,
+  ] }) });
+  const score = await scoreIeltsWriting({ essay: 'The goverment says people\nis happy, very.' }, { signal: new AbortController().signal, onPartial: () => {} });
+  expect(score?.fixes?.map((f) => [f.better, f.kind, f.lesson])).toEqual([['people are happy', 'grammar', 'be-present'], ['government', 'spelling', undefined]]);
+});
 it('says so when a score stops part way, instead of passing off the bands as whole', async () => {
   answers({ type: 'partial', fields: bands });
   await expect(scoreIeltsWriting({}, { signal: new AbortController().signal, onPartial: () => {} })).rejects.toThrow('part way');

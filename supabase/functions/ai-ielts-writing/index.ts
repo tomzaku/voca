@@ -29,6 +29,7 @@
 // Deploy: `supabase functions deploy ai-ielts-writing`
 
 import { jsonLines, streamProvider } from '../_shared/aiStream.ts';
+import { LESSON_LIST } from '../_shared/grammarLessons.ts';
 import { finishedFields } from '../_shared/partialJson.ts';
 import {
   aiGate,
@@ -94,15 +95,21 @@ Return ONLY this JSON (no markdown fences, no commentary):
   "bandGrammar": 6.5,
   "summary": "2-3 sentences summarizing the response's overall band and the main reason for it",
   "strengths": ["short, specific strength", "..."],
-  "improvements": ["short, specific, actionable thing to fix", "..."]
+  "improvements": ["short, specific, actionable thing to fix", "..."],
+  "fixes": [{ "said": "the candidate's exact words, copied from the response", "better": "the same words put right", "why": "one short sentence", "kind": "grammar", "lesson": "past-simple-irregular" }]
 }
 
-"strengths" and "improvements" should have 2-4 items each, every item one short sentence pointing at something concrete in THIS response (a phrase, a missing linking device, a grammar slip) rather than generic advice.`;
+"strengths" and "improvements" should have 2-4 items each, every item one short sentence pointing at something concrete in THIS response (a phrase, a missing linking device, a grammar slip) rather than generic advice.
+
+"fixes": up to 8 language errors, the ones that matter most for the band, each different from the others. "said" is a phrase of 3 to 8 words copied character for character from the response, long enough to make sense alone, never a whole sentence; for a misspelt word it is just that word. "better" is the same phrase with only the error put right. Only list real errors: never swap correct wording for something fancier, never list punctuation or capital letters, and leave the list empty if nothing is wrong. "kind" is "grammar" for a broken rule (tense, article, plural, preposition, word order, word form), "vocabulary" for a wrong word or words that don't go together ("do a mistake"), or "spelling". "lesson", for grammar only: the id from the list below of the lesson that teaches the rule they broke; leave it out if none does.
+
+Lessons, as id: title
+${LESSON_LIST}`;
 
   return {
     system: `You are a certified IELTS examiner scoring ${letter ? 'General Training Writing Task 1 letters' : `Writing Task ${task} responses`}. Score strictly against the official band descriptors for ${taskLabel}, Coherence and Cohesion, Lexical Resource, and Grammatical Range and Accuracy. Return ONLY valid JSON matching the requested schema — no markdown fences, no commentary.`,
     messages: [{ role: 'user', content: prompt_ }],
-    maxTokens: 1200,
+    maxTokens: 2200,
   };
 }
 
