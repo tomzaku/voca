@@ -6,6 +6,7 @@ import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { useStreak, localDateString } from '../../hooks/useStreak';
 import { useTodaysTasks } from '../../hooks/useTodaysTasks';
+import { recapHref } from '../../lib/reviewLists';
 import { requiredTasks, taskHref, taskIcon, taskValues } from '../../lib/course';
 
 /**
@@ -124,7 +125,8 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
 
           <ol className="px-2.5 py-1 border-t-2 border-border/60">
             <li>
-              <Link to="/" onClick={close} className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-bg-tertiary/70 transition-colors">
+              {/* Once they're done, the row goes back over them; the ring above still leads to more. */}
+              <Link to={wordsDone ? recapHref('today') : '/'} onClick={close} className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-bg-tertiary/70 transition-colors">
                 <span className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs ${
                   wordsDone ? 'bg-accent-green/15 text-accent-green' : 'border-2 border-accent-purple text-accent-purple'
                 }`}>
@@ -134,11 +136,14 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
                   <FormattedMessage id="plan.menu.words" values={{ goal }} />
                 </span>
                 <span className="shrink-0 text-xs font-bold tabular-nums text-text-muted">{Math.min(words, goal)}/{goal}</span>
-                {nextIsWords && (
-                  <span className="btn-3d shrink-0 px-3 py-1 rounded-lg bg-accent-purple text-bg-primary text-xs font-extrabold">
-                    <FormattedMessage id="plan.menu.start" />
-                  </span>
-                )}
+                {/* Quieter while a session is still to do: that one has the Start button. */}
+                <span className={`btn-3d shrink-0 px-3 py-1 rounded-lg text-xs font-extrabold ${
+                  nextIsWords ? 'bg-accent-purple text-bg-primary'
+                  : allDone || !course ? 'bg-accent-cyan text-bg-primary'
+                  : 'bg-bg-tertiary text-text-primary'
+                }`}>
+                  <FormattedMessage id={nextIsWords ? 'plan.menu.start' : 'review.title'} />
+                </span>
               </Link>
             </li>
             {course && tasks.map((t) => {
