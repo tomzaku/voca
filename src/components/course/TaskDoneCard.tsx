@@ -110,14 +110,8 @@ export function TaskDoneCard() {
               <Icon icon="lucide:arrow-right" className="shrink-0" />
             </Link>
           )}
-          <button
-            onClick={close}
-            className="px-4 py-2.5 rounded-xl bg-bg-tertiary hover:bg-bg-hover text-text-primary font-bold"
-          >
-            <FormattedMessage id="common.close" />
-          </button>
           {!next && (
-            <Link to="/plan" onClick={close} className="text-xs font-bold text-text-muted hover:text-text-primary">
+            <Link to="/plan" onClick={close} className="self-center py-1 text-sm font-bold text-accent-cyan hover:underline">
               <FormattedMessage id="plan.done.seePlan" />
             </Link>
           )}
