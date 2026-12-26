@@ -326,39 +326,42 @@ function MistakeList() {
           {topic && <h2 className="mb-2 px-1 flex items-center gap-1.5 text-xs font-bold text-text-muted"><Icon icon={topic.icon} width={14} /> {topic.title[locale] ?? topic.title.en}</h2>}
           <ul className={`${CARD} divide-y divide-border`}>
             {items.map((m) => (
-              <li key={mistakeKey(m)} className="flex items-start gap-3 px-4 sm:px-5 py-4">
-                <div className="flex-1 min-w-0">
+              // Stacked on a phone; one line across on a desktop, where the width is there to use.
+              <li key={mistakeKey(m)} className="grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem_auto] gap-x-3 lg:gap-x-6 lg:items-center px-4 sm:px-5 py-4 lg:py-3.5">
+                <div className="min-w-0">
                   <p className="text-sm leading-snug text-text-muted line-through decoration-accent-red/60">{m.said}</p>
-                  <p className="mt-1 text-base font-bold leading-snug text-text-primary">
-                    <IpaText text={m.better} />
-                  </p>
-                  {m.why && <p className="mt-1 text-xs leading-relaxed text-text-muted">{m.why}</p>}
-                  <LessonLink id={m.lesson} />
-                  <p className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-text-muted">
-                    <Steps step={m.step} />
-                    {m.step >= LEARNED
-                      ? <span className="flex items-center gap-1 text-accent-green"><Icon icon="lucide:circle-check" width={14} /> <FormattedMessage id="speaking.mistakesLearned" /></span>
-                      : m.dueAt > asOf && <FormattedMessage id="speaking.mistakesBack" values={{ date: intl.formatDate(m.dueAt, { day: 'numeric', month: 'short' }) }} />}
-                  </p>
+                  <p className="mt-1 text-base font-bold leading-snug text-text-primary"><IpaText text={m.better} /></p>
                 </div>
-                <ReadAloud text={m.better} />
-                <Link
-                  to={MISTAKES_PRACTICE_PATH}
-                  state={{ only: mistakeKey(m) }}
-                  title={again}
-                  aria-label={`${again}: ${m.better}`}
-                  className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center border border-border bg-bg-tertiary text-text-muted hover:text-accent-cyan hover:border-accent-cyan/30 transition-colors"
-                >
-                  <Icon icon={m.source === 'writing' ? 'lucide:pen-line' : 'lucide:mic'} width={14} />
-                </Link>
-                <button
-                  onClick={() => remove(m)}
-                  title={intl.formatMessage({ id: 'speaking.mistakesRemove' })}
-                  aria-label={`${intl.formatMessage({ id: 'speaking.mistakesRemove' })}: ${m.better}`}
-                  className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-text-muted hover:text-accent-red transition-colors cursor-pointer"
-                >
-                  <Icon icon="lucide:x" width={15} />
-                </button>
+                <div className="col-span-2 lg:col-span-1 min-w-0">
+                  {m.why && <p className="mt-1 lg:mt-0 text-xs lg:text-[13px] leading-relaxed text-text-muted">{m.why}</p>}
+                  <LessonLink id={m.lesson} />
+                </div>
+                <p className="col-span-2 lg:col-span-1 mt-2.5 lg:mt-0 flex lg:flex-col items-center lg:items-start gap-2 lg:gap-1.5 text-xs font-semibold text-text-muted">
+                  <Steps step={m.step} />
+                  {m.step >= LEARNED
+                    ? <span className="flex items-center gap-1 text-accent-green"><Icon icon="lucide:circle-check" width={14} /> <FormattedMessage id="speaking.mistakesLearned" /></span>
+                    : m.dueAt > asOf && <FormattedMessage id="speaking.mistakesBack" values={{ date: intl.formatDate(m.dueAt, { day: 'numeric', month: 'short' }) }} />}
+                </p>
+                <div className="col-start-2 row-start-1 lg:col-start-4 flex items-center gap-2">
+                  <ReadAloud text={m.better} />
+                  <Link
+                    to={MISTAKES_PRACTICE_PATH}
+                    state={{ only: mistakeKey(m) }}
+                    title={again}
+                    aria-label={`${again}: ${m.better}`}
+                    className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center border border-border bg-bg-tertiary text-text-muted hover:text-accent-cyan hover:border-accent-cyan/30 transition-colors"
+                  >
+                    <Icon icon={m.source === 'writing' ? 'lucide:pen-line' : 'lucide:mic'} width={14} />
+                  </Link>
+                  <button
+                    onClick={() => remove(m)}
+                    title={intl.formatMessage({ id: 'speaking.mistakesRemove' })}
+                    aria-label={`${intl.formatMessage({ id: 'speaking.mistakesRemove' })}: ${m.better}`}
+                    className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-text-muted hover:text-accent-red transition-colors cursor-pointer"
+                  >
+                    <Icon icon="lucide:x" width={15} />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -380,7 +383,8 @@ function Page({ practising, children }: { practising?: boolean; children: React.
           : <span className="font-bold text-text-primary">{title}</span>}
         <IpaToggle className="ml-auto" />
       </h1>
-      <div className="max-w-2xl mx-auto">{children}</div>
+      {/* One card at a time reads best narrow; the list takes the page. */}
+      <div className={practising ? 'max-w-2xl mx-auto' : ''}>{children}</div>
     </div>
   );
 }
