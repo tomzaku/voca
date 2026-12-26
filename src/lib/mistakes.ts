@@ -63,22 +63,28 @@ export function nextMistakes(list: Mistake[], now: number): Mistake[] {
   return (due.length ? due : keptMistakes(list).sort((a, b) => a.at - b.at)).slice(0, PER_SESSION);
 }
 
-/**
- * The lesson behind most of the grammar still being got wrong, the latest
- * breaking a tie; none without any. One already passed only counts mistakes
- * made since: it was taught, so older ones just need practising.
- */
-export function weakLesson(list: Mistake[], passedAt: (lesson: string) => number | null): string | undefined {
+/** The lessons behind the grammar still being got wrong, most mistakes first, the latest breaking a tie. */
+export function mistakeLessons(list: Mistake[]): { lesson: string; n: number }[] {
   const tally = new Map<string, { n: number; at: number }>();
   for (const m of list) {
     const lesson = lessonId(m.lesson);
     if (!lesson || m.step >= LEARNED) continue;
-    const passed = passedAt(lesson);
-    if (passed !== null && (m.step > 0 || m.at <= passed)) continue;
     const { n, at } = tally.get(lesson) ?? { n: 0, at: 0 };
     tally.set(lesson, { n: n + 1, at: Math.max(at, m.at) });
   }
-  return [...tally].sort(([, a], [, b]) => b.n - a.n || b.at - a.at)[0]?.[0];
+  return [...tally].sort(([, a], [, b]) => b.n - a.n || b.at - a.at).map(([lesson, { n }]) => ({ lesson, n }));
+}
+
+/**
+ * The one to take next; none without any. One already passed only counts
+ * mistakes made since: it was taught, so older ones just need practising.
+ */
+export function weakLesson(list: Mistake[], passedAt: (lesson: string) => number | null): string | undefined {
+  return mistakeLessons(list.filter((m) => {
+    const lesson = lessonId(m.lesson);
+    const passed = lesson ? passedAt(lesson) : null;
+    return passed === null || (m.step === 0 && m.at > passed);
+  }))[0]?.lesson;
 }
 
 /** Right moves it further off each time; wrong brings it back tomorrow. Right

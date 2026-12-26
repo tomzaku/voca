@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_KEPT, readFixList, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
 import { GRAMMAR_LESSON_TITLES } from '../../supabase/functions/_shared/grammarLessons.ts';
 import { GRAMMAR_LESSONS } from '../data/grammar';
-import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, restored, saidPhrase, settleFixes, weakLesson, wrotePhrase, type Mistake } from './mistakes';
+import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, mistakeLessons, nextMistakes, restored, saidPhrase, settleFixes, weakLesson, wrotePhrase, type Mistake } from './mistakes';
 import { lessonTitle } from './lessonTitles';
 
 const NOW = new Date(2026, 11, 25, 21, 0).getTime();
@@ -135,6 +135,8 @@ describe('the lesson the mistakes ask for', () => {
   });
   it('is the one behind most of them, the latest breaking a tie', () => {
     expect(weakLesson([m('a', 'plural-nouns'), m('b', 'present-simple'), m('c', 'plural-nouns')], never)).toBe('plural-nouns');
+    expect(mistakeLessons([m('a', 'present-simple'), m('b', 'plural-nouns'), m('c', 'plural-nouns'), m('d'), m('e', 'plural-nouns', { step: LEARNED })]))
+      .toEqual([{ lesson: 'plural-nouns', n: 2 }, { lesson: 'present-simple', n: 1 }]);
     expect(weakLesson([m('a', 'plural-nouns'), m('b', 'present-simple', { at: NOW + 5 })], never)).toBe('present-simple');
   });
   it('leaves out a lesson passed since, until the mistake is made again', () => {

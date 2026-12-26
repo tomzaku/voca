@@ -2,16 +2,23 @@ import { Icon } from '@iconify/react';
 import { FormattedMessage } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { useMistakes } from '../hooks/useMistakes';
-import { LEARNED, MISTAKE_KINDS } from '../lib/mistakes';
+import { useLocale } from '../i18n/locale';
+import { lessonTitle } from '../lib/lessonTitles';
+import { LEARNED, MISTAKE_KINDS, mistakeLessons } from '../lib/mistakes';
 import { MISTAKES_PATH, MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 
-/** What the learner gets wrong, by kind, and how much of it is learned. Nothing until there are some. */
+/** The few to work on first, not every lesson there's a mistake in. */
+const TOP_LESSONS = 3;
+
+/** What the learner gets wrong, by kind, the lessons most of it comes from, and how much of it is learned. Nothing until there are some. */
 export function ProfileMistakes() {
   const { kept, due } = useMistakes();
+  const locale = useLocale((s) => s.locale);
   if (!kept.length) return null;
   const learned = kept.filter((m) => m.step >= LEARNED).length;
   const kinds = MISTAKE_KINDS.map((kind) => ({ kind, n: kept.filter((m) => m.kind === kind).length }))
     .filter((k) => k.n).sort((a, b) => b.n - a.n);
+  const lessons = mistakeLessons(kept).slice(0, TOP_LESSONS);
   return (
     <section className="rounded-xl border border-border bg-bg-card p-4 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -35,6 +42,16 @@ export function ProfileMistakes() {
           </li>
         ))}
       </ul>
+      {lessons.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {lessons.map(({ lesson, n }) => (
+            <Link key={lesson} to={`/grammar?lesson=${lesson}`} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/20 transition-colors">
+              <Icon icon="lucide:spell-check" width={13} /> {lessonTitle(lesson, locale)}
+              {n > 1 && <span className="tabular-nums opacity-70">×{n}</span>}
+            </Link>
+          ))}
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-accent-green">
           <Icon icon="lucide:circle-check" width={14} /> <FormattedMessage id="speaking.mistakesLearned" /> {learned}/{kept.length}
