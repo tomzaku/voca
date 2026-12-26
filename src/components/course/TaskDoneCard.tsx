@@ -7,17 +7,19 @@ import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
 import { useTodaysTasks } from '../../hooks/useTodaysTasks';
 import { usePlanCheerCard } from '../../hooks/usePlanCheer';
+import { recapHref, recapToOffer } from '../../lib/reviewLists';
 import { requiredTasks, taskHref, taskIcon, taskValues, type PlanTask } from '../../lib/course';
 
 /**
  * "Well done — 1 of 3 done today": the moment a plan task is finished, a card
  * that cheers, shows how far through today's plan the learner is, and offers
- * the next task or to close. When to cheer is usePlanCheer:
+ * the next task or to close. Finishing the day's words, or the whole plan,
+ * also offers to go back over those words (WordsRecap). When to cheer is usePlanCheer:
  * the words goal, or a page saying a session is finished — not arriving on
  * the page, which is when PlanTracker ticks it.
  *
- * Without a course there's no plan to place it in, so the words goal gets the
- * plain toast it always had. Mounted once in the app shell — except in the
+ * Without a course there's no plan to place it in, so only the words goal
+ * shows it, without the progress. Mounted once in the app shell — except in the
  * world, whose own card (worldgames/WorldCheer) keeps you in the game.
  */
 export function TaskDoneCard() {
@@ -26,7 +28,7 @@ export function TaskDoneCard() {
   const log = useCourse((s) => s.log);
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
-  const [finished, close] = usePlanCheerCard();
+  const [finished, close] = usePlanCheerCard(true);
 
   const today = localDateString();
   const tasks = useTodaysTasks();
@@ -38,7 +40,7 @@ export function TaskDoneCard() {
     return () => window.removeEventListener('keydown', onKey);
   }, [finished, close]);
 
-  if (!finished || !course) return null;
+  if (!finished) return null;
 
   const doneKeys = new Set(log[today] ?? []);
   const wordsDone = words >= goal;
@@ -46,8 +48,9 @@ export function TaskDoneCard() {
   const done = (wordsDone ? 1 : 0) + required.filter((t) => doneKeys.has(t.key)).length;
   const total = 1 + required.length;
   // The words come first, then the skill sessions in the plan's order.
-  const next: PlanTask | 'words' | undefined = !wordsDone ? 'words' : required.find((t) => !doneKeys.has(t.key));
+  const next: PlanTask | 'words' | undefined = !course ? undefined : !wordsDone ? 'words' : required.find((t) => !doneKeys.has(t.key));
   const cheerId = `plan.done.cheer${(done + total) % 3}`;
+  const recap = finished.kind === 'words' || (!next && wordsDone) ? recapToOffer(course?.days) : null;
   const task = finished.kind === 'task' ? tasks.find((t) => t.key === finished.key) : undefined;
 
   return (
@@ -81,7 +84,7 @@ export function TaskDoneCard() {
             : task && <FormattedMessage id="plan.done.task" values={{ task: <b className="text-text-primary"><FormattedMessage id={task.labelId} values={taskValues(task)} /></b> }} />}
         </p>
 
-        <div className="mt-5">
+        {course && <div className="mt-5">
           <p className={`text-sm font-bold ${next ? 'text-text-primary' : 'text-accent-green'}`}>
             {next
               ? <FormattedMessage id="plan.done.progress" values={{ done, total }} />
@@ -92,14 +95,24 @@ export function TaskDoneCard() {
               <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? 'bg-accent-green' : 'bg-bg-tertiary'}`} />
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="mt-6 flex flex-col gap-2">
+          {recap && (
+            <Link
+              to={recapHref(recap)}
+              onClick={close}
+              className="btn-3d flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent-cyan text-bg-primary font-bold"
+            >
+              <Icon icon="lucide:brain" />
+              <FormattedMessage id={recap === 'week' ? 'plan.done.recapWeek' : 'plan.done.recapToday'} />
+            </Link>
+          )}
           {next && (
             <Link
               to={next === 'words' ? '/' : taskHref(next)}
               onClick={close}
-              className="btn-3d flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent-purple text-bg-primary font-bold"
+              className={`btn-3d flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold ${recap ? 'bg-bg-tertiary text-text-primary' : 'bg-accent-purple text-bg-primary'}`}
             >
               <Icon icon={next === 'words' ? 'lucide:layers' : taskIcon(next)} />
               <span className="truncate">
@@ -110,7 +123,7 @@ export function TaskDoneCard() {
               <Icon icon="lucide:arrow-right" className="shrink-0" />
             </Link>
           )}
-          {!next && (
+          {course && !next && (
             <Link to="/plan" onClick={close} className="self-center py-1 text-sm font-bold text-accent-cyan hover:underline">
               <FormattedMessage id="plan.done.seePlan" />
             </Link>

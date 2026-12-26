@@ -34,6 +34,40 @@ export function reviewLists(progress: Record<string, WordProgress>, now = Date.n
   };
 }
 
+/** A look back over the words answered lately: today, or the last seven days. */
+export type Recap = 'today' | 'week';
+export const RECAPS: Recap[] = ['today', 'week'];
+export const RECAP_LABEL: Record<Recap, string> = { today: 'review.recapToday', week: 'review.recapWeek' };
+export const isRecap = (v: string | null): v is Recap => RECAPS.includes(v as Recap);
+export const recapHref = (recap: Recap) => `/review?recap=${recap}`;
+
+/** The words given a graded answer in that time, newest first. Whole local
+ *  days, today included, so it holds the same words the daily goal counts. */
+export function recapWords(progress: Record<string, WordProgress>, recap: Recap, now = Date.now()): WordProgress[] {
+  const from = new Date(now);
+  from.setHours(0, 0, 0, 0);
+  if (recap === 'week') from.setDate(from.getDate() - 6);
+  return Object.values(progress)
+    .filter((p) => reviewable(p) && p.lastReviewedAt && Date.parse(p.lastReviewedAt) >= from.getTime())
+    .sort((a, b) => Date.parse(b.lastReviewedAt!) - Date.parse(a.lastReviewedAt!));
+}
+
+/** The order to review a recap in: what was forgotten comes first. */
+export function recapSitting(words: WordProgress[]): string[] {
+  const missed = words.filter((p) => p.status === 'skipped');
+  const kept = words.filter((p) => p.status !== 'skipped');
+  return [...missed, ...kept].map((p) => p.word);
+}
+
+/** Which recap to offer when the day's words are done: the week on its last
+ *  study day (weeks end on Sunday), otherwise just today. `studyDays` are
+ *  weekdays with 0 = Sunday; absent means every day. */
+export function recapToOffer(studyDays: number[] | undefined, today = new Date()): Recap {
+  const fromMonday = (d: number) => (d + 6) % 7;
+  const last = studyDays?.length ? Math.max(...studyDays.map(fromMonday)) : 6;
+  return fromMonday(today.getDay()) === last ? 'week' : 'today';
+}
+
 /** The words of a collection that can be reviewed, under the spelling their
  *  progress is kept by (a collection may use another casing). */
 export function collectionReviewWords(words: string[], progress: Record<string, WordProgress>, now = Date.now()): string[] {

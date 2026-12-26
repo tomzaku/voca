@@ -57,17 +57,18 @@ export function usePlanCheer(): [Finished | null, () => void] {
 
 /** The cheer for a card that places it in today's plan (the app's, the
  *  world's): plays the win. Without a course there's no plan to place it in,
- *  so the words goal gets a plain toast and the card gets nothing. */
-export function usePlanCheerCard(): [Finished | null, () => void] {
+ *  so the words goal gets a plain toast and the card gets nothing — unless
+ *  the card has something to say about the words alone (`wordsAlone`). */
+export function usePlanCheerCard(wordsAlone = false): [Finished | null, () => void] {
   const [finished, close] = usePlanCheer();
   const hasCourse = useCourse((s) => !!s.course);
   useEffect(() => {
     if (!finished) return;
     playWin();
-    if (hasCourse) return;
+    if (hasCourse || (wordsAlone && finished.kind === 'words')) return;
     if (finished.kind === 'words') toast.success(t('flashcard.goalMet', { goal: finished.goal }), { icon: '🎯', duration: 4000 });
     close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
-  return [hasCourse ? finished : null, close];
+  return [hasCourse || (wordsAlone && finished?.kind === 'words') ? finished : null, close];
 }

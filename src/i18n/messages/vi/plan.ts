@@ -80,6 +80,8 @@ export default {
   'plan.done.progress': 'Đã xong {done}/{total} việc hôm nay',
   'plan.done.all': 'Đã xong toàn bộ lộ trình hôm nay!',
   'plan.done.seePlan': 'Xem lộ trình',
+  'plan.done.recapToday': 'Ôn lại từ hôm nay',
+  'plan.done.recapWeek': 'Ôn lại từ 7 ngày qua',
   'plan.s.hint': 'Kế hoạch của bạn · chạm vào phần tô màu để đổi',
   'plan.s.ielts': 'Mình đang luyện {course} từ trình độ {level} trước {date}, học {amount} mỗi ngày vào {days}.',
   'plan.s.everyday': 'Mình đang học {course} từ trình độ {level}, mỗi ngày {amount} vào {days}.',

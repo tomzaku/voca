@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectionReviewWords, reviewLists } from './reviewLists';
+import { collectionReviewWords, recapSitting, recapToOffer, recapWords, reviewLists } from './reviewLists';
 import type { WordProgress } from '../types';
 
 const NOW = Date.parse('2026-08-02T12:00:00.000Z');
@@ -37,6 +37,36 @@ describe('reviewLists', () => {
     const lists = reviewLists(map(word('hard', -1, { status: 'skipped' }), word('done', 30, { mastered: true })), NOW);
     expect(lists.struggling).toEqual(['hard']);
     expect(lists.mastered).toEqual(['done']);
+  });
+});
+
+describe('recap', () => {
+  // Local times, since a recap covers local days.
+  const now = new Date(2026, 7, 6, 15).getTime();
+  const answered = (w: string, day: number, hour: number, extra: Partial<WordProgress> = {}) =>
+    word(w, 3, { lastReviewedAt: new Date(2026, 7, day, hour).toISOString(), ...extra });
+  const progress = map(
+    answered('morning', 6, 0), answered('noon', 6, 12, { status: 'skipped' }), answered('yesterday', 5, 23),
+    answered('firstDay', 0, 0), answered('tooOld', -1, 23), answered('hidden', 6, 9, { status: 'dismissed' }),
+  );
+  const names = (r: 'today' | 'week') => recapWords(progress, r, now).map((p) => p.word);
+
+  it('covers whole local days, newest first', () => {
+    expect(names('today')).toEqual(['noon', 'morning']);
+    expect(names('week')).toEqual(['noon', 'morning', 'yesterday', 'firstDay']);
+  });
+
+  it('reviews forgotten words first', () => {
+    const words = map(answered('a', 6, 12), answered('b', 6, 11, { status: 'skipped' }));
+    expect(recapSitting(recapWords(words, 'today', now))).toEqual(['b', 'a']);
+  });
+
+  it('offers the week on its last study day', () => {
+    const day = (d: number) => new Date(2026, 7, d); // 9 August 2026 is a Sunday
+    expect(recapToOffer(undefined, day(9))).toBe('week');
+    expect(recapToOffer(undefined, day(8))).toBe('today');
+    expect(recapToOffer([1, 3, 5], day(7))).toBe('week');
+    expect(recapToOffer([0, 1], day(3))).toBe('today');
   });
 });
 

@@ -80,6 +80,8 @@ export default {
   'plan.done.progress': '{done} of {total} of today’s tasks done',
   'plan.done.all': 'That’s everything on today’s plan!',
   'plan.done.seePlan': 'See your plan',
+  'plan.done.recapToday': 'Review today’s words',
+  'plan.done.recapWeek': 'Review the last 7 days',
   'plan.s.hint': 'Your plan · tap a highlighted part to change it',
   'plan.s.ielts': 'I’m preparing for {course} from {level} by {date}, studying {amount} a day on {days}.',
   'plan.s.everyday': 'I’m learning {course} from {level}, studying {amount} a day on {days}.',

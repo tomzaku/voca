@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useIsPro } from '../hooks/useProStatus';
@@ -7,7 +7,10 @@ import { useCollections } from '../hooks/useCollections';
 import { useVocabularyStore } from '../hooks/useVocabulary';
 import { getCollection, isCollectionId } from '../lib/collections';
 import { nextDueAt } from '../lib/spacedRepetition';
-import { collectionReviewWords, REVIEW_LISTS, reviewLists, type ReviewListId } from '../lib/reviewLists';
+import {
+  collectionReviewWords, isRecap, RECAP_LABEL, recapHref, RECAPS, recapSitting, recapWords, REVIEW_LISTS, reviewLists,
+  type Recap, type ReviewListId,
+} from '../lib/reviewLists';
 import { relativeFromNow } from '../lib/relativeTime';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { makeQuizConfig, MIN_QUIZ_WORDS, QUESTION_TYPES } from '../lib/quizConfig';
@@ -17,11 +20,14 @@ import { QuizRunner } from './QuizRunner';
 import { MAX_STORY_WORDS, ParagraphGame } from './ParagraphGame';
 import { MAX_SPEAKING_WORDS, SpeakingPractice } from './SpeakingPractice';
 import { ReviewSitting, type SittingResult } from './ReviewSitting';
+import { WordMindMap } from './WordMindMap';
+import { WordsRecap } from './WordsRecap';
 
 type Game = 'quiz' | 'story' | 'speaking';
 
 /** Each game takes the first `max` words of the set. Mind Map isn't here on
- *  purpose: it never asks anything, so nothing is recalled. */
+ *  purpose: it never asks anything, so nothing is recalled. It's in the recap,
+ *  which is for looking back. */
 const GAMES: { game: Game; labelId: string; icon: string; color: string; min: number; max: number; pro?: boolean }[] = [
   { game: 'quiz', labelId: 'review.tileQuiz', icon: 'lucide:zap', color: 'text-accent-cyan', min: MIN_QUIZ_WORDS, max: Infinity },
   { game: 'story', labelId: 'review.tileStoryGaps', icon: 'lucide:book-open', color: 'text-accent-green', min: 2, max: MAX_STORY_WORDS, pro: true },
@@ -29,6 +35,8 @@ const GAMES: { game: Game; labelId: string; icon: string; color: string; min: nu
 ];
 
 const SIZES = [5, 10, 20, 30];
+/** Today's words are reviewed all together, up to this many. */
+const MAX_TODAY = 30;
 const SIZE_KEY = 'voca-review-size';
 
 const LIST_META: Record<ReviewListId, { labelId: string; dot: string }> = {
@@ -53,6 +61,7 @@ type View =
   | { at: 'home' }
   | { at: 'sitting'; words: string[] }
   | { at: 'done'; results: SittingResult[] }
+  | { at: 'map'; words: string[] }
   | { at: 'game'; game: Game; words: string[]; from: View };
 
 /** Every list with words in it, plus Due now, which is worth seeing empty. */
@@ -83,9 +92,21 @@ function useReviewLists(): List[] {
  * from any other list. The page picks the set, so there's one obvious thing to
  * press. The games play with that same set, or with the words just forgotten
  * once a sitting ends.
+ *
+ * `?recap=today|week` opens on the words answered lately instead (WordsRecap).
  */
 export function ReviewPage() {
+  const [params] = useSearchParams();
+  const param = params.get('recap');
+  const recap = isRecap(param) ? param : null;
+  // Keyed, so the goal card's link leaves a sitting that's on screen: the goal
+  // is often met part way through one.
+  return <Review key={recap ?? 'lists'} recap={recap} />;
+}
+
+function Review({ recap }: { recap: Recap | null }) {
   const intl = useIntl();
+  const progress = useVocabularyStore((s) => s.progress);
   const lists = useReviewLists();
   const [view, setView] = useState<View>({ at: 'home' });
   const [listId, setListId] = useState('due');
@@ -109,15 +130,25 @@ export function ReviewPage() {
     return without(fresh, swapped).slice(0, size);
   }, [list, seen, swapped, size]);
 
+  const recent = useMemo(() => (recap ? recapWords(progress, recap) : []), [recap, progress]);
+  // Unlike a list, a recap ends: once through its words there's no next set.
+  const recapSet = useMemo(
+    () => recapSitting(recent).filter((w) => !seen.includes(w)).slice(0, recap === 'today' ? MAX_TODAY : size),
+    [recent, recap, seen, size],
+  );
+
   const chooseSize = (n: number) => {
     setSize(n);
     safeLocalStorage.setItem(SIZE_KEY, String(n));
   };
   const chooseList = (id: string) => { setListId(id); setSwapped([]); };
   const home = () => setView({ at: 'home' });
-  const start = () => setView({ at: 'sitting', words: set });
+  const next = recap ? recapSet : set;
+  const start = (words: string[]) => setView({ at: 'sitting', words });
 
   if (view.at === 'game') return <PlayGame game={view.game} words={view.words} onBack={() => setView(view.from)} />;
+
+  if (view.at === 'map') return <WordMindMap words={view.words} onBack={home} />;
 
   if (view.at === 'sitting') {
     return (
@@ -142,7 +173,7 @@ export function ReviewPage() {
     const again = missed.length >= 3 ? missed : view.results;
     return (
       <div className="max-w-xl mx-auto px-4 py-8">
-        <Done results={view.results} next={set.length} onNext={start} onFinish={home} />
+        <Done results={view.results} next={next.length} onNext={() => start(next)} onFinish={home} />
         <Games
           title={again === missed
             ? intl.formatMessage({ id: 'review.practiseMissed' }, { count: missed.length })
@@ -151,6 +182,20 @@ export function ReviewPage() {
           onOpen={openGame}
         />
       </div>
+    );
+  }
+
+  if (recap) {
+    // Asked for again after going through them all: start over.
+    const again = recapSet.length ? recapSet : recapSitting(recent).slice(0, recap === 'today' ? MAX_TODAY : size);
+    return (
+      <WordsRecap
+        recap={recap}
+        words={recent}
+        sitting={again.length}
+        onReview={() => start(again)}
+        onMindMap={() => setView({ at: 'map', words: recent.map((p) => p.word) })}
+      />
     );
   }
 
@@ -166,6 +211,7 @@ export function ReviewPage() {
         <>
           <ListPicker lists={lists} current={list} onPick={chooseList} />
           <CaughtUp />
+          <RecapLinks />
           <OtherLists lists={lists} onPick={chooseList} />
         </>
       ) : (
@@ -193,13 +239,13 @@ export function ReviewPage() {
               ))}
             </ul>
             {/* Sticky so a set of 30 doesn't push it off a phone's screen. */}
-            <button type="button" onClick={start} className="btn-3d !sticky bottom-4 mt-6 w-full py-3.5 bg-accent-cyan text-bg-primary text-lg flex items-center justify-center gap-2">
+            <button type="button" onClick={() => start(set)} className="btn-3d !sticky bottom-4 mt-6 w-full py-3.5 bg-accent-cyan text-bg-primary text-lg flex items-center justify-center gap-2">
               <FormattedMessage id="review.start" values={{ count: set.length }} />
               <Icon icon="lucide:arrow-right" />
             </button>
-            <DoneToday />
           </section>
           <Games title={intl.formatMessage({ id: 'review.playThese' })} words={set} onOpen={openGame} />
+          <RecapLinks />
         </>
       )}
     </div>
@@ -320,18 +366,32 @@ function SizePicker({ size, onChange }: { size: number; onChange: (n: number) =>
   );
 }
 
-function DoneToday() {
+/** The way into each recap that has words in it. */
+function RecapLinks() {
+  const intl = useIntl();
   const progress = useVocabularyStore((s) => s.progress);
-  const count = useMemo(() => {
-    const midnight = new Date().setHours(0, 0, 0, 0);
-    return Object.values(progress).filter((p) => p.lastReviewedAt && new Date(p.lastReviewedAt).getTime() >= midnight).length;
-  }, [progress]);
-  if (!count) return null;
+  const recaps = useMemo(
+    () => RECAPS.map((id) => ({ id, count: recapWords(progress, id).length })).filter((r) => r.count > 0),
+    [progress],
+  );
+  if (!recaps.length) return null;
   return (
-    <p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-text-muted">
-      <Icon icon="lucide:check" className="text-accent-green" />
-      <FormattedMessage id="review.doneToday" values={{ count }} />
-    </p>
+    <section className="mt-8">
+      <h2 className="mb-3 text-sm font-bold text-text-muted"><FormattedMessage id="review.recapTitle" /></h2>
+      <div className="grid grid-cols-2 gap-3">
+        {recaps.map(({ id, count }) => (
+          <Link
+            key={id}
+            to={recapHref(id)}
+            className="min-h-14 px-4 py-3 rounded-2xl border-2 border-border bg-bg-card hover:border-border-light flex items-center gap-2 transition-colors"
+          >
+            <span className="flex-1 min-w-0 font-display font-extrabold text-text-primary"><FormattedMessage id={RECAP_LABEL[id]} /></span>
+            <span className="font-bold tabular-nums text-text-muted">{intl.formatNumber(count)}</span>
+            <Icon icon="lucide:chevron-right" className="shrink-0 text-text-muted" />
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
