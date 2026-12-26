@@ -14,7 +14,7 @@
 import { create } from 'zustand';
 import { fetchSettings, saveSettings } from '../lib/settingsApi';
 import { fetchPlanDays, markPlanTask } from '../lib/planApi';
-import { addDays, parseChoice, SAY_KEY, SAY_PASS, tasksFor, type CourseChoice } from '../lib/course';
+import { addDays, isStudyDay, MISTAKES_KEY, parseChoice, SAY_KEY, SAY_PASS, tasksFor, type CourseChoice } from '../lib/course';
 import { useDailyGoal } from './useDailyGoal';
 import { localDateString } from './useStreak';
 
@@ -133,7 +133,9 @@ export const useCourse = create<CourseState>((set, get) => ({
   finishTask: (key) => {
     const course = get().course;
     const day = localDateString();
-    if (!course || !tasksFor(course, useDailyGoal.getState().goal, day).some((t) => t.key === key)) return;
+    if (!course) return;
+    // Mistakes aren't on the schedule: their page says whether today asked for them.
+    if (key === MISTAKES_KEY ? !isStudyDay(day, course.days) : !tasksFor(course, useDailyGoal.getState().goal, day).some((t) => t.key === key)) return;
     get().markDone(key);
     const cheered = loadCheered(day);
     if (cheered.includes(key)) return;

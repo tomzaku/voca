@@ -8,8 +8,9 @@ import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { useVocabularyStore } from '../../hooks/useVocabulary';
 import { useCollections } from '../../hooks/useCollections';
 import { localDateString } from '../../hooks/useStreak';
+import { useTodaysTasks } from '../../hooks/useTodaysTasks';
 import {
-  addDays, currentStage, daysBetween, daysLeft, isStudyDay, moveTask, planStages, SAY_KEY, skipTask, swapOptions, swapTask,
+  addDays, currentStage, daysBetween, daysLeft, isStudyDay, MISTAKES_KEY, moveTask, planStages, requiredTasks, SAY_KEY, skipTask, swapOptions, swapTask,
   taskHref, tasksFor, taskIcon, taskValues, withAct, type CourseChoice, type PlanTask,
 } from '../../lib/course';
 import { PlanSentence } from './PlanSentence';
@@ -40,6 +41,7 @@ export function PlanCard() {
   const progress = useVocabularyStore((s) => s.progress);
   const setActive = useCollections((s) => s.setActive);
   const navigate = useNavigate();
+  const tasks = useTodaysTasks();
 
   if (!course) {
     return (
@@ -58,13 +60,12 @@ export function PlanCard() {
   const studyDay = isStudyDay(today, course.days);
   const stages = planStages(course, progress);
   const stage = currentStage(stages);
-  const tasks = tasksFor(course, goal, today);
   const tomorrow = tasksFor(course, goal, addDays(today, 1));
   const doneToday = new Set(log[today] ?? []);
   const said = saidOn === today ? saidWords.length : 0;
   const wordsDone = wordsToday >= goal;
-  const doneCount = (wordsDone ? 1 : 0) + tasks.filter((t) => doneToday.has(t.key)).length;
-  const total = 1 + tasks.length;
+  const doneCount = (wordsDone ? 1 : 0) + requiredTasks(tasks).filter((t) => doneToday.has(t.key)).length;
+  const total = 1 + requiredTasks(tasks).length;
   let nextStudy = addDays(today, 1);
   for (let i = 0; i < 7 && !isStudyDay(nextStudy, course.days); i++) nextStudy = addDays(nextStudy, 1);
   const label = (done: boolean) => (done ? 'text-text-muted line-through' : 'text-text-primary');
@@ -134,10 +135,12 @@ export function PlanCard() {
                   <Link to={taskHref(t)} className={row}>
                     <Check done={done} />
                     {name}
+                    {t.optional && !done && <span className="text-xs font-semibold text-text-muted"><FormattedMessage id="plan.extra" /></span>}
                     <Icon icon={taskIcon(t)} className="text-lg text-text-muted" />
                   </Link>
                 )}
-                {!done && <TaskMenu course={course} goal={goal} day={today} task={t} />}
+                {/* Nothing to swap or move: they're waiting until they're practised. */}
+                {!done && t.key !== MISTAKES_KEY && <TaskMenu course={course} goal={goal} day={today} task={t} />}
               </li>
             );
           })}

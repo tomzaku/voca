@@ -5,6 +5,7 @@ import { addFixes, answered, dismissed, dueMistakes, keptMistakes, mergeMistakes
 import { listMistakes, saveMistakes } from '../lib/mistakesApi';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { useAuth } from './useAuth';
+import { localDateString } from './useStreak';
 
 // The learner's own mistakes, kept to practise. This device's copy is the one
 // the app works from; the account's (the `mistakes` function) is how they reach
@@ -43,6 +44,17 @@ async function sync(user: string) {
   if (unsaved.length) await saveMistakes(unsaved);
 }
 
+const lastSync = new Map<string, { at: number; done: Promise<void> }>();
+
+/** One fetch between everything on the page that shows them. */
+function syncOnce(user: string): Promise<void> {
+  const last = lastSync.get(user);
+  if (last && Date.now() - last.at < 60_000) return last.done;
+  const done = sync(user);
+  lastSync.set(user, { at: Date.now(), done });
+  return done;
+}
+
 export function useMistakes() {
   const { user } = useAuth();
   const id = user?.id ?? '';
@@ -51,13 +63,15 @@ export function useMistakes() {
   useEffect(() => {
     if (!id) return;
     let live = true;
-    void sync(id).finally(() => { if (live) setSyncedFor(id); });
+    void syncOnce(id).finally(() => { if (live) setSyncedFor(id); });
     return () => { live = false; };
   }, [id]);
-  // From opening the page or the last change to the list, whichever is later.
+  // From opening the page, the last change to the list or, left open overnight, the day's start.
   const [opened] = useState(Date.now);
-  const now = Math.max(opened, useStore((s) => s.asOf));
+  const dayStart = Date.parse(`${localDateString()}T00:00:00`);
+  const now = Math.max(opened, useStore((s) => s.asOf), dayStart);
   const due = useMemo(() => dueMistakes(list, now), [list, now]);
+  const waiting = useMemo(() => dueMistakes(list, dayStart), [list, dayStart]);
   const next = useMemo(() => nextMistakes(list, now), [list, now]);
   const kept = useMemo(() => keptMistakes(list), [list]);
 
@@ -73,6 +87,8 @@ export function useMistakes() {
     /** All but the dismissed, learned ones too. */
     kept,
     due,
+    /** Due since the day began: today's plan asks for these, not ones made since, or doing a task would add another. */
+    waiting,
     /** The few to practise now, whether or not any is due. */
     next,
     synced: !id || syncedFor === id,

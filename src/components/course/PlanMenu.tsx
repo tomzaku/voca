@@ -5,7 +5,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { useStreak, localDateString } from '../../hooks/useStreak';
-import { taskHref, tasksFor, taskIcon, taskValues } from '../../lib/course';
+import { useTodaysTasks } from '../../hooks/useTodaysTasks';
+import { requiredTasks, taskHref, taskIcon, taskValues } from '../../lib/course';
 
 /**
  * The account pill, which is also today's plan: avatar, a ring for the day's
@@ -26,16 +27,17 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
   const today = localDateString();
   const countedToday = useStreak((s) => s.lastActiveDay) === today;
 
-  const tasks = course ? tasksFor(course, goal, today) : [];
+  const tasks = useTodaysTasks();
   const doneSet = new Set(log[today] ?? []);
-  const done = tasks.filter((t) => doneSet.has(t.key)).length;
-  const next = tasks.find((t) => !doneSet.has(t.key));
+  const required = requiredTasks(tasks);
+  const done = required.filter((t) => doneSet.has(t.key)).length;
+  const next = required.find((t) => !doneSet.has(t.key));
   const wordsDone = words >= goal;
   // The day's words come first: they're the habit the rest is built on, and
   // the one thing to do even without a plan.
   const nextIsWords = !wordsDone;
   const allDone = !!course && !next && wordsDone;
-  const left = (wordsDone ? 0 : 1) + (tasks.length - done);
+  const left = (wordsDone ? 0 : 1) + (required.length - done);
 
   // On arrival, a bubble under the pill says what's still to do today. It goes
   // once the plan is opened or waved off — until the next page load — and on
@@ -55,7 +57,7 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
 
   const summary = !course
     ? intl.formatMessage({ id: 'plan.bar.noPlan' })
-    : intl.formatMessage({ id: 'plan.menu.sessions' }, { done, total: tasks.length });
+    : intl.formatMessage({ id: 'plan.menu.sessions' }, { done, total: required.length });
   const label = `${intl.formatMessage({ id: 'plan.menu.title' })} · ${summary}${streak ? ` · ${intl.formatMessage({ id: 'plan.menu.streak' }, { n: streak })}` : ''}`;
   const close = () => setOpen(false);
 
@@ -73,7 +75,7 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
         } ${open ? 'ring-2 ring-accent-cyan' : ''}`}
       >
         {avatar}
-        <SessionRing done={done} total={tasks.length} hasPlan={!!course} allDone={allDone} />
+        <SessionRing done={done} total={required.length} hasPlan={!!course} allDone={allDone} />
         {streak > 0 && (
           <span className={`flex items-center gap-0.5 text-sm font-extrabold tabular-nums ${countedToday ? 'text-accent-orange' : 'text-text-muted'}`}>
             <Icon icon={countedToday ? 'lucide:flame' : 'lucide:flame-kindling'} className="text-[15px]" />
@@ -159,6 +161,7 @@ export function PlanMenu({ avatar, name }: { avatar: React.ReactNode; name: stri
                       <span className={`flex-1 min-w-0 truncate text-sm ${isDone ? 'font-semibold text-text-muted line-through' : 'font-bold text-text-primary'}`}>
                         <FormattedMessage id={t.labelId} values={taskValues(t)} />
                       </span>
+                      {t.optional && !isDone && <span className="shrink-0 text-xs font-semibold text-text-muted"><FormattedMessage id="plan.extra" /></span>}
                       {isNext && (
                         <span className="btn-3d shrink-0 px-3 py-1 rounded-lg bg-accent-purple text-bg-primary text-xs font-extrabold">
                           <FormattedMessage id="plan.menu.start" />

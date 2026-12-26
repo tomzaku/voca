@@ -11,14 +11,14 @@
 import { CEFR_WORDS } from '../data/cefrWords';
 import type { WordProgress } from '../types';
 import {
-  actOf, addDays, ADJUST_DAYS, CATALOG, cleanDate, daysBetween, isStudyDay, MAX_SESSIONS, planOptions, poolFor,
+  actOf, addDays, ADJUST_DAYS, CATALOG, cleanDate, daysBetween, isStudyDay, MAX_SESSIONS, MISTAKES_KEY, planOptions, poolFor,
   scheduledTasks, SKILLS, studyDaysBetween, tasksPerDay,
   DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount,
   type Act, type Acts, type Adjust, type CourseId, type DayChange, type Focus, type FocusLevel, type Skill, type TaskSpec,
 } from '../../supabase/functions/_shared/coursePlan.ts';
 
 export type { Act, Acts, CourseId, Focus, FocusLevel };
-export { CATALOG, isStudyDay, MAX_SESSIONS, SKILLS, DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount, studyDaysBetween };
+export { CATALOG, isStudyDay, MAX_SESSIONS, MISTAKES_KEY, SKILLS, DEFAULT_SAY_SHARE, SAY_KEY, SAY_PASS, SAY_SHARES, sayCount, studyDaysBetween };
 export const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Cefr = (typeof CEFR)[number];
 
@@ -170,7 +170,12 @@ export const SKILL_ICON: Record<Skill, string> = {
 export interface PlanTask extends TaskSpec {
   /** Extra query for the link only (a grammar level, say). */
   query?: Record<string, string>;
+  /** Offered, not asked for: the day is done without it, so it's in no count. */
+  optional?: boolean;
 }
+
+/** The tasks a day needs to be done. */
+export const requiredTasks = (tasks: PlanTask[]) => tasks.filter((t) => !t.optional);
 
 export { tasksPerDay, daysBetween, addDays };
 
@@ -185,6 +190,17 @@ export function tasksFor(choice: CourseChoice, goal: number, day: string): PlanT
   ));
 }
 
+const MISTAKES_TASK: PlanTask = { key: MISTAKES_KEY, skill: 'grammar', labelId: 'plan.task.mistakes', name: 'your mistakes', path: '/mistakes/practice', optional: true };
+
+/**
+ * Today's tasks: the day's schedule, then the learner's own mistakes when any
+ * were `waiting` as the day began. Still there, ticked, once they're done.
+ */
+export function todaysTasks(choice: CourseChoice, goal: number, day: string, waiting: boolean, done: string[]): PlanTask[] {
+  const tasks = tasksFor(choice, goal, day);
+  return isStudyDay(day, choice.days) && (waiting || done.includes(MISTAKES_KEY)) ? [...tasks, MISTAKES_TASK] : tasks;
+}
+
 /**
  * The sessions ticked off on `day`, as tasks to name — for Progress, which
  * shows what was done rather than what was planned. A key the day's schedule
@@ -196,6 +212,7 @@ export function doneTasks(choice: CourseChoice | null, goal: number, day: string
   return keys.flatMap((key) => {
     const task = planned.find((t) => t.key === key) ?? CATALOG.find((t) => t.key === key);
     if (task) return [task];
+    if (key === MISTAKES_KEY) return [MISTAKES_TASK];
     if (key === SAY_KEY) {
       const count = Math.max(1, sayCount(goal, choice ? sayShare(choice) : undefined));
       return [{ key, skill: 'speaking', labelId: 'plan.task.sayWords', name: 'words aloud', path: '/say', byResult: true, count }];
@@ -282,7 +299,7 @@ export function visitMatches(task: PlanTask, pathname: string, tab: string | nul
 }
 
 /** A task's icon: its skill's, or a sound wave for saying words, so it isn't taken for a conversation. */
-export const taskIcon = (task: PlanTask) => (task.byResult ? 'lucide:audio-lines' : SKILL_ICON[task.skill]);
+export const taskIcon = (task: PlanTask) => (task.key === MISTAKES_KEY ? 'lucide:list-checks' : task.byResult ? 'lucide:audio-lines' : SKILL_ICON[task.skill]);
 
 /** The values a task's name takes — `{n}` words to say, for one. */
 export const taskValues = (task: PlanTask) => ({ n: task.count ?? 0 });

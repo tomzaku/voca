@@ -3,7 +3,9 @@ import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { finishPlanTask } from '../hooks/useCourse';
 import { useMistakes } from '../hooks/useMistakes';
+import { MISTAKES_KEY } from '../lib/course';
 import { useLocale } from '../i18n/locale';
 import { LEARNED, MISTAKE_KINDS, mistakeKey, PER_SESSION, saidPhrase, wrotePhrase, type Mistake } from '../lib/mistakes';
 import { MISTAKES_PATH, MISTAKES_PRACTICE_PATH, scriptPath } from '../lib/speakingRoutes';
@@ -221,7 +223,7 @@ interface Asked {
 
 /** As asked; otherwise what's due, or older ones again. */
 function Session({ only, newest }: Asked) {
-  const { kept, due, next, synced, answer, dismiss } = useMistakes();
+  const { kept, due, waiting, next, synced, answer, dismiss } = useMistakes();
   const deal = () => {
     const one = kept.find((m) => mistakeKey(m) === only);
     if (one) return [one];
@@ -231,8 +233,13 @@ function Session({ only, newest }: Asked) {
   const [cards, setCards] = useState<Mistake[] | null>(null);
   const [at, setAt] = useState(0);
   const [right, setRight] = useState(0);
+  /** Whether today's plan asked for this. */
+  const [planned, setPlanned] = useState(false);
   // With nothing due here, another device's may still be on their way.
-  if (!cards && kept.length && (synced || due.length || only)) setCards(deal());
+  if (!cards && kept.length && (synced || due.length || only)) {
+    setCards(deal());
+    setPlanned(waiting.length > 0);
+  }
 
   if (!cards) return synced ? <Navigate to={MISTAKES_PATH} replace /> : <Loading />;
   // Every one of them was dismissed.
@@ -251,6 +258,11 @@ function Session({ only, newest }: Asked) {
       </Rest>
     );
   }
+  // The plan's task is a round of the ones waiting; one picked out, or new ones, only count once none are left.
+  const finish = () => {
+    const left = waiting.some((m) => mistakeKey(m) !== mistakeKey(card));
+    if (planned && at + 1 >= cards.length && (!left || (!only && !newest))) finishPlanTask(MISTAKES_KEY);
+  };
   const Card = card.source === 'writing' ? WrittenCard : SpokenCard;
   return (
     <>
@@ -262,8 +274,8 @@ function Session({ only, newest }: Asked) {
         mistake={card}
         step={(kept.find((m) => mistakeKey(m) === mistakeKey(card)) ?? card).step}
         onFirst={(ok) => { answer(card, ok); if (ok) setRight((n) => n + 1); }}
-        onDismiss={() => { dismiss(card); setCards(cards.filter((x) => x !== card)); }}
-        onNext={() => setAt((n) => n + 1)}
+        onDismiss={() => { finish(); dismiss(card); setCards(cards.filter((x) => x !== card)); }}
+        onNext={() => { finish(); setAt((n) => n + 1); }}
       />
     </>
   );

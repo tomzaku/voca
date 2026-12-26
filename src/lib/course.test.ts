@@ -3,7 +3,7 @@ import {
   addDays, bandToCefr, currentStage, daysBetween, daysLeft, everydayTarget, makeChoice, paceWeeks, parseChoice,
   planStages, planWeeks, SAY_KEY, sayCount, tasksFor, tasksPerDay, taskHref, visitMatches, withFocus,
   actsNow, examOutlook, moveTask, skipTask, studyDaysBetween, swapOptions, swapTask, withAct, CATALOG, type CourseChoice,
-  toggleDay, WEEK, withCourse, withDays, withLevel, withSessions,
+  doneTasks, MISTAKES_KEY, requiredTasks, todaysTasks, toggleDay, WEEK, withCourse, withDays, withLevel, withSessions,
 } from './course';
 import { POOLS, SAY_SINCE, TASK_KEYS, poolFor, scheduledTasks } from '../../supabase/functions/_shared/coursePlan.ts';
 import { CEFR_WORDS } from '../data/cefrWords';
@@ -176,6 +176,26 @@ describe('focus', () => {
     expect(parseChoice({ ...c, focus: { writing: 'loads', nope: 'off' } })!.focus).toBeUndefined();
     expect(withFocus(withFocus(c, 'writing', 'normal'), 'listening', 'normal').focus).toBeUndefined();
     for (const key of ['read-aloud', 'shadowing']) expect(TASK_KEYS.has(key)).toBe(true);
+  });
+});
+
+describe('the learner’s mistakes on today’s plan', () => {
+  const c = makeChoice('everyday', 'B1', undefined, day0);
+  const keys = (choice: typeof c, waiting: boolean, done: string[] = []) => todaysTasks(choice, 10, day0, waiting, done).map((t) => t.key);
+
+  it('is there while any are waiting, stays once done, and never on a rest day', () => {
+    expect(keys(c, false)).not.toContain(MISTAKES_KEY);
+    expect(keys(c, true).slice(-1)).toEqual([MISTAKES_KEY]);
+    expect(keys(c, false, [MISTAKES_KEY])).toContain(MISTAKES_KEY);
+    const rest = { ...c, days: [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== new Date(`${day0}T00:00:00Z`).getUTCDay()) };
+    expect(keys(rest, true)).toEqual([]);
+  });
+  it('is optional, so the day is done without it', () => {
+    const tasks = todaysTasks(c, 10, day0, true, []);
+    expect(requiredTasks(tasks)).toEqual(tasksFor(c, 10, day0));
+  });
+  it('keeps its name among the things done', () => {
+    expect(doneTasks(c, 10, day0, [MISTAKES_KEY]).map((t) => t.key)).toEqual([MISTAKES_KEY]);
   });
 });
 

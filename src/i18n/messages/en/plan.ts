@@ -26,6 +26,8 @@ export default {
   'plan.task.readAloud': 'Read a text aloud',
   'plan.task.shadowing': 'Shadow a video',
   'plan.task.sayWords': 'Say {n} of today’s words aloud, 70%+',
+  'plan.task.mistakes': 'Practice your mistakes',
+  'plan.extra': 'Extra',
   'plan.focus.listening': 'Listening',
   'plan.focus.speaking': 'Speaking',
   'plan.focus.writing': 'Writing',

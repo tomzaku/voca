@@ -3,7 +3,8 @@ import { useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
+import { useTodaysTasks } from '../../hooks/useTodaysTasks';
+import { MISTAKES_KEY, requiredTasks, taskHref, taskIcon, taskValues, type PlanTask } from '../../lib/course';
 import { openInVoca } from './widgetBridge';
 import { noScrollbar } from './widgetStyles';
 import { tabForTask, type TabId } from './widgetTabs';
@@ -15,11 +16,12 @@ export function usePlanToday() {
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
   const today = localDateString();
-  const tasks = course ? tasksFor(course, goal, today) : [];
+  const tasks = useTodaysTasks();
   const ticked = new Set(log[today] ?? []);
   const wordsDone = words >= goal;
-  const doneCount = (wordsDone ? 1 : 0) + tasks.filter((t) => ticked.has(t.key)).length;
-  const total = 1 + tasks.length;
+  const required = requiredTasks(tasks);
+  const doneCount = (wordsDone ? 1 : 0) + required.filter((t) => ticked.has(t.key)).length;
+  const total = 1 + required.length;
   return { course, goal, words, tasks, ticked, wordsDone, doneCount, total, allDone: doneCount === total };
 }
 
@@ -33,7 +35,8 @@ export function useOpenTask(onOpenTab: (tab: TabId) => void) {
   return (task: PlanTask) => {
     const tab = tabForTask(task.key);
     if (tab) return onOpenTab(tab.id);
-    markDone(task.key);
+    // Mistakes are ticked by practising them, not by opening the page.
+    if (task.key !== MISTAKES_KEY) markDone(task.key);
     openInVoca(taskHref(task));
   };
 }

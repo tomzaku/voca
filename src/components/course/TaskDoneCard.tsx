@@ -5,8 +5,9 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
+import { useTodaysTasks } from '../../hooks/useTodaysTasks';
 import { usePlanCheerCard } from '../../hooks/usePlanCheer';
-import { taskHref, tasksFor, taskIcon, taskValues, type PlanTask } from '../../lib/course';
+import { requiredTasks, taskHref, taskIcon, taskValues, type PlanTask } from '../../lib/course';
 
 /**
  * "Well done — 1 of 3 done today": the moment a plan task is finished, a card
@@ -28,6 +29,7 @@ export function TaskDoneCard() {
   const [finished, close] = usePlanCheerCard();
 
   const today = localDateString();
+  const tasks = useTodaysTasks();
 
   useEffect(() => {
     if (!finished) return;
@@ -38,13 +40,13 @@ export function TaskDoneCard() {
 
   if (!finished || !course) return null;
 
-  const tasks = tasksFor(course, goal, today);
   const doneKeys = new Set(log[today] ?? []);
   const wordsDone = words >= goal;
-  const done = (wordsDone ? 1 : 0) + tasks.filter((t) => doneKeys.has(t.key)).length;
-  const total = 1 + tasks.length;
+  const required = requiredTasks(tasks);
+  const done = (wordsDone ? 1 : 0) + required.filter((t) => doneKeys.has(t.key)).length;
+  const total = 1 + required.length;
   // The words come first, then the skill sessions in the plan's order.
-  const next: PlanTask | 'words' | undefined = !wordsDone ? 'words' : tasks.find((t) => !doneKeys.has(t.key));
+  const next: PlanTask | 'words' | undefined = !wordsDone ? 'words' : required.find((t) => !doneKeys.has(t.key));
   const cheerId = `plan.done.cheer${(done + total) % 3}`;
   const task = finished.kind === 'task' ? tasks.find((t) => t.key === finished.key) : undefined;
 

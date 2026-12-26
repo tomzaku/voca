@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import type { Finished } from '../../hooks/usePlanCheer';
-import { taskIcon, taskValues } from '../../lib/course';
+import { requiredTasks, taskIcon, taskValues } from '../../lib/course';
 import { useOpenTask, usePlanToday } from './WidgetPlan';
 import type { TabId } from './widgetTabs';
 
@@ -34,7 +34,7 @@ export function WidgetCheer({ finished, onClose, onOpenTab }: {
   const what = task
     ? intl.formatMessage({ id: `widget.plan.task.${task.key}` }, taskValues(task))
     : intl.formatMessage({ id: 'widget.cheer.words' }, { goal });
-  const next = wordsDone ? tasks.find((t) => !ticked.has(t.key)) : undefined;
+  const next = wordsDone ? requiredTasks(tasks).find((t) => !ticked.has(t.key)) : undefined;
 
   return (
     <section role="status" className="flex items-center gap-2.5 animate-fade-in">

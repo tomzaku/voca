@@ -13,7 +13,7 @@
 // Deploy: `supabase functions deploy plan`
 
 import { corsHeaders, jsonResponse, requireUser } from '../_shared/ai.ts';
-import { daysBetween, TASK_KEYS } from '../_shared/coursePlan.ts';
+import { daysBetween, MISTAKES_KEY, TASK_KEYS } from '../_shared/coursePlan.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 /** Longest range one GET may ask for — a year and a bit covers any calendar view. */
@@ -21,7 +21,7 @@ const MAX_RANGE_DAYS = 400;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (v: unknown): v is string => typeof v === 'string' && DAY.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
-const isTask = (v: unknown): v is string => typeof v === 'string' && TASK_KEYS.has(v);
+const isTask = (v: unknown): v is string => typeof v === 'string' && (TASK_KEYS.has(v) || v === MISTAKES_KEY);
 
 async function tasksOn(db: SupabaseClient, userId: string, day: string): Promise<string[]> {
   const { data, error } = await db

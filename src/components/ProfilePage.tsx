@@ -19,6 +19,7 @@ import {
   toTimeInputValue,
 } from '../lib/push';
 import { ToggleSwitch } from './ToggleSwitch';
+import { ProfileMistakes } from './ProfileMistakes';
 import { FriendsSection } from './FriendsSection';
 import { accountName, MAX_ACCOUNT_NAME } from '../lib/accountName';
 
@@ -181,6 +182,7 @@ export function ProfilePage() {
       </div>
 
       <div className="flex flex-col gap-6 min-w-0 lg:col-start-2 lg:row-start-2 lg:row-span-2">
+        <ProfileMistakes />
         <FriendsSection />
 
         {/* Daily reminder. Hidden entirely where push can't work, rather than

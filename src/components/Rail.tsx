@@ -4,11 +4,13 @@ import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useGameMode } from '../hooks/useGameMode';
+import { useMistakes } from '../hooks/useMistakes';
 import { useRailState, type RailMode } from '../hooks/useRailState';
 import {
   NAV_SECTIONS, activeSection, sectionHref, visibleItems, itemHref, isItemOpen,
   type NavItem, type NavSection,
 } from '../lib/navSections';
+import { MISTAKES_PATH } from '../lib/speakingRoutes';
 
 // Matches THEMES' cycle order in useTheme.ts — kept alongside it since
 // toggleTheme's own cycling logic lives there and this only needs to preview
@@ -59,6 +61,14 @@ function RailTooltip({ label, show }: { label: string; show: boolean }) {
   );
 }
 
+/** Mistakes ready to practise. */
+function DueCount({ n }: { n: number }) {
+  const intl = useIntl();
+  if (!n) return null;
+  const label = intl.formatMessage({ id: 'speaking.mistakesDue' }, { count: n });
+  return <span title={label} aria-label={label} className="shrink-0 min-w-5 px-1.5 rounded-full bg-accent-orange/15 text-accent-orange text-[11px] leading-5 font-bold text-center tabular-nums">{n}</span>;
+}
+
 /** The app's only nav surface, on every screen size. Open, each section is a
  *  heading that folds open onto its pages (the one you're in starts open).
  *  Desktop either stays open, pushing page content over — there's room for
@@ -93,6 +103,8 @@ export function Rail() {
   // Whether labels show — open for real, or hover-opened over the page.
   const wide = expanded || (autoMode && hoverOpen);
   const location = useLocation();
+  const mistakesDue = useMistakes().due.length;
+  const dueIn = (items: NavItem[]) => (items.some((i) => i.to === MISTAKES_PATH) ? mistakesDue : 0);
   const { theme, toggleTheme } = useTheme();
   const gameEnabled = useGameMode((s) => s.enabled);
   // Lit for any page in the section, detail pages included (`/collections/:id`
@@ -165,7 +177,8 @@ export function Rail() {
         className={subItemClasses(active)}
       >
         <Icon icon={item.icon} className="text-base shrink-0" />
-        <span className="truncate">{intl.formatMessage({ id: item.labelId })}</span>
+        <span className="flex-1 truncate">{intl.formatMessage({ id: item.labelId })}</span>
+        <DueCount n={dueIn([item])} />
       </Link>
     );
   };
@@ -190,6 +203,8 @@ export function Rail() {
         >
           <Icon icon={section.icon} className="text-lg shrink-0" />
           <span className="flex-1 truncate text-left">{label}</span>
+          {/* Folded away, the page that has them can't say so itself. */}
+          {!open && <DueCount n={dueIn(items)} />}
           <Icon
             icon="lucide:chevron-down"
             className={`text-base shrink-0 text-text-muted transition-transform duration-150 ${open ? '' : '-rotate-90'}`}

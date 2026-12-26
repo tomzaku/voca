@@ -200,6 +200,12 @@ export function sayTask(goal: number, day: string, share?: number): TaskSpec | n
   };
 }
 
+/**
+ * Practising the learner's own mistakes. Not in TASK_KEYS: no course schedules
+ * it. The app puts it on today's plan while any are waiting, which only it knows.
+ */
+export const MISTAKES_KEY = 'mistakes';
+
 /** Skill sessions a day for a words-a-day goal — a bigger goal means a longer day. */
 export function tasksPerDay(goal: number): number {
   if (goal >= 30) return 3;

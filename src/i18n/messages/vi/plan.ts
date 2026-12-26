@@ -26,6 +26,8 @@ export default {
   'plan.task.readAloud': 'Đọc to một đoạn văn',
   'plan.task.shadowing': 'Nói nhại theo video',
   'plan.task.sayWords': 'Đọc to {n} từ của hôm nay, đạt 70%+',
+  'plan.task.mistakes': 'Luyện lại lỗi của bạn',
+  'plan.extra': 'Làm thêm',
   'plan.focus.listening': 'Nghe',
   'plan.focus.speaking': 'Nói',
   'plan.focus.writing': 'Viết',

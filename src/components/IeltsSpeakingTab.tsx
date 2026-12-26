@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -13,11 +13,10 @@ import { useScriptPlayer, type Mode, type ScriptLine } from '../hooks/useScriptP
 import { IELTS_PREP_SECONDS, IELTS_TURN_SECONDS, isCueCardTurn, parseCueCard } from '../lib/speakingRules';
 import { IELTS_PARTS as PARTS, PART_META } from '../lib/ieltsParts';
 import { finishPlanTask } from '../hooks/useCourse';
-import { useMistakes } from '../hooks/useMistakes';
 import { PracticeList } from './PracticeList';
 import { IpaText, IpaToggle } from './IpaText';
 import { useOpenScript } from '../hooks/useOpenScript';
-import { MISTAKES_PRACTICE_PATH, mockPath } from '../lib/speakingRoutes';
+import { mockPath } from '../lib/speakingRoutes';
 
 // "IELTS Speaking" — model exam conversations, read like a chat. A list grouped
 // by exam part beside one open conversation, which can be listened to or taken
@@ -341,7 +340,6 @@ function ConversationView({ conv, isOpen, onOpen, onBack, onNext, onPlaying }: {
 export function IeltsSpeakingTab() {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions);
-  const { due } = useMistakes();
   const [part, setPart] = useState<Part | 'all'>('all');
   const [topic, setTopic] = useState<string>('all');
   // Mobile shows the list or the open conversation, not both; desktop shows both.
@@ -391,11 +389,6 @@ export function IeltsSpeakingTab() {
     <div className={playing ? '' : 'lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6'}>
       <aside className={`${isOpen ? 'hidden lg:block' : ''} ${playing ? 'lg:hidden' : ''} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start ${playing ? '' : 'lg:flex'} lg:flex-col lg:h-[calc(100vh-6rem)]`}>
         <div className="space-y-2.5">
-          {due.length > 0 && (
-            <Link to={MISTAKES_PRACTICE_PATH} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-accent-orange/10 text-[13px] font-bold text-accent-orange hover:bg-accent-orange/20 transition-colors">
-              <Icon icon="lucide:mic" width={15} /> <span className="flex-1"><FormattedMessage id="speaking.mistakesDue" values={{ count: due.length }} /></span> <Icon icon="lucide:arrow-right" width={15} />
-            </Link>
-          )}
           <div className="flex gap-1 p-1 rounded-xl bg-bg-tertiary" role="group" aria-label={intl.formatMessage({ id: 'speaking.ieltsPartFilter' })}>
             {(['all', ...PARTS] as const).map((p) => (
               <button
