@@ -126,6 +126,6 @@ export default {
   'world.hair.braid': 'Tết bím',
   'world.hair.mohawk': 'Mohawk',
   'world.keeperYou': 'Mệ Hai · giữ nhà An Hiên',
-  'world.kyHome': 'Về nhà rồi {name}. Muốn may đồ mới không con? Tiệm may ngay bên cạnh.',
+  'world.kyHome': 'Về nhà rồi {name}. Bạn muốn may đồ mới không? Tiệm may ngay bên cạnh.',
   'world.kyTailorGo': 'Sang tiệm may',
 } satisfies Record<keyof typeof en, string>;
