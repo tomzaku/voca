@@ -12,6 +12,7 @@ import { useDailyGoal } from './useDailyGoal';
 import { useCourse } from './useCourse';
 import { useTeams } from './useTeams';
 import { useActivity } from './useActivity';
+import { stopPracticeSync, syncPractice } from './usePracticeSync';
 
 interface AuthContextType {
   user: User | null;
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         useStreak.getState().loadFromRemote();
         useDailyGoal.getState().loadFromRemote();
         useCourse.getState().loadFromRemote();
+        void syncPractice(session.user.id);
       }
       setLoading(false);
     });
@@ -89,7 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           useStreak.getState().loadFromRemote();
           useDailyGoal.getState().loadFromRemote();
           useCourse.getState().loadFromRemote();
+          void syncPractice(session.user.id);
         }
+        if (!session) stopPracticeSync();
         setLoading(false);
       }, 0);
     });

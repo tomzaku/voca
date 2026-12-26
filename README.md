@@ -528,6 +528,17 @@ GET    /mistakes ?after=&limit=  → { mistakes, hasMore, cursor }
 POST   /mistakes                 → { saved }
 ```
 
+`practice` keeps which speaking, listening and reading items are done or saved, and
+`ielts-results` every marked IELTS attempt, which the band on `/ielts` is worked out from
+(`npm run deploy:practice` for both). The newer copy of a mark wins; a result never changes:
+
+```
+GET    /practice ?after=&limit=       → { marks, hasMore, cursor }
+POST   /practice                      → { saved }
+GET    /ielts-results ?after=&limit=  → { results, hasMore, cursor }
+POST   /ielts-results                 → { saved }
+```
+
 **Two quiz routes are open to strangers** — reading a quiz and filing an attempt — because
 that's what a share link is for, and the row-level policies already say so. The client marks
 those calls `allowAnon: true`; everything else fails locally when signed out rather than

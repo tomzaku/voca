@@ -1,23 +1,13 @@
 // Which Short Conversation questions this learner has practiced or saved.
-// Device-local, like the AI practice sessions themselves
-// (`useEnglishConversations`) — nothing here is written by the server, so it
-// stays in localStorage rather than becoming a resource (see CLAUDE.md). If it
-// ever needs to follow a user across devices, that's a new edge function, not
-// a table query from here.
+// This device's copy is the one the app works from; usePracticeSync carries it
+// to the account and back.
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import type { QuestionProgress } from '../lib/practice';
 import { safeLocalStorage } from '../lib/safeStorage';
 
-export interface QuestionProgress {
-  /** Times marked practiced — answering out loud, or an AI session on it. */
-  count: number;
-  /** Epoch ms of the last practice; absent once unmarked. */
-  practicedAt?: number;
-  saved?: boolean;
-  /** Last result, for banks that grade an attempt (Listening's quizzes). */
-  score?: { correct: number; total: number };
-}
+export type { QuestionProgress };
 
 export interface PracticeProgressState {
   questions: Record<string, QuestionProgress>;
@@ -27,7 +17,7 @@ export interface PracticeProgressState {
   toggleSaved: (id: string) => void;
 }
 
-/** One device-local practiced/saved store, persisted under `name`. Listening's
+/** One practiced/saved store, persisted under `name`. Listening's
  *  podcasts keep their own (`useListeningProgress`) with the same rules. */
 export function createPracticeProgress(name: string) {
   return create<PracticeProgressState>()(
@@ -37,18 +27,18 @@ export function createPracticeProgress(name: string) {
       markPracticed: (id, score) =>
         set((s) => {
           const prev = s.questions[id];
-          return { questions: { ...s.questions, [id]: { ...prev, count: (prev?.count ?? 0) + 1, practicedAt: Date.now(), ...(score && { score }) } } };
+          return { questions: { ...s.questions, [id]: { ...prev, count: (prev?.count ?? 0) + 1, practicedAt: Date.now(), at: Date.now(), ...(score && { score }) } } };
         }),
       clearPracticed: (id) =>
         set((s) => {
           const prev = s.questions[id];
           if (!prev) return s;
-          return { questions: { ...s.questions, [id]: { saved: prev.saved, count: 0 } } };
+          return { questions: { ...s.questions, [id]: { saved: prev.saved, count: 0, at: Date.now() } } };
         }),
       toggleSaved: (id) =>
         set((s) => {
           const prev = s.questions[id];
-          return { questions: { ...s.questions, [id]: { ...prev, count: prev?.count ?? 0, saved: !prev?.saved } } };
+          return { questions: { ...s.questions, [id]: { ...prev, count: prev?.count ?? 0, saved: !prev?.saved, at: Date.now() } } };
         }),
     }),
     {

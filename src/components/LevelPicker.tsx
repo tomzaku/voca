@@ -12,11 +12,11 @@ interface Props {
 
 /**
  * The shared "tap the words you know" level test (onboarding + Find my level).
- * Three phases of plain word chips — no data loading, so it's instant. The
+ * Three rounds of plain word chips — no data loading, so it's instant. The
  * flow lives in useLevelTest, shared with the world's climb up Ngự Bình.
  */
 export function LevelPicker({ onDone, onBack }: Props) {
-  const { phase, phaseIdx, words, known, allKnown, lastPhase, advances, toggle, submit, knowAll } = useLevelTest(onDone);
+  const { phase, phaseIdx, words, known, lastPhase, toggle, submit } = useLevelTest(onDone);
 
   return (
     <div>
@@ -64,17 +64,8 @@ export function LevelPicker({ onDone, onBack }: Props) {
         })}
       </div>
 
-      {/* Shortcut — no need to tap every chip when you know the whole set */}
-      {!allKnown && (
-        <button
-          onClick={knowAll}
-          className="w-full mb-2 py-2.5 rounded-xl border-2 border-accent-green/40 bg-accent-green/10 text-accent-green text-sm font-bold hover:bg-accent-green/20 transition-all"
-        >
-          <FormattedMessage id={lastPhase ? 'levelTest.knowAll' : 'levelTest.knowAllNext'} />
-        </button>
-      )}
       <button onClick={submit} className="btn-3d w-full py-3 bg-accent-cyan text-bg-primary font-bold">
-        <FormattedMessage id={advances ? 'levelTest.nextRound' : 'levelTest.seeLevel'} />
+        <FormattedMessage id={lastPhase ? 'levelTest.seeLevel' : 'levelTest.nextRound'} />
       </button>
     </div>
   );

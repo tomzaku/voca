@@ -30,6 +30,7 @@ import doodles from '../doodles/index.ts';
 import friends from '../friends/index.ts';
 import grammar from '../grammar/index.ts';
 import hunts from '../hunts/index.ts';
+import ieltsResults from '../ielts-results/index.ts';
 import ieltsSubmissions from '../ielts-submissions/index.ts';
 import me from '../me/index.ts';
 import messages from '../messages/index.ts';
@@ -39,6 +40,7 @@ import notify from '../notify/index.ts';
 import payments from '../payments/index.ts';
 import pick from '../pick/index.ts';
 import plan from '../plan/index.ts';
+import practice from '../practice/index.ts';
 import progress from '../progress/index.ts';
 import questions from '../questions/index.ts';
 import push from '../push/index.ts';
@@ -78,6 +80,7 @@ const RESOURCES: Record<string, Handler> = {
   friends,
   grammar,
   hunts,
+  'ielts-results': ieltsResults,
   'ielts-submissions': ieltsSubmissions,
   me,
   messages,
@@ -87,6 +90,7 @@ const RESOURCES: Record<string, Handler> = {
   payments,
   pick,
   plan,
+  practice,
   progress,
   questions,
   push,

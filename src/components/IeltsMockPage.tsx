@@ -41,6 +41,14 @@ function PartChip({ part }: { part: MockSection['part'] }) {
   return <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${PART_META[part].chip}`}>{part}</span>;
 }
 
+/** Sat as the last part of a whole IELTS test: its bands go with that test's, and so does the learner afterwards. */
+export interface ExamPart {
+  /** The whole test's id. */
+  id: string;
+  onFinished: () => void;
+  onExit: () => void;
+}
+
 /* ─── Before ─────────────────────────────────────────────────── */
 
 function ReadyScreen({ title, sections, mock, from, full, pro, showQuestions, onShowQuestions }: {
@@ -303,13 +311,16 @@ function Take({ audio }: { audio: Blob }) {
 }
 
 /** One part, marked as soon as it's on screen — nobody finishes a test to press "mark it". */
-function PartResult({ section, index, answers, mock, alone, onBand }: {
+function PartResult({ section, index, answers, mock, alone, exam, onBand, onSettled }: {
   section: MockSection; index: number; answers: MockAnswer[]; mock: IeltsMock;
   /** The only part: open from the start, its name already in the title. */
   alone: boolean;
+  exam?: ExamPart;
   onBand: (index: number, saved: SavedSpeakingScore) => void;
+  /** Marked, or not going to be. */
+  onSettled: (index: number) => void;
 }) {
-  const scoring = useIeltsSpeakingScore(section.conversationIds[0], section.part, { compare: alone });
+  const scoring = useIeltsSpeakingScore(section.conversationIds[0], section.part, { compare: alone, mock: exam?.id });
   const { result, scoring: marking, locked, score } = scoring;
   const [run, setRun] = useState<SpokenRun | null>(null);
   const [tried, setTried] = useState(false);
@@ -330,6 +341,7 @@ function PartResult({ section, index, answers, mock, alone, onBand }: {
   useEffect(() => { if (result && !marking) onBand(index, result); }, [result, marking, index, onBand]);
 
   const waiting = !run || marking || (run.enough && !locked && !tried);
+  useEffect(() => { if (!waiting) onSettled(index); }, [waiting, index, onSettled]);
   return (
     <section className={`${CARD} p-4 sm:p-6`}>
       {!alone && (
@@ -373,11 +385,13 @@ function PartResult({ section, index, answers, mock, alone, onBand }: {
   );
 }
 
-function ResultScreen({ sections, mock, sameAgain, onAgain }: {
-  sections: MockSection[]; mock: IeltsMock; sameAgain: boolean; onAgain: () => void;
+function ResultScreen({ sections, mock, sameAgain, exam, onAgain }: {
+  sections: MockSection[]; mock: IeltsMock; sameAgain: boolean; exam?: ExamPart; onAgain: () => void;
 }) {
   const [bands, setBands] = useState<Record<number, SavedSpeakingScore>>({});
   const [onBand] = useState(() => (i: number, saved: SavedSpeakingScore) => setBands((b) => (b[i] === saved ? b : { ...b, [i]: saved })));
+  const [settled, setSettled] = useState<number[]>([]);
+  const [onSettled] = useState(() => (i: number) => setSettled((l) => (l.includes(i) ? l : [...l, i])));
   // One band for the whole test only when every part of it was marked.
   const all = sections.length > 1 && sections.every((_, i) => bands[i]) ? overallRange(sections.map((_, i) => bands[i].score)) : null;
   const top = useRef<HTMLDivElement>(null);
@@ -398,14 +412,19 @@ function ResultScreen({ sections, mock, sameAgain, onAgain }: {
         )}
       </div>
       {sections.map((s, i) => (
-        <PartResult key={s.part} section={s} index={i} answers={mock.answers.filter((a) => a.section === i)} mock={mock} alone={sections.length === 1} onBand={onBand} />
+        <PartResult key={s.part} section={s} index={i} answers={mock.answers.filter((a) => a.section === i)} mock={mock} alone={sections.length === 1} exam={exam} onBand={onBand} onSettled={onSettled} />
       ))}
-      <div className="flex flex-wrap items-center gap-3 pt-2">
-        <button onClick={onAgain} className={PRIMARY}><Icon icon="lucide:rotate-ccw" width={17} /> <FormattedMessage id={sameAgain ? 'speaking.mockSameAgain' : 'speaking.mockAgain'} /></button>
-        <Link to={modelId ? scriptPath('ielts', modelId) : scriptPath('ielts')} className={QUIET}>
-          <Icon icon={modelId ? 'lucide:book-open' : 'lucide:arrow-left'} width={14} /> <FormattedMessage id={modelId ? 'speaking.mockModel' : 'speaking.mockBack'} />
-        </Link>
-      </div>
+      {exam ? (
+        // Leaving stops the marking, so it waits for it.
+        <button onClick={exam.onExit} disabled={settled.length < sections.length} className={PRIMARY}><FormattedMessage id="ielts.done" /></button>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button onClick={onAgain} className={PRIMARY}><Icon icon="lucide:rotate-ccw" width={17} /> <FormattedMessage id={sameAgain ? 'speaking.mockSameAgain' : 'speaking.mockAgain'} /></button>
+          <Link to={modelId ? scriptPath('ielts', modelId) : scriptPath('ielts')} className={QUIET}>
+            <Icon icon={modelId ? 'lucide:book-open' : 'lucide:arrow-left'} width={14} /> <FormattedMessage id={modelId ? 'speaking.mockModel' : 'speaking.mockBack'} />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -414,7 +433,7 @@ function ResultScreen({ sections, mock, sameAgain, onAgain }: {
 
 const SHOW_KEY = 'voca.ieltsMock.showQuestions';
 
-function Mock({ choice, origin, onAgain }: { choice: MockChoice; origin: string | undefined; onAgain: () => void }) {
+export function Mock({ choice, origin, exam, onAgain }: { choice: MockChoice; origin?: string; exam?: ExamPart; onAgain: () => void }) {
   const intl = useIntl();
   // Drawn once: answering marks conversations practised, which would redraw it.
   const [sections] = useState(() => buildMock(ieltsConversations, choice, (id) => isPracticed(useSpeakingProgress.getState().questions[id])));
@@ -429,6 +448,7 @@ function Mock({ choice, origin, onAgain }: { choice: MockChoice; origin: string 
     onDone: () => {
       sections.flatMap((s) => s.conversationIds).forEach((id) => useSpeakingProgress.getState().markPracticed(id));
       finishPlanTask('ielts-speaking');
+      exam?.onFinished();
     },
   });
 
@@ -440,7 +460,7 @@ function Mock({ choice, origin, onAgain }: { choice: MockChoice; origin: string 
   if (before || mock.phase === 'no-mic') {
     return <ReadyScreen title={title} sections={sections} mock={mock} from={origin} full={!from} pro={pro} showQuestions={showQuestions} onShowQuestions={keepShow} />;
   }
-  if (mock.phase === 'done') return <ResultScreen sections={sections} mock={mock} sameAgain={!!from} onAgain={onAgain} />;
+  if (mock.phase === 'done') return <ResultScreen sections={sections} mock={mock} sameAgain={!!from} exam={exam} onAgain={onAgain} />;
   return <ExamScreen sections={sections} mock={mock} showQuestions={showQuestions} onLeave={onAgain} />;
 }
 

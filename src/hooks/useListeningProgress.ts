@@ -1,5 +1,5 @@
 // Which Listening items (and IELTS Reading passages) this learner has done or saved — the same
-// device-local rules as Short Conversation (useSpeakingProgress), one store
+// rules as Short Conversation (useSpeakingProgress), one store
 // per bank so each counts separately. "Practiced" means listened to the end
 // for podcasts, and answers checked for Comprehension and IELTS (which also
 // keep the last score).

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { playSelect } from '../lib/sfx';
-import { PHASES, buildPhase, recommendLevel, type PhaseWord } from '../lib/levelTest';
+import { PHASES, buildPhase, goesOn, recommendLevel } from '../lib/levelTest';
 
 export interface LevelResult {
   collectionId: string;
@@ -8,11 +8,14 @@ export interface LevelResult {
 }
 
 /**
- * The "tap the words you know" level test, headless: three phases sampled
- * once per run, simple → everyday → advanced. Knowing EVERY word in a phase
- * unlocks the next, harder one; otherwise the test ends and recommends the
- * deepest level the learner mostly knows (lib/levelTest). The onboarding and
+ * The "tap the words you know" level test, headless: three rounds sampled
+ * once per run, simple → everyday → advanced. Doing well in a round unlocks
+ * the next, harder one; otherwise the test ends and recommends the deepest
+ * level the learner mostly knows (lib/levelTest). The onboarding and
  * Find-my-level picker and the world's climb up Ngự Bình both run on this.
+ *
+ * It never says whether another round is coming: that would tell a learner
+ * trying their luck whether the taps they just made were believed.
  */
 export function useLevelTest(onDone: (result: LevelResult) => void) {
   const [phaseIdx, setPhaseIdx] = useState(0);
@@ -21,15 +24,7 @@ export function useLevelTest(onDone: (result: LevelResult) => void) {
 
   const words = phases[phaseIdx];
   const phase = PHASES[phaseIdx];
-  const allKnown = words.every((w) => known.has(w.word));
   const lastPhase = phaseIdx === PHASES.length - 1;
-  const advances = allKnown && !lastPhase;
-
-  // Only the phases actually shown count toward the recommendation.
-  const finish = (knownNow: Set<string>, through: number) => {
-    const shown: PhaseWord[] = phases.slice(0, through + 1).flat();
-    onDone(recommendLevel(shown, knownNow));
-  };
 
   const toggle = (word: string) => {
     playSelect();
@@ -40,21 +35,11 @@ export function useLevelTest(onDone: (result: LevelResult) => void) {
     });
   };
 
-  /** Next round if this one is fully known, else the result. */
   const submit = () => {
-    if (advances) setPhaseIdx((i) => i + 1);
-    else finish(known, phaseIdx);
+    if (!lastPhase && goesOn(words, known)) setPhaseIdx((i) => i + 1);
+    // Only the rounds actually shown count toward the recommendation.
+    else onDone(recommendLevel(phases.slice(0, phaseIdx + 1).flat(), known));
   };
 
-  /** One-tap shortcut: every word in this phase is known — move on. */
-  const knowAll = () => {
-    playSelect();
-    const next = new Set(known);
-    for (const w of words) next.add(w.word);
-    setKnown(next);
-    if (!lastPhase) setPhaseIdx((i) => i + 1);
-    else finish(next, phaseIdx);
-  };
-
-  return { phase, phaseIdx, phaseCount: PHASES.length, words, known, allKnown, lastPhase, advances, toggle, submit, knowAll };
+  return { phase, phaseIdx, phaseCount: PHASES.length, words, known, lastPhase, toggle, submit };
 }

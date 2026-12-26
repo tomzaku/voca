@@ -40,12 +40,13 @@ export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const score = async (question: IeltsWritingQuestion, essay: string) => {
+  /** Resolves to the finished score, or null when there isn't one (it has said why). */
+  const score = async (question: IeltsWritingQuestion, essay: string): Promise<IeltsScoreResult | null> => {
     if (locked) {
       proToast(intl.formatMessage({ id: user ? 'writing.ieltsProFeature' : 'writing.ieltsSignInPro' }));
-      return;
+      return null;
     }
-    if (wordCount(essay) < IELTS_MIN_TO_SCORE) { toast.error(intl.formatMessage({ id: 'writing.ieltsWriteMore' })); return; }
+    if (wordCount(essay) < IELTS_MIN_TO_SCORE) { toast.error(intl.formatMessage({ id: 'writing.ieltsWriteMore' })); return null; }
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -57,9 +58,9 @@ export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
         signal: controller.signal,
         onPartial: (soFar) => { if (!controller.signal.aborted) setResult(soFar); },
       });
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return null;
       setResult(parsed);
-      if (!parsed) { toast.error(intl.formatMessage({ id: 'writing.ieltsParseFailed' })); return; }
+      if (!parsed) { toast.error(intl.formatMessage({ id: 'writing.ieltsParseFailed' })); return null; }
       keepFixes(user?.id ?? '', parsed.fixes ?? [], 'writing');
       finishPlanTask('ielts-writing');
       try {
@@ -68,12 +69,14 @@ export function useIeltsWritingScore(onSaved?: (s: IeltsSubmission) => void) {
       } catch {
         toast(intl.formatMessage({ id: 'writing.ieltsSaveFailed' }), { icon: '⚠️' });
       }
+      return parsed;
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return null;
       // Bands without the rest were never saved, so they don't stay up as a score.
       setResult(null);
       if (err instanceof ApiError) toast.error(err.message);
       else toast.error(intl.formatMessage({ id: 'writing.aiUnreachable' }));
+      return null;
     } finally {
       if (abortRef.current === controller) setScoring(false);
     }

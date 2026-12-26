@@ -11,6 +11,7 @@ export default {
   'app.navSpeak': 'Speak',
   'app.navConversation': 'Conversation',
   'app.navDialogue': 'Dialogue',
+  'app.navIeltsBand': 'My band',
   'app.navIeltsSpeaking': 'Speaking',
   'app.navReadAloud': 'Read Aloud',
   'app.navVideoShadow': 'Video Shadowing',

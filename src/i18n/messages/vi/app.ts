@@ -11,6 +11,7 @@ export default {
   'app.navSpeak': 'Nói',
   'app.navConversation': 'Hội thoại',
   'app.navDialogue': 'Đoạn hội thoại',
+  'app.navIeltsBand': 'Band của tôi',
   'app.navIeltsSpeaking': 'Nói',
   'app.navReadAloud': 'Đọc to',
   'app.navVideoShadow': 'Nói theo video',

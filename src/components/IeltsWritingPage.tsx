@@ -32,7 +32,7 @@ function BandChip({ label, value }: { label: string; value: number }) {
 }
 
 /** The bands and what's behind them — for a fresh score and an old one alike. */
-function ScoreCard({ result, task }: { result: IeltsScoreResult; task?: number }) {
+export function ScoreCard({ result, task }: { result: IeltsScoreResult; task?: number }) {
   const intl = useIntl();
   return (
     <div className="card-game border-accent-green p-4 sm:p-5">
@@ -155,6 +155,43 @@ export function IeltsWritingPage() {
   );
 }
 
+/** The task as the exam paper gives it. `scored`: the overview beside a chart can show now. */
+export function IeltsPrompt({ question, scored }: { question: IeltsWritingQuestion; scored: boolean }) {
+  return (
+    <div className="card-game border-accent-cyan p-4 sm:p-5 mb-4 space-y-2.5">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-cyan/15 text-accent-cyan uppercase tracking-wider">
+          <FormattedMessage id={taskLabelId(question)} />
+        </span>
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bg-tertiary text-text-muted uppercase tracking-wider">
+          {categoryName(question.category)}
+        </span>
+        <span className="text-[11px] text-text-muted ml-auto">
+          <FormattedMessage
+            id="writing.ieltsPromptLimits"
+            values={{ minWords: question.minWords, minutes: question.timeMinutes }}
+          />
+        </span>
+      </div>
+      <p className="text-base text-text-primary leading-relaxed">{question.prompt}</p>
+      {question.chartData && (
+        <div className="mt-1 p-3 rounded-lg bg-bg-tertiary/60 border border-border">
+          <IeltsChart data={question.chartData} />
+        </div>
+      )}
+      {/* Beside a chart this is the overview they're here to write, so it waits for the score. */}
+      {showsDescription(question, scored) && (
+        <div className={question.chartData ? '' : 'mt-1 p-3 rounded-lg bg-bg-tertiary/60 border border-border'}>
+          <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">
+            <FormattedMessage id={question.chartData ? 'writing.ieltsWhatItShows' : 'writing.ieltsDataDescribed'} />
+          </p>
+          <p className="text-sm text-text-secondary leading-relaxed">{question.dataDescription}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One question and the essay on it — keyed by the pick, so each starts blank. */
 function Sheet({ question, onSaved }: { question: IeltsWritingQuestion; onSaved: (s: IeltsSubmission) => void }) {
   const intl = useIntl();
@@ -176,38 +213,7 @@ function Sheet({ question, onSaved }: { question: IeltsWritingQuestion; onSaved:
 
   return (
     <>
-      {/* ── Prompt ── */}
-      <div className="card-game border-accent-cyan p-4 sm:p-5 mb-4 space-y-2.5">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-cyan/15 text-accent-cyan uppercase tracking-wider">
-            <FormattedMessage id={taskLabelId(question)} />
-          </span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bg-tertiary text-text-muted uppercase tracking-wider">
-            {categoryName(question.category)}
-          </span>
-          <span className="text-[11px] text-text-muted ml-auto">
-            <FormattedMessage
-              id="writing.ieltsPromptLimits"
-              values={{ minWords: question.minWords, minutes: question.timeMinutes }}
-            />
-          </span>
-        </div>
-        <p className="text-base text-text-primary leading-relaxed">{question.prompt}</p>
-        {question.chartData && (
-          <div className="mt-1 p-3 rounded-lg bg-bg-tertiary/60 border border-border">
-            <IeltsChart data={question.chartData} />
-          </div>
-        )}
-        {/* Beside a chart this is the overview they're here to write, so it waits for the score. */}
-        {showsDescription(question, !!result) && (
-          <div className={question.chartData ? '' : 'mt-1 p-3 rounded-lg bg-bg-tertiary/60 border border-border'}>
-            <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">
-              <FormattedMessage id={question.chartData ? 'writing.ieltsWhatItShows' : 'writing.ieltsDataDescribed'} />
-            </p>
-            <p className="text-sm text-text-secondary leading-relaxed">{question.dataDescription}</p>
-          </div>
-        )}
-      </div>
+      <IeltsPrompt question={question} scored={!!result} />
 
       {/* ── Tips / model answer toggles ── */}
       <div className="flex items-center gap-2 mb-4">

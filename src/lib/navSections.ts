@@ -84,6 +84,7 @@ export const NAV_SECTIONS: NavSection[] = [
     labelId: 'app.navIelts',
     icon: 'lucide:target',
     items: [
+      { to: '/ielts', labelId: 'app.navIeltsBand', icon: 'lucide:trending-up' },
       { to: '/speaking/ielts', labelId: 'app.navIeltsSpeaking', icon: 'lucide:mic' },
       { to: '/listening', tab: 'ielts', labelId: 'app.navIeltsListening', icon: 'lucide:headphones' },
       { to: '/reading/ielts', labelId: 'app.navIeltsReading', icon: 'lucide:book-open-text' },

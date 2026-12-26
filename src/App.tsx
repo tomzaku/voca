@@ -30,6 +30,8 @@ const SpeakingLegacyRedirect = lazy(() => import('./components/EnglishSpeakingPa
 const IeltsMockPage = lazy(() => import('./components/IeltsMockPage').then((m) => ({ default: m.IeltsMockPage })));
 const MistakesPage = lazy(() => import('./components/MistakesPage').then((m) => ({ default: m.MistakesPage })));
 const MistakesPracticePage = lazy(() => import('./components/MistakesPage').then((m) => ({ default: m.MistakesPracticePage })));
+const IeltsProgressPage = lazy(() => import('./components/IeltsProgressPage').then((m) => ({ default: m.IeltsProgressPage })));
+const IeltsFullMockPage = lazy(() => import('./components/IeltsFullMockPage').then((m) => ({ default: m.IeltsFullMockPage })));
 const IeltsReadingPage = lazy(() => import('./components/IeltsReadingPage').then((m) => ({ default: m.IeltsReadingPage })));
 const EnglishListeningPage = lazy(() => import('./components/EnglishListeningPage').then((m) => ({ default: m.EnglishListeningPage })));
 const IpaPage = lazy(() => import('./components/IpaPage').then((m) => ({ default: m.IpaPage })));
@@ -135,6 +137,8 @@ export default function App() {
             <Route path="/speaking/:tab/:id?" element={<EnglishSpeakingPage />} />
             <Route path="/ipa" element={<IpaPage />} />
             <Route path="/listening" element={<EnglishListeningPage />} />
+            <Route path="/ielts" element={<IeltsProgressPage />} />
+            <Route path="/ielts/mock" element={<IeltsFullMockPage />} />
             <Route path="/reading" element={<Navigate to="/reading/ielts" replace />} />
             <Route path="/reading/ielts/:id?" element={<IeltsReadingPage />} />
             <Route path="/history" element={<HistoryPage />} />

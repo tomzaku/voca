@@ -464,7 +464,7 @@ function Stepper({ label, value, onChange, min, max, step }: {
 
 /** The "tap the words you know" test, in the plan's own window; its result becomes the starting level. */
 function LevelTest({ onBack, onDone }: { onBack: () => void; onDone: (level: Cefr) => void }) {
-  const { phase, phaseIdx, phaseCount, words, known, allKnown, lastPhase, advances, toggle, submit, knowAll } =
+  const { phase, phaseIdx, phaseCount, words, known, lastPhase, toggle, submit } =
     useLevelTest((r) => onDone(cefrOfCollection(r.collectionId) ?? 'A1'));
   return (
     <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
@@ -480,10 +480,7 @@ function LevelTest({ onBack, onDone }: { onBack: () => void; onDone: (level: Cef
         ))}
       </div>
       <div className="space-y-2">
-        {!allKnown && (
-          <PixelButton tone="jade" size="sm" block onClick={knowAll}><FormattedMessage id={lastPhase ? 'levelTest.knowAll' : 'levelTest.knowAllNext'} /></PixelButton>
-        )}
-        <PixelButton tone="gold" block onClick={submit}><FormattedMessage id={advances ? 'levelTest.nextRound' : 'levelTest.seeLevel'} /></PixelButton>
+        <PixelButton tone="gold" block onClick={submit}><FormattedMessage id={lastPhase ? 'levelTest.seeLevel' : 'levelTest.nextRound'} /></PixelButton>
         <PixelButton tone="paper" size="sm" block onClick={onBack}><FormattedMessage id="common.back" /></PixelButton>
       </div>
     </div>

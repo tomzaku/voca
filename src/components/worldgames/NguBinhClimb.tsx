@@ -16,7 +16,7 @@ import { ChatCaption, ChatReply, KeeperChat } from './KeeperChat';
 /** Where on the hill each round is. */
 const STAGES = ['world.climbFoot', 'world.climbSlope', 'world.climbSummit'];
 /** Hotkeys for the word chips, in order. */
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'q', 'w', 'e'];
 
 export function NguBinhClimb({ onStudy }: { onStudy: () => void }) {
   const [result, setResult] = useState<LevelResult | null>(null);
@@ -32,13 +32,13 @@ export function NguBinhClimb({ onStudy }: { onStudy: () => void }) {
 function Climb({ onDone }: { onDone: (r: LevelResult) => void }) {
   const intl = useIntl();
   const test = useLevelTest(onDone);
-  const { phase, phaseIdx, phaseCount, words, known, allKnown, lastPhase, advances } = test;
+  const { phase, phaseIdx, phaseCount, words, known, lastPhase } = test;
 
-  // 1–9 and 0 toggle the chips; Enter goes on.
+  // 1–9, 0 and Q–E toggle the chips; Enter goes on.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const i = KEYS.indexOf(e.key);
-      if (i !== -1 && words[i]) { e.preventDefault(); test.toggle(words[i].word); }
+      const i = KEYS.indexOf(e.key.toLowerCase());
+      if (i !== -1 && words[i] && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); test.toggle(words[i].word); }
       else if (e.key === 'Enter') { e.preventDefault(); test.submit(); }
     };
     window.addEventListener('keydown', onKey);
@@ -73,19 +73,14 @@ function Climb({ onDone }: { onDone: (r: LevelResult) => void }) {
         <div className="flex flex-wrap justify-center gap-2">
           {words.map(({ word }, i) => (
             <PixelChip key={word} on={known.has(word)} onClick={() => test.toggle(word)}>
-              <span className="text-[var(--px-gold)] mr-1.5 text-[12px]">{KEYS[i]}</span>
+              <span className="text-[var(--px-gold)] mr-1.5 text-[12px]">{KEYS[i]?.toUpperCase()}</span>
               <span className="text-[17px]">{word}</span>
             </PixelChip>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          {!allKnown && (
-            <PixelButton tone="jade" className="flex-1" onClick={test.knowAll}>
-              <FormattedMessage id={lastPhase ? 'levelTest.knowAll' : 'levelTest.knowAllNext'} />
-            </PixelButton>
-          )}
           <PixelButton tone="red" className="flex-1" onClick={test.submit}>
-            <FormattedMessage id={advances ? 'levelTest.nextRound' : 'levelTest.seeLevel'} /> <span className="max-sm:hidden">↵</span>
+            <FormattedMessage id={lastPhase ? 'levelTest.seeLevel' : 'levelTest.nextRound'} /> <span className="max-sm:hidden">↵</span>
           </PixelButton>
         </div>
           </ChatReply>
