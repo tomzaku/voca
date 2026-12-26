@@ -4,16 +4,17 @@ import { Link } from 'react-router-dom';
 import type { Fix } from '../lib/mistakes';
 import { MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 
-/** What an examiner put right, spoken or written, and the way to practise it. */
-export function FixList({ fixes, titleId = 'speaking.scoreFixes' }: { fixes: Fix[]; titleId?: string }) {
+/** What an examiner put right, spoken or written, and the way to practise it. `old`: from a while
+ *  ago, so practising the newest wouldn't bring these up; they're in My mistakes. */
+export function FixList({ fixes, titleId = 'speaking.scoreFixes', old }: { fixes: Fix[]; titleId?: string; old?: boolean }) {
   if (!fixes.length) return null;
   return (
     <section>
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <h4 className="text-xs font-bold text-accent-orange"><FormattedMessage id={titleId} /></h4>
-        <Link to={MISTAKES_PRACTICE_PATH} state={{ newest: true }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
+        {!old && <Link to={MISTAKES_PRACTICE_PATH} state={{ newest: true }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 transition-colors">
           <Icon icon="lucide:list-checks" width={13} /> <FormattedMessage id="speaking.mistakesPractice" />
-        </Link>
+        </Link>}
       </div>
       <ul className="divide-y divide-border">
         {fixes.map((f, i) => (

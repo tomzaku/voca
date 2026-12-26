@@ -5,7 +5,7 @@
 //   POST /ielts-submissions  { questionId, essay, bandOverall,
 //                              bandTask, bandCoherence, bandLexical,
 //                              bandGrammar, summary, strengths?,
-//                              improvements? }                  → { submission }
+//                              improvements?, fixes? }          → { submission }
 //
 // `questionId` is an id from the static question bank (src/data/ieltsWriting.ts),
 // not a foreign key — that bank is client-side content, the same as IELTS
@@ -20,9 +20,10 @@
 //
 // Paging is keyset on `created_at`, same convention as `progress`.
 //
-// Deploy: `supabase functions deploy ielts-submissions`
+// Deploy: `npm run deploy:ielts-submissions`
 
 import { BadRequest, corsHeaders, jsonResponse, reqStr, requireUser } from '../_shared/ai.ts';
+import { readFixList } from '../_shared/mistakes.ts';
 
 const DEFAULT_PAGE = 20;
 const MAX_PAGE = 50;
@@ -71,6 +72,7 @@ function toSubmission(r: Record<string, unknown>) {
     summary: r.summary as string,
     strengths: (r.strengths as string[] | null) ?? [],
     improvements: (r.improvements as string[] | null) ?? [],
+    fixes: readFixList(r.fixes),
     createdAt: r.created_at as string,
   };
 }
@@ -135,6 +137,7 @@ export default async function handler(req: Request): Promise<Response> {
           summary,
           strengths: readStringList(b.strengths),
           improvements: readStringList(b.improvements),
+          fixes: readFixList(b.fixes),
         })
         .select()
         .single();

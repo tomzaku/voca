@@ -1,13 +1,13 @@
 // Practising your own mistakes, with no UI: which fixes are worth keeping, when
 // each comes round again, and whether it was said right this time.
 
-import { LEARNED, MAX_KEPT, MISTAKE_KINDS, mistakeKey, type Mistake, type MistakeKind, type MistakeSort, type MistakeSource } from '../../supabase/functions/_shared/mistakes.ts';
+import { LEARNED, MAX_KEPT, MISTAKE_KINDS, mistakeKey, type Fix, type Mistake, type MistakeKind, type MistakeSort, type MistakeSource } from '../../supabase/functions/_shared/mistakes.ts';
 import { lessonId } from '../../supabase/functions/_shared/grammarLessons.ts';
 import type { Drill } from '../../supabase/functions/_shared/mistakeDrills.ts';
 import { DICTATION_PASS, gradeDictation, normalizeWords } from './listeningRules';
 
 export { LEARNED, MAX_KEPT, MISTAKE_KINDS, mistakeKey };
-export type { Mistake, MistakeKind };
+export type { Fix, Mistake, MistakeKind };
 
 /** A few a day, not a backlog to get through. */
 export const PER_SESSION = 5;
@@ -15,8 +15,6 @@ export const PER_SESSION = 5;
 const DAYS = [1, 3, 7, 16];
 /** Longer than this is a whole answer rewritten, not a phrase to get right. */
 const MAX_WORDS = 14;
-
-export interface Fix extends MistakeSort { said: string; better: string; why: string }
 
 /** Its kind and lesson, or the ones known before when this copy has none. */
 const sortOf = (m: MistakeSort, before?: MistakeSort): MistakeSort => {

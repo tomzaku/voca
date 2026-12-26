@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_KEPT, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
+import { MAX_KEPT, readFixList, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
 import { GRAMMAR_LESSON_TITLES } from '../../supabase/functions/_shared/grammarLessons.ts';
 import { GRAMMAR_LESSONS } from '../data/grammar';
 import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, restored, saidPhrase, settleFixes, weakLesson, wrotePhrase, type Mistake } from './mistakes';
@@ -159,5 +159,14 @@ describe('what the server keeps', () => {
   });
   it('keeps the newest of a repeated one', () => {
     expect(readMistakes([{ ...one, at: 5, step: 2 }, { ...one, at: 3 }], NOW)).toMatchObject([{ step: 2 }]);
+  });
+});
+
+describe('the fixes kept with an essay', () => {
+  it('reads them back as they were, and nothing else', () => {
+    const kept = { said: 'he go', better: 'he goes', why: 'x', kind: 'grammar' as const };
+    expect(readFixList([kept, { said: 'same', better: 'same' }, { said: 'no fix' }, null, 'text'])).toEqual([kept]);
+    expect(readFixList(null)).toEqual([]);
+    expect(readFixList(Array(50).fill({ said: 'a'.repeat(999), better: 'b' }))).toHaveLength(8);
   });
 });

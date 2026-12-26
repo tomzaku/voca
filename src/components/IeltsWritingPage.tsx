@@ -32,7 +32,7 @@ function BandChip({ label, value }: { label: string; value: number }) {
 }
 
 /** The bands and what's behind them — for a fresh score and an old one alike. */
-export function ScoreCard({ result, task }: { result: IeltsScoreResult; task?: number }) {
+export function ScoreCard({ result, task, old }: { result: IeltsScoreResult; task?: number; old?: boolean }) {
   const intl = useIntl();
   return (
     <div className="card-game border-accent-green p-4 sm:p-5">
@@ -86,7 +86,7 @@ export function ScoreCard({ result, task }: { result: IeltsScoreResult; task?: n
         </div>
       )}
 
-      {!!result.fixes?.length && <div className="mt-4 pt-4 border-t border-border"><FixList fixes={result.fixes} titleId="writing.ieltsFixes" /></div>}
+      {!!result.fixes?.length && <div className="mt-4 pt-4 border-t border-border"><FixList fixes={result.fixes} titleId="writing.ieltsFixes" old={old} /></div>}
     </div>
   );
 }
@@ -427,7 +427,7 @@ function History({ history, onAgain }: { history: ReturnType<typeof useIeltsHist
               <button onClick={() => setOpenId(null)} className={pill(false)}><FormattedMessage id="writing.ieltsCloseEssay" /></button>
             </div>
           </div>
-          <ScoreCard result={open} task={question?.task} />
+          <ScoreCard result={open} task={question?.task} old />
         </div>
       )}
     </section>

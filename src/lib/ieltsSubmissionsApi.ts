@@ -10,6 +10,7 @@
 // vanish, which is worse than a toast.
 
 import { request } from './api';
+import type { Fix } from './mistakes';
 
 export interface IeltsSubmission {
   id: string;
@@ -24,6 +25,8 @@ export interface IeltsSubmission {
   summary: string;
   strengths: string[];
   improvements: string[];
+  /** What was wrong, word for word; none on essays marked before these were kept. */
+  fixes: Fix[];
   createdAt: string;
 }
 
@@ -52,6 +55,7 @@ export interface SaveIeltsSubmissionInput {
   summary: string;
   strengths: string[];
   improvements: string[];
+  fixes?: Fix[];
 }
 
 export async function saveIeltsSubmission(input: SaveIeltsSubmissionInput): Promise<IeltsSubmission> {

@@ -52,6 +52,21 @@ export const mistakeKey = (m: Pick<Mistake, 'said' | 'better'>) => `${plain(m.sa
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const time = (v: unknown, latest: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(0, Math.round(v)), latest) : null);
 
+/** One thing an examiner put right. */
+export interface Fix extends MistakeSort { said: string; better: string; why: string }
+
+/** The most kept with one essay: what the examiner is asked for. */
+const MAX_FIXES = 8;
+
+/** An essay's fixes, trimmed and clamped; ones that change nothing are dropped. */
+export function readFixList(v: unknown): Fix[] {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, MAX_FIXES).flatMap((f): Fix[] => {
+    const said = line(f?.said, MAX_PHRASE), better = line(f?.better, MAX_PHRASE);
+    return said && better && said !== better ? [{ said, better, why: line(f.why, MAX_WHY), ...readSort(f.kind, f.lesson) }] : [];
+  });
+}
+
 /** The caller's mistakes, trimmed and clamped, one of each; unreadable ones are dropped. */
 export function readMistakes(v: unknown, now: number): Mistake[] {
   if (!Array.isArray(v)) return [];

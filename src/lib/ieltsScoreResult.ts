@@ -16,7 +16,7 @@ export interface IeltsScoreResult {
   summary: string;
   strengths: string[];
   improvements: string[];
-  /** What was wrong, word for word. Only on a fresh score: the history doesn't keep them. */
+  /** What was wrong, word for word. */
   fixes?: Fix[];
 }
 
