@@ -60,18 +60,20 @@ function Steps({ step }: { step: number }) {
 }
 
 /** What was wrong, over the right way: blurred until `shown`. */
-function Phrases({ mistake, step, right, shown, onPeek, onDismiss }: Pick<MistakeTurn, 'mistake' | 'step' | 'onDismiss'> & { right: boolean; shown: boolean; onPeek: () => void }) {
+function Phrases({ mistake, ask, fresh, step, right, shown, onPeek, onDismiss }: Pick<MistakeTurn, 'mistake' | 'ask' | 'fresh' | 'step' | 'onDismiss'> & { right: boolean; shown: boolean; onPeek: () => void }) {
   const intl = useIntl();
   const written = mistake.source === 'writing';
   return (
     <div className={`${CARD} p-5 sm:p-8`}>
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-3 text-xs font-bold text-text-muted"><FormattedMessage id={written ? 'speaking.mistakesYouWrote' : 'speaking.mistakesYouSaid'} /> <Steps step={step} /></span>
-        <button onClick={onDismiss} className="flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary cursor-pointer">
-          <Icon icon="lucide:x" width={13} /> <FormattedMessage id={written ? 'speaking.mistakesNotMineWritten' : 'speaking.mistakesNotMine'} />
-        </button>
+        <span className="flex items-center gap-3 text-xs font-bold text-text-muted"><FormattedMessage id={fresh ? 'speaking.mistakesFresh' : written ? 'speaking.mistakesYouWrote' : 'speaking.mistakesYouSaid'} /> <Steps step={step} /></span>
+        {!fresh && (
+          <button onClick={onDismiss} className="flex items-center gap-1 text-xs font-semibold text-text-muted hover:text-text-primary cursor-pointer">
+            <Icon icon="lucide:x" width={13} /> <FormattedMessage id={written ? 'speaking.mistakesNotMineWritten' : 'speaking.mistakesNotMine'} />
+          </button>
+        )}
       </div>
-      <p className="mt-2 text-xl sm:text-2xl font-bold leading-snug text-text-secondary line-through decoration-accent-red/60 decoration-2">{mistake.said}</p>
+      <p className="mt-2 text-xl sm:text-2xl font-bold leading-snug text-text-secondary line-through decoration-accent-red/60 decoration-2">{ask.said}</p>
 
       <div className="mt-6 pt-6 border-t border-border">
         <div className="flex items-center justify-between gap-3 min-h-8">
@@ -79,10 +81,10 @@ function Phrases({ mistake, step, right, shown, onPeek, onDismiss }: Pick<Mistak
             {right && <Icon icon="lucide:circle-check" width={15} />}
             <FormattedMessage id={right ? 'speaking.mistakesRight' : written ? 'speaking.mistakesWriteRight' : 'speaking.mistakesSayRight'} />
           </span>
-          {shown && <ReadAloud text={mistake.better} />}
+          {shown && <ReadAloud text={ask.better} />}
         </div>
         {shown ? (
-          <p className={`mt-1 text-xl sm:text-2xl font-extrabold leading-snug ${right ? 'text-accent-green' : 'text-text-primary'}`}><IpaText text={mistake.better} /></p>
+          <p className={`mt-1 text-xl sm:text-2xl font-extrabold leading-snug ${right ? 'text-accent-green' : 'text-text-primary'}`}><IpaText text={ask.better} /></p>
         ) : (
           <button
             onClick={onPeek}
@@ -90,9 +92,11 @@ function Phrases({ mistake, step, right, shown, onPeek, onDismiss }: Pick<Mistak
             title={intl.formatMessage({ id: 'speaking.mistakesShow' })}
             className="mt-1 block text-left text-xl sm:text-2xl font-extrabold leading-snug text-text-primary blur-[7px] hover:blur-[6px] transition-[filter] select-none cursor-pointer"
           >
-            {mistake.better}
+            {ask.better}
           </button>
         )}
+        {/* What this one came from: the reason is about their own words. */}
+        {shown && fresh && <p className="mt-4 text-sm text-text-muted animate-fade-in"><s className="decoration-accent-red/60">{mistake.said}</s> → <b className="text-text-secondary">{mistake.better}</b></p>}
         {shown && mistake.why && <p className="mt-2 text-sm text-text-muted leading-relaxed animate-fade-in">{mistake.why}</p>}
         {shown && <LessonLink id={mistake.lesson} />}
       </div>
@@ -105,12 +109,12 @@ const NextButton = ({ onNext, focus }: { onNext: () => void; focus?: boolean }) 
   <button autoFocus={focus} onClick={onNext} className={PRIMARY}><FormattedMessage id="speaking.mistakesNext" /> <Icon icon="lucide:arrow-right" width={16} /></button>
 );
 
-function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: MistakeTurn) {
-  const { rec, right, shown, noMic, peek, saidIt } = useSpokenTry({ mistake, onFirst });
+function SpokenCard(turn: MistakeTurn) {
+  const { rec, right, shown, noMic, peek, saidIt } = useSpokenTry(turn);
 
   return (
     <article>
-      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={peek} onDismiss={onDismiss} />
+      <Phrases {...turn} right={right} shown={shown} onPeek={peek} />
       <div className={`${CARD} mt-3 overflow-hidden [&>:first-child]:border-t-0 empty:hidden`}><AnswerPanel rec={rec} /></div>
       <PracticeDock>
         <div className={BAR}>
@@ -119,7 +123,7 @@ function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: MistakeTurn) 
           {!shown && noMic && (
             <button onClick={saidIt} className={PRIMARY}><Icon icon="lucide:check" width={16} /> <FormattedMessage id="conversation.saidIt" /></button>
           )}
-          {shown && <NextButton onNext={onNext} />}
+          {shown && <NextButton onNext={turn.onNext} />}
         </div>
       </PracticeDock>
     </article>
@@ -127,15 +131,15 @@ function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: MistakeTurn) 
 }
 
 /** One made in writing is put right in writing: spelling can't be heard. */
-function WrittenCard({ mistake, step, onFirst, onDismiss, onNext }: MistakeTurn) {
+function WrittenCard(turn: MistakeTurn) {
   const intl = useIntl();
-  const { text, setText, typed, right, shown, peek, check } = useWrittenTry({ mistake, onFirst });
+  const { text, setText, typed, right, shown, peek, check } = useWrittenTry(turn);
   return (
     <article>
-      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={peek} onDismiss={onDismiss} />
+      <Phrases {...turn} right={right} shown={shown} onPeek={peek} />
       {typed !== null && !right && <p className={`${CARD} mt-3 px-5 py-3 text-base text-accent-red animate-fade-in`}>{typed}</p>}
       <PracticeDock>
-        {shown ? <div className={BAR}><NextButton onNext={onNext} focus /></div> : (
+        {shown ? <div className={BAR}><NextButton onNext={turn.onNext} focus /></div> : (
           <form onSubmit={check} className={BAR}>
             <input
               autoFocus

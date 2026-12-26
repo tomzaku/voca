@@ -1,7 +1,7 @@
 {
   "name": "voca",
   "private": true,
-  "version": "0.1.557",
+  "version": "0.1.558",
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
@@ -28,6 +28,7 @@
     "deploy:plan": "supabase functions deploy plan settings && supabase functions deploy notify --no-verify-jwt",
     "deploy:captions": "supabase functions deploy captions",
     "deploy:mistakes": "supabase functions deploy mistakes",
+    "deploy:mistake-drills": "supabase functions deploy ai-mistake-drills",
     "deploy:practice": "supabase functions deploy practice ielts-results",
     "deploy:turn": "supabase functions deploy turn",
     "deploy:grammar": "supabase functions deploy grammar",

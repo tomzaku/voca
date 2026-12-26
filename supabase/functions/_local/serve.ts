@@ -19,6 +19,7 @@ import aiIeltsSpeaking from '../ai-ielts-speaking/index.ts';
 import aiIeltsWriting from '../ai-ielts-writing/index.ts';
 import aiImproveWriting from '../ai-improve-writing/index.ts';
 import aiMindmap from '../ai-mindmap/index.ts';
+import aiMistakeDrills from '../ai-mistake-drills/index.ts';
 import aiTranslateWord from '../ai-translate-word/index.ts';
 import aiTutorReply from '../ai-tutor-reply/index.ts';
 import aiTutorStart from '../ai-tutor-start/index.ts';
@@ -69,6 +70,7 @@ const RESOURCES: Record<string, Handler> = {
   'ai-ielts-writing': aiIeltsWriting,
   'ai-improve-writing': aiImproveWriting,
   'ai-mindmap': aiMindmap,
+  'ai-mistake-drills': aiMistakeDrills,
   'ai-translate-word': aiTranslateWord,
   'ai-tutor-reply': aiTutorReply,
   'ai-tutor-start': aiTutorStart,

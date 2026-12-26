@@ -284,6 +284,7 @@ export default {
   'speaking.mistakesPractice': 'Practice',
   'speaking.mistakesTitle': 'My mistakes',
   'speaking.mistakesYouSaid': 'You said',
+  'speaking.mistakesFresh': 'New sentence, same mistake',
   'speaking.mistakesSayRight': 'Say it right',
   'speaking.mistakesRight': 'Right',
   'speaking.mistakesShow': 'Show the answer',

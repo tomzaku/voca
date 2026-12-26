@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { finishPlanTask } from '../hooks/useCourse';
+import type { Drill } from '../../supabase/functions/_shared/mistakeDrills.ts';
+import { drillsFor, usePreparedDrills } from '../hooks/useMistakeDrills';
 import { useMistakes } from '../hooks/useMistakes';
 import { MISTAKES_KEY } from '../lib/course';
-import { mistakeKey, PER_SESSION, saidPhrase, wrotePhrase, type Mistake } from '../lib/mistakes';
+import { drillAt, mistakeKey, PER_SESSION, saidPhrase, wrotePhrase, type Mistake } from '../lib/mistakes';
 import { useAnswerRecorder } from './AnswerRecorder';
 import { LINE_SILENCE } from './scriptPractice';
 
@@ -19,6 +21,10 @@ export interface Asked {
 
 export interface MistakeTurn {
   mistake: Mistake;
+  /** What to put right: theirs, or a new sentence with the same slip. */
+  ask: Drill;
+  /** Whether `ask` is a new sentence. */
+  fresh: boolean;
   /** Times right so far, as it is now rather than when dealt. */
   step: number;
   /** The first try, or a look at the answer: what counts. */
@@ -48,6 +54,10 @@ export function useMistakeSession({ only, newest }: Asked = {}): MistakeSession 
   const [right, setRight] = useState(0);
   /** Whether today's plan asked for this. */
   const [planned, setPlanned] = useState(false);
+  // For this round if they come in time, or else the next.
+  usePreparedDrills(cards);
+  /** The card showing and its sentence: picked as it comes up, or answering it, or new ones arriving, would swap it. */
+  const [face, setFace] = useState<{ card: Mistake; drill?: Drill } | null>(null);
   // With nothing due here, another device's may still be on their way.
   if (!cards && kept.length && (synced || due.length || only)) {
     setCards(deal());
@@ -61,6 +71,8 @@ export function useMistakeSession({ only, newest }: Asked = {}): MistakeSession 
     const again = () => { setCards(due.slice(0, PER_SESSION)); setIndex(0); setRight(0); };
     return { at: 'done', right, total: cards.length, more: Math.min(due.length, PER_SESSION), again };
   }
+  if (face?.card !== card) setFace({ card, drill: drillAt(card.step, drillsFor(card)) });
+  const drill = face?.card === card ? face.drill : undefined;
   // The plan's task is a round of the ones waiting; one picked out, or new ones, only count once none are left.
   const finish = () => {
     const left = waiting.some((m) => mistakeKey(m) !== mistakeKey(card));
@@ -70,6 +82,8 @@ export function useMistakeSession({ only, newest }: Asked = {}): MistakeSession 
     at: 'card', index, cards,
     turn: {
       mistake: card,
+      ask: drill ?? card,
+      fresh: !!drill,
       step: (kept.find((m) => mistakeKey(m) === mistakeKey(card)) ?? card).step,
       onFirst: (ok) => { answer(card, ok); if (ok) setRight((n) => n + 1); },
       onDismiss: () => { finish(); dismiss(card); setCards(cards.filter((x) => x !== card)); },
@@ -87,11 +101,11 @@ function useFirstTry(onFirst: (right: boolean) => void) {
 }
 
 /** Saying it right. `shown`: the answer may be seen now. */
-export function useSpokenTry({ mistake, onFirst }: Pick<MistakeTurn, 'mistake' | 'onFirst'>) {
+export function useSpokenTry({ ask, onFirst }: Pick<MistakeTurn, 'ask' | 'onFirst'>) {
   const [peeked, setPeeked] = useState(false);
-  const rec = useAnswerRecorder(undefined, mistake.better, { stopOnSilence: LINE_SILENCE });
+  const rec = useAnswerRecorder(undefined, ask.better, { stopOnSilence: LINE_SILENCE });
   const { heard } = rec;
-  const right = !!heard && saidPhrase(mistake.better, heard);
+  const right = !!heard && saidPhrase(ask.better, heard);
   const [tried, setTried] = useState(false);
   if (heard && !tried) setTried(true);
   const count = useFirstTry(onFirst);
@@ -107,21 +121,21 @@ export function useSpokenTry({ mistake, onFirst }: Pick<MistakeTurn, 'mistake' |
 }
 
 /** Typing it right. */
-export function useWrittenTry({ mistake, onFirst }: Pick<MistakeTurn, 'mistake' | 'onFirst'>) {
+export function useWrittenTry({ ask, onFirst }: Pick<MistakeTurn, 'ask' | 'onFirst'>) {
   const [text, setText] = useState('');
   const [typed, setTyped] = useState<string | null>(null);
   const [peeked, setPeeked] = useState(false);
   const count = useFirstTry(onFirst);
   return {
     text, setText, typed,
-    right: typed !== null && wrotePhrase(mistake.better, typed),
+    right: typed !== null && wrotePhrase(ask.better, typed),
     shown: peeked || typed !== null,
     peek: () => { setPeeked(true); count(false); },
     check: (e: React.FormEvent) => {
       e.preventDefault();
       if (!text.trim()) return;
       setTyped(text);
-      count(wrotePhrase(mistake.better, text));
+      count(wrotePhrase(ask.better, text));
     },
   };
 }

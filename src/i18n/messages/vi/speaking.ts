@@ -284,6 +284,7 @@ export default {
   'speaking.mistakesPractice': 'Luyện',
   'speaking.mistakesTitle': 'Lỗi của tôi',
   'speaking.mistakesYouSaid': 'Bạn đã nói',
+  'speaking.mistakesFresh': 'Câu mới, cùng lỗi',
   'speaking.mistakesSayRight': 'Nói lại cho đúng',
   'speaking.mistakesRight': 'Đúng rồi',
   'speaking.mistakesShow': 'Xem đáp án',

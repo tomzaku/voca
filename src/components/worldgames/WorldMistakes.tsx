@@ -44,26 +44,27 @@ type TurnProps = MistakeTurn & { aside: string };
 /** His side: what was wrong, and once you've tried, how it should be. */
 function Chat({ turn, right, shown, reply }: { turn: TurnProps; right: boolean; shown: boolean; reply: ReactNode }) {
   const intl = useIntl();
-  const { mistake, step, aside, onDismiss } = turn;
+  const { mistake, ask, fresh, step, aside, onDismiss } = turn;
   const written = mistake.source === 'writing';
   const steps = intl.formatMessage({ id: 'speaking.mistakesSteps' }, { step, total: LEARNED });
   return (
     <KeeperChat
       skill="grammar"
-      caption={<ChatCaption label={<FormattedMessage id={written ? 'speaking.mistakesYouWrote' : 'speaking.mistakesYouSaid'} />} aside={aside} />}
+      caption={<ChatCaption label={<FormattedMessage id={fresh ? 'speaking.mistakesFresh' : written ? 'speaking.mistakesYouWrote' : 'speaking.mistakesYouSaid'} />} aside={aside} />}
       line={intl.formatMessage({ id: 'world.mistakeLine' })}
       shows={(
         <div className="space-y-2">
-          <p className="text-[19px] font-bold leading-snug text-[var(--px-muted)] line-through decoration-[var(--px-bad)] decoration-2">{mistake.said}</p>
+          <p className="text-[19px] font-bold leading-snug text-[var(--px-muted)] line-through decoration-[var(--px-bad)] decoration-2">{ask.said}</p>
           {shown && (
             <>
               <p className={`flex items-start gap-2 text-[19px] font-bold leading-snug ${right ? 'text-[var(--px-good)]' : 'text-[var(--px-gold)]'}`}>
                 {right && <PixelIcon name="check" size={2} className="shrink-0 mt-1" />}
-                <span className="min-w-0 flex-1">{mistake.better}</span>
-                <button type="button" onClick={() => void speakText(mistake.better).catch(() => {})} aria-label={intl.formatMessage({ id: 'world.practiceListen' })} className="shrink-0 mt-1 text-[var(--px-sky)]">
+                <span className="min-w-0 flex-1">{ask.better}</span>
+                <button type="button" onClick={() => void speakText(ask.better).catch(() => {})} aria-label={intl.formatMessage({ id: 'world.practiceListen' })} className="shrink-0 mt-1 text-[var(--px-sky)]">
                   <PixelIcon name="speaker" size={2} />
                 </button>
               </p>
+              {fresh && <p className="text-[14px] leading-snug text-[var(--px-muted)]"><s>{mistake.said}</s> → <b>{mistake.better}</b></p>}
               {mistake.why && <p className="text-[14px] leading-snug text-[var(--px-muted)]">{mistake.why}</p>}
             </>
           )}
@@ -71,9 +72,11 @@ function Chat({ turn, right, shown, reply }: { turn: TurnProps; right: boolean; 
             <span role="img" aria-label={steps} title={steps} className="flex gap-1">
               {Array.from({ length: LEARNED }, (_, i) => <span key={i} className={`w-2.5 h-2.5 ${i < step ? 'bg-[var(--px-good)]' : 'bg-white/15'}`} />)}
             </span>
-            <button type="button" onClick={onDismiss} className="text-[12px] font-bold text-[var(--px-muted)] hover:text-[var(--px-text)]">
-              <FormattedMessage id={written ? 'speaking.mistakesNotMineWritten' : 'speaking.mistakesNotMine'} />
-            </button>
+            {!fresh && (
+              <button type="button" onClick={onDismiss} className="text-[12px] font-bold text-[var(--px-muted)] hover:text-[var(--px-text)]">
+                <FormattedMessage id={written ? 'speaking.mistakesNotMineWritten' : 'speaking.mistakesNotMine'} />
+              </button>
+            )}
           </div>
         </div>
       )}

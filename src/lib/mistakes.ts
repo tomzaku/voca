@@ -3,9 +3,10 @@
 
 import { LEARNED, MAX_KEPT, MISTAKE_KINDS, mistakeKey, type Mistake, type MistakeKind, type MistakeSort, type MistakeSource } from '../../supabase/functions/_shared/mistakes.ts';
 import { lessonId } from '../../supabase/functions/_shared/grammarLessons.ts';
+import type { Drill } from '../../supabase/functions/_shared/mistakeDrills.ts';
 import { DICTATION_PASS, gradeDictation, normalizeWords } from './listeningRules';
 
-export { LEARNED, MISTAKE_KINDS, mistakeKey };
+export { LEARNED, MAX_KEPT, MISTAKE_KINDS, mistakeKey };
 export type { Mistake, MistakeKind };
 
 /** A few a day, not a backlog to get through. */
@@ -89,6 +90,10 @@ export function answered(m: Mistake, right: boolean, now: number): Mistake {
   const step = right ? Math.min(m.step + 1, LEARNED) : 0;
   return { ...m, step, dueAt: dayStart(now, right ? DAYS[Math.min(m.step, DAYS.length - 1)] : DAYS[0]), at: now };
 }
+
+/** The new sentence to ask, a different one each time round; none the first time, which is their own. */
+export const drillAt = (step: number, drills: Drill[]): Drill | undefined =>
+  (step > 0 && drills.length ? drills[(step - 1) % drills.length] : undefined);
 
 /** Not theirs: the recogniser misheard, say. Never asked again unless it's made again. */
 export const dismissed = (m: Mistake, now: number): Mistake => ({ ...m, step: LEARNED, dueAt: 0, at: now });
