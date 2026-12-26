@@ -18,6 +18,7 @@ export const PLAN_ACTIVITY: Record<string, string> = {
   'read-aloud': 'read-aloud',
   shadowing: 'shadow',
   'say-words': 'say-words',
+  mistakes: 'mistakes',
 };
 
 /** The day's new words are learnt at the archive. */

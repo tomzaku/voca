@@ -1,7 +1,8 @@
 import { useCourse } from '../../hooks/useCourse';
 import { useDailyGoal, useWordsToday } from '../../hooks/useDailyGoal';
 import { localDateString } from '../../hooks/useStreak';
-import { tasksFor, type PlanTask } from '../../lib/course';
+import { useTodaysTasks } from '../../hooks/useTodaysTasks';
+import type { PlanTask } from '../../lib/course';
 import { PLAN_ACTIVITY, WORDS_ACTIVITY, WORDS_KEY } from './planTasks';
 
 // Today's learning plan as the world reads it — the app's own course and
@@ -24,16 +25,19 @@ export function usePlanToday() {
   const goal = useDailyGoal((s) => s.goal);
   const words = useWordsToday();
   const today = localDateString();
+  const tasks = useTodaysTasks();
   const done = new Set(log[today] ?? []);
   const items: PlanItem[] = course
     ? [
       { key: WORDS_KEY, activity: WORDS_ACTIVITY, done: words >= goal },
-      ...tasksFor(course, goal, today)
+      ...tasks
         .filter((t) => PLAN_ACTIVITY[t.key])
         .map((t) => ({ key: t.key, activity: PLAN_ACTIVITY[t.key], done: done.has(t.key), task: t })),
     ]
     : [];
-  return { hasCourse: !!course, items, left: items.filter((i) => !i.done).length, words: Math.min(words, goal), goal };
+  /** What the day needs: an extra is listed, but never counted. */
+  const required = items.filter((i) => !i.task?.optional);
+  return { hasCourse: !!course, items, required, left: required.filter((i) => !i.done).length, words: Math.min(words, goal), goal };
 }
 
 export type PlanToday = ReturnType<typeof usePlanToday>;

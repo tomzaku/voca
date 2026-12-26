@@ -582,7 +582,7 @@ export function GameWorld({
     if (skill) travelTo(featureNodeId(skill));
     onOpenActivity(activityId, true);
   };
-  const quests = [...new Set(plan.items.filter((i) => !i.done).map((i) => skillOf(i.activity)?.id).filter(Boolean))].sort().join(',');
+  const quests = [...new Set(plan.required.filter((i) => !i.done).map((i) => skillOf(i.activity)?.id).filter(Boolean))].sort().join(',');
 
   // ── Zoom ── the scene owns the value; this mirrors it for the buttons.
   const [zoom, setZoom] = useState<number>(1);

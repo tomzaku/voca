@@ -19,6 +19,7 @@ export default {
   'plan.task.conversation': 'Short conversation',
   'plan.task.dialogue': 'Daily dialogue',
   'plan.task.grammar': 'A grammar lesson',
+  'plan.task.grammarOn': 'Grammar: {lesson}',
   'plan.task.improveWriting': 'Write and improve a paragraph',
   'plan.task.ieltsListening': 'IELTS listening',
   'plan.task.ieltsSpeaking': 'IELTS speaking',

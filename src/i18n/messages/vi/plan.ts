@@ -19,6 +19,7 @@ export default {
   'plan.task.conversation': 'Hội thoại ngắn',
   'plan.task.dialogue': 'Hội thoại hằng ngày',
   'plan.task.grammar': 'Một bài ngữ pháp',
+  'plan.task.grammarOn': 'Ngữ pháp: {lesson}',
   'plan.task.improveWriting': 'Viết và sửa một đoạn văn',
   'plan.task.ieltsListening': 'Nghe IELTS',
   'plan.task.ieltsSpeaking': 'Nói IELTS',

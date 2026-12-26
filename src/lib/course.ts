@@ -170,6 +170,8 @@ export const SKILL_ICON: Record<Skill, string> = {
 export interface PlanTask extends TaskSpec {
   /** Extra query for the link only (a grammar level, say). */
   query?: Record<string, string>;
+  /** The lesson it's for, by name. */
+  lesson?: string;
   /** Offered, not asked for: the day is done without it, so it's in no count. */
   optional?: boolean;
 }
@@ -195,9 +197,13 @@ const MISTAKES_TASK: PlanTask = { key: MISTAKES_KEY, skill: 'grammar', labelId: 
 /**
  * Today's tasks: the day's schedule, then the learner's own mistakes when any
  * were `waiting` as the day began. Still there, ticked, once they're done.
+ * A grammar lesson is the one they need most (`weak`), or any at their level
+ * when nothing says which; once done, too, as what they need has moved on.
  */
-export function todaysTasks(choice: CourseChoice, goal: number, day: string, waiting: boolean, done: string[]): PlanTask[] {
-  const tasks = tasksFor(choice, goal, day);
+export function todaysTasks(choice: CourseChoice, goal: number, day: string, waiting: boolean, done: string[], weak?: { id: string; title: string }): PlanTask[] {
+  const tasks = tasksFor(choice, goal, day).map((t) => (
+    t.key === 'grammar' && weak && !done.includes(t.key) ? { ...t, labelId: 'plan.task.grammarOn', lesson: weak.title, query: { lesson: weak.id } } : t
+  ));
   return isStudyDay(day, choice.days) && (waiting || done.includes(MISTAKES_KEY)) ? [...tasks, MISTAKES_TASK] : tasks;
 }
 
@@ -302,7 +308,7 @@ export function visitMatches(task: PlanTask, pathname: string, tab: string | nul
 export const taskIcon = (task: PlanTask) => (task.key === MISTAKES_KEY ? 'lucide:list-checks' : task.byResult ? 'lucide:audio-lines' : SKILL_ICON[task.skill]);
 
 /** The values a task's name takes — `{n}` words to say, for one. */
-export const taskValues = (task: PlanTask) => ({ n: task.count ?? 0 });
+export const taskValues = (task: PlanTask) => ({ n: task.count ?? 0, lesson: task.lesson ?? '' });
 
 /** The share of the day's words to say aloud — the stored one, or the default. */
 export const sayShare = (choice: CourseChoice) => choice.say ?? DEFAULT_SAY_SHARE;

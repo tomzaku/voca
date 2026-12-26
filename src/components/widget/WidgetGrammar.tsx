@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react';
 import { useIntl } from 'react-intl';
 import { bareWord, drawRound, drillAnswer, GRAMMAR_LESSONS, GRAMMAR_LEVELS, roundSize, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
 import { isCompleted, useGrammarProgress } from '../../hooks/useGrammarProgress';
+import { useWeakLesson } from '../../hooks/useTodaysTasks';
 import { useAuth } from '../../hooks/useAuth';
 import { useCourse } from '../../hooks/useCourse';
 import { useLocale } from '../../i18n/locale';
@@ -42,7 +43,9 @@ export function WidgetGrammar() {
   // the device's own copy picks the lesson.
   useEffect(() => { if (user) void sync(); }, [user, sync]);
   // Pinned once chosen: passing it mustn't swap the lesson out from under its result.
-  const [chosen, setChosen] = useState(() => pick(records, level).id);
+  // The plan names the lesson their mistakes ask for, so that one comes first.
+  const weak = useWeakLesson();
+  const [chosen, setChosen] = useState(() => weak ?? pick(records, level).id);
   const lesson = GRAMMAR_LESSONS.find((l) => l.id === chosen) ?? pick(records, level);
   // Keyed by lesson: moving on drops the round in progress.
   return <Lesson key={lesson.id} lesson={lesson} onNext={() => setChosen(pick(records, level, lesson.id).id)} />;

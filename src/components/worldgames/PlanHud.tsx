@@ -51,7 +51,7 @@ export function PlanPanel({ plan, onGo, onEdit }: { plan: PlanToday; onGo: (acti
     <div className="px absolute top-[calc(3.5rem+var(--sat))] right-[calc(0.5rem+var(--sar))] z-[35] w-[min(86%,300px)] max-h-[calc(100%-4.5rem-var(--sat)-var(--sab))] px-notch px-frame flex flex-col px-in-down">
       <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
         <span className="px-title text-[var(--px-gold)]"><FormattedMessage id="world.planTitle" /></span>
-        {plan.hasCourse && <span className="px-num text-[13px] text-[var(--px-muted)]">{plan.items.length - plan.left}/{plan.items.length}</span>}
+        {plan.hasCourse && <span className="px-num text-[13px] text-[var(--px-muted)]">{plan.required.length - plan.left}/{plan.required.length}</span>}
       </div>
       <div className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-1">
         {!plan.hasCourse && (
@@ -79,6 +79,7 @@ export function PlanPanel({ plan, onGo, onEdit }: { plan: PlanToday; onGo: (acti
                 </span>
                 <span className="block truncate text-[12px] text-[var(--px-muted)]">{activity.place}</span>
               </span>
+              {!item.done && item.task?.optional && <span className="shrink-0 text-[12px] text-[var(--px-muted)]"><FormattedMessage id="plan.extra" /></span>}
               {!item.done && <PixelIcon name="play" size={1} className="text-[var(--px-gold)] shrink-0" />}
             </button>
           );

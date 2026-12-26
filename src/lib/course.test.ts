@@ -190,6 +190,16 @@ describe('the learner’s mistakes on today’s plan', () => {
     const rest = { ...c, days: [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== new Date(`${day0}T00:00:00Z`).getUTCDay()) };
     expect(keys(rest, true)).toEqual([]);
   });
+  it('name the grammar lesson, or leave it as it was', () => {
+    // A day with grammar on it.
+    const day = Array.from({ length: 14 }, (_, i) => addDays(day0, i)).find((d) => tasksFor(c, 10, d).some((t) => t.key === 'grammar'))!;
+    const grammar = (done: string[], weak?: { id: string; title: string }) => todaysTasks(c, 10, day, false, done, weak).find((t) => t.key === 'grammar')!;
+    const weak = { id: 'plural-nouns', title: 'Plural nouns' };
+    expect(taskHref(grammar([], weak))).toBe('/grammar?lesson=plural-nouns');
+    const plain = tasksFor(c, 10, day).find((t) => t.key === 'grammar');
+    expect(grammar([])).toEqual(plain);
+    expect(grammar(['grammar'], weak)).toEqual(plain);
+  });
   it('is optional, so the day is done without it', () => {
     const tasks = todaysTasks(c, 10, day0, true, []);
     expect(requiredTasks(tasks)).toEqual(tasksFor(c, 10, day0));

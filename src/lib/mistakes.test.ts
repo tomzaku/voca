@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MAX_KEPT, readMistakes } from '../../supabase/functions/_shared/mistakes.ts';
 import { GRAMMAR_LESSON_TITLES } from '../../supabase/functions/_shared/grammarLessons.ts';
 import { GRAMMAR_LESSONS } from '../data/grammar';
-import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, restored, saidPhrase, settleFixes, wrotePhrase, type Mistake } from './mistakes';
+import { addFixes, answered, dismissed, dueMistakes, keptMistakes, LEARNED, mergeMistakes, nextMistakes, restored, saidPhrase, settleFixes, weakLesson, wrotePhrase, type Mistake } from './mistakes';
+import { lessonTitle } from './lessonTitles';
 
 const NOW = new Date(2026, 11, 25, 21, 0).getTime();
 const day = (n: number) => new Date(2026, 11, 25 + n, 8, 0).getTime();
@@ -120,6 +121,27 @@ describe('what sort of mistake it is', () => {
   });
   it('names the same lessons the course has', () => {
     expect(GRAMMAR_LESSON_TITLES).toEqual(Object.fromEntries(GRAMMAR_LESSONS.map((l) => [l.id, l.title.en])));
+    expect(GRAMMAR_LESSONS.map((l) => lessonTitle(l.id, 'vi'))).toEqual(GRAMMAR_LESSONS.map((l) => l.title.vi));
+  });
+});
+
+describe('the lesson the mistakes ask for', () => {
+  const never = () => null;
+  const m = (said: string, lesson?: string, more: Partial<Mistake> = {}): Mistake => ({ ...one, said, kind: 'grammar', lesson, ...more });
+  it('is none without mistakes, or with none that a lesson covers', () => {
+    expect(weakLesson([], never)).toBeUndefined();
+    expect(weakLesson([one, m('a'), m('b', 'no-such-lesson')], never)).toBeUndefined();
+    expect(weakLesson([m('a', 'plural-nouns', { step: LEARNED })], never)).toBeUndefined();
+  });
+  it('is the one behind most of them, the latest breaking a tie', () => {
+    expect(weakLesson([m('a', 'plural-nouns'), m('b', 'present-simple'), m('c', 'plural-nouns')], never)).toBe('plural-nouns');
+    expect(weakLesson([m('a', 'plural-nouns'), m('b', 'present-simple', { at: NOW + 5 })], never)).toBe('present-simple');
+  });
+  it('leaves out a lesson passed since, until the mistake is made again', () => {
+    const passed = (id: string) => (id === 'plural-nouns' ? NOW + 10 : null);
+    expect(weakLesson([m('a', 'plural-nouns')], passed)).toBeUndefined();
+    expect(weakLesson([m('a', 'plural-nouns'), m('b', 'present-simple')], passed)).toBe('present-simple');
+    expect(weakLesson([m('a', 'plural-nouns', { at: NOW + 20 })], passed)).toBe('plural-nouns');
   });
 });
 

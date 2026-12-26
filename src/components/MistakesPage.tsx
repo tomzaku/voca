@@ -1,18 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { finishPlanTask } from '../hooks/useCourse';
 import { useMistakes } from '../hooks/useMistakes';
-import { MISTAKES_KEY } from '../lib/course';
 import { useLocale } from '../i18n/locale';
-import { LEARNED, MISTAKE_KINDS, mistakeKey, PER_SESSION, saidPhrase, wrotePhrase, type Mistake } from '../lib/mistakes';
+import { LEARNED, MISTAKE_KINDS, mistakeKey, type Mistake } from '../lib/mistakes';
 import { MISTAKES_PATH, MISTAKES_PRACTICE_PATH, scriptPath } from '../lib/speakingRoutes';
-import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
+import { AnswerPanel, RecordButton } from './AnswerRecorder';
+import { useMistakeSession, useSpokenTry, useWrittenTry, type Asked, type MistakeTurn } from './mistakeSession';
 import { ReadAloud } from './ReadAloud';
 import { IpaText, IpaToggle } from './IpaText';
-import { LINE_SILENCE, PracticeDock } from './scriptPractice';
+import { PracticeDock } from './scriptPractice';
 
 type Course = typeof import('../data/grammar');
 let loaded: Course | null = null;
@@ -50,16 +49,6 @@ function LessonLink({ id }: { id?: string }) {
 const PRIMARY = 'flex-1 flex items-center justify-center gap-2 h-10 px-5 rounded-full text-sm font-bold whitespace-nowrap bg-accent-cyan text-bg-primary hover:opacity-90 transition-opacity cursor-pointer';
 const CARD = 'rounded-2xl border border-border bg-bg-card';
 
-interface CardProps {
-  mistake: Mistake;
-  /** Times right so far, as it is now rather than when dealt. */
-  step: number;
-  /** The first try, or a look at the answer: what counts. */
-  onFirst: (right: boolean) => void;
-  onDismiss: () => void;
-  onNext: () => void;
-}
-
 /** How far along it is: a dot for each time it's been right, and learned once they're full. */
 function Steps({ step }: { step: number }) {
   const label = useIntl().formatMessage({ id: 'speaking.mistakesSteps' }, { step, total: LEARNED });
@@ -70,16 +59,8 @@ function Steps({ step }: { step: number }) {
   );
 }
 
-/** Only the first try counts: getting it right after reading it isn't remembering it. */
-function useFirstTry(onFirst: (right: boolean) => void) {
-  const counted = useRef(false);
-  const latest = useRef(onFirst);
-  useEffect(() => { latest.current = onFirst; });
-  return useCallback((ok: boolean) => { if (!counted.current) { counted.current = true; latest.current(ok); } }, []);
-}
-
 /** What was wrong, over the right way: blurred until `shown`. */
-function Phrases({ mistake, step, right, shown, onPeek, onDismiss }: Pick<CardProps, 'mistake' | 'step' | 'onDismiss'> & { right: boolean; shown: boolean; onPeek: () => void }) {
+function Phrases({ mistake, step, right, shown, onPeek, onDismiss }: Pick<MistakeTurn, 'mistake' | 'step' | 'onDismiss'> & { right: boolean; shown: boolean; onPeek: () => void }) {
   const intl = useIntl();
   const written = mistake.source === 'writing';
   return (
@@ -124,28 +105,19 @@ const NextButton = ({ onNext, focus }: { onNext: () => void; focus?: boolean }) 
   <button autoFocus={focus} onClick={onNext} className={PRIMARY}><FormattedMessage id="speaking.mistakesNext" /> <Icon icon="lucide:arrow-right" width={16} /></button>
 );
 
-function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: CardProps) {
-  const [peeked, setPeeked] = useState(false);
-  const rec = useAnswerRecorder(undefined, mistake.better, { stopOnSilence: LINE_SILENCE });
-  const { heard } = rec;
-  const right = !!heard && saidPhrase(mistake.better, heard);
-  const [tried, setTried] = useState(false);
-  if (heard && !tried) setTried(true);
-  const shown = peeked || tried;
-  const noMic = rec.phase === 'unsupported' || rec.phase === 'denied';
-  const count = useFirstTry(onFirst);
-  useEffect(() => { if (heard) count(right); }, [heard, right, count]);
+function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: MistakeTurn) {
+  const { rec, right, shown, noMic, peek, saidIt } = useSpokenTry({ mistake, onFirst });
 
   return (
     <article>
-      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={() => { setPeeked(true); count(false); }} onDismiss={onDismiss} />
+      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={peek} onDismiss={onDismiss} />
       <div className={`${CARD} mt-3 overflow-hidden [&>:first-child]:border-t-0 empty:hidden`}><AnswerPanel rec={rec} /></div>
       <PracticeDock>
         <div className={BAR}>
           {shown && !noMic && <RecordButton rec={rec} />}
           {!shown && !noMic && <RecordButton rec={rec} big />}
           {!shown && noMic && (
-            <button onClick={() => { count(true); setTried(true); }} className={PRIMARY}><Icon icon="lucide:check" width={16} /> <FormattedMessage id="conversation.saidIt" /></button>
+            <button onClick={saidIt} className={PRIMARY}><Icon icon="lucide:check" width={16} /> <FormattedMessage id="conversation.saidIt" /></button>
           )}
           {shown && <NextButton onNext={onNext} />}
         </div>
@@ -155,23 +127,12 @@ function SpokenCard({ mistake, step, onFirst, onDismiss, onNext }: CardProps) {
 }
 
 /** One made in writing is put right in writing: spelling can't be heard. */
-function WrittenCard({ mistake, step, onFirst, onDismiss, onNext }: CardProps) {
+function WrittenCard({ mistake, step, onFirst, onDismiss, onNext }: MistakeTurn) {
   const intl = useIntl();
-  const [text, setText] = useState('');
-  const [typed, setTyped] = useState<string | null>(null);
-  const [peeked, setPeeked] = useState(false);
-  const right = typed !== null && wrotePhrase(mistake.better, typed);
-  const shown = peeked || typed !== null;
-  const count = useFirstTry(onFirst);
-  const check = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    setTyped(text);
-    count(wrotePhrase(mistake.better, text));
-  };
+  const { text, setText, typed, right, shown, peek, check } = useWrittenTry({ mistake, onFirst });
   return (
     <article>
-      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={() => { setPeeked(true); count(false); }} onDismiss={onDismiss} />
+      <Phrases mistake={mistake} step={step} right={right} shown={shown} onPeek={peek} onDismiss={onDismiss} />
       {typed !== null && !right && <p className={`${CARD} mt-3 px-5 py-3 text-base text-accent-red animate-fade-in`}>{typed}</p>}
       <PracticeDock>
         {shown ? <div className={BAR}><NextButton onNext={onNext} focus /></div> : (
@@ -214,69 +175,27 @@ const QUIET = `${PILL} bg-bg-tertiary text-text-primary hover:bg-bg-hover`;
 
 const Loading = () => <p className="py-20 flex justify-center" role="status"><Icon icon="lucide:loader-circle" width={24} className="animate-spin text-text-muted" /></p>;
 
-interface Asked {
-  /** The one picked from the list. */
-  only?: string;
-  /** Come from a result: the ones just made, before any older ones due. */
-  newest?: boolean;
-}
-
-/** As asked; otherwise what's due, or older ones again. */
-function Session({ only, newest }: Asked) {
-  const { kept, due, waiting, next, synced, answer, dismiss } = useMistakes();
-  const deal = () => {
-    const one = kept.find((m) => mistakeKey(m) === only);
-    if (one) return [one];
-    return newest && due.length ? [...due].sort((a, b) => b.at - a.at).slice(0, PER_SESSION) : next;
-  };
-  // Dealt once: answering one moves it out of `due`, which would shuffle the rest.
-  const [cards, setCards] = useState<Mistake[] | null>(null);
-  const [at, setAt] = useState(0);
-  const [right, setRight] = useState(0);
-  /** Whether today's plan asked for this. */
-  const [planned, setPlanned] = useState(false);
-  // With nothing due here, another device's may still be on their way.
-  if (!cards && kept.length && (synced || due.length || only)) {
-    setCards(deal());
-    setPlanned(waiting.length > 0);
-  }
-
-  if (!cards) return synced ? <Navigate to={MISTAKES_PATH} replace /> : <Loading />;
-  // Every one of them was dismissed.
-  if (!cards.length) return <Navigate to={MISTAKES_PATH} replace />;
-
-  const card = cards[at];
-  if (!card) {
+function Session(asked: Asked) {
+  const session = useMistakeSession(asked);
+  if (session.at === 'loading') return <Loading />;
+  if (session.at === 'none') return <Navigate to={MISTAKES_PATH} replace />;
+  if (session.at === 'done') {
+    const { right, total, more, again } = session;
     return (
-      <Rest icon="lucide:circle-check" titleId="speaking.mistakesDone" note={<FormattedMessage id="speaking.mistakesScore" values={{ right, total: cards.length }} />}>
-        {due.length > 0 && (
-          <button onClick={() => { setCards(due.slice(0, PER_SESSION)); setAt(0); setRight(0); }} className={MAIN}>
-            <FormattedMessage id="speaking.mistakesMore" values={{ count: Math.min(due.length, PER_SESSION) }} />
-          </button>
-        )}
+      <Rest icon="lucide:circle-check" titleId="speaking.mistakesDone" note={<FormattedMessage id="speaking.mistakesScore" values={{ right, total }} />}>
+        {more > 0 && <button onClick={again} className={MAIN}><FormattedMessage id="speaking.mistakesMore" values={{ count: more }} /></button>}
         <Link to={MISTAKES_PATH} className={QUIET}><FormattedMessage id="speaking.mistakesAll" /></Link>
       </Rest>
     );
   }
-  // The plan's task is a round of the ones waiting; one picked out, or new ones, only count once none are left.
-  const finish = () => {
-    const left = waiting.some((m) => mistakeKey(m) !== mistakeKey(card));
-    if (planned && at + 1 >= cards.length && (!left || (!only && !newest))) finishPlanTask(MISTAKES_KEY);
-  };
-  const Card = card.source === 'writing' ? WrittenCard : SpokenCard;
+  const { turn, index: at, cards } = session;
+  const Card = turn.mistake.source === 'writing' ? WrittenCard : SpokenCard;
   return (
     <>
       <div className="mb-4 flex gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={at}>
         {cards.map((c, i) => <span key={mistakeKey(c)} className={`h-1.5 flex-1 rounded-full ${i < at ? 'bg-accent-cyan' : i === at ? 'bg-accent-cyan/50' : 'bg-bg-tertiary'}`} />)}
       </div>
-      <Card
-        key={mistakeKey(card)}
-        mistake={card}
-        step={(kept.find((m) => mistakeKey(m) === mistakeKey(card)) ?? card).step}
-        onFirst={(ok) => { answer(card, ok); if (ok) setRight((n) => n + 1); }}
-        onDismiss={() => { finish(); dismiss(card); setCards(cards.filter((x) => x !== card)); }}
-        onNext={() => { finish(); setAt((n) => n + 1); }}
-      />
+      <Card key={mistakeKey(turn.mistake)} {...turn} />
     </>
   );
 }

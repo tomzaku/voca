@@ -19,9 +19,9 @@ export function WorldCheer({ finished, plan, onClose, onGo, onSeePlan }: {
   onGo: (activityId: string) => void;
   onSeePlan: () => void;
 }) {
-  const total = plan.items.length;
+  const total = plan.required.length;
   const done = total - plan.left;
-  const next = plan.items.find((i) => !i.done);
+  const next = plan.required.find((i) => !i.done);
   const nextPlace = next && findActivity(next.activity)?.activity.place;
   const task = finished.kind === 'task' ? plan.items.find((i) => i.key === finished.key)?.task : undefined;
 
@@ -67,7 +67,7 @@ export function WorldCheer({ finished, plan, onClose, onGo, onSeePlan }: {
           {next ? <FormattedMessage id="plan.done.progress" values={{ done, total }} /> : <FormattedMessage id="plan.done.all" />}
         </p>
         <div className="mt-2.5 flex gap-1.5" aria-hidden>
-          {plan.items.map((item, i) => (
+          {plan.required.map((item, i) => (
             <span key={item.key} className={`h-2 flex-1 rounded-full ${i < done ? 'bg-[var(--px-jade)]' : 'bg-white/15'}`} />
           ))}
         </div>

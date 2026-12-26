@@ -60,7 +60,7 @@ describe('activity registry', () => {
   it('gives grammar a skill of its own, at Quốc Học', () => {
     // It was a card under Writing, where people couldn't find it.
     const grammar = ACTIVITIES.filter((a) => a.skill === 'grammar');
-    expect(grammar.map((a) => a.id).sort()).toEqual(['grammar', 'grammar-practice']);
+    expect(grammar.map((a) => a.id).sort()).toEqual(['grammar', 'grammar-practice', 'mistakes']);
     expect(grammar.filter((a) => a.place !== 'Quốc Học').map((a) => a.id)).toEqual([]);
   });
   it('keeps every vocabulary activity, collections included, at Tàng Thư Lâu', () => {

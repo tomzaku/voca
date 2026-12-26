@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { GRAMMAR_LESSONS, GRAMMAR_LEVELS, bareWord, drawRound, drillAnswer, roundSize, type Drill, type GrammarLesson, type Text } from '../../data/grammar';
 import { isCompleted, useGrammarProgress } from '../../hooks/useGrammarProgress';
+import { useWeakLesson } from '../../hooks/useTodaysTasks';
 import { useLocale } from '../../i18n/locale';
 import { PASS_SCORE } from '../../lib/grammarApi';
 import { playCorrect, playWin, playWrong } from '../../lib/sfx';
@@ -9,6 +10,7 @@ import { speakText } from '../../lib/tts';
 import { HudCenter, PixelButton, PixelIcon } from './pixel';
 import { ChatCaption, ChatReply, KeeperChat, KeeperPanel } from './KeeperChat';
 import { useChromeClose } from './pixel/ActivityChrome';
+import { useFromPlan } from './world';
 
 // Grammar with Thầy Đồ at Văn Miếu: the app's Grammar course (data/grammar),
 // one lesson at a time — the rule, its examples, then the drills — saved to
@@ -32,9 +34,12 @@ function Marked({ text }: { text: string }) {
 }
 
 export function GrammarHall() {
+  // From the plan, the lesson it named: the one your mistakes ask for.
+  const weak = useWeakLesson();
+  const fromPlan = useFromPlan();
   const [step, setStep] = useState<Step>(() => {
     const { records } = useGrammarProgress.getState();
-    const upNext = GRAMMAR_LESSONS.find((l) => !isCompleted(records[l.id]));
+    const upNext = (fromPlan && GRAMMAR_LESSONS.find((l) => l.id === weak)) || GRAMMAR_LESSONS.find((l) => !isCompleted(records[l.id]));
     return upNext ? { at: 'learn', lesson: upNext } : { at: 'list' };
   });
   if (step.at === 'learn') return <Learn lesson={step.lesson} onPractice={() => setStep({ at: 'practice', lesson: step.lesson })} onBack={() => setStep({ at: 'list' })} />;
