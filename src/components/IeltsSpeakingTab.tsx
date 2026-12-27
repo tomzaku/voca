@@ -13,6 +13,7 @@ import { useScriptPlayer, type Mode, type ScriptLine } from '../hooks/useScriptP
 import { IELTS_PREP_SECONDS, IELTS_TURN_SECONDS, isCueCardTurn, parseCueCard } from '../lib/speakingRules';
 import { IELTS_PARTS as PARTS, PART_META } from '../lib/ieltsParts';
 import { finishPlanTask } from '../hooks/useCourse';
+import { FilterButtons } from './FilterButtons';
 import { PracticeList } from './PracticeList';
 import { IpaText, IpaToggle } from './IpaText';
 import { useOpenScript } from '../hooks/useOpenScript';
@@ -44,6 +45,11 @@ const TOPIC_ICON: Record<(typeof ieltsTopics)[number], string> = {
   'Food & Culture': 'lucide:utensils',
   'Sports & Leisure': 'lucide:trophy',
   'Arts & Culture': 'lucide:palette',
+};
+const PART_ICON: Record<Part, string> = {
+  'Part 1': 'lucide:message-circle',
+  'Part 2': 'lucide:clipboard-list',
+  'Part 3': 'lucide:messages-square',
 };
 const topicIcon = (t: string) => TOPIC_ICON[t as keyof typeof TOPIC_ICON] ?? 'lucide:message-circle';
 
@@ -357,6 +363,7 @@ export function IeltsSpeakingTab() {
     .map((p) => ({
       key: p,
       heading: part === 'all' && <>{p} · <FormattedMessage id={PART_META[p].nameId} /></>,
+      icon: PART_ICON[p],
       items: visible.filter((c) => c.part === p).map((c) => ({ id: c.id, title: shortTitle(c) })),
     }))
     .filter((g) => g.items.length > 0);
@@ -389,21 +396,16 @@ export function IeltsSpeakingTab() {
     <div className={playing ? '' : 'lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6'}>
       <aside className={`${isOpen ? 'hidden lg:block' : ''} ${playing ? 'lg:hidden' : ''} lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start ${playing ? '' : 'lg:flex'} lg:flex-col lg:h-[calc(100vh-6rem)]`}>
         <div className="space-y-2.5">
-          <div className="flex gap-1 p-1 rounded-xl bg-bg-tertiary" role="group" aria-label={intl.formatMessage({ id: 'speaking.ieltsPartFilter' })}>
-            {(['all', ...PARTS] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPart(p)}
-                aria-pressed={part === p}
-                title={p === 'all' ? undefined : intl.formatMessage({ id: PART_META[p].blurbId })}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  part === p ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
-                }`}
-              >
-                {p === 'all' ? <FormattedMessage id="speaking.ieltsAllParts" /> : p}
-              </button>
-            ))}
-          </div>
+          <FilterButtons
+            label={intl.formatMessage({ id: 'speaking.ieltsPartFilter' })}
+            options={(['all', ...PARTS] as const).map((p) => ({
+              id: p,
+              label: p === 'all' ? <FormattedMessage id="speaking.ieltsAllParts" /> : p,
+              title: p === 'all' ? undefined : intl.formatMessage({ id: PART_META[p].blurbId }),
+            }))}
+            value={part}
+            onChange={setPart}
+          />
           <div className="flex gap-2">
             <select
               value={topic}
@@ -427,7 +429,7 @@ export function IeltsSpeakingTab() {
           </p>
         </div>
 
-        <PracticeList groups={groups} activeId={activeId} onSelect={select} />
+        <PracticeList groups={groups} activeId={activeId} isOpen={isOpen} onSelect={select} />
       </aside>
 
       <section className={`${isOpen ? '' : 'hidden lg:block'} min-w-0`}>

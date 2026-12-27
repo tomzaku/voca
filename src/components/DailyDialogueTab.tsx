@@ -10,6 +10,7 @@ import { PlayerBar, PracticeDock, Transcript, YourTurnBar, PhraseChips, TurnLogL
 import { useScriptPlayer, type Mode, type Speaker } from '../hooks/useScriptPlayer';
 import { finishPlanTask } from '../hooks/useCourse';
 import { IpaToggle } from './IpaText';
+import { FilterButtons } from './FilterButtons';
 import { PracticeList } from './PracticeList';
 import { useOpenScript } from '../hooks/useOpenScript';
 
@@ -219,18 +220,17 @@ export function DailyDialogueTab() {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions);
   const [level, setLevel] = useState<Level | 'all'>('all');
-  const [topic, setTopic] = useState<string>('all');
   // Mobile shows the list or the open dialogue, not both; desktop shows both.
   const { activeId, isOpen, open, close } = useOpenScript('dialogue', dialogues);
   const [playing, setPlaying] = useState(false);
   const active = dialogues.find((d) => d.id === activeId) ?? dialogues[0];
 
   const visible = useMemo(
-    () => dialogues.filter((d) => (level === 'all' || d.level === level) && (topic === 'all' || d.topic === topic)),
-    [level, topic],
+    () => dialogues.filter((d) => level === 'all' || d.level === level),
+    [level],
   );
   const groups = dialogueTopics
-    .map((t) => ({ key: t, heading: topic === 'all' && t, items: visible.filter((d) => d.topic === t).map((d) => ({ id: d.id, title: d.title })) }))
+    .map((t) => ({ key: t, heading: t, icon: topicIcon(t), items: visible.filter((d) => d.topic === t).map((d) => ({ id: d.id, title: d.title })) }))
     .filter((g) => g.items.length > 0);
   const practiced = visible.filter((d) => isPracticed(progress[d.id])).length;
 
@@ -260,44 +260,25 @@ export function DailyDialogueTab() {
     <div className={playing ? '' : 'lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6'}>
       <aside className={`${isOpen ? 'hidden' : ''} ${playing ? 'lg:hidden' : 'lg:flex'} lg:flex-col lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:h-[calc(100vh-6rem)]`}>
         <div className="space-y-2.5">
-          <div className="flex gap-1 p-1 rounded-xl bg-bg-tertiary" role="group" aria-label={intl.formatMessage({ id: 'conversation.level' })}>
-            {(['all', 'Easy', 'Medium'] as const).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLevel(l)}
-                aria-pressed={level === l}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  level === l ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
-                }`}
-              >
-                <FormattedMessage id={l === 'all' ? 'conversation.statusAll' : LEVEL_LABEL[l]} />
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <select
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              aria-label={intl.formatMessage({ id: 'speaking.topic' })}
-              className="select-field flex-1 min-w-0 pl-3 py-2 rounded-xl border border-border bg-bg-card text-[13px] text-text-primary outline-none focus:border-accent-cyan/50 cursor-pointer"
-            >
-              <option value="all">{intl.formatMessage({ id: 'conversation.allTopics' })}</option>
-              {dialogueTopics.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+          <FilterButtons
+            label={intl.formatMessage({ id: 'conversation.level' })}
+            options={(['all', 'Easy', 'Medium'] as const).map((l) => ({ id: l, label: <FormattedMessage id={l === 'all' ? 'conversation.statusAll' : LEVEL_LABEL[l]} /> }))}
+            value={level}
+            onChange={setLevel}
+          />
+          <div className="flex items-center gap-2 pl-1 pb-2 mb-2 border-b border-border text-xs text-text-muted">
+            <span className="flex-1 tabular-nums"><FormattedMessage id="speaking.ieltsPracticedOf" values={{ done: practiced, total: visible.length }} /></span>
             <button
               onClick={pickRandom}
               title={intl.formatMessage({ id: 'speaking.ieltsRandomHint' })}
-              className="flex items-center gap-1.5 px-3 rounded-xl border border-border bg-bg-card text-[13px] font-semibold text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-bg-card font-semibold text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors cursor-pointer"
             >
-              <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.random" />
+              <Icon icon="lucide:shuffle" width={13} /> <FormattedMessage id="conversation.random" />
             </button>
           </div>
-          <p className="px-1 pb-3 mb-2 border-b border-border text-xs text-text-muted tabular-nums">
-            <FormattedMessage id="speaking.ieltsPracticedOf" values={{ done: practiced, total: visible.length }} />
-          </p>
         </div>
 
-        <PracticeList groups={groups} activeId={activeId} onSelect={select} />
+        <PracticeList groups={groups} activeId={activeId} isOpen={isOpen} onSelect={select} />
       </aside>
 
       {/* Same place in the tree either way, so pressing Play widens this view

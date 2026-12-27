@@ -13,6 +13,7 @@ import { useOpenScript } from '../hooks/useOpenScript';
 import { ReadAloud } from './ReadAloud';
 import { PracticeButton } from './PracticeButton';
 import { IpaText, IpaToggle } from './IpaText';
+import { FilterButtons } from './FilterButtons';
 import { PracticeList } from './PracticeList';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { PracticeDock } from './scriptPractice';
@@ -252,7 +253,6 @@ export function ShortConversationTab() {
   const intl = useIntl();
   const progress = useSpeakingProgress((s) => s.questions);
   const [status, setStatus] = useState<Status>('all');
-  const [topic, setTopic] = useState<string>('all');
   const [level, setLevel] = useState<SpeakingDifficulty | 'all'>('all');
   const [query, setQuery] = useState('');
   // Mobile shows the list or the open question, not both; desktop shows both.
@@ -262,21 +262,21 @@ export function ShortConversationTab() {
   const needle = query.trim().toLowerCase();
   const visible = useMemo(
     () => speakingQuestions.filter((q) =>
-      (topic === 'all' || q.topic === topic)
-      && (level === 'all' || q.difficulty === level)
+      (level === 'all' || q.difficulty === level)
       && (!needle || q.question.toLowerCase().includes(needle) || q.topic.toLowerCase().includes(needle))
       && matchesStatus(status, progress[q.id])),
-    [topic, level, needle, status, progress],
+    [level, needle, status, progress],
   );
   const groups = useMemo(
     () => speakingTopicGroups.flatMap((g) => g.topics)
       .map((t) => ({
         key: t,
-        heading: topic === 'all' && t,
+        heading: t,
+        icon: TOPIC_ICON[t],
         items: visible.filter((q) => q.topic === t).map((q) => ({ id: q.id, title: q.question })),
       }))
       .filter((g) => g.items.length > 0),
-    [visible, topic],
+    [visible],
   );
   const practiced = visible.filter((q) => isPracticed(progress[q.id])).length;
 
@@ -308,20 +308,12 @@ export function ShortConversationTab() {
     <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
       <aside className={`${isOpen ? 'hidden' : ''} lg:flex lg:flex-col lg:sticky lg:top-[calc(4.75rem+env(safe-area-inset-top))] lg:self-start lg:h-[calc(100dvh-11.5rem)]`}>
         <div className="space-y-2.5">
-          <div className="flex gap-1 p-1 rounded-xl bg-bg-tertiary" role="group" aria-label={intl.formatMessage({ id: 'conversation.show' })}>
-            {STATUSES.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => setStatus(s.id)}
-                aria-pressed={status === s.id}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                  status === s.id ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
-                }`}
-              >
-                <FormattedMessage id={s.labelId} />
-              </button>
-            ))}
-          </div>
+          <FilterButtons
+            label={intl.formatMessage({ id: 'conversation.show' })}
+            options={STATUSES.map((s) => ({ id: s.id, label: <FormattedMessage id={s.labelId} /> }))}
+            value={status}
+            onChange={setStatus}
+          />
           <label className="flex items-center gap-2 px-3 rounded-xl border border-border bg-bg-card focus-within:border-accent-cyan/50 transition-colors">
             <Icon icon="lucide:search" width={15} className="shrink-0 text-text-muted" />
             <input
@@ -337,30 +329,13 @@ export function ShortConversationTab() {
               </button>
             )}
           </label>
-          <div className="flex gap-2">
-            <select
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              aria-label={intl.formatMessage({ id: 'speaking.topic' })}
-              className="select-field flex-1 min-w-0 pl-3 py-2 rounded-xl border border-border bg-bg-card text-[13px] text-text-primary outline-none focus:border-accent-cyan/50 cursor-pointer"
-            >
-              <option value="all">{intl.formatMessage({ id: 'conversation.allTopics' })}</option>
-              {speakingTopicGroups.map((g) => (
-                <optgroup key={g.label} label={g.label}>
-                  {g.topics.map((t) => <option key={t} value={t}>{t}</option>)}
-                </optgroup>
-              ))}
-            </select>
-            <button
-              onClick={pickRandom}
-              title={intl.formatMessage({ id: 'conversation.randomHint' })}
-              className="flex items-center gap-1.5 px-3 rounded-xl border border-border bg-bg-card text-[13px] font-semibold text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors cursor-pointer"
-            >
-              <Icon icon="lucide:shuffle" width={14} /> <FormattedMessage id="conversation.random" />
-            </button>
-          </div>
           <div className="flex items-center gap-1 pl-1 pb-2 mb-2 border-b border-border text-xs text-text-muted">
-            <span className="flex-1 tabular-nums"><FormattedMessage id="speaking.ieltsPracticedOf" values={{ done: practiced, total: visible.length }} /></span>
+            <span
+              title={intl.formatMessage({ id: 'speaking.ieltsPracticedOf' }, { done: practiced, total: visible.length })}
+              className="flex-1 flex items-center gap-1 whitespace-nowrap tabular-nums"
+            >
+              <Icon icon="lucide:check" width={13} className="text-accent-green" aria-label={intl.formatMessage({ id: 'speaking.practiced' })} /> {practiced}/{visible.length}
+            </span>
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value as SpeakingDifficulty | 'all')}
@@ -370,10 +345,17 @@ export function ShortConversationTab() {
               <option value="all">{intl.formatMessage({ id: 'conversation.allLevels' })}</option>
               {DIFFICULTIES.map((d) => <option key={d} value={d}>{intl.formatMessage({ id: DIFFICULTY_LABEL[d] })}</option>)}
             </select>
+            <button
+              onClick={pickRandom}
+              title={intl.formatMessage({ id: 'conversation.randomHint' })}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-bg-card font-semibold text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors cursor-pointer"
+            >
+              <Icon icon="lucide:shuffle" width={13} /> <FormattedMessage id="conversation.random" />
+            </button>
           </div>
         </div>
 
-        <PracticeList groups={groups} activeId={activeId} onSelect={select} unfolded={!!needle || status === 'practiced' || status === 'saved'} />
+        <PracticeList groups={groups} activeId={activeId} isOpen={isOpen} onSelect={select} unfolded={!!needle || status === 'practiced' || status === 'saved'} />
       </aside>
 
       <section className={`${isOpen ? '' : 'hidden lg:block'} min-w-0`}>
