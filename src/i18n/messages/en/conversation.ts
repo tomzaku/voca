@@ -44,7 +44,6 @@ export default {
   'conversation.collapse': 'Collapse',
   'conversation.expand': 'Expand',
   'conversation.sampleAnswer': 'Sample answer',
-  'conversation.hideSample': 'Hide sample answer',
   'conversation.showSample': 'Show sample answer',
   'conversation.iAnsweredIt': 'I answered it',
   'conversation.recordStart': 'Record',

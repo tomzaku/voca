@@ -9,11 +9,12 @@ import { useFabStore } from '../hooks/useFabStore';
 import { oldFixes } from '../hooks/useLearnings';
 import { keepFixes } from '../hooks/useMistakes';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import { mistakesIn, type ChatFix } from '../lib/chatFixes';
+import { mistakesIn, spokenFixes } from '../lib/chatFixes';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 import { preloadTts, speakText, stopSpeaking } from '../lib/tts';
 import { Playback } from './AnswerRecorder';
+import { ChatFixLine } from './ChatFixLine';
 import { ReadAloud } from './ReadAloud';
 import { IpaText, IpaToggle } from './IpaText';
 import { ANSWER_SILENCE } from './scriptPractice';
@@ -32,21 +33,6 @@ function IconButton({ icon, labelId, onClick, on, className = '' }: { icon: stri
   return <button onClick={onClick} aria-label={label} title={label} aria-pressed={on} className={`${ROUND} ${className}`}><Icon icon={icon} width={18} /></button>;
 }
 
-/* ─── What to say better ─────────────────────────────────────── */
-
-function Fix({ fix, open = false }: { fix: ChatFix; open?: boolean }) {
-  const [shown, setShown] = useState(open);
-  return (
-    <button onClick={() => setShown((v) => !v)} disabled={open || !fix.why} aria-expanded={shown} className="block w-full text-left text-[13px] leading-snug cursor-pointer disabled:cursor-default">
-      {fix.said && <><del className="text-text-muted decoration-accent-red/60">{fix.said}</del> <Icon icon="lucide:arrow-right" width={11} className="inline text-text-muted" aria-hidden /> </>}
-      <ins className={`font-semibold no-underline ${fix.kind === 'grammar' ? 'text-accent-green' : 'text-accent-cyan'}`}>{fix.better}</ins>
-      {shown && fix.why && <span className="block mt-0.5 text-xs text-text-muted">{fix.why}</span>}
-    </button>
-  );
-}
-
-const spoken = (fixes: ChatFix[] | undefined) => (fixes ?? []).filter((f) => f.kind !== 'tip');
-
 function Bubble({ message, audio }: { message: ChatMessage; audio?: string }) {
   const intl = useIntl();
   if (message.role === 'assistant') {
@@ -57,13 +43,13 @@ function Bubble({ message, audio }: { message: ChatMessage; audio?: string }) {
       </div>
     );
   }
-  const fixes = spoken(message.fixes);
+  const fixes = spokenFixes(message.fixes);
   return (
     <div className="ml-auto max-w-[88%] flex flex-col items-end gap-1.5">
       <p className="rounded-2xl rounded-br-md bg-accent-cyan/12 px-4 py-2.5 text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap"><IpaText text={message.content} /></p>
       {fixes.length > 0 && (
         <div className="rounded-xl border border-border bg-bg-card px-3 py-2 space-y-1.5 animate-fade-in">
-          {fixes.map((f) => <Fix key={`${f.said}>${f.better}`} fix={f} />)}
+          {fixes.map((f) => <ChatFixLine key={`${f.said}>${f.better}`} fix={f} />)}
         </div>
       )}
       {(audio || message.fixes?.length === 0) && (
@@ -82,7 +68,7 @@ function Recap({ messages, id, onLeave }: { messages: ChatMessage[]; id: string;
   const answers = messages.filter((m) => m.role === 'user');
   const kept = answers.flatMap((m) => m.fixes ?? []);
   const all = [...new Map((kept.length ? kept : oldFixes(id)).map((f) => [`${f.said}>${f.better}`, f])).values()];
-  const better = spoken(all);
+  const better = spokenFixes(all);
   const tips = all.filter((f) => f.kind === 'tip');
   return (
     <div className="animate-fade-in">
@@ -101,13 +87,13 @@ function Recap({ messages, id, onLeave }: { messages: ChatMessage[]; id: string;
               </Link>
             )}
           </div>
-          <div className="divide-y divide-border">{better.map((f) => <div key={`${f.said}>${f.better}`} className="py-2.5"><Fix fix={f} open /></div>)}</div>
+          <div className="divide-y divide-border">{better.map((f) => <div key={`${f.said}>${f.better}`} className="py-2.5"><ChatFixLine fix={f} open /></div>)}</div>
         </section>
       )}
       {tips.length > 0 && (
         <section className="mt-5">
           <h4 className="mb-1 text-xs font-bold text-accent-cyan"><FormattedMessage id="practice.tips" /></h4>
-          <div className="divide-y divide-border">{tips.map((f) => <div key={f.better} className="py-2.5"><Fix fix={f} open /></div>)}</div>
+          <div className="divide-y divide-border">{tips.map((f) => <div key={f.better} className="py-2.5"><ChatFixLine fix={f} open /></div>)}</div>
         </section>
       )}
     </div>
@@ -212,8 +198,17 @@ export function EnglishPractice() {
     takeSeed();
     fresh();
     setChatId(newId());
-    start(seed);
-  }), [fresh, start]);
+    const { begun, ...about } = seed;
+    if (!begun) { start(about); return; }
+    // Begun on the page: they've read the last line and tapped to answer it.
+    heard.current = begun.messages.length;
+    if (begun.audio) {
+      const url = URL.createObjectURL(begun.audio);
+      setTakes({ [begun.messages.length - 2]: url });
+    }
+    load(about, begun.messages);
+    if (!state.current.byHand) state.current.talk();
+  }), [fresh, start, load]);
   const openPast = (c: EnglishConversation) => {
     fresh();
     heard.current = c.messages.length;

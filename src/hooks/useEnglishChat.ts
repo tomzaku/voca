@@ -49,6 +49,8 @@ export function useEnglishChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [subject, setSubject] = useState<ChatSubject | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  /** The partner has spoken, and the corrections are still being written. */
+  const [correcting, setCorrecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const flight = useRef<AbortController | null>(null);
   useEffect(() => () => flight.current?.abort(), []);
@@ -61,6 +63,7 @@ export function useEnglishChat() {
     setMessages(history);
     setError(null);
     setIsLoading(true);
+    setCorrecting(false);
     const last = history[history.length - 1];
     // Once the partner has spoken the turn is over for the learner; the
     // corrections to what they said arrive a moment later.
@@ -70,6 +73,7 @@ export function useEnglishChat() {
       said = true;
       setMessages([...history, { role: 'assistant', content: text }]);
       setIsLoading(false);
+      setCorrecting(true);
     };
     try {
       const raw = await callChatAction(
@@ -99,7 +103,7 @@ export function useEnglishChat() {
       if (!controller.signal.aborted && !said) setError(err instanceof Error ? err.message : String(err));
       return null;
     } finally {
-      if (flight.current === controller) { flight.current = null; setIsLoading(false); }
+      if (flight.current === controller) { flight.current = null; setIsLoading(false); setCorrecting(false); }
     }
   }, []);
 
@@ -107,6 +111,7 @@ export function useEnglishChat() {
     flight.current?.abort();
     flight.current = null;
     setIsLoading(false);
+    setCorrecting(false);
     setError(null);
   }, []);
 
@@ -129,8 +134,13 @@ export function useEnglishChat() {
     async (content: string) => (subject ? ask(subject, [...messages, { role: 'user', content }]) : null),
     [ask, subject, messages],
   );
+  /** A new chat that starts with the question already answered. */
+  const answer = useCallback(async (s: ChatSubject & { focus: string }, content: string) => {
+    setSubject(s);
+    return ask(s, [{ role: 'assistant', content: s.focus }, { role: 'user', content }]);
+  }, [ask]);
   /** After a failure: the same line again, as nothing was added since. */
   const retry = useCallback(async () => (subject ? ask(subject, messages) : null), [ask, subject, messages]);
 
-  return { messages, subject, isLoading, error, start, load, send, retry, stop };
+  return { messages, subject, isLoading, correcting, error, start, load, send, answer, retry, stop };
 }

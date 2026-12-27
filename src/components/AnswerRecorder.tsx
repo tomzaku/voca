@@ -36,7 +36,7 @@ const READ_SAMPLE_ACCURACY = 70;
  * recogniser writes the word you meant, and the scorer checks how you said it
  * — though a recogniser that "corrects" an accent hides some of it.
  */
-export function useAnswerRecorder(onAnswered?: () => void, sample?: string, opts?: {
+export function useAnswerRecorder(onAnswered?: (said: string) => void, sample?: string, opts?: {
   stopOnSilence?: SilenceStop;
   /** The sample is a line to say, not an example — always score against it, so a wrong word shows as wrong. */
   scripted?: boolean;
@@ -55,7 +55,7 @@ export function useAnswerRecorder(onAnswered?: () => void, sample?: string, opts
     onAudio: (blob, spokenMs) => { audioRef.current = blob; setAudio(blob); setSeconds(Math.round(spokenMs / 1000)); },
     onTranscript: (text) => {
       setHeard(text);
-      if (text) onAnswered?.();
+      if (text) onAnswered?.(text);
       if (text && audioRef.current) {
         const read = sample && (opts?.scripted || gradeDictation(sample, text).accuracy >= READ_SAMPLE_ACCURACY);
         void pronunciation.score(audioRef.current, read ? sample : text);

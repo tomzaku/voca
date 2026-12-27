@@ -15,11 +15,18 @@ import { PracticeButton } from './PracticeButton';
 import { IpaText, IpaToggle } from './IpaText';
 import { FilterButtons } from './FilterButtons';
 import { PracticeList } from './PracticeList';
+import { AnswerReply, MaskedReply } from './AnswerReply';
 import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
 import { PracticeDock } from './scriptPractice';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import { speakText, stopSpeaking } from '../lib/tts';
 import { finishPlanTask } from '../hooks/useCourse';
+import { useAuth } from '../hooks/useAuth';
+import { useEnglishChat } from '../hooks/useEnglishChat';
+import { useFabStore } from '../hooks/useFabStore';
+import { keepFixes } from '../hooks/useMistakes';
+import { useIsPro } from '../hooks/useProStatus';
+import { mistakesIn, type ChatFix } from '../lib/chatFixes';
 
 // "Short Conversation" — a big bank of everyday questions, laid out like IELTS
 // Speaking: a plain list beside one open question, and everything you can do to
@@ -88,7 +95,8 @@ function matchesStatus(status: Status, p: QuestionProgress | undefined): boolean
 
 /* ─── The open question ──────────────────────────────────────── */
 /** One step at a time, so the bar never offers two buttons that sound alike:
- *  answer out loud, compare with the sample, then the next question. Keyed by
+ *  answer out loud, see what the AI partner says to it and the sample (the
+ *  partner is Pro; without it, a mask shows where), then the next question. Keyed by
  *  question, so leaving it drops the recording and stops the mic. */
 function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
   q: SpeakingQuestion;
@@ -105,12 +113,22 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
   const done = isPracticed(progress);
   const [answerIdx, setAnswerIdx] = useState(0);
   const answer = q.sampleAnswers[Math.min(answerIdx, q.sampleAnswers.length - 1)];
-  // The sample stays covered so you answer in your own words first; it uncovers
-  // by itself once you've answered, ready to compare.
+  // The sample stays folded so you answer in your own words first, and after
+  // that too: what the partner says comes first, the sample when you want it.
   const [showSample, setShowSample] = useState(false);
-  const finish = () => { markPracticed(q.id); setShowSample(true); finishPlanTask('conversation'); };
+  const finish = () => { markPracticed(q.id); finishPlanTask('conversation'); };
+  // Every answer gets the partner's reply without asking for it.
+  const { user } = useAuth();
+  const { isPro, loading: proLoading } = useIsPro();
+  // Still loading isn't locked: the server has the final say.
+  const locked = !proLoading && !isPro;
+  const chat = useEnglishChat();
+  const startChat = useFabStore((s) => s.startChat);
+  const about = { topicId: 'speaking', label: q.topic, focus: q.question };
+  const keep = (fixes: ChatFix[] | null) => { if (fixes?.length) keepFixes(user?.id ?? '', mistakesIn(fixes)); };
+  const askPartner = (said: string) => { if (!locked) void chat.answer(about, said).then(keep); };
   // The sample on screen is the script, should the learner read it aloud.
-  const rec = useAnswerRecorder(finish, showSample ? answer.answer : undefined);
+  const rec = useAnswerRecorder((said) => { finish(); askPartner(said); }, showSample ? answer.answer : undefined);
 
   // No microphone to use: saying it and ticking it off is all there is.
   const noMic = rec.phase === 'unsupported' || rec.phase === 'denied';
@@ -171,8 +189,19 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
         <div className="mt-4 rounded-xl border border-border bg-bg-card overflow-hidden [&>:first-child]:border-t-0 lg:mt-8 lg:mx-auto lg:w-full lg:max-w-2xl">
           <AnswerPanel rec={rec} />
           {rec.phase === 'denied' && <div className="px-3 sm:px-4 pb-3"><RecordButton rec={rec} onStart={onOpen} /></div>}
+          {answered && !noMic && (locked ? <MaskedReply /> : (
+            <AnswerReply
+              messages={chat.messages}
+              isLoading={chat.isLoading}
+              correcting={chat.correcting}
+              error={chat.error}
+              onRetry={() => void chat.retry().then(keep)}
+              onReply={() => { stopSpeaking(); startChat({ ...about, begun: { messages: chat.messages, audio: rec.audio } }); }}
+            />
+          ))}
           {rec.pronunciation.status !== 'off' && rec.pronunciation.status !== 'idle' && !recording && (
             <SentenceScorePanel
+              folded
               state={rec.pronunciation}
               onHearWord={(w) => { stopSpeaking(); void speakText(w); }}
               className="px-3 sm:px-4 py-3 border-t border-border"
@@ -181,44 +210,41 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
         </div>
       )}
 
-      {/* Always here, blurred until tapped — and blurred again by another tap. */}
-      <div className={`mt-4 rounded-xl border border-border bg-bg-card p-4 lg:mx-auto lg:w-full lg:max-w-2xl ${rec.heard === null && !recording ? 'lg:mt-8' : ''}`}>
-        <div className="flex items-center justify-between gap-2 mb-2 min-h-8">
-          {q.sampleAnswers.length > 1 ? (
-            <div className="flex flex-wrap gap-1 p-0.5 rounded-lg bg-bg-tertiary">
-              {q.sampleAnswers.map((sa, i) => (
-                <button
-                  key={i}
-                  onClick={() => setAnswerIdx(i)}
-                  aria-pressed={i === answerIdx}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                    i === answerIdx ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-secondary'
-                  }`}
-                >
-                  {sa.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <span className="text-xs font-semibold text-accent-cyan"><FormattedMessage id="conversation.sampleAnswer" /></span>
-          )}
-          {showSample && <ReadAloud text={answer.answer} />}
-        </div>
-        {/* A tap that ends a text selection is someone picking out a word, not hiding it. */}
-        <p
-          role="button"
-          tabIndex={0}
-          aria-pressed={showSample}
-          aria-label={showSample ? undefined : intl.formatMessage({ id: 'conversation.showSample' })}
-          title={intl.formatMessage({ id: showSample ? 'conversation.hideSample' : 'conversation.showSample' })}
-          onClick={() => { if (!showSample || !window.getSelection()?.toString()) setShowSample((v) => !v); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowSample((v) => !v); } }}
-          className={`text-sm text-text-secondary leading-relaxed whitespace-pre-line cursor-pointer transition-[filter] duration-200 ${
-            showSample ? '' : 'blur-[6px] select-none hover:blur-[5px]'
-          }`}
+      <div className={`mt-4 rounded-xl border border-border bg-bg-card px-4 lg:mx-auto lg:w-full lg:max-w-2xl ${rec.heard === null && !recording ? 'lg:mt-8' : ''}`}>
+        <button
+          type="button"
+          onClick={() => setShowSample((v) => !v)}
+          aria-expanded={showSample}
+          className="w-full min-h-12 flex items-center gap-1.5 text-xs font-semibold text-text-primary cursor-pointer"
         >
-          <IpaText text={answer.answer} />
-        </p>
+          <Icon icon="lucide:message-square-quote" width={14} className="text-accent-cyan" />
+          <FormattedMessage id="conversation.sampleAnswer" />
+          <Icon icon={showSample ? 'lucide:chevron-up' : 'lucide:chevron-down'} width={16} className="ml-auto text-text-muted" />
+        </button>
+        {showSample && (
+          <div className="pb-4 animate-fade-in">
+            <div className="flex items-center justify-between gap-2 mb-2 min-h-8">
+              {q.sampleAnswers.length > 1 && (
+                <div className="flex flex-wrap gap-1 p-0.5 rounded-lg bg-bg-tertiary">
+                  {q.sampleAnswers.map((sa, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setAnswerIdx(i)}
+                      aria-pressed={i === answerIdx}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        i === answerIdx ? 'bg-bg-card text-accent-cyan shadow-sm' : 'text-text-muted hover:text-text-secondary'
+                      }`}
+                    >
+                      {sa.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <span className="ml-auto"><ReadAloud text={answer.answer} /></span>
+            </div>
+            <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line"><IpaText text={answer.answer} /></p>
+          </div>
+        )}
       </div>
 
       <div className="flex-1" />
@@ -227,7 +253,8 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
             On a desktop it's the foot of the card: as wide as it, and solid down to
             the window's edge, so a long answer scrolls away behind it. */}
         <div className="relative w-full sm:w-96 mx-auto p-2 rounded-2xl border border-border bg-bg-card/95 backdrop-blur shadow-lg flex items-center gap-2 lg:w-full lg:px-[calc(50%-12rem)] lg:rounded-none lg:border-0 lg:bg-bg-card lg:shadow-none lg:after:absolute lg:after:inset-x-0 lg:after:top-full lg:after:h-3 lg:after:bg-bg-card">
-          <PracticeButton topic={q.topic} focus={q.question} size="bar" label={intl.formatMessage({ id: 'conversation.aiChat' })} onStart={() => markPracticed(q.id)} />
+          {/* Recording leads to the AI by itself; without a microphone, the chat can be typed. */}
+          {noMic && <PracticeButton topic={q.topic} focus={q.question} size="bar" label={intl.formatMessage({ id: 'conversation.aiChat' })} onStart={() => markPracticed(q.id)} />}
           {answered && !noMic && <RecordButton rec={rec} onStart={onOpen} />}
           {answered ? (
             <button onClick={onNext} className={PRIMARY}>

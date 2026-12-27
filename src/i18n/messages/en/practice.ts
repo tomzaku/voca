@@ -17,6 +17,8 @@ export default {
   'practice.readOn': 'Read replies aloud',
   'practice.readOff': 'Stop reading replies aloud',
   'practice.replying': 'Replying',
+  'practice.reply': 'Reply',
+  'practice.maskTitle': 'Your AI partner replies and fixes your mistakes',
   'practice.tryAgain': 'Try again',
   'practice.startOver': 'Start over',
   'practice.keepTalking': 'Keep talking',

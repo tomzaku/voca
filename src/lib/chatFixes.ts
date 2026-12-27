@@ -59,6 +59,9 @@ export function fixesFor(answer: string, fixes: ChatFix[]): ChatFix[] {
   return fixes.filter((f) => f.kind === 'tip' || (quotes(answer, f.said) && plain(f.said) !== plain(f.better)));
 }
 
+/** The ones about what was said. A tip isn't, and waits for the recap. */
+export const spokenFixes = (fixes: ChatFix[] | undefined) => (fixes ?? []).filter((f) => f.kind !== 'tip');
+
 /** Real mistakes, to practise later. A smoother sentence is a suggestion, not one of these. */
 export const mistakesIn = (fixes: ChatFix[]) =>
   fixes.flatMap(({ kind, ...f }) => (kind === 'grammar' || kind === 'vocabulary' ? [{ ...f, kind }] : []));

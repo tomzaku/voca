@@ -21,19 +21,39 @@ const WORD: Record<SentenceWord['status'], string> = {
   wrong: 'text-accent-red bg-accent-red/10 hover:bg-accent-red/20 font-bold',
 };
 
-export function SentenceScorePanel({ state, onHearWord, className = '' }: {
+export function SentenceScorePanel({ state, onHearWord, className = '', folded = false }: {
   state: SentenceScoreState;
   /** Say one word on its own. */
   onHearWord: (word: string) => void;
   className?: string;
+  /** Starts as one line with the score, where it's not the main thing on the page; a tap opens it. */
+  folded?: boolean;
 }) {
+  const [open, setOpen] = useState(!folded);
   if (state.status === 'off' || state.status === 'idle') return null;
+  const folds = folded && state.status === 'done';
+  const title = (
+    <>
+      <Icon icon="lucide:audio-waveform" width={14} className="text-accent-cyan" />
+      <FormattedMessage id="pron.sentenceTitle" />
+    </>
+  );
   return (
     <div className={`animate-fade-in ${className}`}>
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-text-primary mb-2">
-        <Icon icon="lucide:audio-waveform" width={14} className="text-accent-cyan" />
-        <FormattedMessage id="pron.sentenceTitle" />
-      </p>
+      {folds ? (
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className={`-my-2 w-full min-h-11 flex items-center gap-1.5 text-xs font-semibold text-text-primary cursor-pointer ${open ? 'mb-1' : ''}`}
+        >
+          {title}
+          {!open && <span className={`ml-1 text-base font-extrabold tabular-nums ${TEXT[tone(state.result.score)]}`}>{state.result.score}</span>}
+          <Icon icon={open ? 'lucide:chevron-up' : 'lucide:chevron-down'} width={16} className="ml-auto text-text-muted" />
+        </button>
+      ) : (
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-text-primary mb-2">{title}</p>
+      )}
       {state.status === 'working' ? (
         <div className="flex items-center gap-2 text-xs text-text-muted">
           <span className="w-3.5 h-3.5 rounded-full border-2 border-accent-cyan/30 border-t-accent-cyan animate-spin" />
@@ -47,7 +67,7 @@ export function SentenceScorePanel({ state, onHearWord, className = '' }: {
         <p className="text-xs text-text-muted"><FormattedMessage id="pron.nothingHeard" /></p>
       ) : state.status === 'error' ? (
         <p className="text-xs text-accent-red"><FormattedMessage id="pron.error" /></p>
-      ) : (
+      ) : folds && !open ? null : (
         <Result key={state.result.heard} result={state.result} onHearWord={onHearWord} />
       )}
     </div>

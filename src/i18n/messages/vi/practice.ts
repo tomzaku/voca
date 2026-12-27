@@ -17,6 +17,8 @@ export default {
   'practice.readOn': 'Đọc to câu trả lời của AI',
   'practice.readOff': 'Tắt đọc câu trả lời của AI',
   'practice.replying': 'Đang trả lời',
+  'practice.reply': 'Trả lời',
+  'practice.maskTitle': 'AI trả lời và sửa lỗi cho bạn',
   'practice.tryAgain': 'Thử lại',
   'practice.startOver': 'Nói lại từ đầu',
   'practice.keepTalking': 'Nói tiếp',
