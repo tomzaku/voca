@@ -142,7 +142,7 @@ export function VideoLibrary({ view, onView, recent, problem, onOpen }: {
           })}
         </div>
         {/* A second tap lets a level go, so there's no "any level" to show. */}
-        <div className="flex gap-1.5 max-sm:-ml-3">
+        <div className="flex gap-1.5">
           {LEVELS.map((l) => {
             const on = level === l.id;
             return (
@@ -150,7 +150,7 @@ export function VideoLibrary({ view, onView, recent, problem, onOpen }: {
                 key={l.id}
                 aria-pressed={on}
                 onClick={() => change({ level: on ? null : l.id })}
-                className={`${chip} ${on ? 'bg-bg-card text-text-primary ring-2 ring-inset ring-accent-orange' : 'text-text-secondary hover:bg-bg-card hover:text-text-primary'}`}
+                className={`${chip} ${on ? 'bg-bg-card text-text-primary ring-2 ring-inset ring-accent-orange' : 'bg-bg-card text-text-secondary hover:text-text-primary'}`}
               >
                 <span className={`w-2 h-2 rounded-full ${l.dot}`} />
                 <FormattedMessage id={`speaking.videoLevel.${l.id}`} />
