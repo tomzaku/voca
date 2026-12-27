@@ -62,14 +62,14 @@ export type Focus = Partial<Record<Skill, FocusLevel>>;
 
 // Sessions a course doesn't schedule by default, added for a skill turned up
 // to "more" — so more speaking is more kinds of speaking, not the same two
-// again. Any already in the course's pool are skipped.
+// again. Any already in the course's pool are skipped. Only things to learn
+// from: Read Aloud is a tool that plays any text, so it's never a session.
 export const EXTRAS: Record<Skill, TaskSpec[]> = {
   listening: [
     { key: 'comprehension', skill: 'listening', labelId: 'plan.task.comprehension', name: 'listening comprehension', path: '/listening', tab: 'comprehension' },
     { key: 'dictation', skill: 'listening', labelId: 'plan.task.dictation', name: 'dictation', path: '/listening', tab: 'dictation' },
   ],
   speaking: [
-    { key: 'read-aloud', skill: 'speaking', labelId: 'plan.task.readAloud', name: 'reading aloud', path: '/speaking/read' },
     { key: 'shadowing', skill: 'speaking', labelId: 'plan.task.shadowing', name: 'shadowing a video', path: '/speaking/video' },
   ],
   writing: [

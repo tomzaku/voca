@@ -142,7 +142,6 @@ export default {
   'plan.act.conversation': 'Short conversation',
   'plan.act.dialogue': 'Daily dialogue',
   'plan.act.ielts-speaking': 'IELTS speaking',
-  'plan.act.read-aloud': 'Read aloud',
   'plan.act.shadowing': 'Shadow a video',
   'plan.act.improve-writing': 'Improve a paragraph',
   'plan.act.ielts-writing': 'IELTS writing',

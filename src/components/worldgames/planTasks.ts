@@ -15,7 +15,6 @@ export const PLAN_ACTIVITY: Record<string, string> = {
   'ielts-speaking': 'ielts-speaking',
   'ielts-writing': 'ielts-writing',
   comprehension: 'comprehension',
-  'read-aloud': 'read-aloud',
   shadowing: 'shadow',
   'say-words': 'say-words',
   mistakes: 'mistakes',

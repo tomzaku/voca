@@ -207,6 +207,11 @@ export function todaysTasks(choice: CourseChoice, goal: number, day: string, wai
   return isStudyDay(day, choice.days) && (waiting || done.includes(MISTAKES_KEY)) ? [...tasks, MISTAKES_TASK] : tasks;
 }
 
+/** Sessions no course schedules any more, kept so a day that ticked one can still name it. */
+const RETIRED: PlanTask[] = [
+  { key: 'read-aloud', skill: 'speaking', labelId: 'plan.task.readAloud', name: 'reading aloud', path: '/speaking/read' },
+];
+
 /**
  * The sessions ticked off on `day`, as tasks to name — for Progress, which
  * shows what was done rather than what was planned. A key the day's schedule
@@ -216,7 +221,7 @@ export function todaysTasks(choice: CourseChoice, goal: number, day: string, wai
 export function doneTasks(choice: CourseChoice | null, goal: number, day: string, keys: string[]): PlanTask[] {
   const planned = choice && daysBetween(choice.startedOn, day) >= 0 ? tasksFor(choice, goal, day) : [];
   return keys.flatMap((key) => {
-    const task = planned.find((t) => t.key === key) ?? CATALOG.find((t) => t.key === key);
+    const task = planned.find((t) => t.key === key) ?? [...CATALOG, ...RETIRED].find((t) => t.key === key);
     if (task) return [task];
     if (key === MISTAKES_KEY) return [MISTAKES_TASK];
     if (key === SAY_KEY) {

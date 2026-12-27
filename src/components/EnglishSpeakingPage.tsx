@@ -18,7 +18,6 @@ import { useIpaChoice, type IpaChoice } from '../hooks/useIpaChoice';
 import { useSentenceIpa } from '../hooks/useWordIpa';
 import { IpaToggle } from './IpaText';
 import { addRecentRead, loadRecentReads, removeRecentRead, saveRecentReads, type RecentRead } from '../lib/readAloudRecents';
-import { finishPlanTask } from '../hooks/useCourse';
 import { scriptPath, speakingAddress, type SpeakingTab as Tab } from '../lib/speakingRoutes';
 
 function hasSelection() {
@@ -368,7 +367,7 @@ export function ReadAloudTab() {
 
   // Where Play starts: the sentence playing, or the one it stopped on.
   const [at, setAt] = useState(0);
-  const player = useScriptPlayer(lines, null, () => { setAt(0); finishPlanTask('read-aloud'); });
+  const player = useScriptPlayer(lines, null, () => setAt(0));
   if (player.index >= 0 && player.index !== at) setAt(player.index);
 
   // A new voice is a new script, which stops the player; pick up again in

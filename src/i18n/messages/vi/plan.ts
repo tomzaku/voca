@@ -142,7 +142,6 @@ export default {
   'plan.act.conversation': 'Hội thoại ngắn',
   'plan.act.dialogue': 'Đoạn hội thoại',
   'plan.act.ielts-speaking': 'IELTS Speaking',
-  'plan.act.read-aloud': 'Đọc to',
   'plan.act.shadowing': 'Nói theo video',
   'plan.act.improve-writing': 'Cải thiện đoạn văn',
   'plan.act.ielts-writing': 'IELTS Writing',

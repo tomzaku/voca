@@ -154,7 +154,7 @@ describe('focus', () => {
     const more = withFocus(plain, 'speaking', 'more');
     const count = (c: typeof plain) => week(c, 10).filter((t) => t.skill === 'speaking').length;
     expect(count(more)).toBeGreaterThan(count(plain));
-    expect(week(more, 30).some((t) => t.key === 'read-aloud')).toBe(true);
+    expect(week(more, 30).some((t) => t.key === 'shadowing')).toBe(true);
     for (let d = 0; d < 14; d++) {
       for (const goal of [5, 20, 30]) {
         const keys = tasksFor(more, goal, addDays(day0, d)).map((t) => t.key);
@@ -175,7 +175,7 @@ describe('focus', () => {
     expect(parseChoice(JSON.parse(JSON.stringify(c)))).toEqual(c);
     expect(parseChoice({ ...c, focus: { writing: 'loads', nope: 'off' } })!.focus).toBeUndefined();
     expect(withFocus(withFocus(c, 'writing', 'normal'), 'listening', 'normal').focus).toBeUndefined();
-    for (const key of ['read-aloud', 'shadowing']) expect(TASK_KEYS.has(key)).toBe(true);
+    expect(TASK_KEYS.has('shadowing')).toBe(true);
   });
 });
 
@@ -253,6 +253,12 @@ describe('saying the day’s words', () => {
 
 describe('activities, one by one', () => {
   const base = makeChoice('everyday', 'B1', undefined, day0);
+
+  it('never schedules Read Aloud, a tool, even when stored — but still names a past tick', () => {
+    expect(TASK_KEYS.has('read-aloud')).toBe(false);
+    expect(parseChoice({ ...base, acts: { 'read-aloud': 'more' } })).toEqual(base);
+    expect(doneTasks(base, 10, day0, ['read-aloud']).map((t) => t.labelId)).toEqual(['plan.task.readAloud']);
+  });
 
   it('starts as the course designed it, with nothing stored', () => {
     const acts = actsNow(base);
