@@ -52,6 +52,7 @@ export default {
   'conversation.recordAgain': 'Ghi lại',
   'conversation.recordPlay': 'Nghe lại giọng bạn',
   'conversation.recordPause': 'Tạm dừng',
+  'conversation.recordSeek': 'Tua bản ghi của bạn',
   'conversation.recordListening': 'Đang nghe…',
   'conversation.recordTranscribing': 'Đang chép lại lời bạn nói…',
   'conversation.recordYouSaid': 'Bạn đã nói',

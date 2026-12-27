@@ -4,7 +4,7 @@ import TextareaAutosize from 'react-textarea-autosize';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ToggleSwitch } from './ToggleSwitch';
-import { PlayButton } from './pronunciation/parts';
+import { Playback } from './AnswerRecorder';
 import { KaraokeResult, KaraokeStage } from './KaraokePanel';
 import { WordSounds } from './pronunciation/SentenceScore';
 import { useVideoPractice, type VideoMode } from '../hooks/useVideoPractice';
@@ -365,12 +365,13 @@ function VideoPractice({ source, startMode, loading, problem, pasting, onPaste, 
                 </p>
               )}
 
+              {recorder.audioUrl && !recording && !busy && <div className="mt-4 flex"><Playback url={recorder.audioUrl} /></div>}
+
               <div className="mt-4 pt-4 border-t-2 border-border/60 flex flex-wrap items-center gap-2">
                 <IconButton icon="lucide:skip-back" label={intl.formatMessage({ id: 'speaking.videoPrev' })} onClick={() => playLine(Math.max(at - 1, 0))} disabled={at === 0} />
                 <IconButton icon="lucide:rotate-ccw" label={intl.formatMessage({ id: 'speaking.videoReplay' })} onClick={() => playLine(at, true)} />
                 <IconButton icon={player.playing ? 'lucide:pause' : 'lucide:play'} label={intl.formatMessage({ id: player.playing ? 'speaking.pause' : 'speaking.play' })} onClick={togglePlay} />
                 <IconButton icon="lucide:skip-forward" label={intl.formatMessage({ id: 'speaking.videoNext' })} onClick={() => playLine(Math.min(at + 1, lines.length - 1))} disabled={at >= lines.length - 1} />
-                {recorder.audioUrl && !recording && !busy && <PlayButton url={recorder.audioUrl} />}
 
                 <div role="radiogroup" aria-label={intl.formatMessage({ id: 'speaking.speed' })} className="flex gap-0.5 p-0.5 rounded-lg bg-bg-tertiary sm:ml-2">
                   {SPEEDS.map((v) => (

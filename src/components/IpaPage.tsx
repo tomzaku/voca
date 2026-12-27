@@ -20,6 +20,7 @@ import { pairKey, pairPool, randomRound, type PairRound } from '../lib/ipaRules'
 import { speakText, stopSpeaking } from '../lib/tts';
 import { sayWord, saySound, stopIpa } from '../lib/ipaPlayback';
 import { playCorrect, playWrong } from '../lib/sfx';
+import { Playback } from './AnswerRecorder';
 import { MouthControls, MouthDiagram, MouthTags } from './MouthDiagram';
 import { useMouthControls } from '../hooks/useMouthControls';
 import { bbcVideoLink } from '../data/bbcSounds';
@@ -948,38 +949,11 @@ function SentenceIpa({ text }: { text: string }) {
   );
 }
 
-/** A stopped recording, ready to hear back — a small play/pause button
- *  driving a hidden <audio>, matching the app's own icon-button affordance
- *  rather than a native <audio controls> bar. */
+/** A stopped recording, ready to hear back. */
 function RecordingPlayback({ url, onRerecord }: { url: string; onRerecord: () => void }) {
-  const intl = useIntl();
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-
-  const toggle = () => {
-    const el = audioRef.current;
-    if (!el) return;
-    if (playing) el.pause(); else void el.play();
-  };
-
   return (
-    <div className="flex items-center gap-2.5">
-      <audio
-        ref={audioRef}
-        src={url}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        className="hidden"
-      />
-      <button
-        onClick={toggle}
-        className="btn-3d w-10 h-10 shrink-0 rounded-xl bg-accent-green/15 text-accent-green flex items-center justify-center"
-        title={intl.formatMessage({ id: playing ? 'ipa.pause' : 'ipa.playRecording' })}
-      >
-        <Icon icon={playing ? 'lucide:pause' : 'lucide:play'} className="text-base" />
-      </button>
-      <span className="text-xs text-text-muted flex-1"><FormattedMessage id="ipa.yourRecording" /></span>
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <Playback url={url} />
       <button
         onClick={onRerecord}
         className="flex items-center gap-1 text-xs font-bold text-text-muted hover:text-accent-cyan transition-colors"

@@ -7,6 +7,8 @@ import { tone } from '../pronunciation/styles';
 import type { ScriptLine } from '../../hooks/useScriptPlayer';
 import { speakText, stopSpeaking } from '../../lib/tts';
 import { HUD_WIDE_SIDE, PixelBar, PixelButton, PixelIcon } from './pixel';
+import { useTakePlayer } from '../../hooks/useTakePlayer';
+import { MediaBar } from './pixel/MediaBar';
 import { PX_TONE, PxSounds, PxWordChip } from './PxPronunciation';
 
 // The Speak page's "Your takes" drawer, in the world's pixel dress: each line
@@ -15,6 +17,21 @@ import { PX_TONE, PxSounds, PxWordChip } from './PxPronunciation';
 // the look is the world's.
 
 const hearWord = (w: string) => { stopSpeaking(); void speakText(w.replace(/[^\p{L}\p{N}'’-]/gu, '')); };
+
+/** Your recording, on the world's own media bar: press along it to hear from there. */
+function PxPlayback({ url }: { url: string }) {
+  const intl = useIntl();
+  const take = useTakePlayer(url);
+  return (
+    <MediaBar
+      playing={take.playing}
+      onToggle={take.toggle}
+      hotkey={false}
+      label={intl.formatMessage({ id: 'pron.hearYourself' })}
+      progress={{ kind: 'time', now: take.now, total: take.total, onSeek: take.total ? take.seek : undefined }}
+    />
+  );
+}
 
 /**
  * Docked right on large screens, wide enough to read a line and its fixes at a
@@ -90,16 +107,6 @@ export function PxTakesPanel({ log, lines, matchScript, onReplay, sheet = false,
                     </span>
                   </button>
                   <span className="flex items-center gap-2.5 shrink-0 mt-0.5">
-                    {url && (
-                      <button
-                        onClick={() => { stopSpeaking(); void new Audio(url).play(); }}
-                        className="text-[var(--px-gold)] hover:brightness-125"
-                        title={intl.formatMessage({ id: 'pron.hearYourself' })}
-                        aria-label={intl.formatMessage({ id: 'pron.hearYourself' })}
-                      >
-                        <PixelIcon name="play" size={2} />
-                      </button>
-                    )}
                     <button
                       onClick={() => { stopSpeaking(); void speakText(lines[i].text, { voice: lines[i].voice }).catch(() => {}); }}
                       className="text-[var(--px-sky)] hover:brightness-125"
@@ -110,6 +117,7 @@ export function PxTakesPanel({ log, lines, matchScript, onReplay, sheet = false,
                     </button>
                   </span>
                 </div>
+                {url && <div className="mt-2.5"><PxPlayback url={url} /></div>}
                 {expanded && (
                   <div className="mt-2.5 ml-[3.25rem]">
                     {r.detail ? (

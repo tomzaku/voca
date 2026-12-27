@@ -52,6 +52,7 @@ export default {
   'conversation.recordAgain': 'Again',
   'conversation.recordPlay': 'Hear yourself',
   'conversation.recordPause': 'Pause',
+  'conversation.recordSeek': 'Move through your recording',
   'conversation.recordListening': 'Listening…',
   'conversation.recordTranscribing': 'Writing down what you said…',
   'conversation.recordYouSaid': 'You said',

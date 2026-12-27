@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useVoiceRecorder, type SilenceStop } from '../hooks/useVoiceRecorder';
+import { useTakePlayer } from '../hooks/useTakePlayer';
 import { useSentenceScore } from '../hooks/useSentenceScore';
 import { gradeDictation } from '../lib/listeningRules';
 
@@ -112,7 +113,7 @@ export function AnswerPanel({ rec }: { rec: AnswerRecording }) {
 
   return (
     <div className="px-3 sm:px-4 py-3 border-t border-border animate-fade-in">
-      <div className="flex items-center justify-between gap-2 mb-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
           {recording && <span className="w-2 h-2 rounded-full bg-accent-red animate-pulse" />}
           <FormattedMessage id="conversation.recordYouSaid" />
@@ -148,22 +149,45 @@ function Elapsed() {
   );
 }
 
-/** Your recording: a play/pause button over a hidden <audio>. */
+/** Your recording, played back: drag along the bar to hear any moment of it again. */
 export function Playback({ url }: { url: string }) {
   const intl = useIntl();
-  const ref = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const take = useTakePlayer(url);
+  const pct = take.total ? (take.now / take.total) * 100 : 0;
   return (
-    <>
-      <audio ref={ref} src={url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} className="hidden" />
+    <div className="@container flex-1 min-w-56 max-w-80 h-8 pl-1 pr-3 flex items-center gap-2 rounded-full bg-bg-tertiary text-[11px] font-semibold text-text-secondary">
       <button
-        onClick={() => { const el = ref.current; if (el) { if (playing) el.pause(); else void el.play(); } }}
-        className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-text-secondary bg-bg-tertiary hover:text-text-primary hover:bg-bg-hover transition-colors cursor-pointer"
-        aria-label={intl.formatMessage({ id: playing ? 'conversation.recordPause' : 'conversation.recordPlay' })}
+        type="button"
+        onClick={take.toggle}
+        className="shrink-0 h-6 px-2 flex items-center gap-1 rounded-full hover:text-text-primary hover:bg-bg-hover transition-colors cursor-pointer"
+        aria-label={intl.formatMessage({ id: take.playing ? 'conversation.recordPause' : 'conversation.recordPlay' })}
       >
-        <Icon icon={playing ? 'lucide:pause' : 'lucide:play'} width={12} />
-        <FormattedMessage id={playing ? 'conversation.recordPause' : 'conversation.recordPlay'} />
+        <Icon icon={take.playing ? 'lucide:pause' : 'lucide:play'} width={14} />
+        {/* Only where the bar keeps a useful length beside it. */}
+        <span className="hidden @[17rem]:inline"><FormattedMessage id="conversation.recordPlay" /></span>
       </button>
-    </>
+      <input
+        type="range"
+        min={0}
+        max={take.total || 1}
+        step={0.01}
+        value={take.now}
+        disabled={!take.total}
+        onChange={(e) => take.seek(Number(e.target.value))}
+        onKeyDown={(e) => {
+          const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!by) return;
+          // A second at a time, and not the page's own arrow shortcuts.
+          e.preventDefault();
+          e.stopPropagation();
+          take.seek(Math.min(take.total, Math.max(0, take.now + by)));
+        }}
+        aria-label={intl.formatMessage({ id: 'conversation.recordSeek' })}
+        aria-valuetext={`${clock(take.now * 1000)} / ${clock(take.total * 1000)}`}
+        className="take-seek flex-1 min-w-0"
+        style={{ '--pct': `${pct}%` } as CSSProperties}
+      />
+      <span className="shrink-0 tabular-nums">{clock(take.now * 1000)} / {clock(take.total * 1000)}</span>
+    </div>
   );
 }

@@ -29,7 +29,7 @@ function speechSeconds(text: string): number {
   return Math.max(1.5, words / 2.5 + 0.5);
 }
 
-export function MediaBar({ playing, loading = false, onToggle, progress, hotkey = true }: {
+export function MediaBar({ playing, loading = false, onToggle, progress, hotkey = true, label: named }: {
   /** Sound is coming out (or about to: `loading` too). */
   playing: boolean;
   /** Waiting on the voice — the button spins, the estimate hasn't started. */
@@ -38,9 +38,11 @@ export function MediaBar({ playing, loading = false, onToggle, progress, hotkey 
   progress: MediaProgress;
   /** Show the ␣ hint on the button (the screen binds Space to it). */
   hotkey?: boolean;
+  /** What the button plays, where "Play" alone doesn't say. */
+  label?: string;
 }) {
   const intl = useIntl();
-  const label = intl.formatMessage({ id: playing || loading ? 'listening.stop' : 'listening.play' });
+  const label = named ?? intl.formatMessage({ id: playing || loading ? 'listening.stop' : 'listening.play' });
   return (
     <div className="flex items-center gap-3 rounded-full bg-black/30 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] pl-1.5 pr-4 py-1.5">
       <button
