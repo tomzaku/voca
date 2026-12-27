@@ -30,7 +30,7 @@
 // Deploy: `npm run deploy:captions`
 
 import { corsHeaders, jsonResponse, requireUser, serviceClient } from '../_shared/ai.ts';
-import { type CaptionLine, type CaptionTrack, fromSegments, videoIdOf } from '../_shared/captions.ts';
+import { type CaptionLine, type CaptionTrack, fromSegments, videoIdOf, wasClipped } from '../_shared/captions.ts';
 
 interface Payload {
   video: { id: string; title: string };
@@ -134,9 +134,24 @@ async function load(id: string, lang: string, key: string | undefined): Promise<
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.payload;
 
   const kept = await stored(id, lang);
-  if (kept) { remember(cacheKey, kept); return kept; }
+  if (kept && !(key && wasClipped(kept.lines))) { remember(cacheKey, kept); return kept; }
   if (!key) return null;
+  try {
+    const fresh = await fetchCaptions(id, lang, key);
+    if (fresh.lines.length || !kept) {
+      if (fresh.lines.length) { remember(cacheKey, fresh); await store(id, lang, fresh); }
+      return fresh;
+    }
+  } catch (err) {
+    if (!kept) throw err;
+    console.warn('[captions] refetch', id, err);
+  }
+  // Couldn't be had again (out of credits, say): the cut copy beats none.
+  remember(cacheKey, kept);
+  return kept;
+}
 
+async function fetchCaptions(id: string, lang: string, key: string): Promise<Payload> {
   const [t, title] = await Promise.all([transcript(id, lang, key), titleOf(id)]);
   const tracks: CaptionTrack[] = (t?.availableLangs ?? []).map((l) => ({ lang: l, name: l, auto: false }));
   // Asked for `lang`, the service answers with the first language it has when
@@ -149,7 +164,7 @@ async function load(id: string, lang: string, key: string | undefined): Promise<
       .map((s) => ({ start: s.offset! / 1000, end: (s.offset! + (s.duration ?? 0)) / 1000, text: s.text! })))
     : [];
 
-  const payload: Payload = {
+  return {
     video: { id, title },
     // The service doesn't say whether a track is a person's or speech
     // recognition's, so none is marked automatic.
@@ -157,11 +172,6 @@ async function load(id: string, lang: string, key: string | undefined): Promise<
     tracks,
     lines,
   };
-  if (lines.length) {
-    remember(cacheKey, payload);
-    await store(id, lang, payload);
-  }
-  return payload;
 }
 
 /** Exported for supabase/functions/_local/serve.ts — see progress/index.ts. */

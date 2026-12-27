@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanCaption, parseTrack, pickTrack, videoIdOf } from './captions';
+import { cleanCaption, fromSegments, parseTrack, pickTrack, videoIdOf, wasClipped } from './captions';
 
 describe('videoIdOf', () => {
   it.each([
@@ -86,5 +86,17 @@ describe('pickTrack', () => {
   it('falls back to speech recognition, then nothing', () => {
     expect(pickTrack(tracks.slice(0, 1), 'en')?.auto).toBe(true);
     expect(pickTrack(tracks, 'fr')).toBeNull();
+  });
+});
+
+describe('long captions', () => {
+  const text = `Well, ${'I taught seventh graders math in New York. '.repeat(12)}The end.`;
+  it('keeps every word of a paragraph', () => {
+    const lines = fromSegments([{ start: 0, end: 60, text }]);
+    expect(lines[0].text).toBe(text);
+    expect(wasClipped(lines)).toBe(false);
+  });
+  it('knows a line the old limit cut', () => {
+    expect(wasClipped([{ start: 0, end: 60, text: text.slice(0, 300) }])).toBe(true);
   });
 });

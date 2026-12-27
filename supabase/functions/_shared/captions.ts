@@ -19,8 +19,6 @@ export interface CaptionTrack {
   auto: boolean;
 }
 
-/** Past this a "line" is a paragraph; nobody shadows that in one breath. */
-const MAX_LINE_CHARS = 300;
 /** A two-hour film is ~2000 lines; anything past it is not a video to shadow. */
 export const MAX_LINES = 2500;
 
@@ -72,8 +70,7 @@ export function cleanCaption(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^(?:(?:Transcriber|Translator|Reviewer|Subtitles by)\s*:.*)$/i, '')
-    .replace(/^[^a-z]*[A-Z][^a-z]*$/, sentenceCase)
-    .slice(0, MAX_LINE_CHARS);
+    .replace(/^[^a-z]*[A-Z][^a-z]*$/, sentenceCase);
 }
 
 /** "IT'S BEEN A LONG DAY" → "It's been a long day": lyric captions shout. */
@@ -159,6 +156,15 @@ function tidy(raw: CaptionLine[]): CaptionLine[] {
   return mergeFragments(lines).slice(0, MAX_LINES).map((l) => ({
     start: round(l.start), end: round(l.end), text: l.text,
   }));
+}
+
+/**
+ * Lines used to be cut at 300 characters, which lost the end of every
+ * paragraph in a talk captioned that way. Captions stored back then are known
+ * by a line of exactly that length stopping mid-sentence.
+ */
+export function wasClipped(lines: CaptionLine[]): boolean {
+  return lines.some((l) => l.text.length === 300 && !/[.!?…]["”’)]*$/.test(l.text));
 }
 
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;

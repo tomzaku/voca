@@ -1,7 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useAnswerRecorder } from '../AnswerRecorder';
-import { ANSWER_SILENCE, LINE_SILENCE, turnRows, useTakeHandoff, useTakeUrls, type TurnLog, type TurnResult } from '../scriptPractice';
+import { LINE_SILENCE } from '../../hooks/useVoiceRecorder';
+import { ANSWER_SILENCE, turnRows, useTakeHandoff, useTakeUrls, type TurnLog, type TurnResult } from '../scriptPractice';
 import { tone } from '../pronunciation/styles';
 import type { ScriptLine } from '../../hooks/useScriptPlayer';
 import { speakText, stopSpeaking } from '../../lib/tts';

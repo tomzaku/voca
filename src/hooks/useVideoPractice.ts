@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useYouTubePlayer } from './useYouTubePlayer';
-import { useVoiceRecorder } from './useVoiceRecorder';
+import { LINE_SILENCE, useVoiceRecorder } from './useVoiceRecorder';
 import { useSentenceScore } from './useSentenceScore';
 import { finishPlanTask } from './useCourse';
 import type { VideoSource } from './useVideoSource';
@@ -12,6 +12,10 @@ import { playCorrect, playWrong } from '../lib/sfx';
 // Practising with an open video, with no UI: the player, the mic, the line
 // you're on, and a karaoke run from its first line to its score. The Speak
 // page's video tab and the world's TV draw it each in their own way.
+//
+// Practising a line at a time is hands-free too: when the video pauses at the
+// line's end the mic opens, and it closes once you've finished. The line
+// stays, with its score, until you move on.
 //
 // Karaoke sings the whole song, with a score at the end (lib/karaoke), in
 // one of two ways:
@@ -100,23 +104,30 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
   /** Bumped by anything that ends or restarts a run, so a pending beat knows it's stale. */
   const runToken = useRef(0);
 
+  /** The practice try being recorded, and the line it's of. Playing on drops
+   *  it: half a line, or the video's own voice, isn't a try to mark. */
+  const tryRef = useRef<{ line: CaptionLine; at: number } | null>(null);
+
   const pron = useSentenceScore();
   const recorder = useVoiceRecorder({
     maxMs: MAX_LINE_MS,
     keepAudio: true,
-    // A song has instrumental breaks: only a line-by-line turn ends on quiet.
-    // Singing along never does, but still watches the mic for its meter.
-    stopOnSilence: !singing ? undefined : run?.mode === 'line' ? KARAOKE_SILENCE : ALONG_NEVER_QUIET,
+    // A song has instrumental breaks: a try or a line-by-line turn ends on
+    // quiet. Singing along never does, but still watches the mic for its meter.
+    stopOnSilence: !singing ? LINE_SILENCE : run?.mode === 'line' ? KARAOKE_SILENCE : ALONG_NEVER_QUIET,
     onAudio: (blob) => {
       // Sung, not said: the sound-by-sound score is for speech.
       if (runRef.current) return;
-      const l = live.current.line;
+      const l = tryRef.current?.line;
       if (l) void pron.score(blob, l.text);
     },
     onTranscript: (text) => {
       if (runRef.current) { onTake(text); return; }
-      const { line: l, at: i } = live.current;
-      if (!l || !text.trim()) { setHeard(''); setGrade(null); return; }
+      const mine = tryRef.current;
+      tryRef.current = null;
+      if (!mine) return;
+      const { line: l, at: i } = mine;
+      if (!text.trim()) { setHeard(''); setGrade(null); return; }
       const g = gradeDictation(l.text, text);
       (g.passed ? playCorrect : playWrong)();
       setHeard(text);
@@ -131,6 +142,23 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
   useEffect(() => { live.current = { at, line, pauseEach, lines, recording: recording || busy }; });
 
   const clearTry = useCallback(() => { setGrade(null); setHeard(''); setPicked(null); pron.reset(); }, [pron]);
+  const { start: startRecorder, stop: stopRecorder } = recorder;
+  const dropTry = useCallback(() => {
+    if (!tryRef.current) return;
+    tryRef.current = null;
+    stopRecorder();
+  }, [stopRecorder]);
+  /** Record a try at the current line; quiet ends it. */
+  const startTry = useCallback(async () => {
+    const { line: l, at: i } = live.current;
+    if (!l) return;
+    clearTry();
+    const mine = { line: l, at: i };
+    tryRef.current = mine;
+    await startRecorder();
+    // Moved on while the microphone was still opening.
+    if (tryRef.current !== mine && !runRef.current) stopRecorder();
+  }, [clearTry, startRecorder, stopRecorder]);
   const moveTo = useCallback((i: number) => {
     if (i === live.current.at) return;
     setAt(i);
@@ -152,6 +180,7 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
       const { pauseEach: each, lines: ls } = live.current;
       // Karaoke sets its own stops — a sing-along must never pause per line.
       if (runRef.current) return;
+      dropTry();
       if (!each || player.hasStop() || !ls.length) return;
       const i = Math.max(0, lineAt(ls, t));
       const end = t < ls[i].end - 0.15 ? ls[i].end : ls[i + 1]?.end;
@@ -166,10 +195,10 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
   const playLine = useCallback((i: number, stop = live.current.pauseEach) => {
     const l = live.current.lines[i];
     if (!l) return;
-    if (live.current.recording) recorder.stop();
+    dropTry();
     moveTo(i);
     player.playSegment(l.start, stop ? l.end : null);
-  }, [moveTo, player, recorder]);
+  }, [dropTry, moveTo, player]);
 
   // ── Karaoke ──────────────────────────────────────────────────────────
   const finishRun = useCallback(() => {
@@ -253,9 +282,10 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
     if (delay) setTimeout(go, delay); else go();
   }, [playTurn]);
 
-  // The line has played: the singer's turn.
+  // The line has played: the learner's turn.
   const onLineEnd = () => {
     const r = runRef.current;
+    if (!r && !watch && mode === 'practice' && !busy && !recording && !noMic) { void startTry(); return; }
     if (r?.mode === 'along') { endAlong(); return; }
     if (!r || r.result || r.step !== 'listen') return;
     setRun({ ...r, step: 'sing' });
@@ -325,9 +355,8 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
     if (recording) { recorder.stop(); return; }
     if (busy || noMic) return;
     player.pause();
-    clearTry();
-    void recorder.start();
-  }, [recording, busy, noMic, player, recorder, clearTry]);
+    void startTry();
+  }, [recording, busy, noMic, player, recorder, startTry]);
 
   const togglePlay = () => (player.playing ? player.pause() : player.resume(null));
 
@@ -364,11 +393,13 @@ export function useVideoPractice(source: VideoSource, { startMode = 'practice', 
     step: (run.step === 'sing' || run.stoppedAt !== null) && recorder.phase === 'thinking' ? 'check' : run.step,
     score: run.takes.length ? summarize(run.takes).score : null,
   };
+  /** Another tab: a try still being recorded belongs to the one left. */
+  const pickMode = (m: VideoMode) => { dropTry(); setMode(m); };
   /** Put the score card away. */
   const clearRun = () => setRun(null);
 
   return {
-    lines, line, at, mode, setMode, rate, setRate, pauseEach, setPauseEach,
+    lines, line, at, mode, setMode: pickMode, rate, setRate, pauseEach, setPauseEach,
     grade, heard, picked, setPicked, best,
     screenRef, player, togglePlay, playLine,
     recorder, recording, busy, noMic, toggleRecord, pron,

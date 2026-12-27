@@ -6,7 +6,7 @@ import { useMistakes } from '../hooks/useMistakes';
 import { MISTAKES_KEY } from '../lib/course';
 import { drillAt, mistakeKey, PER_SESSION, saidPhrase, wrotePhrase, type Mistake } from '../lib/mistakes';
 import { useAnswerRecorder } from './AnswerRecorder';
-import { LINE_SILENCE } from './scriptPractice';
+import { LINE_SILENCE } from '../hooks/useVoiceRecorder';
 
 // A round of practising your own mistakes, without its looks: which ones come
 // up, what counts as right, and when today's plan is ticked. The My mistakes

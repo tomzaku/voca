@@ -116,6 +116,42 @@ function parseTranscript(text: string): CaptionLine[] {
   return out.sort((x, y) => x.start - y.start);
 }
 
+/** More than this is a paragraph, not a line. High on purpose: a caption's own
+ *  times are right and a split's are guesses, so a long line is left whole. */
+const LONG_LINE = 200;
+/** Short sentences share a line up to here, so "I know." isn't a turn of its own. */
+const PACKED_LINE = 80;
+
+/**
+ * Some talks' captions come a paragraph at a time. Those are cut into
+ * sentences, each given its share of the paragraph's time by length — the
+ * captions don't say when a sentence starts, so a stop can be seconds out.
+ * Never inside a sentence: a guessed stop there cuts the speaker off.
+ */
+export function splitLongLines(lines: CaptionLine[]): CaptionLine[] {
+  return lines.flatMap((l) => {
+    if (l.text.length <= LONG_LINE) return [l];
+    const parts: string[] = [];
+    for (const piece of sentences(l.text)) {
+      const prev = parts[parts.length - 1];
+      if (prev && prev.length + piece.length < PACKED_LINE) parts[parts.length - 1] = `${prev} ${piece}`;
+      else parts.push(piece);
+    }
+    const total = parts.reduce((n, p) => n + p.length, 0);
+    let start = l.start;
+    return parts.map((text, i) => {
+      const end = i === parts.length - 1 ? l.end : start + ((l.end - l.start) * text.length) / total;
+      const part = { start, end, text };
+      start = end;
+      return part;
+    });
+  });
+}
+
+// No lookbehind here: Safari before 16.4 can't parse it, and that takes the
+// whole app down with it.
+const sentences = (s: string) => s.replace(/([.!?…]["”’)]*)\s+/g, '$1\n').split('\n').filter(Boolean);
+
 /** Which line is playing at `t` seconds: the last one started, or -1 before the first. */
 export function lineAt(lines: CaptionLine[], t: number): number {
   let lo = 0;

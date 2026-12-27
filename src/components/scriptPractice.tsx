@@ -4,7 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { speakText, stopSpeaking } from '../lib/tts';
 import { AnswerPanel, Playback, RecordButton, useAnswerRecorder, type AnswerRecording } from './AnswerRecorder';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
-import type { SilenceStop } from '../hooks/useVoiceRecorder';
+import { LINE_SILENCE, type SilenceStop } from '../hooks/useVoiceRecorder';
 import { gradeDictation } from '../lib/listeningRules';
 import { TEXT, tone } from './pronunciation/styles';
 import { ToggleSwitch } from './ToggleSwitch';
@@ -345,8 +345,6 @@ export function Transcript({ lines, names, tones, mode, player, revealed, onReve
 
 /* ─── "Your turn" bar while role-play waits ──────────────────── */
 
-/** A dialogue line: a breath between phrases mustn't end it. */
-export const LINE_SILENCE: SilenceStop = { quietMs: 1800, noVoiceMs: 8000 };
 /** A free answer has thinking pauses a scripted line doesn't — wait longer before taking quiet as done. */
 export const ANSWER_SILENCE: SilenceStop = { quietMs: 3500, noVoiceMs: 12000 };
 

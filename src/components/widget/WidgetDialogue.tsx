@@ -6,7 +6,8 @@ import { isPracticed, useSpeakingProgress, type QuestionProgress } from '../../h
 import { useScriptPlayer, type Mode, type ScriptLine, type Speaker } from '../../hooks/useScriptPlayer';
 import { CONV_VOICE_A, CONV_VOICE_B } from '../../lib/tts';
 import { useAnswerRecorder } from '../AnswerRecorder';
-import { LINE_SILENCE, useHandsFree, useShadowing } from '../scriptPractice';
+import { useHandsFree, useShadowing } from '../scriptPractice';
+import { LINE_SILENCE } from '../../hooks/useVoiceRecorder';
 import { TEXT, tone } from '../pronunciation/styles';
 import { openInVoca } from './widgetBridge';
 import { glass, noScrollbar } from './widgetStyles';

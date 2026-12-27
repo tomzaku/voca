@@ -49,6 +49,9 @@ export interface SilenceStop {
   noVoiceMs: number;
 }
 
+/** A line read or repeated aloud: a breath between phrases mustn't end it. */
+export const LINE_SILENCE: SilenceStop = { quietMs: 1800, noVoiceMs: 8000 };
+
 /** How long the start of a recording is taken as the room's own noise. */
 const CALIBRATE_MS = 300;
 /** A voice is at least this loud (RMS), however quiet the room… */

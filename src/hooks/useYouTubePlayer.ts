@@ -130,7 +130,9 @@ export function useYouTubePlayer(videoId: string | null, { onTick, onSegmentEnd,
         // line just played should stay the current one.
         return;
       }
-      cb.current.onTick?.(t);
+      // Just short of the stop is still this segment: lineAt() counts a line as
+      // started a moment early, which would hand the turn to the next one.
+      cb.current.onTick?.(stopAt === null ? t : Math.min(t, stopAt - 0.1));
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [playing]);

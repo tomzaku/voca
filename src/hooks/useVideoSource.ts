@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { ApiError } from '../lib/api';
-import type { CaptionLine } from '../lib/captions';
+import { type CaptionLine, splitLongLines } from '../lib/captions';
 import { type CaptionTrack, getCaptions } from '../lib/captionsApi';
 import { VIDEO_SAMPLES } from '../data/videoSamples';
 
@@ -68,7 +68,7 @@ export function useVideoSource() {
       const res = await getCaptions(id, 'en', ac.signal);
       if (ac.signal.aborted) return;
       const title = res.video.title || known;
-      setSource({ id, title, lines: res.lines, track: res.track });
+      setSource({ id, title, lines: splitLongLines(res.lines), track: res.track });
       // Only videos with words are worth coming back to.
       if (!res.lines.length) forget(id);
       else if (title) remember({ id, title });
@@ -99,7 +99,7 @@ export function useVideoSource() {
 
   const takePasted = (lines: CaptionLine[]) => {
     if (!source) return;
-    setSource({ ...source, lines, track: null });
+    setSource({ ...source, lines: splitLongLines(lines), track: null });
     setProblem(null);
     setPasting(false);
   };
