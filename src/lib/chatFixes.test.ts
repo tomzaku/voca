@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixesFor, mistakesIn, readReply } from './chatFixes';
+import { fixesFor, improvedIn, mistakesIn, readReply, spokenFixes } from './chatFixes';
 
 const block = (json: string) => `Nice! Why the kitchen?\n\n~~~learnings\n${json}\n~~~`;
 const one = '{"category":"grammar","original":"it make me relax","corrected":"it relaxes me","explanation":"-s"}';
@@ -34,5 +34,15 @@ describe('an AI chat reply', () => {
     ]);
     expect(kept.map((x) => x.better)).toEqual(['it relaxes me', 'wind down']);
     expect(mistakesIn(kept).map((x) => x.better)).toEqual(['it relaxes me']);
+  });
+
+  it('keeps the whole answer said better apart from the fixes, and not when it only repeats the answer', () => {
+    const improved = (better: string) => ({ kind: 'improved' as const, said: '', better, why: 'Adds a reason.' });
+    const kept = fixesFor('I like cook', [improved('I like cooking because it helps me relax.'), improved('Another one.')]);
+    expect(improvedIn(kept)?.better).toBe('I like cooking because it helps me relax.');
+    expect(kept).toHaveLength(1);
+    expect(spokenFixes(kept)).toEqual([]);
+    expect(mistakesIn(kept)).toEqual([]);
+    expect(fixesFor('I like cooking', [improved('I like cooking.')])).toEqual([]);
   });
 });

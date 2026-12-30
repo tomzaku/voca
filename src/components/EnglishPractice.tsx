@@ -9,12 +9,12 @@ import { useFabStore } from '../hooks/useFabStore';
 import { oldFixes } from '../hooks/useLearnings';
 import { keepFixes } from '../hooks/useMistakes';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import { mistakesIn, spokenFixes } from '../lib/chatFixes';
+import { improvedIn, mistakesIn, spokenFixes } from '../lib/chatFixes';
 import { safeLocalStorage } from '../lib/safeStorage';
 import { MISTAKES_PRACTICE_PATH } from '../lib/speakingRoutes';
 import { preloadTts, speakText, stopSpeaking } from '../lib/tts';
 import { Playback } from './AnswerRecorder';
-import { ChatFixLine } from './ChatFixLine';
+import { BetterAnswer, ChatFixLine } from './ChatFixLine';
 import { ReadAloud } from './ReadAloud';
 import { IpaText, IpaToggle } from './IpaText';
 import { ANSWER_SILENCE } from './scriptPractice';
@@ -44,6 +44,7 @@ function Bubble({ message, audio }: { message: ChatMessage; audio?: string }) {
     );
   }
   const fixes = spokenFixes(message.fixes);
+  const improved = improvedIn(message.fixes);
   return (
     <div className="ml-auto max-w-[88%] flex flex-col items-end gap-1.5">
       <p className="rounded-2xl rounded-br-md bg-accent-cyan/12 px-4 py-2.5 text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap"><IpaText text={message.content} /></p>
@@ -52,9 +53,10 @@ function Bubble({ message, audio }: { message: ChatMessage; audio?: string }) {
           {fixes.map((f) => <ChatFixLine key={`${f.said}>${f.better}`} fix={f} />)}
         </div>
       )}
-      {(audio || message.fixes?.length === 0) && (
+      {improved && <BetterAnswer fix={improved} />}
+      {(audio || (message.fixes && !fixes.length)) && (
         <div className="flex items-center gap-2">
-          {message.fixes?.length === 0 && <Icon icon="lucide:circle-check" width={15} className="text-accent-green" aria-label={intl.formatMessage({ id: 'practice.noMistakes' })} />}
+          {message.fixes && !fixes.length && <Icon icon="lucide:circle-check" width={15} className="text-accent-green" aria-label={intl.formatMessage({ id: 'practice.noMistakes' })} />}
           {audio && <Playback url={audio} />}
         </div>
       )}

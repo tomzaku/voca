@@ -5,19 +5,20 @@
 import { readSort } from '../../supabase/functions/_shared/mistakes.ts';
 import { normalizeWords } from './listeningRules';
 
-export type FixKind = 'grammar' | 'vocabulary' | 'rephrase' | 'tip';
+export type FixKind = 'grammar' | 'vocabulary' | 'rephrase' | 'tip' | 'improved';
 
 export interface ChatFix {
   kind: FixKind;
-  /** The learner's words; empty for a tip. */
+  /** The learner's words; empty for a tip, and for the whole answer said better. */
   said: string;
+  /** For `improved`, the whole answer again. */
   better: string;
   why: string;
   /** For grammar, the lesson that teaches it. */
   lesson?: string;
 }
 
-const KINDS: FixKind[] = ['grammar', 'vocabulary', 'rephrase', 'tip'];
+const KINDS: FixKind[] = ['grammar', 'vocabulary', 'rephrase', 'tip', 'improved'];
 const MARK = '~~~';
 
 /** Each whole {…} in a JSON list. A reply cut short leaves the last one open: the ones before it still count. */
@@ -53,14 +54,20 @@ const quotes = (answer: string, said: string) => !!plain(said) && ` ${plain(answ
 /**
  * The fixes worth showing under an answer: ones that quote it, and that change
  * a word. Speech has no commas or capitals to correct, and a model sometimes
- * "corrects" what was never said. Tips quote nothing, and stay.
+ * "corrects" what was never said. Tips quote nothing, and stay; so does the
+ * answer said better, once, unless it only says the same words back.
  */
 export function fixesFor(answer: string, fixes: ChatFix[]): ChatFix[] {
-  return fixes.filter((f) => f.kind === 'tip' || (quotes(answer, f.said) && plain(f.said) !== plain(f.better)));
+  const improved = fixes.find((f) => f.kind === 'improved' && plain(f.better) !== plain(answer));
+  return fixes.filter((f) => f.kind === 'tip' || f === improved
+    || (f.kind !== 'improved' && quotes(answer, f.said) && plain(f.said) !== plain(f.better)));
 }
 
-/** The ones about what was said. A tip isn't, and waits for the recap. */
-export const spokenFixes = (fixes: ChatFix[] | undefined) => (fixes ?? []).filter((f) => f.kind !== 'tip');
+/** The ones about a phrase that was said. A tip isn't, and waits for the recap; the whole answer said better has a place of its own. */
+export const spokenFixes = (fixes: ChatFix[] | undefined) => (fixes ?? []).filter((f) => f.kind !== 'tip' && f.kind !== 'improved');
+
+/** The whole answer, the way to say it next time. */
+export const improvedIn = (fixes: ChatFix[] | undefined) => fixes?.find((f) => f.kind === 'improved');
 
 /** Real mistakes, to practise later. A smoother sentence is a suggestion, not one of these. */
 export const mistakesIn = (fixes: ChatFix[]) =>

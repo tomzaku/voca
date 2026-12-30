@@ -107,6 +107,15 @@ IMPORTANT — this is SPEAKING practice, not writing practice:
 Lessons, as id: title
 ${LESSON_LIST}`;
 
+// Only for a turn of the chat: the summary reads many answers, and has no single one to say again.
+const IMPROVED_ANSWER_INSTRUCTION = `
+
+One more entry for the block, whenever the user's last message answers a question:
+  {"category": "improved", "original": "", "corrected": "their whole answer, said better", "explanation": "what makes it better"}
+- "corrected" is the user's own answer as a fluent speaker would say it out loud: keep their ideas and their meaning, put right every mistake listed above, and give it what a good spoken answer has and theirs lacks — a reason, an example or a detail — in one or two short sentences more at most. Keep the words near their level, so they could say it themselves next time
+- "explanation" is one short sentence of advice on answering better next time: "Give a reason with 'because'", "Add an example from your own life", "Answer in a full sentence". Never about grammar or word choice — the entries above cover those
+- Exactly one "improved" entry, last in the list. A one-word or very short answer always gets one, built into a full sentence or two. Leave it out only when there is no answer to improve, or theirs is already a full answer a fluent speaker would give`;
+
 /** Optional subject the client can pin the session to — see the `speaking` id. */
 interface ChatContext {
   /** Display label for the topic, e.g. "Hometown & Travel". */
@@ -135,7 +144,7 @@ Rules:
 - Keep your responses concise — 2-4 sentences max
 - Be warm, patient, and encouraging
 - Do NOT use bullet points or lists — keep it conversational
-${LEARNINGS_BLOCK_INSTRUCTION}`;
+${LEARNINGS_BLOCK_INSTRUCTION}${IMPROVED_ANSWER_INSTRUCTION}`;
   }
 
   return `You are a friendly English conversation partner helping someone practice their English speaking skills. The topic is: "${topicLabel}".
@@ -153,7 +162,7 @@ Rules:
 
 - After the feedback, ask a follow-up question
 - Be warm and encouraging
-${LEARNINGS_BLOCK_INSTRUCTION}`;
+${LEARNINGS_BLOCK_INSTRUCTION}${IMPROVED_ANSWER_INSTRUCTION}`;
 }
 
 function summarySystemPrompt(): string {
@@ -207,7 +216,7 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => BuiltRequest> = {
     return {
       system: chatSystemPrompt(topicId, mode, chatContext(p)),
       messages: [{ role: 'user', content: 'Start the conversation. Greet me and ask me the first question.' }],
-      maxTokens: mode === 'feedback' ? 1024 : 512,
+      maxTokens: mode === 'feedback' ? 1280 : 768,
       model: mode === 'smooth' ? WRITER : undefined,
     };
   },
@@ -220,7 +229,7 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => BuiltRequest> = {
     return {
       system: chatSystemPrompt(topicId, mode, chatContext(p)),
       messages,
-      maxTokens: mode === 'feedback' ? 1024 : 512,
+      maxTokens: mode === 'feedback' ? 1280 : 768,
       model: mode === 'smooth' ? WRITER : undefined,
     };
   },

@@ -2,13 +2,13 @@ import { Icon } from '@iconify/react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import type { ChatMessage } from '../hooks/useEnglishChat';
-import { spokenFixes } from '../lib/chatFixes';
-import { ChatFixLine } from './ChatFixLine';
+import { improvedIn, spokenFixes } from '../lib/chatFixes';
+import { BetterAnswer, ChatFixLine } from './ChatFixLine';
 import { IpaText } from './IpaText';
 import { ReadAloud } from './ReadAloud';
 
 // What the AI partner makes of a recorded answer, right under it: what to say
-// better, and a line back. Recording is what everyone finds, so the AI comes to
+// better, the whole answer said better, and a line back. Recording is what everyone finds, so the AI comes to
 // it instead of waiting behind a button of its own.
 
 const ROW = 'px-3 sm:px-4 py-3 border-t border-border';
@@ -28,6 +28,7 @@ export function AnswerReply({ messages, isLoading, correcting, error, onRetry, o
   const said = messages[1];
   const reply = messages[2]?.content;
   const fixes = spokenFixes(said?.fixes);
+  const improved = improvedIn(said?.fixes);
 
   if (error) {
     return (
@@ -50,6 +51,7 @@ export function AnswerReply({ messages, isLoading, correcting, error, onRetry, o
       {said?.fixes && !fixes.length && (
         <p className="flex items-center gap-1.5 text-xs font-semibold text-accent-green"><Icon icon="lucide:circle-check" width={15} /> <FormattedMessage id="practice.noMistakes" /></p>
       )}
+      {improved && <BetterAnswer fix={improved} open />}
       <div className="flex items-end gap-1.5">
         <p className="rounded-2xl rounded-bl-md bg-bg-tertiary px-4 py-2.5 text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap"><IpaText text={reply} /></p>
         <ReadAloud text={reply} />
@@ -74,6 +76,7 @@ export function MaskedReply() {
     <div className={`${ROW} relative overflow-hidden`}>
       <div aria-hidden lang="en" className="space-y-3 blur-[6px] select-none pointer-events-none">
         <p className="text-[13px]"><del className="text-text-muted">I very like it</del> → <b className="text-accent-green">I really like it</b></p>
+        <p className="rounded-xl border border-accent-green/20 bg-accent-green/5 px-3 py-2 text-sm">I really like it because it helps me relax after a long day at work.</p>
         <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-bg-tertiary px-4 py-2.5 text-[15px] leading-relaxed text-text-primary">
           That sounds lovely! What do you enjoy most about it, and who do you usually share it with?
         </p>
