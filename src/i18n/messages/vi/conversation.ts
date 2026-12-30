@@ -48,6 +48,7 @@ export default {
   'conversation.iAnsweredIt': 'Mình đã trả lời',
   'conversation.recordStart': 'Ghi âm',
   'conversation.recordStop': 'Dừng',
+  'conversation.recordRetry': 'Ghi lại từ đầu',
   'conversation.recordAgain': 'Ghi lại',
   'conversation.recordPlay': 'Nghe lại giọng bạn',
   'conversation.recordPause': 'Tạm dừng',

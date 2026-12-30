@@ -310,5 +310,27 @@ export function useVoiceRecorder({ maxMs, onTranscript, onAudio, keepAudio = fal
     }
   }, [handleAudio, stop, maxMs, startLive, keepAudio, setUrl, stopMeter, watchSilence]);
 
-  return { phase, modelProgress, live, level, audioUrl, start, stop };
+  /** A false start: drop what's being recorded, unheard and untranscribed, and begin again. */
+  const restart = useCallback(async () => {
+    const recorder = recorderRef.current;
+    if (recorder?.state !== 'recording') return;
+    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    stopTimerRef.current = null;
+    stopMeter();
+    // This take ends without its audio or its words going anywhere.
+    recorder.ondataavailable = null;
+    recorder.onstop = () => recorder.stream.getTracks().forEach((t) => t.stop());
+    recorder.stop();
+    const l = liveRef.current;
+    liveRef.current = null;
+    if (l) {
+      l.recording = false;
+      l.rec?.abort();
+      // A browser runs one recogniser at a time: let this one go before the next opens.
+      await Promise.race([l.ended, new Promise((r) => setTimeout(r, 500))]);
+    }
+    if (aliveRef.current) await start();
+  }, [start, stopMeter]);
+
+  return { phase, modelProgress, live, level, audioUrl, start, stop, restart };
 }

@@ -16,7 +16,7 @@ import { IpaText, IpaToggle } from './IpaText';
 import { FilterButtons } from './FilterButtons';
 import { PracticeList } from './PracticeList';
 import { AnswerReply, MaskedReply } from './AnswerReply';
-import { AnswerPanel, RecordButton, useAnswerRecorder } from './AnswerRecorder';
+import { AnswerPanel, RecordButton, RetryButton, useAnswerRecorder } from './AnswerRecorder';
 import { PracticeDock } from './scriptPractice';
 import { SentenceScorePanel } from './pronunciation/SentenceScore';
 import { speakText, stopSpeaking } from '../lib/tts';
@@ -264,7 +264,7 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
               <Icon icon="lucide:check" width={16} /> <FormattedMessage id="conversation.saidIt" />
             </button>
           ) : (
-            <RecordButton rec={rec} big onStart={onOpen} />
+            <><RetryButton rec={rec} /><RecordButton rec={rec} big onStart={onOpen} /></>
           )}
         </div>
       </PracticeDock>

@@ -48,6 +48,7 @@ export default {
   'conversation.iAnsweredIt': 'I answered it',
   'conversation.recordStart': 'Record',
   'conversation.recordStop': 'Stop',
+  'conversation.recordRetry': 'Start over',
   'conversation.recordAgain': 'Again',
   'conversation.recordPlay': 'Hear yourself',
   'conversation.recordPause': 'Pause',

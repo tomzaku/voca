@@ -66,6 +66,18 @@ export function useAnswerRecorder(onAnswered?: (said: string) => void, sample?: 
   return { ...recorder, heard, audio, seconds, start, pronunciation: pronunciation.state };
 }
 
+/** While recording, beside Stop: start the answer over, for when the mic opened before you were ready.
+ *  Nothing of the dropped try is kept or sent anywhere. Renders nothing otherwise. */
+export function RetryButton({ rec }: { rec: AnswerRecording }) {
+  const label = useIntl().formatMessage({ id: 'conversation.recordRetry' });
+  if (rec.phase !== 'recording') return null;
+  return (
+    <button onClick={() => void rec.restart()} aria-label={label} title={label} className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-bg-tertiary text-text-secondary hover:text-text-primary hover:bg-bg-hover transition-colors cursor-pointer">
+      <Icon icon="lucide:rotate-ccw" width={18} />
+    </button>
+  );
+}
+
 /** Record / Stop / Record again — sized to sit in an action bar, or `big` where it's the one thing to do and fills the bar. */
 export function RecordButton({ rec, big = false, onStart }: { rec: AnswerRecording; big?: boolean; onStart?: () => void }) {
   const intl = useIntl();
