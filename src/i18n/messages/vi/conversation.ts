@@ -58,7 +58,7 @@ export default {
   'conversation.recordNothingHeard': 'Chưa nghe rõ. Thử nói to hơn một chút.',
   'conversation.recordDenied': 'Hãy cho phép micro trong trình duyệt rồi thử lại.',
   'conversation.saidIt': 'Đã nói xong',
-  'conversation.nextQuestion': 'Tiếp',
+  'conversation.nextQuestion': 'Câu tiếp theo',
   'conversation.nothingElse': 'Không còn câu nào khác ở đây — hãy thử chủ đề khác.',
   'conversation.searchQuestions': 'Tìm câu hỏi',
   'conversation.clearSearch': 'Xoá tìm kiếm',

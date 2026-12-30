@@ -202,14 +202,15 @@ export function EnglishPractice() {
     setChatId(newId());
     const { begun, ...about } = seed;
     if (!begun) { start(about); return; }
-    // Begun on the page: they've read the last line and tapped to answer it.
-    heard.current = begun.messages.length;
+    // Begun on the page, which kept the partner's line back: it's heard here
+    // first, and they answered out loud there, so the mic opens after it.
+    heard.current = begun.messages.length - 1;
+    talking.current = true;
     if (begun.audio) {
       const url = URL.createObjectURL(begun.audio);
       setTakes({ [begun.messages.length - 2]: url });
     }
     load(about, begun.messages);
-    if (!state.current.byHand) state.current.talk();
   }), [fresh, start, load]);
   const openPast = (c: EnglishConversation) => {
     fresh();

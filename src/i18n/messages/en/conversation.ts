@@ -58,7 +58,7 @@ export default {
   'conversation.recordNothingHeard': 'Didn’t catch that. Try a little louder.',
   'conversation.recordDenied': 'Allow the microphone in your browser, then try again.',
   'conversation.saidIt': 'I’ve said it',
-  'conversation.nextQuestion': 'Next',
+  'conversation.nextQuestion': 'Next question',
   'conversation.nothingElse': 'Nothing else in this view — try another topic.',
   'conversation.searchQuestions': 'Search questions',
   'conversation.clearSearch': 'Clear search',
