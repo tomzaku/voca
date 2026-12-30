@@ -126,7 +126,7 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
   const startChat = useFabStore((s) => s.startChat);
   const about = { topicId: 'speaking', label: q.topic, focus: q.question };
   const keep = (fixes: ChatFix[] | null) => { if (fixes?.length) keepFixes(user?.id ?? '', mistakesIn(fixes)); };
-  const askPartner = (said: string) => { if (!locked) void chat.answer(about, said).then(keep); };
+  const askPartner = (said: string) => { if (!locked) void chat.review(about, said).then(keep); };
   // The sample on screen is the script, should the learner read it aloud.
   const rec = useAnswerRecorder((said) => { finish(); askPartner(said); }, showSample ? answer.answer : undefined);
 
@@ -193,9 +193,8 @@ function QuestionView({ q, isOpen, onOpen, onBack, onNext }: {
             <AnswerReply
               messages={chat.messages}
               isLoading={chat.isLoading}
-              correcting={chat.correcting}
               error={chat.error}
-              onRetry={() => void chat.retry().then(keep)}
+              onRetry={() => { if (rec.heard) askPartner(rec.heard); }}
               onReply={() => { stopSpeaking(); startChat({ ...about, begun: { messages: chat.messages, audio: rec.audio } }); }}
             />
           ))}

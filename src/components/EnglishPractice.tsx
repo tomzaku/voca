@@ -112,7 +112,7 @@ export function EnglishPractice() {
   const open = useFabStore((s) => s.open);
   const close = useFabStore((s) => s.close);
   const { user } = useAuth();
-  const { messages, subject, isLoading, error, start, load, send, retry, stop } = useEnglishChat();
+  const { messages, subject, isLoading, error, start, load, send, carryOn, retry, stop } = useEnglishChat();
   const { conversations, keep, remove } = useEnglishConversations();
 
   const [view, setView] = useState<'chat' | 'recap' | 'past'>('chat');
@@ -202,16 +202,17 @@ export function EnglishPractice() {
     setChatId(newId());
     const { begun, ...about } = seed;
     if (!begun) { start(about); return; }
-    // Begun on the page, which kept the partner's line back: it's heard here
-    // first, and they answered out loud there, so the mic opens after it.
-    heard.current = begun.messages.length - 1;
+    // Begun on the page, which only said how to answer better: the partner's
+    // line is asked for now, and heard. They answered out loud there, so the mic
+    // opens after it.
+    heard.current = begun.messages.length;
     talking.current = true;
     if (begun.audio) {
       const url = URL.createObjectURL(begun.audio);
       setTakes({ [begun.messages.length - 2]: url });
     }
-    load(about, begun.messages);
-  }), [fresh, start, load]);
+    carryOn(about, begun.messages);
+  }), [fresh, start, carryOn]);
   const openPast = (c: EnglishConversation) => {
     fresh();
     heard.current = c.messages.length;

@@ -65,6 +65,8 @@ export function useEnglishChat() {
     setIsLoading(true);
     setCorrecting(false);
     const last = history[history.length - 1];
+    // Reviewed on the page it was said on: those corrections stand, and aren't paid for twice.
+    const corrected = last?.role === 'user' && !!last.fixes;
     // Once the partner has spoken the turn is over for the learner; the
     // corrections to what they said arrive a moment later.
     let said = false;
@@ -86,18 +88,20 @@ export function useEnglishChat() {
           topicLabel: s.label,
           focus: s.focus,
           ...(history.length && { messages: history.map(({ role, content }) => ({ role, content })) }),
+          ...(corrected && { corrected: true }),
         },
         { signal: controller.signal, onSaid },
       );
       if (controller.signal.aborted) return null;
       const reply = readReply(raw);
-      const fixes = last ? fixesFor(last.content, reply.fixes) : [];
+      const fixes = corrected ? last.fixes! : last ? fixesFor(last.content, reply.fixes) : [];
       setMessages([
         ...history.slice(0, -1),
         ...(last ? [{ ...last, fixes }] : []),
         { role: 'assistant', content: reply.text || t('conversation.noResponse') },
       ]);
-      return fixes;
+      // Already kept when they were first found.
+      return corrected ? null : fixes;
     } catch (err) {
       // With the reply already on screen, all that's lost is the corrections.
       if (!controller.signal.aborted && !said) setError(err instanceof Error ? err.message : String(err));
@@ -134,13 +138,43 @@ export function useEnglishChat() {
     async (content: string) => (subject ? ask(subject, [...messages, { role: 'user', content }]) : null),
     [ask, subject, messages],
   );
-  /** A new chat that starts with the question already answered. */
-  const answer = useCallback(async (s: ChatSubject & { focus: string }, content: string) => {
+  /**
+   * What to say better in an answer to `s.focus`, and nothing back: most want a
+   * better answer, not a talk, so the partner's line is asked for only if they
+   * carry on. Null when it failed or was given up on.
+   */
+  const review = useCallback(async (s: ChatSubject & { focus: string }, content: string) => {
+    flight.current?.abort();
+    const controller = new AbortController();
+    flight.current = controller;
+    const history: ChatMessage[] = [{ role: 'assistant', content: s.focus }, { role: 'user', content }];
     setSubject(s);
-    return ask(s, [{ role: 'assistant', content: s.focus }, { role: 'user', content }]);
-  }, [ask]);
+    setMessages(history);
+    setError(null);
+    setCorrecting(false);
+    setIsLoading(true);
+    try {
+      const raw = await callChatAction('review', { topicId: s.topicId, topicLabel: s.label, focus: s.focus, messages: history }, { signal: controller.signal });
+      if (controller.signal.aborted) return null;
+      // The block is the whole answer, and a model may leave its fence off.
+      const fixes = fixesFor(content, readReply(raw.includes('~~~') ? raw : `~~~\n${raw}`).fixes);
+      setMessages([history[0], { ...history[1], fixes }]);
+      return fixes;
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      if (flight.current === controller) { flight.current = null; setIsLoading(false); }
+    }
+  }, []);
+  /** A chat begun elsewhere, picked up where it stopped: after an answer, the partner speaks next. */
+  const carryOn = useCallback((s: ChatSubject, saved: ChatMessage[]) => {
+    setSubject(s);
+    if (saved[saved.length - 1]?.role === 'user') void ask(s, saved);
+    else { stop(); setMessages(saved); }
+  }, [ask, stop]);
   /** After a failure: the same line again, as nothing was added since. */
   const retry = useCallback(async () => (subject ? ask(subject, messages) : null), [ask, subject, messages]);
 
-  return { messages, subject, isLoading, correcting, error, start, load, send, answer, retry, stop };
+  return { messages, subject, isLoading, correcting, error, start, load, send, review, carryOn, retry, stop };
 }

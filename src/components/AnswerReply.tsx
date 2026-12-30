@@ -8,16 +8,15 @@ import { BetterAnswer, ChatFixLine } from './ChatFixLine';
 // What the AI partner makes of a recorded answer, right under it: what to say
 // better, and the whole answer said better. Recording is what everyone finds, so
 // the AI comes to it instead of waiting behind a button of its own. Its line back
-// waits in the chat: many only want a better answer, not a long talk on the topic.
+// isn't here, or even written yet: many only want a better answer, not a long
+// talk on the topic, so it's asked for when they choose to keep talking.
 
 const ROW = 'px-3 sm:px-4 py-3 border-t border-border';
 
-export function AnswerReply({ messages, isLoading, correcting, error, onRetry, onReply }: {
-  /** The question, the answer, and the partner's line once it's here. */
+export function AnswerReply({ messages, isLoading, error, onRetry, onReply }: {
+  /** The question, and the answer with what to say better once that's here. */
   messages: ChatMessage[];
   isLoading: boolean;
-  /** The partner's line is here, the corrections aren't yet. */
-  correcting: boolean;
   error: string | null;
   onRetry: () => void;
   /** Talk on from here, in the chat. */
@@ -25,7 +24,6 @@ export function AnswerReply({ messages, isLoading, correcting, error, onRetry, o
 }) {
   const intl = useIntl();
   const said = messages[1];
-  const reply = messages[2]?.content;
   const fixes = spokenFixes(said?.fixes);
   const improved = improvedIn(said?.fixes);
 
@@ -37,9 +35,8 @@ export function AnswerReply({ messages, isLoading, correcting, error, onRetry, o
       </div>
     );
   }
-  // The corrections are what's shown, so the wait lasts until they're in.
-  if (isLoading || correcting || !reply) {
-    return isLoading || correcting ? (
+  if (isLoading || !said?.fixes) {
+    return isLoading ? (
       <div role="status" aria-label={intl.formatMessage({ id: 'practice.replying' })} className={`${ROW} flex gap-1`}>
         {['[animation-delay:0ms]', '[animation-delay:150ms]', '[animation-delay:300ms]'].map((d) => <span key={d} className={`w-2 h-2 my-1.5 rounded-full bg-text-muted animate-bounce ${d}`} />)}
       </div>
@@ -48,11 +45,11 @@ export function AnswerReply({ messages, isLoading, correcting, error, onRetry, o
   return (
     <div className={`${ROW} space-y-3 animate-fade-in`}>
       {fixes.length > 0 && <div className="space-y-1.5">{fixes.map((f) => <ChatFixLine key={`${f.said}>${f.better}`} fix={f} />)}</div>}
-      {said?.fixes && !fixes.length && (
+      {!fixes.length && (
         <p className="flex items-center gap-1.5 text-xs font-semibold text-accent-green"><Icon icon="lucide:circle-check" width={15} /> <FormattedMessage id="practice.noMistakes" /></p>
       )}
       {improved && <BetterAnswer fix={improved} open />}
-      {/* The chat opens on the partner's line, already written. */}
+      {/* The chat opens with the answer and these, and the partner answers it there. */}
       <button
         onClick={onReply}
         className="h-10 px-4 rounded-full flex items-center gap-2 text-sm font-bold bg-accent-green/10 text-accent-green hover:bg-accent-green/20 transition-colors cursor-pointer"

@@ -5,14 +5,15 @@
 // its own scaling knobs.
 //
 //   POST /chat/start    { topicId, mode, … }        → { text }
-//   POST /chat/reply    { topicId, mode, messages } → { text }
+//   POST /chat/reply    { topicId, mode, messages, corrected? } → { text }
+//   POST /chat/review   { topicId, messages }       → { text }   the corrections alone, no line back
 //   POST /chat/summary  { conversationText }        → { text }
 //   With `stream: true` the answer comes as JSON lines (application/x-ndjson):
 //     { type: 'said', text }  what the partner says, whole, while the corrections are still being written
 //     { type: 'done', text }  the same text as without it, or  { type: 'error', error }  last
 //
 // SECURITY: a fixed set of named operations, not a raw prompt passthrough —
-// same contract as the `ai` function. The client may only invoke the three
+// same contract as the `ai` function. The client may only invoke the
 // routes below with small, validated params; it can NOT supply the system
 // prompt or arbitrary conversation. Every prompt lives here, server-side.
 // Practising is Pro-only and rate-limited per user.
@@ -124,7 +125,8 @@ interface ChatContext {
   focus?: string | null;
 }
 
-function chatSystemPrompt(topicId: string, mode: string, ctx: ChatContext = {}): string {
+/** `corrected`: the last answer already has its corrections, from /review, so this turn is the line back alone. */
+function chatSystemPrompt(topicId: string, mode: string, ctx: ChatContext = {}, corrected = false): string {
   const topicLabel = ctx.label || ENGLISH_TOPIC_LABELS[topicId] || topicId;
   const topicRule = topicId === 'random' && !ctx.label
     ? 'Pick a random interesting topic for each question'
@@ -144,7 +146,7 @@ Rules:
 - Keep your responses concise — 2-4 sentences max
 - Be warm, patient, and encouraging
 - Do NOT use bullet points or lists — keep it conversational
-${LEARNINGS_BLOCK_INSTRUCTION}${IMPROVED_ANSWER_INSTRUCTION}`;
+${corrected ? '' : LEARNINGS_BLOCK_INSTRUCTION + IMPROVED_ANSWER_INSTRUCTION}`;
   }
 
   return `You are a friendly English conversation partner helping someone practice their English speaking skills. The topic is: "${topicLabel}".
@@ -162,6 +164,15 @@ Rules:
 
 - After the feedback, ask a follow-up question
 - Be warm and encouraging
+${LEARNINGS_BLOCK_INSTRUCTION}${IMPROVED_ANSWER_INSTRUCTION}`;
+}
+
+/** For someone who wants to answer better, not to talk on: what a turn of the chat says about the answer, without the turn. */
+function reviewSystemPrompt(topicId: string, ctx: ChatContext): string {
+  const topicLabel = ctx.label || ENGLISH_TOPIC_LABELS[topicId] || topicId;
+  return `You are an English speaking coach. The user is practising speaking by answering questions out loud on the topic "${topicLabel}". Review their LAST message only.
+
+Do NOT reply to the user, greet them or ask anything. There is no conversational text: your whole response is the structured data block described below, starting with ~~~learnings.
 ${LEARNINGS_BLOCK_INSTRUCTION}${IMPROVED_ANSWER_INSTRUCTION}`;
 }
 
@@ -226,12 +237,21 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => BuiltRequest> = {
     const mode = oneOf(p, 'mode', PRACTICE_MODES);
     const messages = sanitizeHistory(p.messages, 60, 4000);
     if (messages.length === 0) throw new BadRequest('"messages" must not be empty.');
+    const corrected = mode === 'smooth' && p.corrected === true;
     return {
-      system: chatSystemPrompt(topicId, mode, chatContext(p)),
+      system: chatSystemPrompt(topicId, mode, chatContext(p), corrected),
       messages,
-      maxTokens: mode === 'feedback' ? 1280 : 768,
+      maxTokens: mode === 'feedback' ? 1280 : corrected ? 256 : 768,
       model: mode === 'smooth' ? WRITER : undefined,
     };
+  },
+
+  review(p) {
+    const topicId = oneOf(p, 'topicId', TOPIC_IDS);
+    // The question and its answer are all a review reads; a longer history is cut to its end.
+    const messages = sanitizeHistory(p.messages, 60, 4000).slice(-4);
+    if (messages[messages.length - 1]?.role !== 'user') throw new BadRequest('"messages" must end with the answer to review.');
+    return { system: reviewSystemPrompt(topicId, chatContext(p)), messages, maxTokens: 640, model: WRITER };
   },
 
   summary(p) {
