@@ -6,6 +6,12 @@
     <title>Voca — Daily Vocabulary</title>
     <!-- The /widget page sits in another app's card: see-through from the first paint, not once React has loaded. -->
     <script>
+      // /home is the landing page (public/home), a document of its own. A service
+      // worker from before it knew that about /home?voucher=… answers with this
+      // shell, which has no such route. /home/ gets past every version of it.
+      if (location.pathname === '/home') location.replace('/home/' + location.search + location.hash);
+    </script>
+    <script>
       if (/\/widget\/?$/.test(location.pathname)) {
         document.documentElement.setAttribute('data-theme', 'dark');
         document.documentElement.classList.add('widget');

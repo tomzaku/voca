@@ -64,8 +64,10 @@ registerRoute(
   }, {
     // The landing page (public/home) is its own document, not a route of the
     // app: answering /home with the shell showed the app instead of it to
-    // anyone who had opened Voca before.
-    denylist: [/^\/home(\/|$)/],
+    // anyone who had opened Voca before. Workbox tests the path *and* query,
+    // so `$` alone let /home?voucher=… through, and the app has no such route:
+    // a voucher link opened blank.
+    denylist: [/^\/home(\/|\?|$)/],
   }),
 );
 
